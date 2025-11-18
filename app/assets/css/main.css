@@ -1,0 +1,231 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --color-context-01: oklch(0.7 0.2 18); /* #5b96fa */
+  --color-context-02: oklch(0.74 0.2 48); /* #12c281 */
+  --color-context-03: oklch(0.8 0.2 78); /* #f5a420 */
+  --color-context-04: oklch(0.8 0.2 108); /* #fc444a */
+  --color-context-05: oklch(0.74 0.2 138); /* #9980fe */
+  --color-context-06: oklch(0.8 0.18 168); /* #f2569c */
+  --color-context-07: oklch(0.68 0.16 198); /* #00d0f1 */
+  --color-context-08: oklch(0.68 0.21 228); /* #fb7b28 */
+  --color-context-09: oklch(0.8 0.18 258); /* #85d02e */
+  --color-context-10: oklch(0.7 0.12 288); /* #688bf3 */
+  --color-context-11: oklch(0.7 0.2 318); /* #fb75bb */
+  --color-context-12: oklch(0.82 0.16 348); /* #f5ba26 */
+
+  --ui-primary: var(--color-context-rose);
+  --ui-bg: var(--ui-color-neutral-100);
+  --ui-text: var(--ui-color-neutral-800);
+}
+
+.dark {
+  --ui-bg: var(--ui-color-neutral-900);
+  --ui-text: var(--ui-color-neutral-300);
+}
+
+@theme static {
+  --font-mono: 'JetBrains Mono', monospace;
+  --shadow-xl: 0 0.125rem 0.25rem rgb(0 0 0 / 0.15),
+    0 0.25rem 0.5rem rgb(0 0 0 / 0.15), 0 1rem 2rem rgb(0 0 0 / 0.15),
+    0 2rem 4rem rgb(0 0 0 / 0.15);
+  --shadow-2xl: 0 0.125rem 0.25rem rgb(0 0 0 / 0.15),
+    0 0.25rem 0.5rem rgb(0 0 0 / 0.15), 0 1rem 2rem rgb(0 0 0 / 0.15),
+    0 2rem 4rem rgb(0 0 0 / 0.15), 0 4rem 8rem rgb(0 0 0 / 0.15);
+}
+
+::selection {
+  @apply bg-primary text-neutral-900!;
+}
+
+:disabled {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+*,
+*::before,
+*::after {
+  corner-shape: squircle;
+  accent-color: var(--ui-primary);
+}
+
+html {
+  font-family: var(--font-mono);
+  scroll-behavior: smooth;
+}
+
+:is(.tiptap) {
+  & .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply text-neutral-500 absolute;
+  }
+  & * {
+    @apply break-words whitespace-pre-wrap;
+  }
+
+  & :is(b, strong) {
+    @apply font-bold text-neutral-900 dark:text-neutral-100;
+  }
+  & :is(h1, h2, h3, h4) {
+    @apply font-bold mb-2 text-neutral-900 dark:text-neutral-100;
+  }
+  & h1 {
+    @apply text-4xl;
+  }
+
+  & h2 {
+    @apply text-2xl;
+  }
+
+  & .is-empty::before {
+    content: attr(data-placeholder);
+    @apply text-neutral-500 absolute pointer-events-none;
+  }
+
+  & h3 {
+    @apply text-xl;
+  }
+
+  & h4 {
+    @apply text-base font-semibold;
+  }
+
+  & > *:not(h1, h2, h3, h4) {
+    @apply mb-4;
+  }
+
+  & ul,
+  ol {
+    @apply pl-10;
+  }
+  & ul {
+    @apply list-disc;
+  }
+
+  & ul[data-type='taskList'] {
+    @apply list-none pl-0;
+  }
+
+  & ul[data-type='taskList'] > li {
+    @apply flex items-start gap-2;
+  }
+
+  & ul[data-type='taskList'] > li > label {
+    @apply select-none;
+  }
+
+  & li > ul {
+    list-style-type: circle;
+  }
+
+  & ol {
+    @apply list-decimal;
+  }
+
+  & li {
+    @apply my-4;
+  }
+
+  & a {
+    @apply text-primary;
+  }
+
+  & blockquote {
+    @apply border-l-4 border-neutral-300 pl-4 dark:border-neutral-700 italic;
+  }
+
+  & hr {
+    @apply border-neutral-300 dark:border-neutral-700 my-6;
+  }
+
+  & pre {
+    @apply p-4 rounded-3xl bg-neutral-800 text-neutral-300;
+  }
+
+  & pre span {
+    white-space: pre-wrap;
+  }
+
+  & code {
+    font-variant-ligatures: common-ligatures;
+    white-space: pre-wrap;
+  }
+
+  /* Code styling */
+  & .hljs-comment,
+  .hljs-quote {
+    @apply text-neutral-500;
+  }
+
+  & .hljs-variable,
+  .hljs-template-variable,
+  .hljs-attribute,
+  .hljs-tag,
+  .hljs-name,
+  .hljs-regexp,
+  .hljs-link,
+  .hljs-name,
+  .hljs-selector-id,
+  .hljs-selector-class {
+    color: #f98181;
+  }
+
+  & .hljs-number,
+  .hljs-meta,
+  .hljs-built_in,
+  .hljs-builtin-name,
+  .hljs-literal,
+  .hljs-type,
+  .hljs-params {
+    @apply text-yellow-300;
+  }
+
+  & .hljs-string,
+  .hljs-symbol,
+  .hljs-bullet {
+    @apply text-orange-300;
+  }
+
+  & .hljs-title,
+  .hljs-section {
+    color: #faf594;
+  }
+
+  & .hljs-keyword,
+  .hljs-selector-tag {
+    color: #70cff8;
+  }
+
+  & .hljs-emphasis {
+    font-style: italic;
+  }
+
+  & .hljs-strong {
+    font-weight: 700;
+  }
+}

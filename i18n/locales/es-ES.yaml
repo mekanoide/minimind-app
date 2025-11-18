@@ -1,0 +1,166 @@
+notes:
+  title: Notas
+  add: Añadir nota
+  new: Nueva nota
+  delete: Eliminar nota
+  deleted: Nota eliminada
+  edit: Editar nota
+  new_note_placeholder: Nueva nota...
+  no_notes: No hay notas
+  export: Exportar nota
+
+lists:
+  title: Listas
+  add: Añadir lista
+  new: Nueva lista
+  delete: Eliminar lista
+  deleted: Lista eliminada
+  edit: Editar lista
+  new_list_placeholder: Nueva lista...
+  new_list: Nueva lista
+  no_lists: No hay listas
+  export: Exportar lista
+  new_list_item: Nuevo elemento de lista
+  new_list_item_placeholder: Nuevo elemento de lista...
+
+tasks:
+  title: Tareas
+  pending: Pendientes
+  in_progress: En progreso
+  completed: Completadas
+  add: Añadir tarea
+  new: Nueva tarea
+  save: Guardar tarea
+  new_task_placeholder: Nueva tarea...
+  task_list: Lista de tareas
+  delete: Eliminar tarea
+  deleted: Tarea eliminada
+  edit: Editar tarea
+  complete_task: Completar tarea
+  priority: Prioridad
+  description: Descripción
+  no_completed_tasks: No hay tareas completadas
+  no_pending_tasks: No hay tareas pendientes
+  show_completed_tasks: Mostrar tareas completadas
+  hide_completed_tasks: Ocultar tareas completadas
+
+contexts:
+  selector_title: Seleccionar contexto
+  title: Contextos
+  add: Añadir contexto
+  new: Nuevo contexto
+  list: Lista de contextos
+  delete: Eliminar contexto
+  edit: Editar contextos
+  no_contexts: No hay contextos
+  context_edition: Edición de contexto
+  add_context: Añadir nuevo contexto
+  new_context: Nuevo contexto
+  pick_color: Seleccionar color
+  finish_editing: Finalizar edición
+  defaults:
+    life: Vida
+    work: Trabajo
+
+settings:
+  title: Ajustes
+  language: Idioma
+  clear_local_data: Borrar datos locales
+  clear_data: Borrar datos
+  clear_local_data_confirmation: ¿Borrar datos locales?
+  clear_local_data_description: Esto borrará todos los datos almacenados en este dispositivo y no se puede deshacer.
+  color_mode: Modo de color
+
+auth:
+  title: Iniciar sesión
+  email: Correo
+  email_placeholder: Introduce tu correo...
+  password: Contraseña
+  password_placeholder: Introduce tu contraseña...
+  login: Iniciar sesión
+  register: Registrarse
+  logout: Cerrar sesión
+  remember_me: Recordarme
+  remember_me_description: Te mantendrás conectado durante 30 días.
+  reset_password: Restablecer contraseña
+  forgot_password: Olvidaste tu contraseña?
+  send_code: Enviar código
+  error: Error
+  success: Correcto
+  check_email: Comprueba tu correo
+  invalid_email: Correo no válido
+  password_required: Contraseña obligatoria
+  password_at_least_8_chars: La contraseña debe tener al menos 8 caracteres
+  welcome:
+    title: Tu cuenta ha sido creada
+    description: Confirma tu correo pinchando en el enlace que te hemos enviado. Si no lo encuentras, revisa tu bandeja de spam.
+
+sorting:
+  by_creation: Por creación
+  by_modification: Por modificación
+  by_title: Por título
+
+onboarding:
+  title: ¡Hola!
+  description: Minimind es una herramienta sencilla para crear notas, tareas y listas. Todos tus datos se almacenan en tu dispositivo sin necesidad de registrar. Pronto podrás sincronizar tus datos para acceder a ellos desde cualquier lugar.
+  start: Empezar
+  sync_cloud: Sincronizar con la nube
+  sync_data: Sincronizar tus datos
+
+home: Inicio
+back_home: Volver a inicio
+add: Añadir
+edit: Editar
+delete: Eliminar
+cancel: Cancelar
+confirm: Confirmar
+save: Guardar
+close: Cerrar
+search: Buscar
+back: Volver
+undo: Deshacer
+title: Título
+content: Contenido
+logout: Cerrar sesión
+open_menu: Abrir menú
+clear_data: Borrar datos
+title_label: Título
+title_placeholder: Título...
+url_label: URL
+url_placeholder: https://ejemplo.es...
+description_label: Descripción
+description_placeholder: Descripción...
+context_label: Contexto
+deadline_label: Fecha de vencimiento
+priority_label: Prioridad
+labels: Etiquetas
+labels_label: Etiquetas
+labels_placeholder: Etiquetas...
+list_item_placeholder: Nuevo elemento...
+no_labels: No hay etiquetas
+move_to_another_context: Mover a otro contexto
+words: palabras
+characters: caracteres
+updated_at: Actualizado el
+created_at: Creado el
+select_deadline: Seleccionar fecha límite
+content_placeholder: Escribe algo...
+content_markdown_placeholder: Escribe algo (puedes usar Markdown)...
+sort_by: Ordenar por
+sort_order: Orden
+sort_by_title: Ordenar por título
+sort_by_creation: Ordenar por creación
+sort_by_modification: Ordenar por modificación
+last_modified: Modificado
+created: Creado
+version: Versión
+today: Hoy
+tomorrow: Mañana
+overdue: Vencido
+
+headings:
+  h1: Encabezado 1
+  h2: Encabezado 2
+  h3: Encabezado 3
+
+normal_text: Normal

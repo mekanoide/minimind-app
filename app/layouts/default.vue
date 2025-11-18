@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { useContextsStore } from '../stores/contexts'
+
+const version = useRuntimeConfig().public.appVersion
+const contextsStore = useContextsStore()
+</script>
+
+<template>
+  <div class="lg:flex lg:min-h-screen">
+    <MobileHeader class="lg:hidden" />
+    <!-- Desktop Menu on the left -->
+    <div
+      class="hidden lg:grid p-4 dark:text-inverted w-64 bg-[var(--ui-primary)] sticky top-0 h-dvh content-between"
+    >
+      <!-- Top -->
+      <div class="grid">
+        <UButton
+          variant="solid"
+          class="px-4 py-2 mb-4 border overflow-hidden"
+          color="primary"
+          size="lg"
+          trailing-icon="i-tabler-arrows-exchange"
+          :label="contextsStore.currentContext?.name"
+          @click="contextsStore.openContextSelector"
+        />
+        <GeneralNavigation />
+      </div>
+      <!-- Bottom -->
+      <div class="space-y-4">
+        <!--         <UButton
+          class="border w-full"
+          size="lg"
+          to="/auth"
+          >{{ $t('logout') }}</UButton
+        > -->
+        <div class="text-xs">{{ $t('version') }} {{ version }}</div>
+      </div>
+    </div>
+    <!-- Mobile Menu at the bottom of the screen -->
+    <MobileMenu class="block lg:hidden row-2 fixed bottom-0" />
+    <main
+      class="lg:overflow-y-auto flex-1 lg:col-span-10 px-4 pt-8 pb-28 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none"
+    >
+      <slot />
+    </main>
+  </div>
+</template>

@@ -1,0 +1,166 @@
+notes:
+  title: Notes
+  add: Add note
+  new: New note
+  delete: Delete note
+  deleted: Deleted note
+  edit: Edit note
+  new_note_placeholder: New note...
+  no_notes: No notes
+  export: Export note
+
+lists:
+  title: Lists
+  add: Add list
+  new: New list
+  delete: Delete list
+  deleted: Deleted list
+  edit: Edit list
+  new_list_placeholder: New list...
+  new_list: New list
+  no_lists: No lists
+  export: Export list
+  new_list_item: New list item
+  new_list_item_placeholder: New list item...
+
+tasks:
+  title: Tasks
+  pending: Pending
+  in_progress: In progress
+  completed: Completed
+  add: Add task
+  new: New task
+  save: Save task
+  new_task_placeholder: New task...
+  task_list: Task list
+  delete: Delete task
+  deleted: Deleted task
+  edit: Edit task
+  complete_task: Complete task
+  priority: Priority
+  description: Description
+  no_completed_tasks: No completed tasks
+  no_pending_tasks: No pending tasks
+  show_completed_tasks: Show completed tasks
+  hide_completed_tasks: Hide completed tasks
+
+contexts:
+  selector_title: Select context
+  title: Contexts
+  add: Add context
+  new: New context
+  list: Context list
+  delete: Delete context
+  edit: Edit contexts
+  no_contexts: No contexts
+  context_edition: Context edition
+  add_context: Add new context
+  new_context: New context
+  pick_color: Pick a color
+  finish_editing: Finish editing
+  defaults:
+    life: Life
+    work: Work
+
+settings:
+  title: Settings
+  language: Language
+  clear_local_data: Clear local data
+  clear_data: Clear data
+  clear_local_data_confirmation: Clear local data?
+  clear_local_data_description: This action will delete all your data on this device and cannot be undone.
+  color_mode: Color mode
+
+auth:
+  title: Sign in
+  email: Email
+  email_placeholder: Enter your email
+  password: Password
+  password_placeholder: Enter your password
+  login: Login
+  register: Register
+  logout: Logout
+  remember_me: Remember me
+  remember_me_description: You'll be logged in for 30 days.
+  forgot_password: Forgot password?
+  reset_password: Reset password
+  send_code: Send code
+  error: Error
+  success: Success
+  check_email: Check your email for the verification code
+  invalid_email: Invalid email
+  password_required: Password is required
+  password_at_least_8_chars: Password must be at least 8 characters
+  welcome:
+    title: Your account has been created
+    description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
+
+sorting:
+  by_creation: By creation
+  by_modification: By modification
+  by_title: By title
+
+onboarding:
+  title: Minimind helps you manage your life
+  description: Minimind is a simple tool for creating notes, tasks, and lists. All your data is stored on your device without needing to register. Soon you'll be able to sync your data in order to access it anywhere.
+  start: Start now
+  sync_cloud: Sync with cloud
+  sync_data: Sync your data
+
+home: Home
+back_home: Back to home
+add: Add
+edit: Edit
+delete: Delete
+cancel: Cancel
+confirm: Confirm
+save: Save
+close: Close
+search: Search
+back: Back
+undo: Undo
+title: Title
+content: Content
+logout: Logout
+open_menu: Open menu
+clear_data: Clear data
+title_label: Title
+title_placeholder: Title...
+url_label: URL
+url_placeholder: https://example.com...
+description_label: Description
+description_placeholder: Description...
+context_label: Context
+deadline_label: Deadline
+priority_label: Priority
+labels: Labels
+labels_label: Labels
+labels_placeholder: Labels...
+list_item_placeholder: New item...
+no_labels: No labels
+move_to_another_context: Move to another context
+words: words
+characters: characters
+updated_at: Updated at
+created_at: Created at
+select_deadline: Select a deadline
+content_placeholder: Write something...
+content_markdown_placeholder: Write something (you can use Markdown)...
+sort_by: Sort by
+sort_order: Sort order
+sort_by_title: Sort by title
+sort_by_creation: Sort by creation
+sort_by_modification: Sort by modification
+last_modified: Last modified
+created: Created
+version: Version
+today: Today
+tomorrow: Tomorrow
+overdue: Overdue
+
+headings:
+  h1: Heading 1
+  h2: Heading 2
+  h3: Heading 3
+
+normal_text: Normal

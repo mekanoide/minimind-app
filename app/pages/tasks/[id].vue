@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import type { Task } from '../../../types/task'
+import { watchDebounced } from '@vueuse/core'
+import { useTasksStore } from '../../stores/tasks'
+
+definePageMeta({
+  layout: 'headerless'
+})
+
+const route = useRoute()
+const tasksStore = useTasksStore()
+
+const { t } = useI18n()
+const task = ref<Task | null>(null)
+const isShowingMenu = ref<boolean>(false)
+
+const menuItems = [
+  {
+    label: t('tasks.export'),
+    icon: 'i-tabler-download',
+    onClick: handleExport
+  },
+  {
+    label: t('move_to_another_context'),
+    icon: 'i-tabler-arrow-left-from-arc',
+    onClick: handleMoveToAnotherContext
+  },
+  {
+    label: t('tasks.delete'),
+    icon: 'i-tabler-trash',
+    onClick: handleDelete
+  }
+]
+
+async function updateTask() {
+  if (!task.value || !task.value.id) return
+
+  const taskUpdates = toRaw(task.value)
+  await tasksStore.updateTask(taskUpdates)
+}
+
+function handleExport() {}
+
+function handleMoveToAnotherContext() {}
+
+function handleBack() {
+  navigateTo('/tasks')
+}
+
+async function handleDelete() {
+  if (!task.value) return
+
+  await tasksStore.removeTask(task.value.id)
+  navigateTo('/tasks')
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('tasks.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          if (!task.value) return
+          await tasksStore.restoreTask(task.value.id)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
+
+onMounted(async () => {
+  const taskId = route.params.id as string
+  try {
+    task.value = await tasksStore.getTaskById(taskId)
+  } catch (error) {
+    console.error(error)
+  }
+})
+
+// Observe changes in description, title and deadline
+watchDebounced(
+  task,
+  () => {
+    updateTask()
+  },
+  {
+    deep: true,
+    debounce: 500
+  }
+)
+</script>
+
+<template>
+  <article class="h-[100dvh]">
+    <PageHeader>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-tabler-arrow-left"
+        :aria-label="$t('back')"
+        :ui="{ base: 'text-current hover:bg-white/20' }"
+        @click="handleBack"
+      />
+      <LazyAdaptativeMenu
+        v-model="isShowingMenu"
+        :items="menuItems"
+      />
+    </PageHeader>
+    <div
+      v-if="task"
+      class="fixed top-16 z-20 w-full bottom-0"
+    >
+      <UForm class="p-4 gap-4 grid">
+        <EditableTextField
+          v-model="task.title"
+          size="xl"
+          :rows="2"
+          multiline
+          class="w-full"
+          :aria-label="$t('title_label')"
+          :placeholder="$t('title_placeholder')"
+        />
+        <UTextarea
+          v-model="task.description"
+          size="lg"
+          :placeholder="$t('description_placeholder')"
+        />
+        <DatePicker
+          v-model="task.dueDate"
+          class="justify-self-start"
+        />
+        <!-- <LabelSelector v-if="task" v-model="task.labels" /> -->
+      </UForm>
+    </div>
+  </article>
+</template>
