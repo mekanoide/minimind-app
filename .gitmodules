@@ -1,0 +1,3 @@
+[submodule "layers/cloud"]
+path=layers/cloud
+url=git@github.com:mekanoide/minimind-cloud.git

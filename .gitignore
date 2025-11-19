@@ -6,6 +6,9 @@
 .cache
 dist
 
+# Nuxt layers
+layers
+
 # Node dependencies
 node_modules
 

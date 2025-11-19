@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="{{ .Lang }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>{{ .Title }}</title>
+    <style>
+      html {
+        font-family: sans-serif;
+      }
+      .button {
+        background-color: #4caf50;
+        border: none;
+        border-radius: 3rem;
+        corner-shape: squircle;
+        color: white;
+        padding: 1rem 2rem;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Welcome to Minimind!</h1>
+    <a
+      class="button"
+      href="{{ .ConfirmationURL }}"
+    >
+      Confirm my email
+    </a>
+    <p>
+      Or copy and paste the following link into your browser:
+      <a href="{{ .ConfirmationURL }}">{{ .ConfirmationURL }}</a>
+    </p>
+  </body>
+</html>

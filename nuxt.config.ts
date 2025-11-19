@@ -3,6 +3,7 @@ import pkg from './package.json'
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-06',
+  extends: ['../minimind-cloud'],
   devServer: {
     https: true
   },
@@ -10,10 +11,6 @@ export default defineNuxtConfig({
     public: {
       appVersion: pkg.version
     }
-  },
-  alias: {
-    '@core': './app',
-    '@@core': './'
   },
   routeRules: {
     '/**': { ssr: false },
@@ -23,6 +20,7 @@ export default defineNuxtConfig({
     '/lists': { ssr: false },
     '/api/**': { ssr: true, cors: true }
   },
+  css: ['@/assets/css/main.css'],
   app: {
     head: {
       htmlAttrs: {
@@ -70,7 +68,8 @@ export default defineNuxtConfig({
     '@nuxtjs/color-mode',
     '@vite-pwa/nuxt',
     '@nuxt/eslint',
-    '@nuxt/image'
+    '@nuxt/image',
+    '@nuxtjs/supabase'
   ],
   vite: {
     optimizeDeps: {
@@ -179,8 +178,12 @@ export default defineNuxtConfig({
     classSuffix: '',
     storageKey: 'nuxt-color-mode'
   },
+  supabase: {
+    url: process.env.SUPABASE_URL,
+    key: process.env.SUPABASE_ANON_KEY,
+    redirect: false
+  },
   ui: {},
-  css: ['@core/assets/css/main.css'],
   i18n: {
     locales: [
       {
