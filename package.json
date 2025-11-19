@@ -1,7 +1,7 @@
 {
-  "name": "minimind-core",
+  "name": "minimind-app",
   "version": "1.2.17",
-  "private": false,
+  "private": true,
   "type": "module",
   "scripts": {
     "build": "nuxt build",

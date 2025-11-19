@@ -3,7 +3,6 @@ import pkg from './package.json'
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-06',
-  extends: ['../minimind-cloud'],
   devServer: {
     https: true
   },
