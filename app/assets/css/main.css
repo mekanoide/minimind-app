@@ -165,7 +165,7 @@ html {
   }
 
   & pre {
-    @apply p-4 rounded-3xl bg-neutral-800 text-neutral-300;
+    @apply p-4 rounded-3xl bg-neutral-800 dark:bg-neutral-700/30 text-neutral-300;
   }
 
   & pre span {

@@ -16,7 +16,7 @@ WORKDIR /app
 # Copy package.json and pnpm-lock.yaml
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 
-# Instalar dependencias
+# Install dependencies
 RUN pnpm install
 
 # Copy the rest of the application

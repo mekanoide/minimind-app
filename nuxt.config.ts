@@ -192,13 +192,7 @@ export default defineNuxtConfig({
         file: 'en-GB.yaml'
       },
       {
-        code: 'en-US',
-        iso: 'en-US',
-        name: 'English (US)',
-        file: 'en-GB.yaml'
-      },
-      {
-        code: 'es',
+        code: 'es-ES',
         iso: 'es-ES',
         name: 'Español',
         file: 'es-ES.yaml'

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
 
-const publicConfig = useRuntimeConfig().public
-
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
@@ -38,27 +36,22 @@ function handleClose() {
         :key="item.to"
         :to="item.to"
         class="flex items-center gap-2 rounded-3xl p-2 font-semibold transition-all duration-300"
-        @click="handleClose"
-      >
+        @click="handleClose">
         <UIcon
           :name="item.icon"
-          size="24"
-        />
+          size="24" />
         <span>{{ item.label }}</span>
       </NuxtLink>
       <div
         role="separator"
-        class="w-full my-4 border-b border-neutral-900/30"
-      />
+        class="w-full my-4 border-b border-neutral-900/30" />
       <NuxtLink
         to="/settings"
         class="flex items-center gap-2 rounded-3xl p-2 font-semibold transition-all duration-300"
-        @click="handleClose"
-      >
+        @click="handleClose">
         <UIcon
           name="i-tabler-settings"
-          size="24"
-        />
+          size="24" />
         <span>{{ $t('settings.title') }}</span>
       </NuxtLink>
     </div>
@@ -67,7 +60,7 @@ function handleClose() {
 
 <style scoped>
 .router-link-exact-active {
-  background-color: var(--color-neutral-900);
+  background-color: var(--color-neutral-800);
   color: var(--ui-primary);
 }
 </style>
