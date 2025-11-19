@@ -17,7 +17,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 
 # Instalar dependencias
-RUN pnpm install --frozen-lockfile --optional
+RUN pnpm install
 
 # Copy the rest of the application
 COPY . .
