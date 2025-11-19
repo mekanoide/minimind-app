@@ -13,13 +13,8 @@ RUN npm install -g pnpm
 
 WORKDIR /app
 
-# Copiar archivos git
-COPY .gitmodules ./
-
-RUN git submodule update --init --recursive
-
 # Copy package.json and pnpm-lock.yaml
-COPY package.json nuxt.config.ts pnpm-lock.yaml* pnpm-workspace.yaml* ./
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 
 # Instalar dependencias
 RUN pnpm install --frozen-lockfile --optional
