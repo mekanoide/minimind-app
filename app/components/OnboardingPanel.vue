@@ -5,7 +5,7 @@ const appStore = useAppStore()
 </script>
 
 <template>
-  <section class="fixed z-50 inset-0 bg-neutral-100 dark:bg-neutral-900 p-4">
+  <section class="fixed z-50 inset-0 bg-neutral-100 dark:bg-neutral-800 p-4">
     <div class="mx-auto max-w-2xl">
       <LogoComplete class="h-6 my-8 text-primary dark:text-primary" />
       <h1 class="text-4xl font-semibold">{{ $t('onboarding.title') }}</h1>

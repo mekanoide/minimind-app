@@ -211,7 +211,7 @@ watchDebounced(
         </template>
       </draggable>
       <NewListItem
-        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-100"
+        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-800 bg-neutral-100"
         :disabled="listItems.length >= 999"
         @add="handleAddNewItem"
       />

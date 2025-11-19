@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <BubbleMenu
       v-if="editor && isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-neutral-100 dark:bg-neutral-900 rounded-3xl shadow-xl p-2 border border-neutral-300 dark:border-neutral-800"
+      class="flex gap-1 items-stretch bg-neutral-100 dark:bg-neutral-800 rounded-3xl shadow-xl p-2 border border-neutral-300 dark:border-neutral-800"
       :options="{ placement: 'bottom' }"
     >
       <UButton
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
     </StickyContainer>
     <footer
       v-if="editor"
-      class="sticky bottom-0 px-6 py-2 text-sm text-neutral-500 bg-neutral-100 dark:bg-neutral-900"
+      class="sticky bottom-0 px-6 py-2 text-sm text-neutral-500 bg-neutral-100 dark:bg-neutral-800"
     >
       <div class="flex items-center">
         <span> {{ words }} {{ $t('words') }} </span>

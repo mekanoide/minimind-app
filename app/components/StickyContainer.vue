@@ -49,8 +49,8 @@ onClickOutside(container, () => {
       ref="container"
       role="dialog"
       aria-modal="true"
-      class="shadow-2xl rounded-t-3xl fixed left-0 right-0 z-30 p-4 bg-neutral-100 dark:bg-neutral-900"
-      :style="{ bottom: `${toolbarBottom}px` }"
+      class="shadow-2xl rounded-3xl fixed left-2 right-2 z-30 p-4 bg-neutral-100 dark:bg-neutral-800"
+      :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem)` }"
     >
       <slot />
     </section>

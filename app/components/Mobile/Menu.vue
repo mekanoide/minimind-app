@@ -31,7 +31,7 @@ const menuItems = [
 
 <template>
   <nav
-    class="flex gap-2 justify-around items-center w-full px-4 h-16 bg-neutral-100 dark:bg-neutral-900 z-10"
+    class="flex gap-2 justify-around items-center w-full px-4 h-16 bg-neutral-100 dark:bg-neutral-800 z-10"
   >
     <ULink
       v-for="item in menuItems"

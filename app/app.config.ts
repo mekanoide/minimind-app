@@ -2,7 +2,7 @@ export default defineAppConfig({
   ui: {
     colors: {
       primary: 'var(--primary)',
-      neutral: 'zinc'
+      neutral: 'neutral'
     },
     badge: {
       slots: {
