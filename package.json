@@ -9,8 +9,7 @@
     "dev": "nuxt dev -p 3003 --hostname 0.0.0.0",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare",
-    "prebuild": "git submodule update --init --recursive"
+    "postinstall": "nuxt prepare"
   },
   "dependencies": {
     "@nuxt/fonts": "0.11.4",
