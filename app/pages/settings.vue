@@ -4,18 +4,9 @@ const { openConfirmation } = useConfirmation()
 
 const { t, locale, locales, setLocale } = useI18n()
 
-const selectedLocale = computed({
+const localeModel = computed({
   get: () => locale.value,
   set: (value) => setLocale(value)
-})
-
-const displayLocales = computed(() => {
-  return locales.value.map((item) => {
-    return {
-      label: item.name,
-      value: item.code
-    }
-  })
 })
 
 async function handleDeleteData() {
@@ -37,11 +28,11 @@ async function handleDeleteData() {
     <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
     <section class="space-y-2">
       <h2 class="text-lg font-semibold">{{ $t('settings.language') }}</h2>
-      <USelect
-        v-model="selectedLocale"
-        class="w-full"
-        :items="displayLocales"
-        :label="false"
+      <ULocaleSelect
+        :model-value="locale"
+        :locales="Object.values(locales)"
+        size="xl"
+        @update:model-value="setLocale($event)"
       />
     </section>
     <section class="space-y-4">
@@ -50,6 +41,7 @@ async function handleDeleteData() {
       </h2>
       <p>{{ $t('settings.clear_local_data_description') }}</p>
       <UButton
+        size="xl"
         :label="$t('settings.clear_data')"
         @click="handleDeleteData"
       />
@@ -58,7 +50,7 @@ async function handleDeleteData() {
       <h2 class="text-lg font-semibold">{{ $t('settings.color_mode') }}</h2>
       <UColorModeSelect
         class="mt-4"
-        size="lg"
+        size="xl"
         color="primary"
       />
     </section>
