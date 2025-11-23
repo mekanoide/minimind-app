@@ -94,6 +94,10 @@ auth:
   welcome:
     title: Your account has been created
     description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
+  confirm:
+    title: Confirm your email
+    description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
+    success: Your email has been confirmed
 
 sorting:
   by_creation: By creation

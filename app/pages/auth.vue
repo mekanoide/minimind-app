@@ -48,7 +48,7 @@ async function handleRegisterSubmit(payload: FormSubmitEvent<Schema>) {
     payload.data.password
   )
   if (error) return
-  navigateTo('/welcome')
+  navigateTo('/confirm')
   console.log({ data, error })
 }
 

@@ -94,6 +94,10 @@ auth:
   welcome:
     title: Tu cuenta ha sido creada
     description: Confirma tu correo pinchando en el enlace que te hemos enviado. Si no lo encuentras, revisa tu bandeja de spam.
+  confirm:
+    title: Confirma tu correo
+    description: Por favor, confirma tu correo pinchando en el enlace que te hemos enviado.
+    success: Tu correo ha sido confirmado
 
 sorting:
   by_creation: Por creación

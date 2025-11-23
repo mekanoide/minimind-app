@@ -4,11 +4,6 @@ const { openConfirmation } = useConfirmation()
 
 const { t, locale, locales, setLocale } = useI18n()
 
-const localeModel = computed({
-  get: () => locale.value,
-  set: (value) => setLocale(value)
-})
-
 async function handleDeleteData() {
   const confirmation = await openConfirmation({
     title: t('settings.clear_local_data_confirmation'),

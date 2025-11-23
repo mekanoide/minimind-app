@@ -5,7 +5,17 @@ definePageMeta({
 </script>
 
 <template>
-  <div>
-    <h1>HEY</h1>
+  <div class="flex flex-col items-center">
+    <LogoComplete class="h-6 my-8 text-primary dark:text-primary" />
+    <UPageCard class="w-lg">
+      <template #header>
+        <h1 class="text-3xl font-bold">{{ $t('auth.confirm.title') }}</h1>
+      </template>
+      <template #body>
+        <p>{{ $t('auth.confirm.description') }}</p>
+      </template>
+    </UPageCard>
   </div>
 </template>
+
+<style scoped></style>

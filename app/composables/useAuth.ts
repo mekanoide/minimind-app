@@ -18,9 +18,6 @@ export function useAuth() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password
-      /*       options: {
-        emailRedirectTo: 'https://minimind.es/welcome'
-      } */
     })
 
     return { data, error }
