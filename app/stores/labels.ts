@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Label } from '../../types/label'
+import type { Label } from '../../types/content'
 import { useContextsStore } from './contexts'
 
 export const useLabelsStore = defineStore('labels', () => {

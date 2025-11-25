@@ -1,10 +1,10 @@
 import type Dexie from 'dexie'
-import type { Context } from '@@/types/context'
+import type { Context } from '@@/types/content'
 import type { Link } from '@@/types/link'
-import type { Note } from '@@/types/note'
-import type { List } from '@@/types/list'
-import type { Label } from '@@/types/label'
-import type { Task } from '@@/types/task'
+import type { Note } from '@@/types/content'
+import type { List } from '@@/types/content'
+import type { Label } from '@@/types/content'
+import type { Task } from '@@/types/content'
 
 export type TableKey = 'notes' | 'lists' | 'contexts' | 'tasks' | 'labels'
 

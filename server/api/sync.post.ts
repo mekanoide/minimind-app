@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from '#supabase/server'
-import type { Note } from '@@/types/note'
-import type { Task } from '@@/types/task'
+import type { Note } from '@@/types/content'
+import type { Task } from '@@/types/content'
 
 interface SyncOperation {
   id: string

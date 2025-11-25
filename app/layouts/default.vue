@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
 
+const user = useSupabaseUser()
+
 const version = useRuntimeConfig().public.appVersion
 const contextsStore = useContextsStore()
 </script>
@@ -33,13 +35,18 @@ const contextsStore = useContextsStore()
           to="/auth"
           >{{ $t('logout') }}</UButton
         > -->
+
+        <div v-if="user">{{ user.email }}</div>
         <div class="text-xs">{{ $t('version') }} {{ version }}</div>
       </div>
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
-    <MobileMenu class="block lg:hidden row-2 fixed bottom-0" />
+    <div class="flex gap-2 lg:hidden fixed left-2 right-2 bottom-2 z-20">
+      <MobileMenu class="flex-1" />
+      <slot name="button" />
+    </div>
     <main
-      class="lg:overflow-y-auto flex-1 lg:col-span-10 px-4 pt-8 pb-28 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none"
+      class="lg:overflow-y-auto flex-1 lg:col-span-10 px-4 pt-8 pb-24 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none"
     >
       <slot />
     </main>

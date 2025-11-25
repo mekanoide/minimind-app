@@ -5,19 +5,16 @@ const menuItems = [
   {
     label: t('notes.title'),
     icon: 'i-tabler-pencil',
-    value: 'notes',
     to: '/notes'
   },
   {
     label: t('lists.title'),
     icon: 'i-tabler-list',
-    value: 'lists',
     to: '/lists'
   },
   {
     label: t('tasks.title'),
     icon: 'i-tabler-checkbox',
-    value: 'tasks',
     to: '/tasks'
   }
   /*  {
@@ -31,7 +28,8 @@ const menuItems = [
 
 <template>
   <nav
-    class="flex gap-2 justify-around items-center w-full px-4 h-16 bg-neutral-100 dark:bg-neutral-800 z-10"
+    role="navigation"
+    class="flex gap-2 justify-around items-center px-4 h-16 bg-neutral-100 dark:bg-neutral-800 z-10 rounded-3xl shadow-lg"
   >
     <ULink
       v-for="item in menuItems"

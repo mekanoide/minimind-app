@@ -1,4 +1,4 @@
-import type { Context } from '../../types/context'
+import type { Context } from '../../types/content'
 
 export const MAX_CONTEXTS = 6
 

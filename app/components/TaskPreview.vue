@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Task } from '../../types/task'
+import type { Task } from '../../types/content'
 import { useTasksStore } from '../stores/tasks'
 
 const tasksStore = useTasksStore()

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Context } from '../../types/context'
+import type { Context } from '../../types/content'
 import { useContextsStore } from '../stores/contexts'
 
 const props = defineProps<{

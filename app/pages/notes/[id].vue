@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
 import { useNotesStore } from '../../stores/notes'
-import type { Note } from '../../../types/note'
+import type { Note } from '../../../types/content'
 
 definePageMeta({
   layout: 'headerless'

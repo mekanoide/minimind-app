@@ -8,7 +8,6 @@ definePageMeta({
 
 const { t } = useI18n()
 const auth = useAuth()
-const user = useSupabaseUser()
 
 const fields: AuthFormField[] = [
   {
@@ -38,18 +37,14 @@ type Schema = z.output<typeof schema>
 
 async function handleLoginSubmit(payload: FormSubmitEvent<Schema>) {
   const { error } = await auth.signIn(payload.data.email, payload.data.password)
-  if (error) return
-  if (user.value) navigateTo('/')
+  if (error) throw error
+  navigateTo('/')
 }
 
 async function handleRegisterSubmit(payload: FormSubmitEvent<Schema>) {
-  const { data, error } = await auth.signUp(
-    payload.data.email,
-    payload.data.password
-  )
+  const { error } = await auth.signUp(payload.data.email, payload.data.password)
   if (error) return
   navigateTo('/confirm')
-  console.log({ data, error })
 }
 
 const tabs = [

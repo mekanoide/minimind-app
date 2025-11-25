@@ -1,4 +1,4 @@
-import type { Note } from '@@/types/note'
+import type { Note } from '@@/types/content'
 import type { Database } from '@@/types/supabase'
 
 export const useSupabase = () => {
@@ -32,12 +32,12 @@ export const useSupabase = () => {
   const syncNotes = async (notes: Note[]) => {
     if (!user.value?.id) throw new Error('No user logged in')
 
-    const { error } = await supabase
-      .from('notes')
-      .upsert(notes.map(note => ({
+    const { error } = await supabase.from('notes').upsert(
+      notes.map((note) => ({
         ...note,
         user_id: user.value?.id
-      })))
+      }))
+    )
 
     if (error) throw error
   }
@@ -50,7 +50,7 @@ export const useSupabase = () => {
       .delete()
       .eq('id', id)
       .eq('user_id', user.value.id)
-    
+
     if (error) throw error
   }
 
@@ -82,4 +82,4 @@ export const useSupabase = () => {
     deleteNote,
     subscribeToNotes
   }
-} 
+}

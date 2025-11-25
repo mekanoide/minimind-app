@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Task } from '../../types/task'
+import type { Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from './contexts'
 

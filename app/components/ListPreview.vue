@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { List } from '../../types/list'
+import type { List } from '../../types/content'
 
 // Component props definition
 const props = defineProps<{

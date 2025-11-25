@@ -4,6 +4,10 @@ import { useContextsStore } from '../../stores/contexts'
 import type { SortConfig } from '../../../types/sorting'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
+definePageMeta({
+  layout: false
+})
+
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
@@ -70,37 +74,43 @@ watch(
 
 <template>
   <div class="space-y-4">
-    <DashboardHeader :title="$t('lists.title')">
-      <template #left>
-        <SortSelector
-          v-model="sortConfig"
-          :options="sortOptions"
+    <NuxtLayout name="default">
+      <DashboardHeader :title="$t('lists.title')">
+        <template #left>
+          <SortSelector
+            v-model="sortConfig"
+            :options="sortOptions"
+          />
+        </template>
+        <template #right>
+          <UButton
+            v-if="isDesktop"
+            :label="$t('lists.add')"
+            icon="i-tabler-circle-plus"
+            size="xl"
+            class="px-6"
+            @add="handleAddList"
+          />
+        </template>
+      </DashboardHeader>
+      <CardContainer v-if="listsStore.lists.length > 0">
+        <ListPreview
+          v-for="list in listsStore.sortedLists"
+          :key="list.id"
+          :list="list"
         />
-      </template>
-      <template #right>
+      </CardContainer>
+      <EmptyNotice
+        v-else
+        :title="$t('lists.no_lists')"
+      />
+      <template #button>
         <AddButton
-          :label="$t('lists.add')"
-          icon="i-tabler-list"
+          v-if="!isDesktop"
+          :aria-label="$t('lists.add')"
           @add="handleAddList"
         />
       </template>
-    </DashboardHeader>
-    <CardContainer v-if="listsStore.lists.length > 0">
-      <ListPreview
-        v-for="list in listsStore.sortedLists"
-        :key="list.id"
-        :list="list"
-      />
-    </CardContainer>
-    <EmptyNotice
-      v-else
-      :title="$t('lists.no_lists')"
-    />
-    <AddButton
-      v-if="!isDesktop"
-      :label="$t('lists.add')"
-      icon="i-tabler-list"
-      @add="handleAddList"
-    />
+    </NuxtLayout>
   </div>
 </template>

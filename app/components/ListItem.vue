@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ListItem } from '../../types/list'
+import type { ListItem } from '../../types/content'
 
 const emit = defineEmits<{
   (e: 'delete'): void

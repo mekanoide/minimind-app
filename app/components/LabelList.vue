@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Label } from '../../types/label'
+import type { Label } from '../../types/content'
 import { useLabelsStore } from '../stores/labels'
 
 const props = defineProps<{

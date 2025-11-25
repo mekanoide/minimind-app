@@ -51,13 +51,14 @@
 
 @theme static {
   --font-mono: 'JetBrains Mono', monospace;
-  --shadow-xl: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.15),
-    0 0.0625rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15);
-  --shadow-2xl: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.15),
-    0 0.0625rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15),
-    0 2rem 8rem rgb(0 0 0 / 0.15);
+  --shadow-lg: 0 0.125rem 0.25rem rgb(0 0 0 / 0.15),
+    0 0.125rem 0.5rem rgb(0 0 0 / 0.15), 0 0.5rem 2rem rgb(0 0 0 / 0.15);
+  --shadow-xl: 0 0.125rem 0.25rem rgb(0 0 0 / 0.15),
+    0 0.125rem 0.5rem rgb(0 0 0 / 0.15), 0 0.5rem 2rem rgb(0 0 0 / 0.15),
+    0 1rem 4rem rgb(0 0 0 / 0.15);
+  --shadow-2xl: 0 0.125rem 0.25rem rgb(0 0 0 / 0.15),
+    0 0.125rem 0.5rem rgb(0 0 0 / 0.15), 0 0.5rem 2rem rgb(0 0 0 / 0.15),
+    0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
 }
 
 ::selection {
@@ -229,4 +230,19 @@ html {
   & .hljs-strong {
     font-weight: 700;
   }
+}
+
+/**
+ * Transitions
+ */
+
+.pop-enter-active,
+.pop-leave-active {
+  transition: all 240ms ease;
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  scale: 0.5;
 }

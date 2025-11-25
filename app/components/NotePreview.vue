@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Note } from '../../types/note'
+import type { Note } from '../../types/content'
 
 const props = defineProps<{
   note: Note
@@ -14,15 +14,18 @@ const preview = computed(() => useMarkdown(props.note.preview))
   <MasonryCard>
     <NuxtLink
       :to="`/notes/${props.note.id}`"
-      class="space-y-2">
+      class="space-y-2"
+    >
       <h3
         v-if="props.note.title"
-        class="text-lg font-semibold">
+        class="text-lg font-semibold"
+      >
         {{ props.note.title }}
       </h3>
       <div
         v-html="preview"
-        class="text-sm" />
+        class="text-sm"
+      />
       <footer>
         <span class="text-xs text-neutral-500">
           {{ $t('updated_at') }}
@@ -30,7 +33,8 @@ const preview = computed(() => useMarkdown(props.note.preview))
             :locale="locale"
             :datetime="props.note.updatedAt"
             date-style="long"
-            time-style="short" />
+            time-style="short"
+          />
         </span>
       </footer>
     </NuxtLink>

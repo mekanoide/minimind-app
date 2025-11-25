@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
-import type { List } from '../../types/list'
+import type { List } from '../../types/content'
 import type { ListSortOption, SortOrder } from '../../types/sorting'
 
 export const useListsStore = defineStore('lists', () => {

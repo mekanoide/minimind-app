@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
-import type { Context } from '../../types/context'
+import type { Context } from '../../types/content'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'
 

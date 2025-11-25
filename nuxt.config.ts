@@ -165,7 +165,7 @@ export default defineNuxtConfig({
     client: true
   },
   devtools: {
-    enabled: false,
+    enabled: true,
     timeline: {
       enabled: true
     },
@@ -180,6 +180,7 @@ export default defineNuxtConfig({
   supabase: {
     url: process.env.SUPABASE_URL,
     key: process.env.SUPABASE_ANON_KEY,
+    useSsrCookies: false,
     redirect: false
   },
   ui: {},

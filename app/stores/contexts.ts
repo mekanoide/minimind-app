@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { Context } from '../../types/context'
+import type { Context } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'

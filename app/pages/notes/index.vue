@@ -8,6 +8,7 @@ const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
 definePageMeta({
+  layout: false,
   alias: ['/', '/notes']
 })
 
@@ -72,38 +73,44 @@ watch(
 
 <template>
   <div class="space-y-4">
-    <DashboardHeader :title="$t('notes.title')">
-      <template #left>
-        <SortSelector
-          v-model="sortConfig"
-          :options="sortOptions"
+    <NuxtLayout name="default">
+      <DashboardHeader :title="$t('notes.title')">
+        <template #left>
+          <SortSelector
+            v-model="sortConfig"
+            :options="sortOptions"
+          />
+        </template>
+        <template #right>
+          <UButton
+            v-if="isDesktop"
+            :label="$t('notes.add')"
+            size="xl"
+            icon="i-tabler-circle-plus"
+            class="px-6"
+            @add="handleAddNote"
+          />
+        </template>
+      </DashboardHeader>
+      <!-- Notes -->
+      <CardContainer v-if="notesStore.notes.length > 0">
+        <NotePreview
+          v-for="note in notesStore.sortedNotes"
+          :key="note.id"
+          :note="note"
         />
-      </template>
-      <template #right>
+      </CardContainer>
+      <EmptyNotice
+        v-else
+        :title="$t('notes.no_notes')"
+      />
+      <template #button>
         <AddButton
-          :label="$t('notes.add')"
-          icon="i-tabler-pencil-plus"
+          v-if="!isDesktop"
+          :aria-label="$t('notes.add')"
           @add="handleAddNote"
         />
       </template>
-    </DashboardHeader>
-    <!-- Notes -->
-    <CardContainer v-if="notesStore.notes.length > 0">
-      <NotePreview
-        v-for="note in notesStore.sortedNotes"
-        :key="note.id"
-        :note="note"
-      />
-    </CardContainer>
-    <EmptyNotice
-      v-else
-      :title="$t('notes.no_notes')"
-    />
-    <AddButton
-      v-if="!isDesktop"
-      :label="$t('notes.add')"
-      icon="i-tabler-pencil-plus"
-      @add="handleAddNote"
-    />
+    </NuxtLayout>
   </div>
 </template>

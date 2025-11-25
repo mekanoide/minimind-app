@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Note } from '../../types/note'
+import type { Note } from '../../types/content'
 import type { SortByOption } from '../../types/sorting'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'

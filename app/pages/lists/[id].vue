@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useListsStore } from '../../stores/lists'
-import type * as list_1 from '../../../types/list'
+import type { List, ListItem } from '../../../types/content'
 import draggable from 'vuedraggable'
 
 definePageMeta({
@@ -12,7 +12,7 @@ const listsStore = useListsStore()
 
 const { t } = useI18n()
 
-const list = ref<list_1.List | null>(null)
+const list = ref<List | null>(null)
 const isShowingMenu = ref<boolean>(false)
 
 const menuItems = [
@@ -41,7 +41,7 @@ const listItems = computed({
       (a, b) => (a.position ?? 0) - (b.position ?? 0)
     )
   },
-  set(newItems: list_1.ListItem[]) {
+  set(newItems: ListItem[]) {
     if (!list.value) return
     console.log('newItems', newItems)
     const updatedListOrder = updateListOrder(newItems)
@@ -49,7 +49,7 @@ const listItems = computed({
   }
 })
 
-function updateListOrder(items: list_1.ListItem[]): list_1.ListItem[] {
+function updateListOrder(items: ListItem[]): ListItem[] {
   return items.map((item, index) => {
     return {
       ...item,
@@ -99,7 +99,7 @@ function handleBack() {
   navigateTo('/lists')
 }
 
-function handleItemUpdate(updatedItem: list_1.ListItem, index: number) {
+function handleItemUpdate(updatedItem: ListItem, index: number) {
   if (!list.value) return
 
   console.log(updatedItem)
@@ -145,12 +145,12 @@ function handleRemoveItem(index: number) {
   list.value.content = updateListOrder(list.value.content)
 }
 
-function handleAddNewItem(item: Partial<list_1.ListItem>) {
+function handleAddNewItem(item: Partial<ListItem>) {
   if (!list.value || !item.title) return
-  const newItem: list_1.ListItem = {
+  const newItem: ListItem = {
     ...item,
     position: list.value.content.length
-  } as list_1.ListItem
+  } as ListItem
   list.value.content.push(newItem)
 }
 
@@ -211,7 +211,7 @@ watchDebounced(
         </template>
       </draggable>
       <NewListItem
-        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-800 bg-neutral-100"
+        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-100"
         :disabled="listItems.length >= 999"
         @add="handleAddNewItem"
       />
