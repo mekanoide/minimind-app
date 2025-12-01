@@ -1,215 +1,775 @@
 // composables/useSync.ts
 import { useDebounceFn, useIntervalFn } from '@vueuse/core'
-import type { Note } from '../../types/content'
-import type { Task } from '../../types/content'
-import type { List } from '../../types/content'
+import type { SyncableEntity, TableKey } from '../../types/database'
+import type { Context } from '../../types/content'
+import type { RemoteContext, RemoteEntity } from '../../types/supabase'
+import { db } from '~/services/db'
+/**
+ * Sync interval in milliseconds (30 seconds)
+ */
+const SYNC_INTERVAL = 30000
 
+/**
+ * Composable for syncing local IndexedDB data with Supabase.
+ * Handles automatic background synchronization when user is authenticated.
+ *
+ * @returns Sync state and control methods
+ */
 export const useSync = () => {
   const user = useSupabaseUser()
   const client = useSupabaseClient()
-  const db = useDB() // Tu instancia de Dexie
+  const { get } = useDatabase()
 
+  // State
   const isSyncing = ref(false)
-  const lastSyncTime = ref<Date | null>(null)
+  const lastSyncTime = ref<number | null>(null)
   const syncError = ref<string | null>(null)
+  const syncStats = ref({
+    contextsPending: 0,
+    notesPending: 0,
+    tasksPending: 0,
+    listsPending: 0,
+    totalPending: 0
+  })
 
-  // Configuración del intervalo de sincronización
-  const SYNC_INTERVAL = 30000 // 30 segundos
+  // ==================== Helper Functions ====================
 
   /**
-   * Sincroniza una tabla específica
+   * Checks if an item needs synchronization.
+   * Items with syncedAt === null or updatedAt > syncedAt need sync.
+   *
+   * @param item - The item to check
+   * @returns True if item needs sync, false otherwise
    */
-  async function syncTable<
-    T extends { id: string; updatedAt: Date; userId?: string }
-  >(
-    tableName: 'notes' | 'tasks' | 'lists',
-    localTable: any, // Tabla de Dexie
-    supabaseTable: string
-  ) {
-    try {
-      if (!user.value) return
+  function localItemNeedsSync(item: SyncableEntity): boolean {
+    return item.syncedAt === null || item.updatedAt > item.syncedAt
+  }
 
-      // 1. Obtener todos los datos locales del usuario
-      const localData = (await localTable.toArray()) as T[]
+  /**
+   * Gets pending sync items from a specific table.
+   *
+   * @param table - The table to query
+   * @returns Promise resolving to array of pending items
+   */
+  async function getPendingItems(table: TableKey): Promise<SyncableEntity[]> {
+    const items = await get(table)
+    const pending = items.filter(localItemNeedsSync)
+    return pending
+  }
 
-      // 2. Obtener datos remotos desde la última sincronización o todos
-      const { data: remoteData, error } = await client
-        .from(supabaseTable)
-        .select('*')
-        .eq('user_id', user.value.id)
+  /**
+   * Fetches remote data from Supabase for a specific table.
+   *
+   * @param supabaseTable - The Supabase table name
+   * @returns Promise resolving to remote data array
+   */
+  async function fetchRemoteData(supabaseTable: string) {
+    const { data, error } = await client.from(supabaseTable).select('*')
 
-      if (error) throw error
+    if (error) throw error
+    return data || []
+  }
 
-      // 3. Crear mapas para comparación rápida
-      const localMap = new Map(localData.map((item) => [item.id, item]))
-      const remoteMap = new Map(
-        (remoteData || []).map((item) => [item.id, item])
-      )
+  /**
+   * Compares local and remote timestamps.
+   *
+   * @param localTimestamp - Local updatedAt timestamp
+   * @param remoteTimestamp - Remote updated_at ISO string
+   * @returns Comparison result: 'local-newer' | 'remote-newer' | 'equal'
+   */
+  function compareTimestamps(
+    localTimestamp: number,
+    remoteTimestamp: string
+  ): 'local-newer' | 'remote-newer' | 'equal' {
+    const remoteMs = new Date(remoteTimestamp).getTime()
 
-      const toUpload: T[] = []
-      const toDownload: T[] = []
-      const toUpdate: T[] = []
+    if (localTimestamp > remoteMs) return 'local-newer'
+    if (remoteMs > localTimestamp) return 'remote-newer'
+    return 'equal'
+  }
 
-      // 4. Comparar y determinar qué hacer con cada registro
-      for (const [id, localItem] of localMap) {
-        const remoteItem = remoteMap.get(id)
+  /**
+   * Checks if a local item exists.
+   *
+   * @param tableName - The table to check
+   * @param id - The item ID
+   * @returns Promise resolving to the item or null
+   */
+  async function getLocalItem(
+    tableName: TableKey,
+    id: string
+  ): Promise<SyncableEntity | null> {
+    const item = await db[tableName].get(id)
 
-        if (!remoteItem) {
-          // No existe en remoto, subir
-          toUpload.push(localItem)
-        } else {
-          // Existe en ambos, comparar fechas
-          const localDate = new Date(localItem.updatedAt).getTime()
-          const remoteDate = new Date(remoteItem.updated_at).getTime()
+    if (!item || item.deletedAt !== null) return null
+    return item
+  }
 
-          if (localDate > remoteDate) {
-            // Local es más reciente, actualizar remoto
-            toUpload.push(localItem)
-          } else if (remoteDate > localDate) {
-            // Remoto es más reciente, actualizar local
-            toDownload.push(transformFromRemote(remoteItem))
-          }
-        }
-      }
+  /**
+   * Marks an item as synced by updating its syncedAt timestamp.
+   *
+   * @param tableName - The table containing the item
+   * @param id - The item ID
+   * @param syncedAt - The sync timestamp
+   */
+  async function markAsSynced(
+    tableName: TableKey,
+    id: string,
+    syncedAt: number
+  ): Promise<void> {
+    await db[tableName].update(id, { syncedAt })
+  }
 
-      // 5. Buscar elementos que solo existen en remoto
-      for (const [id, remoteItem] of remoteMap) {
-        if (!localMap.has(id)) {
-          toDownload.push(transformFromRemote(remoteItem))
-        }
-      }
-
-      // 6. Ejecutar operaciones de sincronización
-
-      // Subir a Supabase
-      if (toUpload.length > 0) {
-        const dataToUpload = toUpload.map(transformToRemote)
-        const { error: uploadError } = await client
-          .from(supabaseTable)
-          .upsert(dataToUpload, { onConflict: 'id' })
-
-        if (uploadError) throw uploadError
-      }
-
-      // Descargar a IndexedDB
-      if (toDownload.length > 0) {
-        await localTable.bulkPut(toDownload)
-      }
-
-      console.log(`✅ Sincronizados ${tableName}:`, {
-        subidos: toUpload.length,
-        descargados: toDownload.length
-      })
-    } catch (error) {
-      console.error(`Error sincronizando ${tableName}:`, error)
-      throw error
+  /**
+   * Bulk updates multiple items with syncedAt timestamp.
+   *
+   * @param tableName - The table containing the items
+   * @param ids - Array of item IDs to update
+   * @param syncedAt - The sync timestamp
+   */
+  async function markMultipleAsSynced(
+    tableName: TableKey,
+    ids: string[],
+    syncedAt: number
+  ): Promise<void> {
+    for (const id of ids) {
+      await db[tableName].update(id, { syncedAt })
     }
   }
 
   /**
-   * Transforma datos locales al formato de Supabase
+   * Saves remote items to local IndexedDB.
+   *
+   * @param tableName - The table to save to
+   * @param items - Array of items to save
+   * @param syncedAt - The sync timestamp to mark items with
    */
-  function transformToRemote(localItem: any) {
-    return {
+  async function saveToLocal(
+    tableName: TableKey,
+    items: SyncableEntity[],
+    syncedAt: number
+  ): Promise<void> {
+    if (items.length === 0) return
+
+    const itemsWithSyncedAt = items.map((item) => ({ ...item, syncedAt }))
+    await db[tableName].bulkPut(itemsWithSyncedAt)
+  }
+
+  // ==================== Transformation Functions ====================
+
+  /**
+   * Transforms local item to Supabase format.
+   * Converts camelCase to snake_case and Date objects to ISO strings.
+   * user_id is automatically added by Supabase RLS.
+   *
+   * @param localItem - The local item to transform
+   * @param tableName - The table the item belongs to
+   * @returns Object formatted for Supabase
+   */
+  function transformToRemote(
+    localItem: SyncableEntity,
+    tableName: TableKey
+  ): Record<string, any> {
+    const baseEntity = {
       id: localItem.id,
-      user_id: user.value?.id,
-      title: localItem.title,
-      content: localItem.content,
-      completed: localItem.completed,
-      created_at: localItem.createdAt,
-      updated_at: localItem.updatedAt
-      // ... otros campos según tu esquema
+      created_at: new Date(localItem.createdAt).toISOString(),
+      updated_at: new Date(localItem.updatedAt).toISOString()
     }
+
+    console.log('Table name', tableName)
+
+    // Handle contexts table
+    if (tableName === 'contexts') {
+      return {
+        ...baseEntity,
+        name: localItem.name,
+        color: localItem.color
+      }
+    }
+
+    // All content items have context_id
+    const withContext = {
+      ...baseEntity,
+      context_id: localItem.contextId
+    }
+
+    // Handle notes table
+    if (tableName === 'notes') {
+      return {
+        ...withContext,
+        title: localItem.title,
+        content: localItem.content
+      }
+    }
+
+    // Handle tasks table
+    if (tableName === 'tasks') {
+      return {
+        ...withContext,
+        title: localItem.title,
+        description: localItem.description,
+        completed: localItem.completed,
+        due_date: localItem.dueDate
+          ? new Date(localItem.dueDate).toISOString()
+          : null
+      }
+    }
+
+    // Handle lists table
+    if (tableName === 'lists') {
+      return {
+        ...withContext,
+        title: localItem.title,
+        items: localItem.items
+      }
+    }
+
+    return baseEntity
   }
 
   /**
-   * Transforma datos de Supabase al formato local
+   * Transforms remote Supabase item to local format.
+   * Converts snake_case to camelCase and ISO strings to timestamps.
+   * user_id is NOT included in local storage.
+   *
+   * @param remoteItem - The remote item from Supabase
+   * @param tableName - The table the item belongs to
+   * @returns Local formatted entity
    */
-  function transformFromRemote(remoteItem: any) {
-    return {
+  function transformFromRemote(
+    remoteItem: any,
+    tableName: TableKey
+  ): SyncableEntity {
+    const baseEntity = {
       id: remoteItem.id,
-      userId: remoteItem.user_id,
-      title: remoteItem.title,
-      content: remoteItem.content,
-      completed: remoteItem.completed,
-      createdAt: new Date(remoteItem.created_at),
-      updatedAt: new Date(remoteItem.updated_at)
-      // ... otros campos según tu esquema
+      createdAt: new Date(remoteItem.created_at).getTime(),
+      updatedAt: new Date(remoteItem.updated_at).getTime(),
+      syncedAt: Date.now(),
+      deletedAt: null
+    }
+    console.log('table name', tableName)
+    // Handle contexts table
+    if (tableName === 'contexts') {
+      return {
+        ...baseEntity,
+        name: remoteItem.name,
+        color: remoteItem.color
+      }
+    }
+
+    // Content items with context
+    const withContext = {
+      ...baseEntity,
+      contextId: remoteItem.context_id || null
+    }
+
+    // Handle notes table
+    if (tableName === 'notes') {
+      return {
+        ...withContext,
+        title: remoteItem.title,
+        content: remoteItem.content
+      }
+    }
+
+    // Handle tasks table
+    if (tableName === 'tasks') {
+      return {
+        ...withContext,
+        title: remoteItem.title,
+        description: remoteItem.description || '',
+        completed: remoteItem.completed,
+        dueDate: remoteItem.due_date
+          ? new Date(remoteItem.due_date).getTime()
+          : undefined
+      }
+    }
+
+    // Handle lists table
+    if (tableName === 'lists') {
+      return {
+        ...withContext,
+        title: remoteItem.title,
+        items: remoteItem.items || []
+      }
+    }
+
+    return baseEntity as SyncableEntity
+  }
+
+  // ==================== Sync Resolution Functions ====================
+
+  /**
+   * Categorizes local items based on comparison with remote data.
+   * Determines which items need to be uploaded, downloaded, or just marked as synced.
+   *
+   * @param pendingLocal - Array of local items pending sync
+   * @param remoteMap - Map of remote items by ID
+   * @returns Object containing categorized items
+   */
+  async function categorizeItems(
+    pendingLocal: SyncableEntity[],
+    remoteMap: Map<string, any>,
+    tableName: TableKey
+  ) {
+    const toUpload: SyncableEntity[] = []
+    const toDownload: SyncableEntity[] = []
+    const toMarkSynced: string[] = []
+
+    for (const localItem of pendingLocal) {
+      const remoteItem = remoteMap.get(localItem.id)
+
+      if (!remoteItem) {
+        // Item doesn't exist remotely, upload it
+        toUpload.push(localItem)
+      } else {
+        // Item exists in both, compare timestamps
+        const comparison = compareTimestamps(
+          localItem.updatedAt,
+          remoteItem.updated_at
+        )
+
+        if (comparison === 'local-newer') {
+          toUpload.push(localItem)
+        } else if (comparison === 'remote-newer') {
+          toDownload.push(transformFromRemote(remoteItem, tableName))
+        } else {
+          // Items are equal, just mark as synced
+          toMarkSynced.push(localItem.id)
+        }
+      }
+
+      // Remove from map to track processed items
+      remoteMap.delete(localItem.id)
+    }
+
+    return { toUpload, toDownload, toMarkSynced }
+  }
+
+  /**
+   * Finds remote items that don't exist locally or are outdated.
+   *
+   * @param tableName - The table to check
+   * @param remoteMap - Map of remaining unprocessed remote items
+   * @returns Array of items to download
+   */
+  async function findMissingLocalItems(
+    tableName: TableKey,
+    remoteMap: Map<string, RemoteEntity>
+  ): Promise<SyncableEntity[]> {
+    const toDownload: SyncableEntity[] = []
+
+    for (const [id, remoteItem] of remoteMap) {
+      const localItem = await getLocalItem(tableName, id)
+
+      if (!localItem) {
+        // Doesn't exist locally
+        toDownload.push(transformFromRemote(remoteItem, tableName))
+      } else {
+        // Exists but might be outdated
+        const comparison = compareTimestamps(
+          localItem.updatedAt,
+          remoteItem.updated_at
+        )
+
+        if (comparison === 'remote-newer') {
+          toDownload.push(transformFromRemote(remoteItem, tableName))
+        }
+      }
+    }
+
+    return toDownload
+  }
+
+  /**
+   * Uploads local items to Supabase.
+   *
+   * @param supabaseTable - The Supabase table name
+   * @param items - Array of items to upload
+   * @returns Promise that resolves when upload completes
+   */
+  async function uploadToRemote(
+    tableName: TableKey,
+    items: SyncableEntity[]
+  ): Promise<void> {
+    if (items.length === 0) return
+
+    const dataToUpload = items.map((item) => transformToRemote(item, tableName))
+    const { error } = await client
+      .from(tableName)
+      .upsert(dataToUpload, { onConflict: 'id' })
+
+    if (error) throw error
+  }
+
+  /**
+   * Logs sync results for debugging.
+   *
+   * @param tableName - The table that was synced
+   * @param uploaded - Number of items uploaded
+   * @param downloaded - Number of items downloaded
+   * @param synced - Number of items marked as synced
+   */
+  function logSyncResults(
+    tableName: string,
+    uploaded: number,
+    downloaded: number,
+    synced: number
+  ): void {
+    const total = uploaded + downloaded + synced
+    console.log(`✅ ${tableName}:`, {
+      uploaded,
+      downloaded,
+      synced,
+      total
+    })
+  }
+
+  // ==================== Main Sync Functions ====================
+
+  /**
+   * Syncs contexts using slot for conflict resolution
+   */
+  async function syncContextsTable(): Promise<{
+    uploaded: number
+    downloaded: number
+    synced: number
+  }> {
+    if (!user.value) {
+      return { uploaded: 0, downloaded: 0, synced: 0 }
+    }
+
+    const syncedAt = Date.now()
+
+    // Get local contexts
+    const localContexts = (await db.contexts.toArray()) as Context[]
+    const activeLocal = localContexts.filter((c: Context) => !c.deletedAt)
+
+    // Get remote contexts
+    const { data: remoteData, error } = await client
+      .from('contexts')
+      .select('*')
+
+    if (error) throw error
+
+    const remoteContexts = remoteData || []
+
+    // Create maps by slot
+    const localBySlot = new Map(activeLocal.map((c: Context) => [c.slot, c]))
+    const remoteBySlot = new Map(
+      remoteContexts.map((c: Context) => [c.slot, c])
+    )
+
+    let uploaded = 0
+    let downloaded = 0
+    let synced = 0
+
+    // Process each possible slot (1-6)
+    for (let slot = 1; slot <= 6; slot++) {
+      const localContext = localBySlot.get(slot)
+      const remoteContext = remoteBySlot.get(slot) as RemoteContext | undefined
+
+      // Case 1: Exists in both local and remote
+      if (localContext && remoteContext) {
+        const localTime = localContext.updatedAt
+        const remoteTime = new Date(remoteContext.updated_at).getTime()
+
+        if (localTime > remoteTime) {
+          // Local is newer, upload
+          const dataToUpload = {
+            id: remoteContext.id, // Use remote's UUID
+            slot: slot,
+            name: localContext.name,
+            color: localContext.color,
+            created_at: new Date(localContext.createdAt).toISOString(),
+            updated_at: new Date(localContext.updatedAt).toISOString()
+          }
+
+          await client
+            .from('contexts')
+            .update(dataToUpload)
+            .eq('id', remoteContext.id)
+
+          // Mark local as synced
+          await db.contexts.update(localContext.id, { syncedAt })
+          uploaded++
+        } else if (remoteTime > localTime) {
+          // Remote is newer, download
+          await db.contexts.update(localContext.id, {
+            name: remoteContext.name,
+            color: remoteContext.color,
+            updatedAt: remoteTime,
+            syncedAt
+          })
+          downloaded++
+        } else {
+          // Same timestamp, just mark as synced
+          await db.contexts.update(localContext.id, { syncedAt })
+          synced++
+        }
+      }
+      // Case 2: Exists only locally
+      else if (localContext && !remoteContext) {
+        const dataToUpload = {
+          id: localContext.id, // Use local UUID
+          slot: slot,
+          name: localContext.name,
+          color: localContext.color,
+          created_at: new Date(localContext.createdAt).toISOString(),
+          updated_at: new Date(localContext.updatedAt).toISOString()
+        }
+
+        await client.from('contexts').insert(dataToUpload)
+
+        await db.contexts.update(localContext.id, { syncedAt })
+        uploaded++
+      }
+      // Case 3: Exists only remotely
+      else if (!localContext && remoteContext) {
+        const newContext = {
+          id: remoteContext.id, // Use remote UUID
+          slot: slot,
+          name: remoteContext.name,
+          color: remoteContext.color,
+          createdAt: new Date(remoteContext.created_at).getTime(),
+          updatedAt: new Date(remoteContext.updated_at).getTime(),
+          syncedAt,
+          deletedAt: null,
+          contextId: null
+        }
+
+        await db.contexts.add(newContext)
+        downloaded++
+      }
+      // Case 4: Doesn't exist anywhere (skip)
+    }
+
+    console.log(`✅ Contexts synced:`, { uploaded, downloaded, synced })
+
+    return { uploaded, downloaded, synced }
+  }
+
+  /**
+   * Synchronizes a specific table between local and remote.
+   *
+   * @param tableName - The local table name
+   * @param supabaseTable - The Supabase table name
+   * @returns Promise with sync statistics
+   */
+  async function syncTable(
+    tableName: TableKey
+  ): Promise<{ uploaded: number; downloaded: number; synced: number }> {
+    if (!user.value) {
+      return { uploaded: 0, downloaded: 0, synced: 0 }
+    }
+
+    const syncedAt = Date.now()
+
+    // Get local items that need sync
+    const pendingLocal = await getPendingItems(tableName)
+    console.log('Pending', tableName, pendingLocal.length)
+
+    // Get remote data
+    const remoteData = await fetchRemoteData(tableName)
+    const remoteMap = new Map(
+      remoteData.map((item: RemoteEntity) => [item.id, item])
+    )
+    console.log('Remote', tableName, remoteData.length)
+
+    // Categorize items based on comparison
+    const { toUpload, toDownload, toMarkSynced } = await categorizeItems(
+      pendingLocal,
+      remoteMap,
+      tableName
+    )
+
+    // Find items that only exist remotely
+    const missingLocal = await findMissingLocalItems(tableName, remoteMap)
+    toDownload.push(...missingLocal)
+
+    // Execute sync operations
+    await uploadToRemote(tableName, toUpload)
+    await saveToLocal(tableName, toDownload, syncedAt)
+    await markMultipleAsSynced(tableName, toMarkSynced, syncedAt)
+
+    // Mark uploaded items as synced
+    for (const item of toUpload) {
+      await markAsSynced(tableName, item.id, syncedAt)
+    }
+
+    // Log results
+    logSyncResults(
+      tableName,
+      toUpload.length,
+      toDownload.length,
+      toMarkSynced.length
+    )
+
+    return {
+      uploaded: toUpload.length,
+      downloaded: toDownload.length,
+      synced: toMarkSynced.length
     }
   }
 
   /**
-   * Sincroniza todas las tablas
+   * Updates sync statistics for all tables.
+   * Counts items that have not been synced or have been modified since last sync.
    */
-  const performSync = async () => {
+  async function updateSyncStats(): Promise<void> {
+    if (!user.value) return
+
+    const [contextsPending, notesPending, tasksPending, listsPending] =
+      await Promise.all([
+        getPendingItems('contexts').then((items) => items.length),
+        getPendingItems('notes').then((items) => items.length),
+        getPendingItems('tasks').then((items) => items.length),
+        getPendingItems('lists').then((items) => items.length)
+      ])
+
+    syncStats.value = {
+      contextsPending,
+      notesPending,
+      tasksPending,
+      listsPending,
+      totalPending: contextsPending + notesPending + tasksPending + listsPending
+    }
+  }
+
+  /**
+   * Performs a full synchronization of all tables.
+   * Syncs contexts first to maintain referential integrity.
+   *
+   * @returns Promise that resolves when sync completes
+   */
+  async function performFullSync(): Promise<void> {
     if (!user.value || isSyncing.value) return
 
     isSyncing.value = true
     syncError.value = null
 
     try {
-      console.log('🔄 Iniciando sincronización...')
+      console.log('🔄 Starting full sync...')
 
-      // Sincronizar cada tabla
-      await syncTable('notes', db.notes, 'notes')
-      await syncTable('tasks', db.tasks, 'tasks')
-      await syncTable('lists', db.lists, 'lists')
+      // Sync contexts first for referential integrity
+      const contextsResult = await syncContextsTable()
 
-      lastSyncTime.value = new Date()
-      console.log('✅ Sincronización completada')
+      // Sync other tables in parallel
+      const results = await Promise.allSettled([
+        Promise.resolve(contextsResult),
+        syncTable('notes'),
+        syncTable('tasks'),
+        syncTable('lists')
+      ])
+
+      // Check for errors
+      const errors = results.filter((r) => r.status === 'rejected')
+      if (errors.length > 0) {
+        console.error('Sync errors:', errors)
+        syncError.value = `Errors in ${errors.length} table(s)`
+      }
+
+      lastSyncTime.value = Date.now()
+      await updateSyncStats()
+
+      const successCount = results.filter(
+        (r) => r.status === 'fulfilled'
+      ).length
+      console.log(`✅ Sync completed: ${successCount}/4 tables`)
     } catch (error: any) {
-      syncError.value = error.message || 'Error en la sincronización'
-      console.error('❌ Error en sincronización:', error)
+      syncError.value = error.message || 'Sync error'
+      console.error('❌ Sync error:', error)
     } finally {
       isSyncing.value = false
     }
   }
 
-  // Debounced sync para evitar llamadas excesivas
-  const debouncedSync = useDebounceFn(performSync, 2000)
+  /**
+   * Performs a quick sync only if there are pending items.
+   * Checks sync stats first to avoid unnecessary sync operations.
+   *
+   * @returns Promise that resolves when sync completes or is skipped
+   */
+  async function performQuickSync(): Promise<void> {
+    if (!user.value) return
 
-  // Iniciar sincronización automática
+    await updateSyncStats()
+
+    if (syncStats.value.totalPending > 0) {
+      console.log(
+        `⚡ Quick sync: ${syncStats.value.totalPending} pending items`
+      )
+      await performFullSync()
+    } else {
+      console.log('✨ Everything synced, skipping...')
+    }
+  }
+
+  // ==================== Automatic Sync Setup ====================
+
+  const debouncedSync = useDebounceFn(performQuickSync, 2000)
+
   const { pause, resume, isActive } = useIntervalFn(
-    () => {
-      if (user.value) {
-        debouncedSync()
-      }
-    },
+    debouncedSync,
     SYNC_INTERVAL,
     { immediate: false }
   )
 
-  // Observar cambios en la sesión del usuario
+  // Watch for user authentication changes
   watch(
     user,
-    (newUser) => {
+    async (newUser) => {
       if (newUser) {
-        console.log('👤 Usuario detectado, iniciando sincronización automática')
+        console.log('👤 User detected, starting sync...')
+        await updateSyncStats()
+        await performFullSync()
         resume()
-        performSync() // Sincronizar inmediatamente
       } else {
-        console.log('🚫 Sin usuario, pausando sincronización')
+        console.log('🚫 No user, pausing sync')
         pause()
+        syncStats.value = {
+          contextsPending: 0,
+          notesPending: 0,
+          tasksPending: 0,
+          listsPending: 0,
+          totalPending: 0
+        }
       }
     },
     { immediate: true }
   )
 
-  // Sincronizar cuando la ventana recupera el foco
-  if (process.client) {
-    window.addEventListener('focus', () => {
+  // Sync when window regains focus
+  if (import.meta.client) {
+    useEventListener(window, 'focus', () => {
       if (user.value) {
+        console.log('👁️ Window focused, syncing...')
         debouncedSync()
       }
     })
+
+    useEventListener(window, 'beforeunload', () => {
+      if (user.value && syncStats.value.totalPending > 0) {
+        performFullSync()
+      }
+    })
   }
+
+  // Update stats after sync completes
+  watch(isSyncing, async (syncing) => {
+    if (!syncing && user.value) {
+      await updateSyncStats()
+    }
+  })
 
   return {
     isSyncing: readonly(isSyncing),
     lastSyncTime: readonly(lastSyncTime),
     syncError: readonly(syncError),
-    performSync,
-    manualSync: performSync, // Alias para sincronización manual
+    syncStats: readonly(syncStats),
+    performFullSync,
+    performQuickSync,
+    updateSyncStats,
     pauseSync: pause,
     resumeSync: resume,
     isSyncActive: isActive

@@ -10,6 +10,8 @@ const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
+const { isSyncing, syncError, syncStats } = useSync()
+
 onMounted(async () => {
   setupSyncHooks()
 })

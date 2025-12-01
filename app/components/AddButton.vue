@@ -14,7 +14,5 @@ const emit = defineEmits<(e: 'add') => void>()
     size="xl"
     :aria-label="props.label"
     @click="emit('add')"
-  >
-    <span class="hidden lg:inline">{{ props.label }}</span>
-  </UButton>
+  />
 </template>

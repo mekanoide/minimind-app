@@ -1,4 +1,5 @@
-import type { Entity, TableKey } from '../../types/database'
+import type { TableKey } from '../../types/database'
+import type { Entity } from '../../types/content'
 import { db } from '../services/db'
 import type Dexie from 'dexie'
 
@@ -36,14 +37,18 @@ export function useDatabase() {
 
   async function addItem(
     key: TableKey,
-    item: Omit<Entity, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>
+    item: Omit<
+      Entity,
+      'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'
+    >
   ): Promise<Entity> {
     const newItem = {
       ...item,
       id: crypto.randomUUID(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      deletedAt: null
+      deletedAt: null,
+      syncedAt: null
     } as Entity
     await (db[key] as Dexie.Table<Entity>).add(newItem)
     return newItem

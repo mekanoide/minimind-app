@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
 import type { Context } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
@@ -19,7 +17,9 @@ export const useContextsStore = defineStore('contexts', () => {
   const isShowingContexts = ref<boolean>(false)
 
   const availableColors = computed(() => {
-    const usedColors = new Set(contexts.value.map((c) => c.color))
+    const usedColors = new Set(
+      contexts.value.map((context: Context) => context.color)
+    )
     return CONTEXT_COLOR_NAMES.filter(
       (colorName: string) => !usedColors.has(colorName)
     )
@@ -33,6 +33,25 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   function getNextAvailableColor(): string {
     return (availableColors.value[0] as string) ?? CONTEXT_COLOR_NAMES[0]
+  }
+
+  /**
+   * Returns the next available numeric ID (1-6) or null if all slots are taken.
+   *
+   * @returns The next available ID (1-6) or null if no slots available.
+   */
+  function getNextAvailableSlot(): number | null {
+    const usedSlotsSet = new Set(
+      contexts.value.map((context: Context) => context.slot)
+    )
+
+    for (let slot = 1; slot <= MAX_CONTEXTS; slot++) {
+      if (!usedSlotsSet.has(slot)) {
+        return slot
+      }
+    }
+
+    return null // All slots are taken
   }
 
   /**
@@ -55,7 +74,7 @@ export const useContextsStore = defineStore('contexts', () => {
   async function initializeContexts(): Promise<void> {
     try {
       const loadedContexts = await db.get<Context>('contexts')
-      contexts.value = loadedContexts
+      contexts.value = loadedContexts.sort((a, b) => a.slot - b.slot)
     } catch (error) {
       console.error(error)
     }
@@ -64,7 +83,7 @@ export const useContextsStore = defineStore('contexts', () => {
     if (contexts.value && contexts.value.length > 0) {
       const selectedContextId = getLastContextId() ?? contexts.value[0]?.id
       currentContext.value = contexts.value.find(
-        (c) => c.id === selectedContextId
+        (context: Context) => context.id === selectedContextId
       )
     } else {
       // 2. If there are no contexts, set default contexts and select the first one as current context
@@ -111,22 +130,27 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A promise that resolves with an array of Context objects.
    */
   async function getDefaultContexts(): Promise<Context[]> {
-    const defaultContexts: Omit<
-      Context,
-      'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'
-    >[] = [
+    const defaultContexts: Array<{
+      slot: number
+      name: string
+      color: string
+    }> = [
       {
+        slot: 1,
         name: t('contexts.defaults.life'),
         color: CONTEXT_COLOR_NAMES[0]!
       },
       {
+        slot: 2,
         name: t('contexts.defaults.work'),
         color: CONTEXT_COLOR_NAMES[6]!
       }
     ]
 
     const createdContexts = await Promise.all(
-      defaultContexts.map((context) => db.addItem('contexts', context))
+      defaultContexts.map((context) =>
+        db.addItem('contexts', context as Context)
+      )
     )
 
     return createdContexts as Context[]
@@ -175,21 +199,22 @@ export const useContextsStore = defineStore('contexts', () => {
    * Then, it adds the new context to the contexts array and to the database.
    */
   async function addNewContext(name: string): Promise<void> {
-    if (contexts.value.length >= MAX_CONTEXTS) {
+    if (
+      contexts.value.length >= MAX_CONTEXTS ||
+      getNextAvailableSlot() === null
+    ) {
       console.warn('Max number of contexts reached')
       return
     }
 
-    const context: Omit<
-      Context,
-      'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'
-    > = {
+    const context = {
+      slot: getNextAvailableSlot(),
       name: name,
       color: getNextAvailableColor()
     }
 
     try {
-      const newContext = await db.addItem('contexts', context)
+      const newContext = await db.addItem('contexts', context as Context)
       contexts.value.push(newContext as Context)
     } catch (error) {
       console.error(error)

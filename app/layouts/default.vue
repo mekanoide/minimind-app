@@ -37,6 +37,16 @@ const contextsStore = useContextsStore()
         > -->
 
         <div v-if="user">{{ user.email }}</div>
+        <UButton
+          v-else
+          variant="solid"
+          class="w-full px-4 py-2 mb-4 border overflow-hidden"
+          color="primary"
+          size="lg"
+          to="/auth"
+          icon="i-tabler-refresh"
+          :label="$t('sync')"
+        />
         <div class="text-xs">{{ $t('version') }} {{ version }}</div>
       </div>
     </div>

@@ -161,6 +161,7 @@ version: Version
 today: Today
 tomorrow: Tomorrow
 overdue: Overdue
+sync: Synchronize data
 
 headings:
   h1: Heading 1

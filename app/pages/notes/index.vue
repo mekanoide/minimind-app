@@ -88,7 +88,7 @@ watch(
             size="xl"
             icon="i-tabler-circle-plus"
             class="px-6"
-            @add="handleAddNote"
+            @click="handleAddNote"
           />
         </template>
       </DashboardHeader>
@@ -107,7 +107,7 @@ watch(
       <template #button>
         <AddButton
           v-if="!isDesktop"
-          :aria-label="$t('notes.add')"
+          :label="$t('notes.add')"
           @add="handleAddNote"
         />
       </template>

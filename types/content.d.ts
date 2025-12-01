@@ -1,16 +1,5 @@
-export type Context = {
+export type Entity = {
   id: string
-  name: string
-  color: string
-  createdAt: number
-  updatedAt: number
-  deletedAt: number | null
-  syncedAt: number | null
-}
-
-export type Label = {
-  id: string
-  name: string
   contextId: string
   createdAt: number
   updatedAt: number
@@ -18,18 +7,22 @@ export type Label = {
   syncedAt: number | null
 }
 
-export type List = {
-  id: string
+export type Context = Entity & {
+  slot: number
+  name: string
+  color: string
+}
+
+export type Label = Omit<Entity, 'contextId'> & {
+  name: string
+}
+
+export type List = Entity & {
   title: string
   content: ListItem[]
   preview: string
-  contextId: string
   favorite: boolean
   labels: string[]
-  createdAt: number
-  updatedAt: number
-  deletedAt: number | null
-  syncedAt: number | null
 }
 
 export type ListItem = {
@@ -40,31 +33,20 @@ export type ListItem = {
   url?: string
 }
 
-export type Note = {
-  id: string
+export type Note = Entity & {
   title: string
   content: string
   preview: string
-  contextId: string
   favorite: boolean
   labels: string[]
-  createdAt: number
-  updatedAt: number
-  deletedAt: number | null
-  syncedAt: number | null
 }
 
-export type Task = {
-  id: string
+export type Task = Entity & {
   title: string
   description: string
-  contextId: string
   progress: 'pending' | 'in-progress' | 'completed'
+  completed: boolean
   labels?: string[]
   dueDate?: number
   position?: number
-  createdAt: number
-  updatedAt: number
-  deletedAt: number | null
-  syncedAt: number | null
 }

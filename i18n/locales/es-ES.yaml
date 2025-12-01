@@ -161,6 +161,7 @@ version: Versión
 today: Hoy
 tomorrow: Mañana
 overdue: Vencido
+sync: Sincronizar datos
 
 headings:
   h1: Encabezado 1

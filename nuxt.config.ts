@@ -25,7 +25,7 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'es'
       },
-      title: pkg.name,
+      title: 'Minimind',
       meta: [
         {
           name: 'viewport',
