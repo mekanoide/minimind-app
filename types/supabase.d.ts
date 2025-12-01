@@ -31,7 +31,7 @@ export type Database = {
   }
 }
 
-export type RemoteEntity = {
+export type RemoteBase = {
   id: string
   user_id: string
   created_at: string
@@ -39,34 +39,34 @@ export type RemoteEntity = {
   synced_At: string
 }
 
-export type RemoteContext = RemoteEntity & {
+export type RemoteContext = RemoteBase & {
   slot: number
   name: string
   color: string
 }
 
-export type RemoteLabel = RemoteEntity & {
+export type RemoteLabel = RemoteBase & {
   name: string
 }
 
-export type RemoteNote = RemoteEntity & {
+export type RemoteNote = RemoteBase & {
   title: string
   content: string
 }
 
-export type RemoteList = RemoteEntity & {
+export type RemoteList = RemoteBase & {
   title: string
   content: string
 }
 
-export type RemoteTask = RemoteEntity & {
+export type RemoteTask = RemoteBase & {
   title: string
   description: string
   progress: 'pending' | 'in-progress' | 'completed'
   completed: boolean
 }
 
-export type RemoteSyncableEntity =
+export type RemoteEntity =
   | RemoteNote
   | RemoteContext
   | RemoteList

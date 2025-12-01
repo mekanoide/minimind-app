@@ -96,7 +96,7 @@ watch(
             size="xl"
             icon="i-tabler-circle-plus"
             class="px-6"
-            @add="handleAddTask"
+            @click="handleAddTask"
           />
         </template>
       </DashboardHeader>

@@ -89,7 +89,7 @@ watch(
             icon="i-tabler-circle-plus"
             size="xl"
             class="px-6"
-            @add="handleAddList"
+            @click="handleAddList"
           />
         </template>
       </DashboardHeader>

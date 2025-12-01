@@ -35,6 +35,18 @@ export function useDatabase() {
     return db[key].get(id) as Promise<T | undefined>
   }
 
+  /**
+   * Adds multiple items to a table in the database in bulk.
+   * This function is useful for seeding the database or for importing data.
+   * @param key - The table to add items to
+   * @param items - An array of items to add
+   * @returns A promise that resolves when the items are added
+   */
+  async function addInBulk(key: TableKey, items: Entity[]): Promise<void> {
+    if (items.length === 0) return
+    await (db[key] as Dexie.Table<Entity>).bulkAdd(items)
+  }
+
   async function addItem(
     key: TableKey,
     item: Omit<
@@ -52,6 +64,21 @@ export function useDatabase() {
     } as Entity
     await (db[key] as Dexie.Table<Entity>).add(newItem)
     return newItem
+  }
+
+  async function updateInBulk(key: TableKey, items: Entity[]): Promise<void> {
+    if (items.length === 0) return
+    // Transform to Dexie's bulkUpdate format
+    const updates = items.map((item) => ({
+      key: item.id,
+      changes: {
+        ...item,
+        updatedAt: Date.now(),
+        syncedAt: null
+      }
+    }))
+
+    await (db[key] as Dexie.Table<Entity>).bulkUpdate(updates)
   }
 
   async function updateItem(
@@ -116,7 +143,9 @@ export function useDatabase() {
     getItemsByContext,
     getItems,
     getItemById,
+    addInBulk,
     addItem,
+    updateInBulk,
     updateItem,
     removeItem,
     deleteItem,

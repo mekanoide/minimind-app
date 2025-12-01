@@ -1,9 +1,15 @@
 // composables/useSync.ts
 import { useDebounceFn, useIntervalFn } from '@vueuse/core'
 import type { SyncableEntity, TableKey } from '../../types/database'
-import type { Context } from '../../types/content'
+import type {
+  Content,
+  Context,
+  Entity,
+  List,
+  Note,
+  Task
+} from '../../types/content'
 import type { RemoteContext, RemoteEntity } from '../../types/supabase'
-import { db } from '~/services/db'
 /**
  * Sync interval in milliseconds (30 seconds)
  */
@@ -18,7 +24,7 @@ const SYNC_INTERVAL = 30000
 export const useSync = () => {
   const user = useSupabaseUser()
   const client = useSupabaseClient()
-  const { get } = useDatabase()
+  const db = useDatabase()
 
   // State
   const isSyncing = ref(false)
@@ -52,7 +58,7 @@ export const useSync = () => {
    * @returns Promise resolving to array of pending items
    */
   async function getPendingItems(table: TableKey): Promise<SyncableEntity[]> {
-    const items = await get(table)
+    const items = await db.get(table)
     const pending = items.filter(localItemNeedsSync)
     return pending
   }
@@ -99,7 +105,7 @@ export const useSync = () => {
     tableName: TableKey,
     id: string
   ): Promise<SyncableEntity | null> {
-    const item = await db[tableName].get(id)
+    const item = await db.getItemById(tableName, id)
 
     if (!item || item.deletedAt !== null) return null
     return item
@@ -117,7 +123,7 @@ export const useSync = () => {
     id: string,
     syncedAt: number
   ): Promise<void> {
-    await db[tableName].update(id, { syncedAt })
+    await db.updateItem(tableName, { id, syncedAt })
   }
 
   /**
@@ -133,7 +139,7 @@ export const useSync = () => {
     syncedAt: number
   ): Promise<void> {
     for (const id of ids) {
-      await db[tableName].update(id, { syncedAt })
+      await db.updateItem(tableName, { id, syncedAt })
     }
   }
 
@@ -152,7 +158,7 @@ export const useSync = () => {
     if (items.length === 0) return
 
     const itemsWithSyncedAt = items.map((item) => ({ ...item, syncedAt }))
-    await db[tableName].bulkPut(itemsWithSyncedAt)
+    await db.updateInBulk(tableName, itemsWithSyncedAt)
   }
 
   // ==================== Transformation Functions ====================
@@ -167,8 +173,8 @@ export const useSync = () => {
    * @returns Object formatted for Supabase
    */
   function transformToRemote(
-    localItem: SyncableEntity,
-    tableName: TableKey
+    tableName: TableKey,
+    localItem: Entity
   ): Record<string, any> {
     const baseEntity = {
       id: localItem.id,
@@ -182,23 +188,23 @@ export const useSync = () => {
     if (tableName === 'contexts') {
       return {
         ...baseEntity,
-        name: localItem.name,
-        color: localItem.color
+        name: (localItem as Context).name,
+        color: (localItem as Context).color
       }
     }
 
     // All content items have context_id
     const withContext = {
       ...baseEntity,
-      context_id: localItem.contextId
+      context_id: (localItem as Content).contextId
     }
 
     // Handle notes table
     if (tableName === 'notes') {
       return {
         ...withContext,
-        title: localItem.title,
-        content: localItem.content
+        title: (localItem as Note).title,
+        content: (localItem as Note).content
       }
     }
 
@@ -206,10 +212,10 @@ export const useSync = () => {
     if (tableName === 'tasks') {
       return {
         ...withContext,
-        title: localItem.title,
-        description: localItem.description,
-        completed: localItem.completed,
-        due_date: localItem.dueDate
+        title: (localItem as Task).title,
+        description: (localItem as Task).description,
+        completed: (localItem as Task).completed,
+        due_date: (localItem as Task).dueDate
           ? new Date(localItem.dueDate).toISOString()
           : null
       }
@@ -219,8 +225,8 @@ export const useSync = () => {
     if (tableName === 'lists') {
       return {
         ...withContext,
-        title: localItem.title,
-        items: localItem.items
+        title: (localItem as List).title,
+        items: (localItem as List).items
       }
     }
 
@@ -237,9 +243,9 @@ export const useSync = () => {
    * @returns Local formatted entity
    */
   function transformFromRemote(
-    remoteItem: any,
-    tableName: TableKey
-  ): SyncableEntity {
+    tableName: TableKey,
+    remoteItem: RemoteEntity
+  ): Entity {
     const baseEntity = {
       id: remoteItem.id,
       createdAt: new Date(remoteItem.created_at).getTime(),
@@ -254,7 +260,7 @@ export const useSync = () => {
         ...baseEntity,
         name: remoteItem.name,
         color: remoteItem.color
-      }
+      } as Context
     }
 
     // Content items with context
@@ -373,7 +379,7 @@ export const useSync = () => {
         )
 
         if (comparison === 'remote-newer') {
-          toDownload.push(transformFromRemote(remoteItem, tableName))
+          toDownload.push(transformFromRemote(tableName, remoteItem))
         }
       }
     }
@@ -394,7 +400,7 @@ export const useSync = () => {
   ): Promise<void> {
     if (items.length === 0) return
 
-    const dataToUpload = items.map((item) => transformToRemote(item, tableName))
+    const dataToUpload = items.map((item) => transformToRemote(tableName, item))
     const { error } = await client
       .from(tableName)
       .upsert(dataToUpload, { onConflict: 'id' })
@@ -442,7 +448,7 @@ export const useSync = () => {
     const syncedAt = Date.now()
 
     // Get local contexts
-    const localContexts = (await db.contexts.toArray()) as Context[]
+    const localContexts = (await db.get('contexts')) as Context[]
     const activeLocal = localContexts.filter((c: Context) => !c.deletedAt)
 
     // Get remote contexts
@@ -491,11 +497,12 @@ export const useSync = () => {
             .eq('id', remoteContext.id)
 
           // Mark local as synced
-          await db.contexts.update(localContext.id, { syncedAt })
+          await db.updateItem('contexts', { id: localContext.id, syncedAt })
           uploaded++
         } else if (remoteTime > localTime) {
           // Remote is newer, download
-          await db.contexts.update(localContext.id, {
+          await db.updateItem('contexts', {
+            id: remoteContext.id,
             name: remoteContext.name,
             color: remoteContext.color,
             updatedAt: remoteTime,
@@ -504,7 +511,7 @@ export const useSync = () => {
           downloaded++
         } else {
           // Same timestamp, just mark as synced
-          await db.contexts.update(localContext.id, { syncedAt })
+          await db.updateItem('contexts', { id: localContext.id, syncedAt })
           synced++
         }
       }

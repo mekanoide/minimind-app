@@ -1,4 +1,4 @@
-export type Entity = {
+export type Base = {
   id: string
   contextId: string
   createdAt: number
@@ -7,17 +7,17 @@ export type Entity = {
   syncedAt: number | null
 }
 
-export type Context = Entity & {
+export type Context = Base & {
   slot: number
   name: string
   color: string
 }
 
-export type Label = Omit<Entity, 'contextId'> & {
+export type Label = Omit<Base, 'contextId'> & {
   name: string
 }
 
-export type List = Entity & {
+export type List = Base & {
   title: string
   content: ListItem[]
   preview: string
@@ -33,7 +33,7 @@ export type ListItem = {
   url?: string
 }
 
-export type Note = Entity & {
+export type Note = Base & {
   title: string
   content: string
   preview: string
@@ -41,7 +41,7 @@ export type Note = Entity & {
   labels: string[]
 }
 
-export type Task = Entity & {
+export type Task = Base & {
   title: string
   description: string
   progress: 'pending' | 'in-progress' | 'completed'
@@ -50,3 +50,7 @@ export type Task = Entity & {
   dueDate?: number
   position?: number
 }
+
+export type Content = List | Note | Task
+
+export type Entity = Context | Label | List | Note | Task
