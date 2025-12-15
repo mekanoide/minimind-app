@@ -6,11 +6,11 @@ const DB_NAME = 'minimind'
 export const db = new Dexie(DB_NAME) as MinimindDB
 
 db.version(2).stores({
-  notes: '++id, contextId, deletedAt, [contextId+deletedAt]',
-  lists: '++id, contextId, deletedAt, [contextId+deletedAt]',
+  notes: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
+  lists: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   contexts: '++id, deletedAt',
-  labels: '++id, contextId, deletedAt, [contextId+deletedAt]',
-  tasks: '++id, contextId, deletedAt, [contextId+deletedAt]',
+  labels: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
+  tasks: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   preferences: '++key'
 })
 

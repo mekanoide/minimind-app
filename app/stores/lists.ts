@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
 import type { List } from '../../types/content'
-import type { ListSortOption, SortOrder } from '../../types/sorting'
 
 export const useListsStore = defineStore('lists', () => {
   const db = useDatabase()
@@ -46,7 +45,7 @@ export const useListsStore = defineStore('lists', () => {
     try {
       const contextLists = await db.getItemsByContext<List>(
         'lists',
-        contextsStore.currentContext.id
+        contextsStore.currentContext.slot
       )
       lists.value = contextLists
     } catch (error) {
@@ -72,8 +71,8 @@ export const useListsStore = defineStore('lists', () => {
 
     const newList: Partial<List> = {
       title: title,
-      content: [],
-      contextId: contextsStore.currentContext.id
+      items: [],
+      contextSlot: contextsStore.currentContext.slot
     }
 
     try {

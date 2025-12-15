@@ -1,25 +1,26 @@
 export type Base = {
   id: string
-  contextId: string
+  contextSlot: number
   createdAt: number
   updatedAt: number
   deletedAt: number | null
   syncedAt: number | null
 }
 
-export type Context = Base & {
+export type Context = Omit<Base, 'contextSlot'> & {
   slot: number
   name: string
   color: string
+  position: number
 }
 
-export type Label = Omit<Base, 'contextId'> & {
+export type Label = Omit<Base, 'contextSlot'> & {
   name: string
 }
 
 export type List = Base & {
   title: string
-  content: ListItem[]
+  items: ListItem[]
   preview: string
   favorite: boolean
   labels: string[]

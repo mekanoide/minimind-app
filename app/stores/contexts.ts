@@ -74,23 +74,24 @@ export const useContextsStore = defineStore('contexts', () => {
   async function initializeContexts(): Promise<void> {
     try {
       const loadedContexts = await db.get<Context>('contexts')
-      contexts.value = loadedContexts.sort((a, b) => a.slot - b.slot)
+      contexts.value = loadedContexts.sort((a, b) => a.position - b.position)
     } catch (error) {
       console.error(error)
     }
 
     // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
     if (contexts.value && contexts.value.length > 0) {
-      const selectedContextId = getLastContextId() ?? contexts.value[0]?.id
+      const lastContextSlot = Number(getLastcontextSlot())
+      const selectedcontextSlot = lastContextSlot ?? contexts.value[0]?.slot
       currentContext.value = contexts.value.find(
-        (context: Context) => context.id === selectedContextId
+        (context: Context) => context.slot === selectedcontextSlot
       )
     } else {
       // 2. If there are no contexts, set default contexts and select the first one as current context
       try {
         contexts.value = await getDefaultContexts()
         currentContext.value = contexts.value[0]
-        storeLastContextId(contexts.value[0]!)
+        storeLastcontextSlot(contexts.value[0]!)
         isInitialized.value = true
       } catch (error) {
         console.error(error)
@@ -103,8 +104,8 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @param context The context to store as the last used context.
    */
-  function storeLastContextId(context: Context) {
-    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.id)
+  function storeLastcontextSlot(context: Context) {
+    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
   }
 
   /**
@@ -112,7 +113,7 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @returns The last used context ID, or null if it doesn't exist.
    */
-  function getLastContextId(): string | null {
+  function getLastcontextSlot(): string | null {
     return localStorage.getItem(LAST_SELECTED_CONTEXT_KEY)
   }
 
@@ -132,16 +133,19 @@ export const useContextsStore = defineStore('contexts', () => {
   async function getDefaultContexts(): Promise<Context[]> {
     const defaultContexts: Array<{
       slot: number
+      position: number
       name: string
       color: string
     }> = [
       {
         slot: 1,
+        position: 1,
         name: t('contexts.defaults.life'),
         color: CONTEXT_COLOR_NAMES[0]!
       },
       {
         slot: 2,
+        position: 2,
         name: t('contexts.defaults.work'),
         color: CONTEXT_COLOR_NAMES[6]!
       }

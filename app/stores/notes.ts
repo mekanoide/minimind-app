@@ -83,7 +83,7 @@ export const useNotesStore = defineStore('notes', () => {
 
     const newNote: Partial<Note> = {
       title: newTitle,
-      contextId: contextsStore.currentContext.id
+      contextSlot: contextsStore.currentContext.id
     }
 
     try {

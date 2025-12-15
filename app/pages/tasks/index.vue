@@ -20,7 +20,6 @@ const contextsStore = useContextsStore()
 
 const isShowingQuickTask = ref<boolean>(false)
 const isDragging = ref<boolean>(false)
-const isCompletedTasksVisible = ref<boolean>(true)
 
 const items = [
   {
@@ -53,13 +52,6 @@ const completedTasks = computed({
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
-const iconCompletedTasksVisibility = computed(() => {
-  return isCompletedTasksVisible.value ? 'i-tabler-eye' : 'i-tabler-eye-off'
-})
-
-function handleCompletedTasksVisibility() {
-  isCompletedTasksVisible.value = !isCompletedTasksVisible.value
-}
 function handleAddTask() {
   isShowingQuickTask.value = true
 }
@@ -165,8 +157,8 @@ watch(
       </AdaptativeDialog>
       <template #button>
         <AddButton
-          v-if="!isDesktop && !isShowingQuickTask"
-          :aria-label="$t('tasks.add')"
+          v-if="!isDesktop"
+          :label="$t('tasks.add')"
           @add="handleAddTask"
         />
       </template>

@@ -7,11 +7,11 @@ const props = defineProps<{
 }>()
 
 const filteredContent = computed(() => {
-  return props.list.content.slice(0, 5)
+  return props.list.items.slice(0, 5)
 })
 
 const isLong = computed(() => {
-  return props.list.content.length > filteredContent.value.length
+  return props.list.items.length > filteredContent.value.length
 })
 
 function handleEditlist() {
@@ -29,7 +29,7 @@ function handleEditlist() {
       >
         {{ list.title }}
       </h3>
-      <ul v-if="list.content">
+      <ul v-if="list.items">
         <li
           v-for="item in filteredContent"
           :key="item.position"

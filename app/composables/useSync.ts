@@ -6,10 +6,18 @@ import type {
   Context,
   Entity,
   List,
+  ListItem,
   Note,
   Task
 } from '../../types/content'
-import type { RemoteContext, RemoteEntity } from '../../types/supabase'
+import type {
+  RemoteContent,
+  RemoteContext,
+  RemoteEntity,
+  RemoteList,
+  RemoteNote,
+  RemoteTask
+} from '../../types/supabase'
 /**
  * Sync interval in milliseconds (30 seconds)
  */
@@ -83,15 +91,13 @@ export const useSync = () => {
    * @param remoteTimestamp - Remote updated_at ISO string
    * @returns Comparison result: 'local-newer' | 'remote-newer' | 'equal'
    */
-  function compareTimestamps(
+  function compareIfRemoteNewer(
     localTimestamp: number,
     remoteTimestamp: string
-  ): 'local-newer' | 'remote-newer' | 'equal' {
-    const remoteMs = new Date(remoteTimestamp).getTime()
+  ): boolean {
+    const remoteTime = new Date(remoteTimestamp).getTime()
 
-    if (localTimestamp > remoteMs) return 'local-newer'
-    if (remoteMs > localTimestamp) return 'remote-newer'
-    return 'equal'
+    return localTimestamp > remoteTime
   }
 
   /**
@@ -175,7 +181,7 @@ export const useSync = () => {
   function transformToRemote(
     tableName: TableKey,
     localItem: Entity
-  ): Record<string, any> {
+  ): Record<string, unknown> {
     const baseEntity = {
       id: localItem.id,
       created_at: new Date(localItem.createdAt).toISOString(),
@@ -193,40 +199,43 @@ export const useSync = () => {
       }
     }
 
-    // All content items have context_id
+    // All content items have context_slot
     const withContext = {
       ...baseEntity,
-      context_id: (localItem as Content).contextId
+      context_slot: (localItem as Content).contextSlot
     }
 
     // Handle notes table
     if (tableName === 'notes') {
+      const localNote = localItem as Note
       return {
         ...withContext,
-        title: (localItem as Note).title,
-        content: (localItem as Note).content
+        title: localNote.title,
+        content: localNote.content
       }
     }
 
     // Handle tasks table
     if (tableName === 'tasks') {
+      const localTask = localItem as Task
       return {
         ...withContext,
-        title: (localItem as Task).title,
-        description: (localItem as Task).description,
-        completed: (localItem as Task).completed,
-        due_date: (localItem as Task).dueDate
-          ? new Date(localItem.dueDate).toISOString()
+        title: localTask.title,
+        description: localTask.description,
+        completed: localTask.completed,
+        due_date: localTask.dueDate
+          ? new Date(localTask.dueDate).toISOString()
           : null
       }
     }
 
     // Handle lists table
     if (tableName === 'lists') {
+      const localList = localItem as List
       return {
         ...withContext,
-        title: (localItem as List).title,
-        items: (localItem as List).items
+        title: localList.title,
+        items: localList.items as ListItem[]
       }
     }
 
@@ -250,54 +259,58 @@ export const useSync = () => {
       id: remoteItem.id,
       createdAt: new Date(remoteItem.created_at).getTime(),
       updatedAt: new Date(remoteItem.updated_at).getTime(),
-      syncedAt: Date.now(),
+      syncedAt: new Date(remoteItem.synced_at).getTime(),
       deletedAt: null
     }
     console.log('table name', tableName)
     // Handle contexts table
     if (tableName === 'contexts') {
+      const remoteContext = remoteItem as RemoteContext
       return {
         ...baseEntity,
-        name: remoteItem.name,
-        color: remoteItem.color
+        name: remoteContext.name,
+        color: remoteContext.color
       } as Context
     }
 
     // Content items with context
     const withContext = {
       ...baseEntity,
-      contextId: remoteItem.context_id || null
+      contextSlot: (remoteItem as RemoteContent).context_slot
     }
 
     // Handle notes table
     if (tableName === 'notes') {
+      const remoteNote = remoteItem as RemoteNote
       return {
         ...withContext,
-        title: remoteItem.title,
-        content: remoteItem.content
-      }
+        title: remoteNote.title,
+        content: remoteNote.content
+      } as Note
     }
 
     // Handle tasks table
     if (tableName === 'tasks') {
+      const remoteTask = remoteItem as RemoteTask
       return {
         ...withContext,
-        title: remoteItem.title,
-        description: remoteItem.description || '',
-        completed: remoteItem.completed,
-        dueDate: remoteItem.due_date
-          ? new Date(remoteItem.due_date).getTime()
+        title: remoteTask.title,
+        description: remoteTask.description || '',
+        completed: remoteTask.completed,
+        dueDate: remoteTask.due_date
+          ? new Date(remoteTask.due_date).getTime()
           : undefined
-      }
+      } as Task
     }
 
     // Handle lists table
     if (tableName === 'lists') {
+      const remoteList = remoteItem as RemoteList
       return {
         ...withContext,
-        title: remoteItem.title,
-        items: remoteItem.items || []
-      }
+        title: remoteList.title,
+        items: remoteList.items || []
+      } as List
     }
 
     return baseEntity as SyncableEntity
@@ -315,7 +328,7 @@ export const useSync = () => {
    */
   async function categorizeItems(
     pendingLocal: SyncableEntity[],
-    remoteMap: Map<string, any>,
+    remoteMap: Map<string, unknown>,
     tableName: TableKey
   ) {
     const toUpload: SyncableEntity[] = []
@@ -330,18 +343,17 @@ export const useSync = () => {
         toUpload.push(localItem)
       } else {
         // Item exists in both, compare timestamps
-        const comparison = compareTimestamps(
+        const isRemoteNewer = compareIfRemoteNewer(
           localItem.updatedAt,
-          remoteItem.updated_at
+          remoteItem.synced_at
         )
 
-        if (comparison === 'local-newer') {
-          toUpload.push(localItem)
-        } else if (comparison === 'remote-newer') {
-          toDownload.push(transformFromRemote(remoteItem, tableName))
+        if (isRemoteNewer) {
+          toDownload.push(
+            transformFromRemote(tableName, remoteItem as RemoteEntity)
+          )
         } else {
-          // Items are equal, just mark as synced
-          toMarkSynced.push(localItem.id)
+          toUpload.push(localItem)
         }
       }
 
@@ -370,15 +382,15 @@ export const useSync = () => {
 
       if (!localItem) {
         // Doesn't exist locally
-        toDownload.push(transformFromRemote(remoteItem, tableName))
+        toDownload.push(transformFromRemote(tableName, remoteItem))
       } else {
         // Exists but might be outdated
-        const comparison = compareTimestamps(
+        const isRemoteNewer = compareIfRemoteNewer(
           localItem.updatedAt,
           remoteItem.updated_at
         )
 
-        if (comparison === 'remote-newer') {
+        if (isRemoteNewer) {
           toDownload.push(transformFromRemote(tableName, remoteItem))
         }
       }
@@ -445,11 +457,11 @@ export const useSync = () => {
       return { uploaded: 0, downloaded: 0, synced: 0 }
     }
 
-    const syncedAt = Date.now()
-
     // Get local contexts
-    const localContexts = (await db.get('contexts')) as Context[]
-    const activeLocal = localContexts.filter((c: Context) => !c.deletedAt)
+    const unfilteredLocalContexts = (await db.get('contexts')) as Context[]
+    const localContexts = unfilteredLocalContexts.filter(
+      (c: Context) => !c.deletedAt
+    )
 
     // Get remote contexts
     const { data: remoteData, error } = await client
@@ -461,8 +473,10 @@ export const useSync = () => {
     const remoteContexts = remoteData || []
 
     // Create maps by slot
-    const localBySlot = new Map(activeLocal.map((c: Context) => [c.slot, c]))
-    const remoteBySlot = new Map(
+    const localMapBySlot = new Map(
+      localContexts.map((c: Context) => [c.slot, c])
+    )
+    const remoteMapBySlot = new Map(
       remoteContexts.map((c: Context) => [c.slot, c])
     )
 
@@ -472,80 +486,109 @@ export const useSync = () => {
 
     // Process each possible slot (1-6)
     for (let slot = 1; slot <= 6; slot++) {
-      const localContext = localBySlot.get(slot)
-      const remoteContext = remoteBySlot.get(slot) as RemoteContext | undefined
+      const localContext = localMapBySlot.get(slot)
+      const remoteContext = remoteMapBySlot.get(slot) as
+        | RemoteContext
+        | undefined
 
-      // Case 1: Exists in both local and remote
+      /**
+       *  Case 1: Contexts exist in both local and remote
+       */
       if (localContext && remoteContext) {
-        const localTime = localContext.updatedAt
-        const remoteTime = new Date(remoteContext.updated_at).getTime()
+        const localUpdateTime = localContext.updatedAt
+        const remoteSyncTime = new Date(remoteContext.synced_at).getTime()
 
-        if (localTime > remoteTime) {
+        if (localUpdateTime > remoteSyncTime) {
           // Local is newer, upload
-          const dataToUpload = {
-            id: remoteContext.id, // Use remote's UUID
-            slot: slot,
-            name: localContext.name,
-            color: localContext.color,
-            created_at: new Date(localContext.createdAt).toISOString(),
-            updated_at: new Date(localContext.updatedAt).toISOString()
-          }
+          const dataToUpload = transformToRemote('contexts', localContext)
 
-          await client
+          const { data, error } = await client
             .from('contexts')
             .update(dataToUpload)
             .eq('id', remoteContext.id)
+            .select('synced_at')
+            .single()
+
+          if (error || !data) {
+            throw new Error(
+              `Failed to sync context ${localContext.id}: ${error?.message || 'No data returned'}`
+            )
+          }
 
           // Mark local as synced
-          await db.updateItem('contexts', { id: localContext.id, syncedAt })
+          const syncedAt = new Date(
+            (data as { synced_at: string }).synced_at
+          ).getTime()
+          await db.updateItem('contexts', {
+            id: localContext.id,
+            syncedAt
+          })
           uploaded++
-        } else if (remoteTime > localTime) {
+        } else if (remoteSyncTime > localUpdateTime) {
           // Remote is newer, download
+          const syncedAt = new Date(remoteContext.synced_at).getTime()
           await db.updateItem('contexts', {
             id: remoteContext.id,
             name: remoteContext.name,
             color: remoteContext.color,
-            updatedAt: remoteTime,
+            updatedAt: remoteSyncTime,
             syncedAt
           })
           downloaded++
         } else {
           // Same timestamp, just mark as synced
+          const syncedAt = new Date(remoteContext.synced_at).getTime()
           await db.updateItem('contexts', { id: localContext.id, syncedAt })
           synced++
         }
-      }
-      // Case 2: Exists only locally
-      else if (localContext && !remoteContext) {
+      } else if (localContext && !remoteContext) {
+        /**
+         *  Case 2: Exists only locally
+         */
         const dataToUpload = {
           id: localContext.id, // Use local UUID
           slot: slot,
           name: localContext.name,
           color: localContext.color,
+          position: localContext.position,
           created_at: new Date(localContext.createdAt).toISOString(),
           updated_at: new Date(localContext.updatedAt).toISOString()
         }
 
-        await client.from('contexts').insert(dataToUpload)
+        const { data, error } = await client
+          .from('contexts')
+          .insert(dataToUpload)
+          .select('synced_at')
+          .single()
 
-        await db.contexts.update(localContext.id, { syncedAt })
+        if (error || !data) {
+          throw new Error(
+            `Failed to insert context ${localContext.id}: ${error?.message || 'No data returned'}`
+          )
+        }
+
+        const syncedAt = new Date(
+          (data as { synced_at: string }).synced_at
+        ).getTime()
+        await db.updateItem('contexts', { id: localContext.id, syncedAt })
         uploaded++
       }
       // Case 3: Exists only remotely
       else if (!localContext && remoteContext) {
-        const newContext = {
+        const syncedAt = new Date(remoteContext.synced_at).getTime()
+        const newContext: Context = {
           id: remoteContext.id, // Use remote UUID
           slot: slot,
           name: remoteContext.name,
           color: remoteContext.color,
+          position: remoteContext.position,
           createdAt: new Date(remoteContext.created_at).getTime(),
           updatedAt: new Date(remoteContext.updated_at).getTime(),
           syncedAt,
-          deletedAt: null,
-          contextId: null
+          deletedAt: null
         }
 
-        await db.contexts.add(newContext)
+        await db.addItem('contexts', newContext)
         downloaded++
       }
       // Case 4: Doesn't exist anywhere (skip)

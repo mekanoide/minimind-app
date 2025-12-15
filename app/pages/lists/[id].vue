@@ -37,7 +37,7 @@ const listItems = computed({
   get() {
     if (!list.value) return []
 
-    return [...list.value.content].toSorted(
+    return [...list.value.items].toSorted(
       (a, b) => (a.position ?? 0) - (b.position ?? 0)
     )
   },
@@ -45,7 +45,7 @@ const listItems = computed({
     if (!list.value) return
     console.log('newItems', newItems)
     const updatedListOrder = updateListOrder(newItems)
-    list.value.content = updatedListOrder
+    list.value.items = updatedListOrder
   }
 })
 
@@ -61,7 +61,7 @@ function updateListOrder(items: ListItem[]): ListItem[] {
 async function handleExport() {
   if (!list.value) return
 
-  /*   const blob = new Blob([list.value.content], { type: 'text/markdown' })
+  /*   const blob = new Blob([list.value.items], { type: 'text/markdown' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -81,7 +81,7 @@ async function updateList() {
 
   const listUpdates = {
     ...rawList,
-    content: rawList.content ? [...rawList.content] : []
+    items: rawList.items ? [...rawList.items] : []
   }
   await listsStore.updateList(listUpdates)
 }
@@ -105,9 +105,9 @@ function handleItemUpdate(updatedItem: ListItem, index: number) {
   console.log(updatedItem)
 
   if (!updatedItem.title.trim()) {
-    list.value.content.splice(index, 1)
+    list.value.items.splice(index, 1)
   } else {
-    list.value.content[index] = updatedItem
+    list.value.items[index] = updatedItem
   }
 }
 
@@ -141,20 +141,20 @@ async function handleDelete() {
 
 function handleRemoveItem(index: number) {
   if (!list.value) return
-  list.value.content.splice(index, 1)
-  list.value.content = updateListOrder(list.value.content)
+  list.value.items.splice(index, 1)
+  list.value.items = updateListOrder(list.value.items)
 }
 
 function handleAddNewItem(item: Partial<ListItem>) {
   if (!list.value || !item.title) return
   const newItem: ListItem = {
     ...item,
-    position: list.value.content.length
+    position: list.value.items.length
   } as ListItem
-  list.value.content.push(newItem)
+  list.value.items.push(newItem)
 }
 
-// Observe changes in content and title
+// Observe changes in items and title
 watchDebounced(
   list,
   () => {
@@ -211,7 +211,7 @@ watchDebounced(
         </template>
       </draggable>
       <NewListItem
-        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-100"
+        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-800 bg-neutral-200"
         :disabled="listItems.length >= 999"
         @add="handleAddNewItem"
       />

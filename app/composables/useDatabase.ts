@@ -16,13 +16,13 @@ export function useDatabase() {
 
   async function getItemsByContext<T extends Entity>(
     key: TableKey,
-    contextId: string
+    contextSlot: number
   ): Promise<T[]> {
     return (
       db[key]
-        /*         .where({ contextId: contextId, deletedAt: null }) */
-        .where('contextId')
-        .equals(contextId)
+        /*         .where({ contextSlot: contextSlot, deletedAt: null }) */
+        .where('contextSlot')
+        .equals(contextSlot)
         .filter((item: Entity) => item.deletedAt === null)
         .toArray() as unknown as T[]
     )
@@ -106,7 +106,7 @@ export function useDatabase() {
     await db[key].delete(id)
   }
 
-  async function deleteContext(id: string): Promise<void> {
+  async function deleteContext(slot: string): Promise<void> {
     db.transaction(
       'rw',
       db.contexts,
@@ -115,11 +115,11 @@ export function useDatabase() {
       db.tasks,
       async () => {
         Promise.all([
-          db.notes.where('contextId').equals(id).delete(),
-          db.lists.where('contextId').equals(id).delete(),
-          db.tasks.where('contextId').equals(id).delete()
+          db.notes.where('contextSlot').equals(slot).delete(),
+          db.lists.where('contextSlot').equals(slot).delete(),
+          db.tasks.where('contextSlot').equals(slot).delete()
         ])
-        await db.contexts.delete(id)
+        await db.contexts.delete(slot)
       }
     )
   }

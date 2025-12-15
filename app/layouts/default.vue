@@ -16,6 +16,7 @@ const contextsStore = useContextsStore()
     >
       <!-- Top -->
       <div class="grid">
+        <div class="text-xs">{{ $t('version') }} {{ version }}</div>
         <UButton
           variant="solid"
           class="px-4 py-2 mb-4 border overflow-hidden"
@@ -36,18 +37,27 @@ const contextsStore = useContextsStore()
           >{{ $t('logout') }}</UButton
         > -->
 
-        <div v-if="user">{{ user.email }}</div>
+        <div v-if="user">
+          <div>{{ user.email }}</div>
+          <UButton
+            variant="solid"
+            class="px-4 py-2 border overflow-hidden mt-2"
+            color="primary"
+            to="/auth"
+            icon="i-tabler-logout"
+            :label="$t('auth.logout')"
+          />
+        </div>
         <UButton
           v-else
           variant="solid"
-          class="w-full px-4 py-2 mb-4 border overflow-hidden"
+          class="w-full px-4 py-2 border overflow-hidden"
           color="primary"
           size="lg"
           to="/auth"
           icon="i-tabler-refresh"
           :label="$t('sync')"
         />
-        <div class="text-xs">{{ $t('version') }} {{ version }}</div>
       </div>
     </div>
     <!-- Mobile Menu at the bottom of the screen -->

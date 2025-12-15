@@ -7,7 +7,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'open', contextId: string): void
+  (e: 'open', contextSlot: string): void
 }>()
 
 const { t } = useI18n()
@@ -25,8 +25,8 @@ const contextName = computed({
   }
 })
 
-function handleOpenColorPicker(contextId: string) {
-  emit('open', contextId)
+function handleOpenColorPicker(contextSlot: string) {
+  emit('open', contextSlot)
 }
 
 async function deleteContext() {

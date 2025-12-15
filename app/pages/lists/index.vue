@@ -107,7 +107,7 @@ watch(
       <template #button>
         <AddButton
           v-if="!isDesktop"
-          :aria-label="$t('lists.add')"
+          :label="$t('lists.add')"
           @add="handleAddList"
         />
       </template>
