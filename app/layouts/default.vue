@@ -52,9 +52,8 @@ const contextsStore = useContextsStore()
           size="lg"
           to="/auth"
           icon="i-tabler-refresh"
-          :label="$t('sync')" />
+          :label="$t('sync')" /> -->
       </div>
-      -->
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
     <div class="flex gap-2 lg:hidden fixed left-2 right-2 bottom-2 z-20">
