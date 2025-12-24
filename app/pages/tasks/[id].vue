@@ -102,36 +102,29 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :aria-label="$t('back')"
         :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack"
-      />
+        @click="handleBack" />
+      <EditableTextField
+        v-if="task"
+        v-model="task.title"
+        class="flex-1"
+        :aria-label="$t('title_label')"
+        :placeholder="$t('title_placeholder')"
+        tag="h1" />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems"
-      />
+        :items="menuItems" />
     </PageHeader>
     <div
       v-if="task"
-      class="fixed top-16 z-20 w-full bottom-0"
-    >
+      class="fixed top-16 z-20 w-full bottom-0">
       <UForm class="p-4 gap-4 grid">
-        <EditableTextField
-          v-model="task.title"
-          size="xl"
-          :rows="2"
-          multiline
-          class="w-full"
-          :aria-label="$t('title_label')"
-          :placeholder="$t('title_placeholder')"
-        />
         <UTextarea
           v-model="task.description"
           size="lg"
-          :placeholder="$t('description_placeholder')"
-        />
+          :placeholder="$t('description_placeholder')" />
         <DatePicker
           v-model="task.dueDate"
-          class="justify-self-start"
-        />
+          class="justify-self-start" />
         <!-- <LabelSelector v-if="task" v-model="task.labels" /> -->
       </UForm>
     </div>

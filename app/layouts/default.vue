@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
 
-const user = useSupabaseUser()
+// const user = useSupabaseUser()
 
 const contextsStore = useContextsStore()
 </script>
@@ -11,7 +11,7 @@ const contextsStore = useContextsStore()
     <MobileHeader class="lg:hidden" />
     <!-- Desktop Menu on the left -->
     <div
-      class="hidden lg:grid p-4 dark:text-inverted w-64 bg-[var(--ui-primary)] sticky top-0 h-dvh content-between">
+      class="hidden lg:grid lg:fixed p-4 dark:text-inverted w-[var(--sidebar-width)] bg-[var(--ui-primary)] top-4 left-4 bottom-4 content-between rounded-3xl shadow-2xl">
       <!-- Top -->
       <div class="grid">
         <UButton
@@ -59,7 +59,7 @@ const contextsStore = useContextsStore()
       <slot name="button" />
     </div>
     <main
-      class="lg:overflow-y-auto flex-1 lg:col-span-10 px-4 pt-8 pb-24 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none">
+      class="lg:overflow-y-auto lg:ml-[var(--sidebar-width)] flex-1 lg:col-span-10 px-4 pt-8 pb-24 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none">
       <slot />
     </main>
   </div>
