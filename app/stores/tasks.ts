@@ -21,7 +21,7 @@ export const useTasksStore = defineStore('tasks', () => {
 
     const contextTasks = await db.getItemsByContext<Task>(
       'tasks',
-      contextsStore.currentContext.id
+      contextsStore.currentContext.slot
     )
     tasks.value = contextTasks
   }
@@ -39,7 +39,7 @@ export const useTasksStore = defineStore('tasks', () => {
     console.log('payload', payload)
     const newTask: Partial<Task> = {
       title: payload.title,
-      contextSlot: contextsStore.currentContext.id,
+      contextSlot: contextsStore.currentContext.slot,
       dueDate: payload.dueDate || undefined,
       progress: 'pending',
       position: tasks.value.length

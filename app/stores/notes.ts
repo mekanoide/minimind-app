@@ -63,7 +63,7 @@ export const useNotesStore = defineStore('notes', () => {
     try {
       const contextNotes = await db.getItemsByContext<Note>(
         'notes',
-        contextsStore.currentContext.id
+        contextsStore.currentContext.slot
       )
       notes.value = contextNotes
     } catch (error) {
@@ -83,7 +83,7 @@ export const useNotesStore = defineStore('notes', () => {
 
     const newNote: Partial<Note> = {
       title: newTitle,
-      contextSlot: contextsStore.currentContext.id
+      contextSlot: contextsStore.currentContext.slot
     }
 
     try {

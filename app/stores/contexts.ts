@@ -72,12 +72,8 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A void promise that resolves when the contexts are initialized.
    */
   async function initializeContexts(): Promise<void> {
-    try {
-      const loadedContexts = await db.get<Context>('contexts')
-      contexts.value = loadedContexts.sort((a, b) => a.position - b.position)
-    } catch (error) {
-      console.error(error)
-    }
+    const loadedContexts = await db.get<Context>('contexts')
+    contexts.value = loadedContexts.sort((a, b) => a.position - b.position)
 
     // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
     if (contexts.value && contexts.value.length > 0) {
@@ -88,14 +84,10 @@ export const useContextsStore = defineStore('contexts', () => {
       )
     } else {
       // 2. If there are no contexts, set default contexts and select the first one as current context
-      try {
-        contexts.value = await getDefaultContexts()
-        currentContext.value = contexts.value[0]
-        storeLastcontextSlot(contexts.value[0]!)
-        isInitialized.value = true
-      } catch (error) {
-        console.error(error)
-      }
+      contexts.value = await getDefaultContexts()
+      currentContext.value = contexts.value[0]
+      storeLastcontextSlot(contexts.value[0]!)
+      isInitialized.value = true
     }
   }
 
@@ -217,12 +209,8 @@ export const useContextsStore = defineStore('contexts', () => {
       color: getNextAvailableColor()
     }
 
-    try {
-      const newContext = await db.addItem('contexts', context as Context)
-      contexts.value.push(newContext as Context)
-    } catch (error) {
-      console.error(error)
-    }
+    const newContext = await db.addItem('contexts', context as Context)
+    contexts.value.push(newContext as Context)
   }
 
   /**

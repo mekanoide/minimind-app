@@ -79,37 +79,33 @@ watch(
         <template #left>
           <SortSelector
             v-model="sortConfig"
-            :options="sortOptions"
-          />
+            :options="sortOptions" />
         </template>
         <template #right>
           <UButton
             v-if="isDesktop"
             :label="$t('lists.add')"
-            icon="i-tabler-circle-plus"
+            icon="i-tabler-list"
             size="xl"
             class="px-6"
-            @click="handleAddList"
-          />
+            @click="handleAddList" />
         </template>
       </DashboardHeader>
       <CardContainer v-if="listsStore.lists.length > 0">
         <ListPreview
           v-for="list in listsStore.sortedLists"
           :key="list.id"
-          :list="list"
-        />
+          :list="list" />
       </CardContainer>
       <EmptyNotice
         v-else
-        :title="$t('lists.no_lists')"
-      />
+        :title="$t('lists.no_lists')" />
       <template #button>
         <AddButton
           v-if="!isDesktop"
+          icon="i-tabler-list"
           :label="$t('lists.add')"
-          @add="handleAddList"
-        />
+          @add="handleAddList" />
       </template>
     </NuxtLayout>
   </div>

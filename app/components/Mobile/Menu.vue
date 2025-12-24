@@ -4,7 +4,7 @@ const { t } = useI18n()
 const menuItems = [
   {
     label: t('notes.title'),
-    icon: 'i-tabler-pencil',
+    icon: 'i-tabler-edit',
     to: '/notes'
   },
   {
@@ -29,8 +29,7 @@ const menuItems = [
 <template>
   <nav
     role="navigation"
-    class="flex gap-2 justify-around items-center px-4 h-16 bg-neutral-100 dark:bg-neutral-800 z-10 rounded-3xl shadow-lg"
-  >
+    class="flex gap-2 justify-around items-center px-4 h-16 bg-neutral-100 dark:bg-neutral-800 z-10 rounded-3xl shadow-lg">
     <ULink
       v-for="item in menuItems"
       :key="item.value"
@@ -40,12 +39,10 @@ const menuItems = [
       variant="ghost"
       :to="item.to"
       :aria-label="item.label"
-      class="flex items-center justify-center"
-    >
+      class="flex items-center justify-center">
       <UIcon
         :name="item.icon"
-        size="24"
-      />
+        size="24" />
     </ULink>
   </nav>
 </template>

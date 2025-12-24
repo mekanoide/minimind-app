@@ -9,52 +9,61 @@ export const useLabelsStore = defineStore('labels', () => {
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
 
-  async function loadLabels() {
-    labels.value = [] as Label[]
+  /**
+   * Loads all labels for the current context from the database
+   * @returns {Promise<void>}
+   */
+  async function loadLabels(): Promise<void> {
+    labels.value = []
 
-    if (!contextsStore.currentContext) {
-      console.error('No current context')
-      return
-    }
+    if (!contextsStore.currentContext) throw Error('No current context')
 
-    try {
-      const loadedLabels = await db.getItemsByContext<Label>(
-        'labels',
-        contextsStore.currentContext.id
-      )
-      labels.value = loadedLabels
-      isLoaded.value = true
-    } catch (error) {
-      console.error('Error loading labels', error)
-    }
+    const loadedLabels = await db.getItemsByContext<Label>(
+      'labels',
+      contextsStore.currentContext.slot
+    )
+    labels.value = loadedLabels
+    isLoaded.value = true
   }
 
+  /**
+   * Creates a new label or returns existing one if name matches
+   * @param {string} name - Label name
+   * @returns {Promise<Label | null>} Created or existing label, null on error
+   */
   async function addNewLabel(name: string): Promise<Label | null> {
     const normalizedName = name.trim().toLowerCase()
 
-    const existinglabel = labels.value.find(
+    const existingLabel = labels.value.find(
       (label: Label) => label.name.toLowerCase() === normalizedName
     )
-    if (existinglabel) {
-      return existinglabel
+    if (existingLabel) {
+      return existingLabel
     }
 
-    const newlabel: Partial<Label> = {
+    const newLabel: Partial<Label> = {
       name: name
     }
 
-    try {
-      const createdlabel = await db.addItem('labels', newlabel)
-      labels.value.push(createdlabel as Label)
-      return createdlabel as Label
-    } catch (error) {
-      console.error('Error creating note', error)
-      return null
+    const createdLabel = await db.addItem('labels', newLabel)
+
+    if (createdLabel) {
+      labels.value.push(createdLabel as Label)
+      return createdLabel as Label
     }
+
+    return null
   }
 
-  async function removeLabel(id: string) {
+  /**
+   * Removes a label by ID
+   * @param {string} id - Label ID to remove
+   * @returns {Promise<void>}
+   */
+  async function removeLabel(id: string): Promise<void> {
     await db.deleteItem('labels', id)
+    // Optimistic UI update
+    labels.value = labels.value.filter((label) => label.id !== id)
   }
 
   return {

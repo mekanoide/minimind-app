@@ -78,18 +78,16 @@ watch(
         <template #left>
           <SortSelector
             v-model="sortConfig"
-            :options="sortOptions"
-          />
+            :options="sortOptions" />
         </template>
         <template #right>
           <UButton
             v-if="isDesktop"
             :label="$t('notes.add')"
             size="xl"
-            icon="i-tabler-circle-plus"
+            icon="i-tabler-edit"
             class="px-6"
-            @click="handleAddNote"
-          />
+            @click="handleAddNote" />
         </template>
       </DashboardHeader>
       <!-- Notes -->
@@ -97,19 +95,17 @@ watch(
         <NotePreview
           v-for="note in notesStore.sortedNotes"
           :key="note.id"
-          :note="note"
-        />
+          :note="note" />
       </CardContainer>
       <EmptyNotice
         v-else
-        :title="$t('notes.no_notes')"
-      />
+        :title="$t('notes.no_notes')" />
       <template #button>
         <AddButton
           v-if="!isDesktop"
+          icon="i-tabler-edit"
           :label="$t('notes.add')"
-          @add="handleAddNote"
-        />
+          @add="handleAddNote" />
       </template>
     </NuxtLayout>
   </div>

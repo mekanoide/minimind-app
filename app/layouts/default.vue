@@ -3,7 +3,6 @@ import { useContextsStore } from '../stores/contexts'
 
 const user = useSupabaseUser()
 
-const version = useRuntimeConfig().public.appVersion
 const contextsStore = useContextsStore()
 </script>
 
@@ -15,7 +14,6 @@ const contextsStore = useContextsStore()
       class="hidden lg:grid p-4 dark:text-inverted w-64 bg-[var(--ui-primary)] sticky top-0 h-dvh content-between">
       <!-- Top -->
       <div class="grid">
-        <!--        <div class="text-xs">{{ $t('version') }} {{ version }}</div> -->
         <UButton
           variant="solid"
           class="px-4 py-2 mb-4 border overflow-hidden"

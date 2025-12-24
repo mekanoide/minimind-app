@@ -51,8 +51,7 @@ const linesCountClass = computed(() => {
       :autofocus="true"
       @blur="handleBlur"
       @keydown.esc="handleBlur"
-      @keydown.enter="handleBlur"
-    />
+      @keydown.enter="handleBlur" />
     <UInput
       v-else-if="isEditing"
       ref="input"
@@ -63,15 +62,13 @@ const linesCountClass = computed(() => {
       :size="size"
       @blur="handleBlur"
       @keydown.esc="handleBlur"
-      @keydown.enter="handleBlur"
-    />
+      @keydown.enter="handleBlur" />
     <component
       :is="tag || 'p'"
       v-else
-      class="w-full h-full cursor-pointer text-ellipsis overflow-hidden m-0 p-0"
+      class="w-full h-full cursor-pointer text-ellipsis overflow-hidden m-0 p-0 break-all"
       :class="[computedSize, linesCountClass]"
-      @click="handleClick"
-    >
+      @click="handleClick">
       <span v-if="model">{{ model }}</span>
       <span
         v-else
