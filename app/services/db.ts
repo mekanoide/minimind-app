@@ -5,7 +5,7 @@ import { useDebounceFn } from '@vueuse/core'
 const DB_NAME = 'minimind'
 export const db = new Dexie(DB_NAME) as MinimindDB
 
-db.version(2).stores({
+db.version(3).stores({
   notes: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   lists: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   contexts: '++id, deletedAt',
