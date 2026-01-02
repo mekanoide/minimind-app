@@ -12,3 +12,21 @@ export type MinimindDB = Dexie & {
   tasks: Dexie.Table<Task, string>
   preferences: Dexie.Table<{ key: string; value: string }>
 }
+
+export type NoteDelta = {
+  id: string
+  noteId: string
+  timestamp: number
+  previousHash: string
+  patch: string
+  synced: boolean
+  syncedAt: number | null
+}
+
+export type NoteSnapshot = {
+  noteId: string
+  timestamp: number
+  content: string
+  contentHash: string
+  syncedAt: number
+}
