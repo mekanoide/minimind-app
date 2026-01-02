@@ -11,7 +11,7 @@ const contextsStore = useContextsStore()
     <MobileHeader class="lg:hidden" />
     <!-- Desktop Menu on the left -->
     <div
-      class="hidden lg:grid lg:fixed p-4 dark:text-inverted w-[var(--sidebar-width)] bg-[var(--ui-primary)] top-4 left-4 bottom-4 content-between rounded-3xl shadow-2xl">
+      class="hidden lg:grid lg:fixed p-4 dark:text-inverted w-[var(--sidebar-width)] bg-[var(--ui-primary)] top-4 left-4 bottom-4 content-between rounded-3xl shadow-xl">
       <!-- Top -->
       <div class="grid">
         <UButton

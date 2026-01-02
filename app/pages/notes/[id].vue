@@ -133,24 +133,20 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :ui="{ base: 'text-current hover:bg-white/20' }"
         :aria-label="$t('back')"
-        @click="handleBack"
-      />
+        @click="handleBack" />
       <EditableTextField
         v-if="note"
         v-model="note.title"
         class="flex-1"
         :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
+        tag="h1" />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems"
-      />
+        :items="menuItems" />
       <LazyAdaptativeDialog v-model="isShowingLabels">
         <LabelSelector
           v-if="note"
-          v-model="note.labels"
-        />
+          v-model="note.labels" />
       </LazyAdaptativeDialog>
     </PageHeader>
     <!-- Content -->
@@ -158,8 +154,7 @@ watchDebounced(
       v-if="note"
       v-model="note.content"
       autofocus
-      class="mt-16"
-      :placeholder="$t('content_markdown_placeholder')"
-    />
+      class="mt-18"
+      :placeholder="$t('content_markdown_placeholder')" />
   </article>
 </template>

@@ -72,41 +72,39 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-4">
-    <NuxtLayout name="default">
-      <DashboardHeader :title="$t('notes.title')">
-        <template #left>
-          <SortSelector
-            v-model="sortConfig"
-            :options="sortOptions" />
-        </template>
-        <template #right>
-          <UButton
-            v-if="isDesktop"
-            :label="$t('notes.add')"
-            size="xl"
-            icon="i-tabler-edit"
-            class="px-6"
-            @click="handleAddNote" />
-        </template>
-      </DashboardHeader>
-      <!-- Notes -->
-      <CardContainer v-if="notesStore.notes.length > 0">
-        <NotePreview
-          v-for="note in notesStore.sortedNotes"
-          :key="note.id"
-          :note="note" />
-      </CardContainer>
-      <EmptyNotice
-        v-else
-        :title="$t('notes.no_notes')" />
-      <template #button>
-        <AddButton
-          v-if="!isDesktop"
-          icon="i-tabler-edit"
-          :label="$t('notes.add')"
-          @add="handleAddNote" />
+  <NuxtLayout name="default">
+    <DashboardHeader :title="$t('notes.title')">
+      <template #left>
+        <SortSelector
+          v-model="sortConfig"
+          :options="sortOptions" />
       </template>
-    </NuxtLayout>
-  </div>
+      <template #right>
+        <UButton
+          v-if="isDesktop"
+          :label="$t('notes.add')"
+          size="xl"
+          icon="i-tabler-edit"
+          class="px-6"
+          @click="handleAddNote" />
+      </template>
+    </DashboardHeader>
+    <!-- Notes -->
+    <CardContainer v-if="notesStore.notes.length > 0">
+      <NotePreview
+        v-for="note in notesStore.sortedNotes"
+        :key="note.id"
+        :note="note" />
+    </CardContainer>
+    <EmptyNotice
+      v-else
+      :title="$t('notes.no_notes')" />
+    <template #button>
+      <AddButton
+        v-if="!isDesktop"
+        icon="i-tabler-edit"
+        :label="$t('notes.add')"
+        @add="handleAddNote" />
+    </template>
+  </NuxtLayout>
 </template>

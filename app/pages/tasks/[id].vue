@@ -116,7 +116,7 @@ watchDebounced(
     </PageHeader>
     <div
       v-if="task"
-      class="fixed top-16 z-20 w-full bottom-0">
+      class="fixed top-18 z-20 w-full bottom-0">
       <UForm class="p-4 gap-4 grid">
         <UTextarea
           v-model="task.description"

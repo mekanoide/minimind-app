@@ -73,40 +73,38 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-4">
-    <NuxtLayout name="default">
-      <DashboardHeader :title="$t('lists.title')">
-        <template #left>
-          <SortSelector
-            v-model="sortConfig"
-            :options="sortOptions" />
-        </template>
-        <template #right>
-          <UButton
-            v-if="isDesktop"
-            :label="$t('lists.add')"
-            icon="i-tabler-list"
-            size="xl"
-            class="px-6"
-            @click="handleAddList" />
-        </template>
-      </DashboardHeader>
-      <CardContainer v-if="listsStore.lists.length > 0">
-        <ListPreview
-          v-for="list in listsStore.sortedLists"
-          :key="list.id"
-          :list="list" />
-      </CardContainer>
-      <EmptyNotice
-        v-else
-        :title="$t('lists.no_lists')" />
-      <template #button>
-        <AddButton
-          v-if="!isDesktop"
-          icon="i-tabler-list"
-          :label="$t('lists.add')"
-          @add="handleAddList" />
+  <NuxtLayout name="default">
+    <DashboardHeader :title="$t('lists.title')">
+      <template #left>
+        <SortSelector
+          v-model="sortConfig"
+          :options="sortOptions" />
       </template>
-    </NuxtLayout>
-  </div>
+      <template #right>
+        <UButton
+          v-if="isDesktop"
+          :label="$t('lists.add')"
+          icon="i-tabler-list"
+          size="xl"
+          class="px-6"
+          @click="handleAddList" />
+      </template>
+    </DashboardHeader>
+    <CardContainer v-if="listsStore.lists.length > 0">
+      <ListPreview
+        v-for="list in listsStore.sortedLists"
+        :key="list.id"
+        :list="list" />
+    </CardContainer>
+    <EmptyNotice
+      v-else
+      :title="$t('lists.no_lists')" />
+    <template #button>
+      <AddButton
+        v-if="!isDesktop"
+        icon="i-tabler-list"
+        :label="$t('lists.add')"
+        @add="handleAddList" />
+    </template>
+  </NuxtLayout>
 </template>

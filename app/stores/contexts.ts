@@ -218,7 +218,8 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * This function updates a context with the given `id` with the given properties.
    * It updates the context in the database and in the `contexts` array if the context
-   * is found in the array.
+   * is found in the array. If the update fails, the function returns early without
+   * modifying the state.
    *
    * @param context The context to update. Must have an `id` property.
    */
@@ -230,21 +231,19 @@ export const useContextsStore = defineStore('contexts', () => {
       updates.name = updates.name.slice(0, 32)
     }
 
-    try {
-      const updatedContext = await db.updateItem('contexts', updates)
-      const index = contexts.value.findIndex((c) => c.id === context.id)
-      if (index !== -1 && contexts.value[index] !== undefined) {
-        contexts.value[index] = {
-          ...contexts.value[index],
-          ...updatedContext
-        }
-      }
+    const updatedContext = await db.updateItem('contexts', updates)
+    if (!updatedContext) return
 
-      if (currentContext.value?.id === context.id) {
-        currentContext.value = updatedContext as Context
+    const index = contexts.value.findIndex((c) => c.id === context.id)
+    if (index !== -1 && contexts.value[index] !== undefined) {
+      contexts.value[index] = {
+        ...contexts.value[index],
+        ...updatedContext
       }
-    } catch (error) {
-      console.error(error)
+    }
+
+    if (currentContext.value?.id === context.id) {
+      currentContext.value = updatedContext as Context
     }
   }
 
@@ -252,8 +251,9 @@ export const useContextsStore = defineStore('contexts', () => {
    * Deletes a context by its ID.
    *
    * This function deletes a context by its `id` from the database and from the
-   * `contexts` array. If the context is the current context, it does nothing.
-   * If there's only one context left, it does nothing.
+   * `contexts` array. If the context is the current context, it selects the first
+   * available context. If there's only one context left, it does nothing.
+   * If the deletion fails, the function returns early without modifying the state.
    *
    * @param id The ID of the context to delete.
    */
@@ -262,12 +262,11 @@ export const useContextsStore = defineStore('contexts', () => {
       return
     }
 
-    try {
-      await db.deleteContext(id)
-      contexts.value = contexts.value.filter((c) => c.id !== id)
-    } catch (error) {
-      console.error(error)
-    }
+    const deleted = await db.deleteContext(id)
+    if (!deleted) return
+
+    contexts.value = contexts.value.filter((c) => c.id !== id)
+
     if (currentContext.value?.id === id) {
       setCurrentContext(contexts.value[0] as Context)
     }

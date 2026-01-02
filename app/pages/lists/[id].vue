@@ -175,21 +175,18 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :aria-label="$t('back')"
         :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack"
-      />
+        @click="handleBack" />
       <EditableTextField
         v-if="list"
         v-model="list.title"
         class="flex-1"
         :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
+        tag="h1" />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems"
-      />
+        :items="menuItems" />
     </PageHeader>
-    <div class="flex flex-col px-4 pb-24 mt-16">
+    <div class="flex flex-col px-4 pb-24 mt-20">
       <draggable
         v-if="list"
         v-model="listItems"
@@ -199,22 +196,19 @@ watchDebounced(
         ghost-class="ghost"
         chosen-class="chosen"
         item-key="id"
-        tag="ul"
-      >
+        tag="ul">
         <template #item="{ element: listItem, index }">
           <ListItem
             :model-value="listItem"
             :index="index"
             @update:model-value="handleItemUpdate(listItem, index)"
-            @delete="handleRemoveItem(index)"
-          />
+            @delete="handleRemoveItem(index)" />
         </template>
       </draggable>
       <NewListItem
         class="py-4 sticky bottom-0 z-0 dark:bg-neutral-800 bg-neutral-200"
         :disabled="listItems.length >= 999"
-        @add="handleAddNewItem"
-      />
+        @add="handleAddNewItem" />
     </div>
   </article>
 </template>

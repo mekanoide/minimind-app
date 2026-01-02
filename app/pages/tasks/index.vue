@@ -78,83 +78,81 @@ watch(
 </script>
 
 <template>
-  <div>
-    <NuxtLayout name="default">
-      <DashboardHeader :title="$t('tasks.title')">
-        <template #right>
-          <UButton
-            v-if="isDesktop"
-            :label="$t('tasks.add')"
-            size="xl"
-            icon="i-tabler-checkbox"
-            class="px-6"
-            @click="handleAddTask" />
-        </template>
-      </DashboardHeader>
-      <!-- Pending tasks -->
-      <UTabs
-        :items="items"
-        variant="link"
-        size="xl"
-        :ui="{ trigger: 'grow' }"
-        class="w-full">
-        <template #pending>
-          <section>
-            <draggable
-              v-if="pendingTasks.length > 0"
-              v-model="pendingTasks"
-              :animation="200"
-              :delay="200"
-              ghost-class="ghost"
-              chosen-class="chosen"
-              item-key="id"
-              @start="handleStartDrag"
-              @end="handleEndDrag">
-              <template #item="{ element: task, index }">
-                <TaskPreview
-                  :task="task"
-                  :index="index" />
-              </template>
-            </draggable>
-            <EmptyNotice
-              v-else
-              :title="$t('tasks.no_pending_tasks')" />
-          </section>
-        </template>
-        <template #completed>
-          <section>
-            <ul
-              v-if="completedTasks.length > 0"
-              class="grid grid-cols-1 gap-4">
-              <TaskPreview
-                v-for="(task, index) in completedTasks"
-                :key="task.id"
-                :task="task"
-                :index="index"
-                @update="tasksStore.updateTask" />
-            </ul>
-            <EmptyNotice
-              v-else
-              :title="$t('tasks.no_completed_tasks')" />
-          </section>
-        </template>
-      </UTabs>
-      <!-- Quick task creation dialog -->
-      <AdaptativeDialog
-        v-model="isShowingQuickTask"
-        dismissable
-        @close="handleCloseQuickTask">
-        <QuickTask @close="handleCloseQuickTask" />
-      </AdaptativeDialog>
-      <template #button>
-        <AddButton
-          v-if="!isDesktop"
-          icon="i-tabler-checkbox"
+  <NuxtLayout name="default">
+    <DashboardHeader :title="$t('tasks.title')">
+      <template #right>
+        <UButton
+          v-if="isDesktop"
           :label="$t('tasks.add')"
-          @add="handleAddTask" />
+          size="xl"
+          icon="i-tabler-checkbox"
+          class="px-6"
+          @click="handleAddTask" />
       </template>
-    </NuxtLayout>
-  </div>
+    </DashboardHeader>
+    <!-- Pending tasks -->
+    <UTabs
+      :items="items"
+      variant="link"
+      size="xl"
+      :ui="{ trigger: 'grow' }"
+      class="w-full">
+      <template #pending>
+        <section>
+          <draggable
+            v-if="pendingTasks.length > 0"
+            v-model="pendingTasks"
+            :animation="200"
+            :delay="200"
+            ghost-class="ghost"
+            chosen-class="chosen"
+            item-key="id"
+            @start="handleStartDrag"
+            @end="handleEndDrag">
+            <template #item="{ element: task, index }">
+              <TaskPreview
+                :task="task"
+                :index="index" />
+            </template>
+          </draggable>
+          <EmptyNotice
+            v-else
+            :title="$t('tasks.no_pending_tasks')" />
+        </section>
+      </template>
+      <template #completed>
+        <section>
+          <ul
+            v-if="completedTasks.length > 0"
+            class="grid grid-cols-1 gap-4">
+            <TaskPreview
+              v-for="(task, index) in completedTasks"
+              :key="task.id"
+              :task="task"
+              :index="index"
+              @update="tasksStore.updateTask" />
+          </ul>
+          <EmptyNotice
+            v-else
+            :title="$t('tasks.no_completed_tasks')" />
+        </section>
+      </template>
+    </UTabs>
+    <!-- Quick task creation dialog -->
+    <AdaptativeDialog
+      v-model="isShowingQuickTask"
+      dismissable
+      @close="handleCloseQuickTask">
+      <QuickTask @close="handleCloseQuickTask" />
+    </AdaptativeDialog>
+    <template #button>
+      <AddButton
+        v-if="!isDesktop"
+        icon="i-tabler-checkbox"
+        :label="$t('tasks.add')"
+        @add="handleAddTask" />
+    </template>
+  </NuxtLayout>
 </template>
 
 <style scoped>

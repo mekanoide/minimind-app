@@ -24,7 +24,7 @@ const numericOrder = computed(() => {
 
 <template>
   <li
-    class="py-2 flex items-center gap-2 border-b border-neutral-300/30 dark:border-neutral-700/30 last:border-0">
+    class="py-2 flex items-center gap-2 border-b border-neutral-300 dark:border-neutral-700 last:border-0">
     <span class="text-neutral-400 dark:text-neutral-600 w-[3ch] text-right">
       {{ numericOrder }}
     </span>
