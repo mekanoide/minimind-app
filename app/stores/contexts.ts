@@ -282,7 +282,7 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   async function setCurrentContext(context: Context) {
     currentContext.value = context
-    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.id)
+    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
   }
 
   return {

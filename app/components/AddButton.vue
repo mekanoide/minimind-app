@@ -8,7 +8,7 @@ const emit = defineEmits<(e: 'add') => void>()
 
 <template>
   <UButton
-    class="px-6 z-20 rounded-3xl shadow-lg"
+    class="px-6 z-20 rounded-3xl"
     icon="i-tabler-plus"
     color="primary"
     size="xl"

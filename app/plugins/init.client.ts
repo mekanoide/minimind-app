@@ -44,8 +44,8 @@ export default defineNuxtPlugin({
     } */
 
     /* Initialize labels */
-    if (!labelsStore.isLoaded) {
+    /*     if (!labelsStore.isLoaded) {
       await labelsStore.loadLabels()
-    }
+    } */
   }
 })

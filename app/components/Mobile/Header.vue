@@ -21,7 +21,7 @@ const isSyncing = ref<boolean>(false)
           class="text-current"
           icon="i-tabler-menu-2"
         />
-        <template #body>
+        <template #content>
           <div class="h-full p-4">
             <GeneralNavigation @close="isOpen = false" />
           </div>
@@ -32,21 +32,13 @@ const isSyncing = ref<boolean>(false)
     <div class="col-start-2 grid items-center justify-center font-semibold">
       <UButton
         variant="solid"
-        class="w-full px-4 py-2 rounded-3xl border text-ellipsis overflow-hidden"
+        class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
         color="primary"
         size="lg"
-        trailing-icon="i-tabler-arrows-exchange"
+        trailing-icon="i-tabler-chevron-down"
         :label="contextsStore.currentContext?.name"
         @click="contextsStore.openContextSelector"
       />
-      <!--       <UButton
-        :label="contextsStore.currentContext?.name"
-        class="text-center whitespace-nowrap overflow-hidden text-ellipsis"
-        @click="contextsStore.openContextSelector"
-      /> -->
-      <!--       <NuxtLink :title="$t('home')" to="/">
-        <LogoIcon :size="32" />
-      </NuxtLink> -->
     </div>
     <!-- Sync status -->
     <div class="col-start-3 flex justify-end">

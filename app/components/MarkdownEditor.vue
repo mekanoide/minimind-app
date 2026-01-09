@@ -177,15 +177,15 @@ onBeforeUnmount(() => {
     <BubbleMenu
       v-if="editor && isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-neutral-100 dark:bg-neutral-800 rounded-3xl shadow-xl p-2 border border-neutral-300 dark:border-neutral-800"
+      class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-md rounded-3xl p-2 shadow-2xl"
       :options="{ placement: 'bottom' }"
     >
       <UButton
         icon="i-tabler-bold"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('bold')"
         @click="editor.chain().focus().toggleBold().run()"
       />
@@ -193,8 +193,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-italic"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('italic')"
         @click="editor.chain().focus().toggleItalic().run()"
       />
@@ -203,8 +203,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-underline"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('underline')"
         @click="editor.chain().focus().toggleUnderline().run()"
       />
@@ -212,8 +212,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-strikethrough"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('strike')"
         @click="editor.chain().focus().toggleStrike().run()"
       />
@@ -225,8 +225,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-list"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('bulletList')"
         @click="editor.chain().focus().toggleBulletList().run()"
       />
@@ -234,8 +234,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-list-numbers"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('orderedList')"
         @click="editor.chain().focus().toggleOrderedList().run()"
       />
@@ -243,8 +243,8 @@ onBeforeUnmount(() => {
         icon="i-tabler-code"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('codeBlock')"
         @click="editor.chain().focus().toggleCodeBlock().run()"
       />
@@ -256,8 +256,8 @@ onBeforeUnmount(() => {
         icon="i-mingcute-heading-1-fill"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('heading', { level: 1 })"
         @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
       />
@@ -265,8 +265,8 @@ onBeforeUnmount(() => {
         icon="i-mingcute-heading-2-fill"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('heading', { level: 2 })"
         @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
       />
@@ -274,8 +274,8 @@ onBeforeUnmount(() => {
         icon="i-mingcute-heading-3-fill"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('heading', { level: 3 })"
         @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
       />
@@ -283,8 +283,8 @@ onBeforeUnmount(() => {
         icon="i-mingcute-text-fill"
         variant="ghost"
         size="lg"
-        class="text-neutral-900 dark:text-neutral-200"
-        active-class="bg-neutral-200 dark:bg-neutral-800"
+        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
+        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
         :active="editor.isActive('paragraph')"
         @click="editor.chain().focus().setParagraph().run()"
       />
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('bold')"
           @click="editor.chain().focus().toggleBold().run()"
         />
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('italic')"
           @click="editor.chain().focus().toggleItalic().run()"
         />
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('underline')"
           @click="editor.chain().focus().toggleUnderline().run()"
         />
@@ -331,7 +331,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('strike')"
           @click="editor.chain().focus().toggleStrike().run()"
         />
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('bulletList')"
           @click="editor.chain().focus().toggleBulletList().run()"
         />
@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('orderedList')"
           @click="editor.chain().focus().toggleOrderedList().run()"
         />
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('codeBlock')"
           @click="editor.chain().focus().toggleCodeBlock().run()"
         />
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('heading', { level: 1 })"
           @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
         />
@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('heading', { level: 2 })"
           @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
         />
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('heading', { level: 3 })"
           @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
         />
@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
           color="neutral"
           size="xl"
           class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-neutral-200 dark:bg-neutral-800"
+          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
           :active="editor.isActive('paragraph')"
           @click="editor.chain().focus().setParagraph().run()"
         />
@@ -417,15 +417,11 @@ onBeforeUnmount(() => {
     </StickyContainer>
     <footer
       v-if="editor"
-      class="sticky bottom-0 px-6 py-2 text-sm text-neutral-500 bg-neutral-100 dark:bg-neutral-800"
+      class="sticky bottom-2 mx-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-md"
     >
       <div class="flex items-center">
         <span> {{ words }} {{ $t('words') }} </span>
-        <div
-          role="separator"
-          class="mx-2 h-full border border-neutral-300 dark:border-neutral-800"
-        />
-        <span>
+        <span class="ml-6">
           {{ characters }}
           {{ $t('characters') }}
         </span>

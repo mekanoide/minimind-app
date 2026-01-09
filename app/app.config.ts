@@ -31,7 +31,7 @@ export default defineAppConfig({
     },
     card: {
       slots: {
-        root: 'rounded-3xl ring-neutral-300! dark:ring-neutral-700!'
+        root: 'rounded-3xl'
       }
     },
     checkbox: {
@@ -91,7 +91,7 @@ export default defineAppConfig({
     },
     pageCard: {
       slots: {
-        root: 'rounded-3xl ring-neutral-300! dark:ring-neutral-700!'
+        root: 'rounded-3xl'
       }
     },
     select: {

@@ -44,10 +44,7 @@ function handleClose() {
         />
         <span>{{ item.label }}</span>
       </NuxtLink>
-      <div
-        role="separator"
-        class="w-full my-4 border-b border-neutral-900/30"
-      />
+      <USeparator class="my-4" />
       <NuxtLink
         to="/settings"
         class="flex items-center gap-2 rounded-3xl p-2 font-semibold transition-all duration-300"
@@ -65,7 +62,7 @@ function handleClose() {
 
 <style scoped>
 .router-link-exact-active {
-  background-color: var(--color-neutral-800);
-  color: var(--ui-primary);
+  background-color: var(--ui-primary);
+  color: var(--color-neutral-900);
 }
 </style>
