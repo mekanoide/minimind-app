@@ -34,6 +34,13 @@ export default defineAppConfig({
         root: 'rounded-3xl'
       }
     },
+    separator: {
+      variants: {
+        neutral: {
+          border: 'border-neutral-900/30 dark:border-neutral-100/30'
+        }
+      }
+    },
     checkbox: {
       slots: {
         base: 'rounded-3xl ring-neutral-500'
@@ -41,7 +48,7 @@ export default defineAppConfig({
     },
     drawer: {
       slots: {
-        overlay: 'bg-elevated/30',
+        overlay: 'bg-elevated/60',
         content: 'rounded-t-3xl shadow-2xl'
       }
     },

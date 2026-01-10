@@ -78,7 +78,13 @@ export const useContextsStore = defineStore('contexts', () => {
     // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
     if (contexts.value && contexts.value.length > 0) {
       const lastContextSlot = Number(getLastcontextSlot())
-      const selectedcontextSlot = lastContextSlot ?? contexts.value[0]?.slot
+
+      const validLastSlot =
+        lastContextSlot >= 1 && lastContextSlot <= MAX_CONTEXTS
+          ? lastContextSlot
+          : null
+
+      const selectedcontextSlot = validLastSlot ?? contexts.value[0]?.slot
       currentContext.value = contexts.value.find(
         (context: Context) => context.slot === selectedcontextSlot
       )

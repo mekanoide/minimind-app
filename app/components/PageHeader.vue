@@ -17,8 +17,9 @@ watch(directions, (newValue) => {
 
 <template>
   <header
-    class="fixed left-2 right-2 top-2 z-30 rounded-3xl duration-200 transition-all bg-[var(--ui-primary)] dark:text-inverted px-4 flex justify-between items-center gap-2 h-16 shadow-xl"
-    :class="isShowingHeader ? 'translate-y-0' : '-translate-y-20'">
+    class="fixed left-2 right-2 top-2 z-30 rounded-3xl duration-200 transition-all bg-[var(--ui-primary)] dark:text-inverted px-4 flex justify-between items-center gap-2 h-16"
+    :class="isShowingHeader ? 'translate-y-0' : '-translate-y-20'"
+  >
     <slot />
   </header>
 </template>

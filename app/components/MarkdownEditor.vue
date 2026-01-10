@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <BubbleMenu
       v-if="editor && isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-md rounded-3xl p-2 shadow-2xl"
+      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-md rounded-3xl p-2 shadow-2xl"
       :options="{ placement: 'bottom' }"
     >
       <UButton

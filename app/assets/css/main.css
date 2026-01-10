@@ -40,7 +40,7 @@
   --color-context-12: oklch(0.82 0.16 348); /* #f5ba26 */
 
   --ui-primary: var(--color-context-rose);
-  --ui-bg: var(--ui-color-neutral-100);
+  --ui-bg: var(--ui-color-neutral-200);
   --ui-text: var(--ui-color-neutral-900);
 
   --sidebar-width: 16rem;
@@ -48,7 +48,7 @@
 
 .dark {
   --ui-bg: var(--ui-color-neutral-900);
-  --ui-text: var(--ui-color-neutral-100);
+  --ui-text: var(--ui-color-neutral-200);
 }
 
 @theme static {
@@ -91,12 +91,8 @@ html {
   & * {
     @apply break-words whitespace-pre-wrap;
   }
-
-  & :is(b, strong) {
-    @apply font-bold text-neutral-900 dark:text-neutral-100;
-  }
   & :is(h1, h2, h3, h4) {
-    @apply font-bold mb-2 text-neutral-900 dark:text-neutral-100;
+    @apply font-bold mb-2;
   }
   & h1 {
     @apply text-4xl;

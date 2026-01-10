@@ -29,7 +29,8 @@ async function handleDeleteData() {
         :model-value="locale"
         :locales="Object.values(locales)"
         size="xl"
-        @update:model-value="setLocale($event)" />
+        @update:model-value="setLocale($event)"
+      />
     </section>
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">
@@ -39,18 +40,18 @@ async function handleDeleteData() {
       <UButton
         size="xl"
         :label="$t('settings.clear_data')"
-        @click="handleDeleteData" />
+        @click="handleDeleteData"
+      />
     </section>
     <section>
       <h2 class="text-lg font-semibold">{{ $t('settings.color_mode') }}</h2>
       <UColorModeSelect
         class="mt-4"
         size="xl"
-        color="primary" />
+        color="primary"
+      />
     </section>
-    <div
-      class="border-t border-neutral-300 dark:border-neutral-700 pt-8 text-xs">
-      {{ $t('version') }} {{ version }}
-    </div>
+    <MuiSeparator />
+    <div class="text-xs">{{ $t('version') }} {{ version }}</div>
   </div>
 </template>
