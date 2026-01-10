@@ -34,13 +34,6 @@ export default defineAppConfig({
         root: 'rounded-3xl'
       }
     },
-    separator: {
-      variants: {
-        neutral: {
-          border: 'border-neutral-900/30 dark:border-neutral-100/30'
-        }
-      }
-    },
     checkbox: {
       slots: {
         base: 'rounded-3xl ring-neutral-500'
@@ -109,8 +102,7 @@ export default defineAppConfig({
     selectMenu: {
       slots: {
         base: 'rounded-3xl',
-        tagsItem:
-          'rounded-3xl bg-primary dark:text-inverted font-semibold ring-none',
+        tagsItem: 'rounded-3xl bg-primary dark:text-inverted font-semibold',
         tagsItemDelete: 'text-inverted'
       }
     },
