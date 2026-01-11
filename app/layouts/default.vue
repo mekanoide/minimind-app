@@ -31,7 +31,7 @@ const contextsStore = useContextsStore()
       </div>
       <!-- Bottom -->
       <div class="space-y-4">
-        <!--         <UButton
+        <UButton
           class="border w-full"
           size="lg"
           to="/auth"
@@ -45,7 +45,8 @@ const contextsStore = useContextsStore()
             color="primary"
             to="/auth"
             icon="i-tabler-logout"
-            :label="$t('auth.logout')" />
+            :label="$t('auth.logout')"
+          />
         </div>
         <UButton
           v-else
@@ -55,7 +56,8 @@ const contextsStore = useContextsStore()
           size="lg"
           to="/auth"
           icon="i-tabler-refresh"
-          :label="$t('sync')" /> -->
+          :label="$t('sync')"
+        />
       </div>
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
