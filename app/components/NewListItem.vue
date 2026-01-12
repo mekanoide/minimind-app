@@ -26,14 +26,17 @@ function handleSubmit() {
     class="flex gap-1"
     @submit.prevent="handleSubmit"
   >
-    <UInput
+    <UTextarea
       v-model="state.title"
-      type="text"
-      :autofocus="true"
+      autofocus
+      autoresize
+      :rows="1"
+      :maxrows="3"
       class="flex-1"
       size="xl"
       :aria-label="$t('lists.new_list_item')"
       :placeholder="$t('lists.new_list_item_placeholder')"
+      @keydown.enter.prevent="handleSubmit"
     />
   </form>
 </template>

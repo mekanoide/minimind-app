@@ -14,6 +14,8 @@ const { t } = useI18n()
 
 const list = ref<List | null>(null)
 const isShowingMenu = ref<boolean>(false)
+const isEditingItem = ref<boolean>(false)
+const itemToEdit = ref<ListItem | null>(null)
 
 const menuItems = [
   {
@@ -111,6 +113,10 @@ function handleItemUpdate(updatedItem: ListItem, index: number) {
   }
 }
 
+function handleCloseItemEdition() {
+  isEditingItem.value = false
+}
+
 /**
  * Deletes a list and adds a toast notification that allows the user to undo the deletion.
  * @returns A promise that resolves when the list is deleted.
@@ -139,10 +145,18 @@ async function handleDelete() {
   })
 }
 
-function handleRemoveItem(index: number) {
+function handleEditItem(index: number) {
   if (!list.value) return
-  list.value.items.splice(index, 1)
+  itemToEdit.value = list.value.items[index] as ListItem
+  isEditingItem.value = true
+}
+
+function handleRemoveItem() {
+  if (!list.value) return
+  list.value.items.splice(itemToEdit.value!.position, 1)
   list.value.items = updateListOrder(list.value.items)
+  isEditingItem.value = false
+  itemToEdit.value = null
 }
 
 function handleAddNewItem(item: Partial<ListItem>) {
@@ -175,16 +189,19 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :aria-label="$t('back')"
         :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack" />
+        @click="handleBack"
+      />
       <EditableTextField
         v-if="list"
         v-model="list.title"
         class="flex-1"
         :placeholder="$t('title_placeholder')"
-        tag="h1" />
+        tag="h1"
+      />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems" />
+        :items="menuItems"
+      />
     </PageHeader>
     <div class="flex flex-col px-4 pb-24 mt-20">
       <draggable
@@ -196,20 +213,52 @@ watchDebounced(
         ghost-class="ghost"
         chosen-class="chosen"
         item-key="id"
-        tag="ul">
+        tag="ul"
+      >
         <template #item="{ element: listItem, index }">
           <ListItem
             :model-value="listItem"
             :index="index"
             @update:model-value="handleItemUpdate(listItem, index)"
-            @delete="handleRemoveItem(index)" />
+            @edit="handleEditItem(index)"
+          />
         </template>
       </draggable>
       <NewListItem
-        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-800 bg-neutral-200"
+        class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-200"
         :disabled="listItems.length >= 999"
-        @add="handleAddNewItem" />
+        @add="handleAddNewItem"
+      />
     </div>
+    <AdaptativeDialog
+      v-if="itemToEdit"
+      v-model="isEditingItem"
+      @close="handleCloseItemEdition"
+    >
+      <UForm
+        class="flex gap-2"
+        @submit="handleCloseItemEdition"
+      >
+        <UTextarea
+          v-model="itemToEdit.title"
+          type="text"
+          class="flex-1"
+          autofocus
+          autoresize
+          :rows="1"
+          size="xl"
+          :maxrows="3"
+          :placeholder="$t('lists.new_list_item_placeholder')"
+        />
+        <UButton
+          type="button"
+          variant="ghost"
+          color="neutral"
+          icon="i-tabler-trash"
+          @click="handleRemoveItem"
+        />
+      </UForm>
+    </AdaptativeDialog>
   </article>
 </template>
 
