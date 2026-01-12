@@ -35,18 +35,9 @@ function handleEditTask() {
     class="flex items-start gap-2 border-b border-neutral-200 dark:border-neutral-800 py-4 last:border-b-0"
   >
     <!-- Task card container -->
-    <UIcon
-      name="i-tabler-grip-vertical"
-      size="16"
-      class="text-neutral-700 mt-1"
-    />
     <TaskProgress v-model="progress" />
-    <!-- <UCheckbox
-      v-model="isCompleted"
-      size="xl" /> -->
-    <!--     <TaskCheckbox v-model="isCompleted" :task="task" /> -->
     <div
-      class="flex-1 min-h-10 cursor-pointer"
+      class="flex-1 cursor-pointer"
       @click="handleEditTask"
     >
       <!-- Task content section -->
@@ -61,7 +52,10 @@ function handleEditTask() {
           {{ task.title }}
         </p>
         <!-- Task description (optional) with conditional styling -->
-        <div class="flex items-center gap-2">
+        <div
+          v-if="task.description || task.dueDate"
+          class="flex items-center gap-2"
+        >
           <UIcon
             v-if="task.description"
             name="i-tabler-align-left"
