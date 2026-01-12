@@ -36,6 +36,7 @@ function handleClose() {
         :key="item.to"
         :to="item.to"
         size="xl"
+        exact-active-class="bg-primary text-inverted"
         class="flex items-center gap-2 p-2 rounded-3xl font-semibold transition-all duration-300"
         @click="handleClose"
       >
@@ -61,10 +62,3 @@ function handleClose() {
     </NuxtLink>
   </section>
 </template>
-
-<style scoped>
-.router-link-exact-active {
-  background-color: var(--ui-primary);
-  color: var(--color-neutral-900);
-}
-</style>

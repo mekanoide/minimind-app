@@ -5,7 +5,7 @@ const progress = defineModel<'completed' | 'in-progress' | 'pending'>({
 
 const classes = computed(() => {
   return {
-    'bg-primary dark:text-inverted': progress.value === 'completed',
+    'bg-primary text-inverted': progress.value === 'completed',
     'border border-neutral-500':
       progress.value === 'pending' || progress.value === 'in-progress'
   }
@@ -40,6 +40,7 @@ function handleProgress() {
     <UIcon
       v-if="progress === 'completed' || progress === 'in-progress'"
       :name="icon"
+      color="inverted"
       size="24"
     />
   </button>

@@ -29,7 +29,7 @@ const numericOrder = computed(() => {
     />
     <button
       type="button"
-      class="text-left py-2 flex-1 h-full border-b border-neutral-300 dark:border-neutral-700 group-last:border-none"
+      class="text-left py-2 flex-1 h-full border-b border-neutral-900/10 dark:border-neutral-200/10 group-last:border-none"
       @click="emit('edit')"
     >
       {{ model.title }}

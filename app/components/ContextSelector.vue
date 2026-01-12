@@ -140,7 +140,7 @@ function handleSelectColor(color: string): void {
         <UButton
           variant="solid"
           size="xl"
-          class="w-full flex dark:text-inverted items-center justify-between gap-2"
+          class="w-full flex text-inverted items-center justify-between gap-2"
           :style="{ backgroundColor: `var(--color-context-${context.color})` }"
           @click="selectContext(context)"
         >
