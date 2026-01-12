@@ -20,7 +20,7 @@ export default defineAppConfig({
         {
           color: 'primary',
           variant: 'solid',
-          class: 'text-neutral-800'
+          class: 'text-inverted'
         }
         /*         {
           color: 'neutral',
@@ -59,7 +59,7 @@ export default defineAppConfig({
       slots: {
         base: 'rounded-3xl',
         tagsItem:
-          'rounded-3xl bg-primary dark:text-inverted font-semibold ring-none',
+          'rounded-3xl bg-primary text-inverted font-semibold ring-none',
         tagsItemDelete: 'text-inverted'
       }
     },

@@ -32,7 +32,7 @@ function handleEditTask() {
 
 <template>
   <div
-    class="flex items-start gap-2 border-b border-neutral-200 dark:border-neutral-800 py-4 last:border-b-0"
+    class="flex items-start gap-2 border-b border-neutral-900/10 dark:border-neutral-200/10 py-4 last:border-b-0"
   >
     <!-- Task card container -->
     <TaskProgress v-model="progress" />
@@ -52,10 +52,7 @@ function handleEditTask() {
           {{ task.title }}
         </p>
         <!-- Task description (optional) with conditional styling -->
-        <div
-          v-if="task.description || task.dueDate"
-          class="flex items-center gap-2"
-        >
+        <div class="flex items-center gap-2">
           <UIcon
             v-if="task.description"
             name="i-tabler-align-left"

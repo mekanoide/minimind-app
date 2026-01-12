@@ -151,7 +151,6 @@ watch(
     <!-- Quick task creation dialog -->
     <AdaptativeDialog
       v-model="isShowingQuickTask"
-      dismissable
       @close="handleCloseQuickTask"
     >
       <QuickTask @close="handleCloseQuickTask" />
