@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{
+defineProps<{
   list?: boolean
 }>()
 </script>
@@ -8,9 +8,9 @@ const props = defineProps<{
   <div
     class="grid grid-auto-col items-start gap-4"
     :style="
-      props.list
+      list
         ? ''
-        : 'grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr))'
+        : 'grid-template-columns: repeat(auto-fit, minmax(clamp(8rem, 33%, 16rem), 1fr))'
     "
   >
     <slot />

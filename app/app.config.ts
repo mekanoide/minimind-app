@@ -34,6 +34,29 @@ export default defineAppConfig({
         root: 'rounded-3xl'
       }
     },
+    slideover: {
+      slots: {
+        overlay: 'bg-neutral-200/80 dark: bg-neutral-900/80',
+        content:
+          'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-lg'
+      },
+      variants: {
+        side: {
+          left: {
+            content: 'left-2 top-2 bottom-2 origin-left max-w-[80%]'
+          },
+          right: {
+            content: 'right-2 top-2 bottom-2 origin-right max-w-[80%]'
+          },
+          top: {
+            content: 'left-2 right-2 top-2 origin-top'
+          },
+          bottom: {
+            content: 'left-2 right-2 bottom-2 origin-bottom'
+          }
+        }
+      }
+    },
     checkbox: {
       slots: {
         base: 'rounded-3xl ring-neutral-500'

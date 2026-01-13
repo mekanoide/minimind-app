@@ -14,16 +14,19 @@ const preview = computed(() => useMarkdown(props.note.preview))
   <MasonryCard>
     <NuxtLink
       :to="`/notes/${props.note.id}`"
-      class="space-y-2">
+      class="space-y-2"
+    >
       <h3
         v-if="props.note.title"
-        class="font-semibold">
+        class="font-semibold"
+      >
         {{ props.note.title }}
       </h3>
       <div
         v-html="preview"
-        class="text-sm" />
-      <footer>
+        class="text-sm"
+      />
+      <!--       <footer>
         <span class="text-xs text-neutral-500">
           {{ $t('updated_at') }}
           <NuxtTime
@@ -32,7 +35,7 @@ const preview = computed(() => useMarkdown(props.note.preview))
             date-style="long"
             time-style="short" />
         </span>
-      </footer>
+      </footer> -->
     </NuxtLink>
   </MasonryCard>
 </template>
