@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
 
-// const user = useSupabaseUser()
+const user = useSupabaseUser()
 
 const contextsStore = useContextsStore()
 </script>
@@ -31,18 +31,13 @@ const contextsStore = useContextsStore()
       </div>
       <!-- Bottom -->
       <div class="space-y-4">
-        <UButton
-          class="border w-full"
-          size="lg"
-          to="/auth"
-          >{{ $t('logout') }}</UButton
-        >
         <div v-if="user">
           <div>{{ user.email }}</div>
           <UButton
-            variant="solid"
-            class="px-4 py-2 border overflow-hidden mt-2"
-            color="primary"
+            variant="outline"
+            class="w-full px-4 py-2 overflow-hidden mt-4"
+            size="xl"
+            color="neutral"
             to="/auth"
             icon="i-tabler-logout"
             :label="$t('auth.logout')"
@@ -51,7 +46,7 @@ const contextsStore = useContextsStore()
         <UButton
           v-else
           variant="solid"
-          class="w-full px-4 py-2 border overflow-hidden"
+          class="w-full px-4 py-2 overflow-hidden"
           color="primary"
           size="lg"
           to="/auth"

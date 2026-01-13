@@ -16,17 +16,22 @@ export default defineAppConfig({
       slots: {
         base: 'font-bold rounded-3xl'
       },
+      variants: {
+        outline: {
+          class: 'bg-transparent'
+        }
+      },
       compoundVariants: [
         {
           color: 'primary',
           variant: 'solid',
           class: 'text-inverted'
-        }
-        /*         {
+        },
+        {
           color: 'neutral',
-          variant: 'ghost',
-          class: 'text-primary dark:text-inverted'
-        } */
+          variant: 'outline',
+          class: 'bg-transparent'
+        }
       ]
     },
     card: {
@@ -75,7 +80,7 @@ export default defineAppConfig({
     },
     input: {
       slots: {
-        base: 'rounded-3xl'
+        base: 'rounded-3xl bg-transparent'
       }
     },
     inputMenu: {
@@ -87,6 +92,11 @@ export default defineAppConfig({
       }
     },
     link: {
+      variants: {
+        outline: {
+          class: 'bg-transparent'
+        }
+      },
       compoundVariants: [
         {
           color: 'primary',
@@ -97,6 +107,11 @@ export default defineAppConfig({
           color: 'neutral',
           variant: 'ghost',
           class: 'text-primary dark:text-inverted'
+        },
+        {
+          color: 'neutral',
+          variant: 'outline',
+          class: 'bg-none'
         }
       ]
     },
