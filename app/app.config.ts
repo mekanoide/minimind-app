@@ -69,7 +69,7 @@ export default defineAppConfig({
     },
     drawer: {
       slots: {
-        overlay: 'bg-elevated/60',
+        overlay: 'bg-elevated/70',
         content: 'rounded-t-3xl shadow-2xl'
       }
     },
