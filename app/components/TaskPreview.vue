@@ -52,7 +52,10 @@ function handleEditTask() {
           {{ task.title }}
         </p>
         <!-- Task description (optional) with conditional styling -->
-        <div class="flex items-center gap-2">
+        <div
+          v-if="task.description || task.dueDate"
+          class="flex items-center gap-2 mt-2"
+        >
           <UIcon
             v-if="task.description"
             name="i-tabler-align-left"

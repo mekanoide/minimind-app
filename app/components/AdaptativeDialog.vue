@@ -36,11 +36,15 @@ function handleClose() {
       </div>
     </template>
   </UModal>
-  <StickyContainer
+  <USlideover
     v-else-if="!isDesktop && open"
+    v-model:open="open"
+    side="bottom"
     dismissable
     @close="handleClose"
   >
-    <slot />
-  </StickyContainer>
+    <template #content>
+      <slot />
+    </template>
+  </USlideover>
 </template>
