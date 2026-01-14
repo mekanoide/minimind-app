@@ -189,19 +189,16 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :aria-label="$t('back')"
         :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack"
-      />
+        @click="handleBack" />
       <EditableTextField
         v-if="list"
         v-model="list.title"
         class="flex-1"
         :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
+        tag="h1" />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems"
-      />
+        :items="menuItems" />
     </PageHeader>
     <div class="flex flex-col px-4 pb-24 mt-20">
       <draggable
@@ -213,50 +210,43 @@ watchDebounced(
         ghost-class="ghost"
         chosen-class="chosen"
         item-key="id"
-        tag="ul"
-      >
+        tag="ul">
         <template #item="{ element: listItem, index }">
           <ListItem
             :model-value="listItem"
             :index="index"
             @update:model-value="handleItemUpdate(listItem, index)"
-            @edit="handleEditItem(index)"
-          />
+            @edit="handleEditItem(index)" />
         </template>
       </draggable>
       <NewListItem
         class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-200"
         :disabled="listItems.length >= 999"
-        @add="handleAddNewItem"
-      />
+        @add="handleAddNewItem" />
     </div>
     <AdaptativeDialog
       v-if="itemToEdit"
       v-model="isEditingItem"
-      @close="handleCloseItemEdition"
-    >
+      @close="handleCloseItemEdition">
       <UForm
         class="flex gap-2"
-        @submit="handleCloseItemEdition"
-      >
+        @submit="handleCloseItemEdition">
         <UTextarea
           v-model="itemToEdit.title"
-          type="text"
+          variant="outline"
           class="flex-1"
           autofocus
           autoresize
           :rows="1"
           size="xl"
           :maxrows="3"
-          :placeholder="$t('lists.new_list_item_placeholder')"
-        />
+          :placeholder="$t('lists.new_list_item_placeholder')" />
         <UButton
           type="button"
           variant="ghost"
           color="neutral"
           icon="i-tabler-trash"
-          @click="handleRemoveItem"
-        />
+          @click="handleRemoveItem" />
       </UForm>
     </AdaptativeDialog>
   </article>

@@ -45,6 +45,7 @@ const linesCountClass = computed(() => {
       v-if="isEditing && multiline"
       ref="textarea"
       v-model="model"
+      variant="outline"
       class="w-full"
       :placeholder="placeholder"
       :size="size"

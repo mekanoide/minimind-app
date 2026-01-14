@@ -24,10 +24,10 @@ function handleSubmit() {
 <template>
   <form
     class="flex gap-1"
-    @submit.prevent="handleSubmit"
-  >
+    @submit.prevent="handleSubmit">
     <UTextarea
       v-model="state.title"
+      variant="outline"
       autofocus
       autoresize
       :rows="1"
@@ -36,7 +36,6 @@ function handleSubmit() {
       size="xl"
       :aria-label="$t('lists.new_list_item')"
       :placeholder="$t('lists.new_list_item_placeholder')"
-      @keydown.enter.prevent="handleSubmit"
-    />
+      @keydown.enter.prevent="handleSubmit" />
   </form>
 </template>
