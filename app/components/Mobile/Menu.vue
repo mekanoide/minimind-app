@@ -29,7 +29,7 @@ const menuItems = [
 <template>
   <nav
     role="navigation"
-    class="flex gap-2 justify-around items-center px-4 h-16 bg-elevated/70 z-10 rounded-3xl backdrop-blur-lg">
+    class="flex gap-2 justify-around items-center px-4 h-16 bg-elevated/60 z-10 rounded-3xl backdrop-blur-lg">
     <ULink
       v-for="item in menuItems"
       :key="item.value"

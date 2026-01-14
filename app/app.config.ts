@@ -64,7 +64,7 @@ export default defineAppConfig({
     },
     drawer: {
       slots: {
-        overlay: 'bg-elevated/70',
+        overlay: 'bg-elevated/60',
         content: 'rounded-t-3xl shadow-2xl'
       }
     },
@@ -102,12 +102,14 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
-        overlay: 'bg-elevated/20'
+        overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
+        content:
+          'rounded-3xl shadow-md p-4 bg-neutral-100/60 dark:bg-neutral-800/60 backdrop-blur-lg'
       },
       variants: {
         fullscreen: {
           false: {
-            content: 'rounded-3xl shadow-2xl'
+            content: 'rounded-3xl shadow-md'
           }
         }
       }
@@ -131,7 +133,7 @@ export default defineAppConfig({
     },
     textarea: {
       slots: {
-        base: 'rounded-3xl'
+        base: 'rounded-3xl bg-transparent border border-neutral-900/20 dark:border-neutral-200/20'
       }
     }
   }

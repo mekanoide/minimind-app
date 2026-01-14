@@ -66,6 +66,10 @@
   --ui-text: var(--ui-color-neutral-200);
 
   --ui-border: oklch(from var(--ui-color-neutral-100) l c h / 0.1);
+
+  & ::selection {
+    @apply text-neutral-900!;
+  }
 }
 
 @theme static {
@@ -81,7 +85,7 @@
 }
 
 ::selection {
-  @apply bg-primary text-neutral-900!;
+  @apply bg-primary text-neutral-200!;
 }
 
 :disabled {
