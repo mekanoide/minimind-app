@@ -41,7 +41,7 @@ export default defineAppConfig({
     },
     slideover: {
       slots: {
-        overlay: 'bg-neutral-200/80 dark: bg-neutral-900/80',
+        overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
         content:
           'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-lg'
       },
