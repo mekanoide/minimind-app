@@ -8,7 +8,7 @@ export type Base = {
 }
 
 export type Context = Omit<Base, 'contextSlot'> & {
-  slot: number
+  slot: string
   name: string
   color: string
   position: number

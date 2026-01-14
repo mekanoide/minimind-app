@@ -56,5 +56,6 @@ useDynamicFavicon()
     </AdaptativeDialog>
     <ConfirmationDialog />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
+    <div class="fixed z-50 right-0 top-0 text-xs">{{ syncStats }}</div>
   </UApp>
 </template>
