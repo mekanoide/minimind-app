@@ -10,7 +10,7 @@ const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
-const { isSyncing, syncError, syncStats } = useSync()
+const { isSyncing } = useSync()
 
 onMounted(async () => {
   setupSyncHooks()
@@ -56,6 +56,7 @@ useDynamicFavicon()
     </AdaptativeDialog>
     <ConfirmationDialog />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <div class="fixed z-50 right-0 top-0 text-xs">{{ syncStats }}</div>
+    <!--     <div class="fixed z-50 right-0 top-0 text-xs">{{ syncStats }}</div> -->
+    <div v-if="isSyncing">{{ $t('syncing') }}</div>
   </UApp>
 </template>

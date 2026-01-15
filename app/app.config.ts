@@ -153,14 +153,9 @@ export default defineAppConfig({
     },
     tabs: {
       slots: {
-        root: 'rounded-3xl'
-      },
-      variant: {
-        pill: {
-          list: 'bg-elevated rounded-3xl',
-          trigger: 'grow',
-          indicator: 'rounded-3xl shadow-xs'
-        }
+        root: 'rounded-3xl!',
+        list: 'bg-elevated rounded-3xl!',
+        indicator: 'rounded-3xl!'
       }
     }
   }
