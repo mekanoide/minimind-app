@@ -1,5 +1,6 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { SyncableEntity, TableKey } from '../../types/database'
+import { db } from '../services/db'
 
 /**
  * Sync interval in milliseconds (30 seconds)
@@ -15,7 +16,7 @@ const SYNC_INTERVAL = 30000
 export function useSync() {
   const user = useSupabaseUser()
   const supabase = useSupabaseClient()
-  const db = useDatabase()
+  const database = useDatabase()
 
   // State
   const isSyncing = ref(false)
@@ -35,7 +36,7 @@ export function useSync() {
    * @returns Promise resolving to array of pending items
    */
   async function getPendingItems(table: TableKey): Promise<SyncableEntity[]> {
-    const items = await db.get(table)
+    const items = await database.get(table)
     const pending = items.filter(needsSync)
     return pending
   }
@@ -139,21 +140,21 @@ export function useSync() {
   }
 
   function cleanupSyncHooks() {
-    db.contexts.hook('creating').unsuscribe()
-    db.contexts.hook('updating').unsuscribe()
-    db.contexts.hook('deleting').unsuscribe()
-    db.notes.hook('creating').unsuscribe()
-    db.notes.hook('updating').unsuscribe()
-    db.notes.hook('deleting').unsuscribe()
-    db.tasks.hook('creating').unsuscribe()
-    db.tasks.hook('updating').unsuscribe()
-    db.tasks.hook('deleting').unsuscribe()
-    db.lists.hook('creating').unsuscribe()
-    db.lists.hook('updating').unsuscribe()
-    db.lists.hook('deleting').unsuscribe()
-    db.labels.hook('creating').unsuscribe()
-    db.labels.hook('updating').unsuscribe()
-    db.labels.hook('deleting').unsuscribe()
+    db.contexts.hook('creating').unsubscribe(debouncedSync)
+    db.contexts.hook('updating').unsubscribe(debouncedSync)
+    db.contexts.hook('deleting').unsubscribe(debouncedSync)
+    db.notes.hook('creating').unsubscribe(debouncedSync)
+    db.notes.hook('updating').unsubscribe(debouncedSync)
+    db.notes.hook('deleting').unsubscribe(debouncedSync)
+    db.tasks.hook('creating').unsubscribe(debouncedSync)
+    db.tasks.hook('updating').unsubscribe(debouncedSync)
+    db.tasks.hook('deleting').unsubscribe(debouncedSync)
+    db.lists.hook('creating').unsubscribe(debouncedSync)
+    db.lists.hook('updating').unsubscribe(debouncedSync)
+    db.lists.hook('deleting').unsubscribe(debouncedSync)
+    db.labels.hook('creating').unsubscribe(debouncedSync)
+    db.labels.hook('updating').unsubscribe(debouncedSync)
+    db.labels.hook('deleting').unsubscribe(debouncedSync)
   }
 
   // Watch for user authentication changes
@@ -163,9 +164,10 @@ export function useSync() {
       if (newUser) {
         console.log('👤 User detected, starting sync...')
         await performFullSync()
+        setupSyncHooks()
       } else {
         console.log('🚫 No user, pausing sync')
-        unregisterSyncCallback()
+        cleanupSyncHooks()
       }
     },
     { immediate: true }
