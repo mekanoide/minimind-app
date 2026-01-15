@@ -63,7 +63,9 @@ const tabs = [
   <div class="py-8 px-4 grid place-items-center">
     <UPageCard class="w-full max-w-lg">
       <LogoComplete class="h-6 text-primary dark:text-primary mx-auto" />
-      <UTabs :items="tabs">
+      <UTabs
+        :items="tabs"
+        variant="pill">
         <template #login>
           <UAuthForm
             :schema="schema"

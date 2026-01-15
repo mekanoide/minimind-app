@@ -150,6 +150,18 @@ export default defineAppConfig({
       slots: {
         base: 'rounded-3xl bg-transparent border border-neutral-900/20 dark:border-neutral-200/20'
       }
+    },
+    tabs: {
+      slots: {
+        root: 'rounded-3xl'
+      },
+      variant: {
+        pill: {
+          list: 'bg-elevated rounded-3xl',
+          trigger: 'grow',
+          indicator: 'rounded-3xl shadow-xs'
+        }
+      }
     }
   }
 })
