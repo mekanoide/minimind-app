@@ -11,7 +11,7 @@ const contextsStore = useContextsStore()
     <MobileHeader class="lg:hidden" />
     <!-- Desktop Menu on the left -->
     <div
-      class="hidden lg:grid lg:fixed p-4 w-[var(--sidebar-width)] bg-elevated/60 dark:bg-elevated/60 top-2 left-2 bottom-2 content-between rounded-3xl"
+      class="hidden lg:block lg:fixed p-4 w-[var(--sidebar-width)] bg-elevated/60 dark:bg-elevated/60 top-2 left-2 bottom-2 content-between rounded-3xl"
     >
       <SidebarMenu />
     </div>

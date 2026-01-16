@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { setupSyncHooks } from './services/db'
 import { useAppStore } from './stores/app'
 import { useContextsStore } from './stores/contexts'
 import type { Locale } from '@nuxt/ui'
@@ -11,10 +10,6 @@ const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
 const { isSyncing } = useSync()
-
-onMounted(async () => {
-  setupSyncHooks()
-})
 
 /**
  * Applies the given color to the UI as the primary color.

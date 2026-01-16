@@ -2,7 +2,12 @@
 import { useContextsStore } from '../stores/contexts'
 
 const user = useSupabaseUser()
+const { signOut } = useAuth()
 const contextsStore = useContextsStore()
+
+const handleSignout = () => {
+  signOut()
+}
 </script>
 
 <template>
@@ -32,9 +37,9 @@ const contextsStore = useContextsStore()
           class="w-full px-4 py-2 overflow-hidden mt-4"
           size="xl"
           color="neutral"
-          to="/auth"
           icon="i-tabler-logout"
           :label="$t('auth.logout')"
+          @click="handleSignout()"
         />
       </div>
       <UButton
