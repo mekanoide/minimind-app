@@ -4,10 +4,10 @@ import type { MinimindDB } from '../../types/database'
 const DB_NAME = 'minimind'
 export const db = new Dexie(DB_NAME) as MinimindDB
 
-db.version(4).stores({
+db.version(5).stores({
   notes: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   lists: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
-  contexts: '++id, deletedAt',
+  contexts: '++id, slot, deletedAt',
   labels: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   tasks: '++id, contextSlot, deletedAt, [contextSlot+deletedAt]',
   preferences: '++key',

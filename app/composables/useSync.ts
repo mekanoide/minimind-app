@@ -6,7 +6,7 @@ import type { Note } from '../../types/content'
 /**
  * Sync interval in milliseconds (30 seconds)
  */
-const SYNC_INTERVAL = 5000
+const SYNC_INTERVAL = 30000
 
 /**
  * Composable for syncing local IndexedDB data with Supabase.
@@ -82,7 +82,7 @@ export function useSync() {
 
     if (tables.contexts.size > 0) {
       console.log(`   📤 Uploading ${tables.contexts.size} contexts...`)
-      const result = await uploadItems('contexts', Array.from(tables.contexts))
+      const result = await uploadContexts(Array.from(tables.contexts))
       totalUploaded += result.uploaded
     }
 
@@ -123,7 +123,7 @@ export function useSync() {
 
     // Sincronizar cada tabla
     console.log('   📥 Verificando contextos...')
-    const contextsResult = await downloadItems('contexts')
+    const contextsResult = await downloadContexts()
     totalDownloaded += contextsResult.downloaded
     totalUpdated += contextsResult.updated
 
@@ -246,6 +246,81 @@ export function useSync() {
     return field.endsWith('At') || field === 'deadline'
   }
 
+  async function uploadContexts(ids: string[]) {
+    console.log('Uploading contexts...')
+
+    let uploaded = 0
+    let errors = 0
+
+    for (const id of ids) {
+      const localContext = await dbOps.getItemById('contexts', id)
+
+      if (!localContext) {
+        console.log(`Context not found: ${id}`)
+        continue
+      }
+
+      // Buscar en remoto por SLOT, no por ID
+      const { data: remoteContext, error: fetchError } = await supabase
+        .from('contexts')
+        .select('*')
+        .eq('slot', localContext.slot)
+        .maybeSingle()
+
+      if (fetchError) {
+        console.error(fetchError)
+        errors++
+        continue
+      }
+
+      // Soft delete local → DELETE remoto (si existe)
+      if (localContext.deletedAt !== null) {
+        if (remoteContext) {
+          await supabase.from('contexts').delete().eq('slot', localContext.slot)
+          uploaded++
+        }
+        continue
+      }
+
+      const remoteData = transformToSupabase('contexts', localContext)
+
+      if (!remoteContext) {
+        // No existe en remoto → INSERT
+        const { error: insertError } = await supabase
+          .from('contexts')
+          .insert(remoteData)
+
+        if (insertError) {
+          console.error(insertError)
+          errors++
+        } else {
+          uploaded++
+        }
+
+        await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      } else {
+        // Existe en remoto → comparar timestamps (LWW)
+        const remoteUpdatedAt = new Date(remoteContext.updated_at).getTime()
+
+        if (localContext.updatedAt > remoteUpdatedAt) {
+          // Local más nuevo → UPDATE remoto
+          await supabase
+            .from('contexts')
+            .update(remoteData)
+            .eq('slot', localContext.slot)
+
+          uploaded++
+        }
+        // Si remoto es más nuevo → no hacer nada, downloadContexts() lo traerá
+
+        await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      }
+    }
+
+    console.log(`✅ Contexts uploaded: ${uploaded}/${ids.length}`)
+    return { uploaded, errors }
+  }
+
   async function uploadItems(table: TableKey, ids: string[]) {
     console.log(`Uploading ${table}...`)
 
@@ -343,6 +418,60 @@ export function useSync() {
     console.log(`✅ Items uploaded: ${uploaded}/${ids.length}`)
 
     return { uploaded, errors }
+  }
+
+  async function downloadContexts() {
+    let downloaded = 0
+    let updated = 0
+
+    const { data: remoteContexts, error } = await supabase
+      .from('contexts')
+      .select('*')
+
+    if (error) {
+      console.error('Error fetching contexts:', error)
+      return { downloaded: 0, updated: 0 }
+    }
+
+    if (!remoteContexts?.length) {
+      console.log('   No hay contextos remotos')
+      return { downloaded: 0, updated: 0 }
+    }
+
+    for (const remoteContext of remoteContexts) {
+      const localContext = await db.contexts
+        .where('slot')
+        .equals(remoteContext.slot)
+        .first()
+
+      const transformedContext = transformFromSupabase(
+        'contexts',
+        remoteContext
+      )
+
+      if (!localContext) {
+        await db.contexts.add({
+          ...transformedContext,
+          deletedAt: null,
+          syncedAt: Date.now()
+        })
+        downloaded++
+        console.log(`   ✅ Contexto nuevo en slot ${remoteContext.slot}`)
+      } else if (
+        new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
+      ) {
+        await db.contexts.update(localContext.id, {
+          name: transformedContext.name,
+          color: transformedContext.color,
+          updatedAt: transformedContext.updatedAt,
+          syncedAt: Date.now()
+        })
+        updated++
+        console.log(`   🔄 Contexto actualizado en slot ${remoteContext.slot}`)
+      }
+    }
+
+    return { downloaded, updated }
   }
 
   async function downloadItems(table: TableKey) {
