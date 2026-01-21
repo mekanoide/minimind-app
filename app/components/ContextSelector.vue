@@ -16,6 +16,10 @@ const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
 })
 
+const computedContexts = computed(() => {
+  return contextsStore.contexts
+})
+
 function handleAddNewContext() {
   if (!canAddNewContext.value) return
   contextsStore.addNewContext(t('contexts.new_context'))
@@ -95,7 +99,7 @@ function handleSelectColor(color: string): void {
       </header>
       <ul class="space-y-2">
         <ContextEditionItem
-          v-for="context in contextsStore.contexts"
+          v-for="context in computedContexts"
           :key="context.id"
           :context="context"
           @open="handleOpenColorPicker"
@@ -133,7 +137,7 @@ function handleSelectColor(color: string): void {
     </header>
     <ul class="space-y-2">
       <li
-        v-for="context in contextsStore.contexts"
+        v-for="context in computedContexts"
         :key="context.id"
         class="flex gap-1"
       >

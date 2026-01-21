@@ -2,12 +2,40 @@ import { defineStore } from 'pinia'
 import type { Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from './contexts'
+import { liveQuery } from 'dexie'
 
 export const useTasksStore = defineStore('tasks', () => {
-  const db = useDatabase()
+  const dbOps = useDatabase()
   const contextsStore = useContextsStore()
 
   const tasks = ref<Task[]>([])
+
+  let subscription: { unsubscribe: () => void } | null = null
+
+  function subscribe(slot: number) {
+    if (subscription) {
+      subscription.unsubscribe()
+    }
+
+    const observable = liveQuery(() =>
+      dbOps.getItemsByContext<Task>('tasks', slot)
+    )
+
+    subscription = observable.subscribe((newTasks) => {
+      tasks.value = newTasks
+    })
+  }
+
+  // Resubscribe to notes when the current context changes
+  watch(
+    () => contextsStore.currentContext?.slot,
+    (slot) => {
+      if (slot !== undefined) {
+        subscribe(slot)
+      }
+    },
+    { immediate: true }
+  )
 
   const filteredTasks = computed(() => {
     return tasks.value
@@ -19,7 +47,7 @@ export const useTasksStore = defineStore('tasks', () => {
       return
     }
 
-    const contextTasks = await db.getItemsByContext<Task>(
+    const contextTasks = await dbOps.getItemsByContext<Task>(
       'tasks',
       contextsStore.currentContext.slot
     )
@@ -27,7 +55,7 @@ export const useTasksStore = defineStore('tasks', () => {
   }
 
   async function getTaskById(id: string) {
-    const task = await db.getItemById<Task>('tasks', id)
+    const task = await dbOps.getItemById<Task>('tasks', id)
     return task ? { ...task } : null
   }
 
@@ -46,7 +74,7 @@ export const useTasksStore = defineStore('tasks', () => {
     }
 
     try {
-      const createdTask = await db.addItem('tasks', newTask)
+      const createdTask = await dbOps.addItem('tasks', newTask)
       tasks.value.push(createdTask as Task)
     } catch (error) {
       console.error('Error creating task', error)
@@ -70,7 +98,7 @@ export const useTasksStore = defineStore('tasks', () => {
     const id = task.id
 
     try {
-      const updatedTask = await db.updateItem('tasks', task)
+      const updatedTask = await dbOps.updateItem('tasks', task)
       const index = tasks.value.findIndex((c) => c.id === id)
       if (index !== -1 && tasks.value[index] !== undefined) {
         tasks.value[index] = {
@@ -93,7 +121,7 @@ export const useTasksStore = defineStore('tasks', () => {
    * from the store's task list.
    */
   async function removeTask(id: string) {
-    await db.updateItem('tasks', { id: id, deletedAt: Date.now() })
+    await dbOps.updateItem('tasks', { id: id, deletedAt: Date.now() })
   }
 
   /**
@@ -106,7 +134,7 @@ export const useTasksStore = defineStore('tasks', () => {
    * store's task list.
    */
   async function restoreTask(id: string) {
-    await db.updateItem('tasks', { id: id, deletedAt: null })
+    await dbOps.updateItem('tasks', { id: id, deletedAt: null })
   }
 
   /**
@@ -126,7 +154,9 @@ export const useTasksStore = defineStore('tasks', () => {
       position: index,
       updatedAt: Date.now()
     }))
-    await Promise.all(updatedTasks.map((task) => db.updateItem('tasks', task)))
+    await Promise.all(
+      updatedTasks.map((task) => dbOps.updateItem('tasks', task))
+    )
     tasks.value = [...updatedTasks]
   }
 

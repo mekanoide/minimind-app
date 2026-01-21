@@ -2,7 +2,6 @@
 import { useNotesStore } from '../../stores/notes'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import type { SortByOption, SortConfig } from '../../../types/sorting'
-import { useContextsStore } from '../../stores/contexts'
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
@@ -14,7 +13,6 @@ definePageMeta({
 
 const { t } = useI18n()
 
-const contextsStore = useContextsStore()
 const notesStore = useNotesStore()
 
 async function handleAddNote() {
@@ -58,17 +56,8 @@ const sortConfig = computed({
 })
 
 onMounted(() => {
-  notesStore.loadNotes()
   notesStore.loadSortPreferences()
 })
-
-watch(
-  () => contextsStore.currentContext,
-  () => {
-    notesStore.loadNotes()
-  },
-  { immediate: true }
-)
 </script>
 
 <template>
@@ -77,7 +66,8 @@ watch(
       <template #left>
         <SortSelector
           v-model="sortConfig"
-          :options="sortOptions" />
+          :options="sortOptions"
+        />
       </template>
       <template #right>
         <UButton
@@ -86,7 +76,8 @@ watch(
           size="xl"
           icon="i-tabler-edit"
           class="px-6"
-          @click="handleAddNote" />
+          @click="handleAddNote"
+        />
       </template>
     </DashboardHeader>
     <!-- Notes -->
@@ -94,17 +85,20 @@ watch(
       <NotePreview
         v-for="note in notesStore.sortedNotes"
         :key="note.id"
-        :note="note" />
+        :note="note"
+      />
     </CardContainer>
     <EmptyNotice
       v-else
-      :title="$t('notes.no_notes')" />
+      :title="$t('notes.no_notes')"
+    />
     <template #button>
       <AddButton
         v-if="!isDesktop"
         icon="i-tabler-edit"
         :label="$t('notes.add')"
-        @add="handleAddNote" />
+        @add="handleAddNote"
+      />
     </template>
   </NuxtLayout>
 </template>

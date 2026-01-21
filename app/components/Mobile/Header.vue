@@ -4,6 +4,8 @@ import { useContextsStore } from '../../stores/contexts'
 const isOpen = ref<boolean>(false)
 const contextsStore = useContextsStore()
 
+const user = useSupabaseUser()
+
 const isSyncing = ref<boolean>(false)
 </script>
 
@@ -22,9 +24,7 @@ const isSyncing = ref<boolean>(false)
           icon="i-tabler-menu-2"
         />
         <template #content>
-          <div class="h-full p-4">
-            <GeneralNavigation @close="isOpen = false" />
-          </div>
+          <SidebarMenu />
         </template>
       </USlideover>
     </div>

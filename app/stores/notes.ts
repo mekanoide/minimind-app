@@ -3,14 +3,42 @@ import type { Note } from '../../types/content'
 import type { SortByOption } from '../../types/sorting'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
+import { liveQuery } from 'dexie'
 
 export const useNotesStore = defineStore('notes', () => {
-  const db = useDatabase()
+  const dbOps = useDatabase()
   const contextsStore = useContextsStore()
 
   const notes = ref<Note[]>([])
   const sortBy = ref<string>('modification')
   const sortOrder = ref<string>('desc')
+
+  let subscription: { unsubscribe: () => void } | null = null
+
+  function subscribe(slot: number) {
+    if (subscription) {
+      subscription.unsubscribe()
+    }
+
+    const observable = liveQuery(() =>
+      dbOps.getItemsByContext<Note>('notes', slot)
+    )
+
+    subscription = observable.subscribe((newNotes) => {
+      notes.value = newNotes
+    })
+  }
+
+  // Resubscribe to notes when the current context changes
+  watch(
+    () => contextsStore.currentContext?.slot,
+    (slot) => {
+      if (slot !== undefined) {
+        subscribe(slot)
+      }
+    },
+    { immediate: true }
+  )
 
   /**
    * Mapping of sort options to sorting functions.
@@ -53,6 +81,7 @@ export const useNotesStore = defineStore('notes', () => {
    * @returns A promise that resolves when the notes are loaded.
    */
   async function loadNotes() {
+    console.log('Loading notes...')
     notes.value = [] as Note[]
 
     if (!contextsStore.currentContext) {
@@ -60,19 +89,26 @@ export const useNotesStore = defineStore('notes', () => {
       return
     }
 
-    try {
-      const contextNotes = await db.getItemsByContext<Note>(
-        'notes',
-        contextsStore.currentContext.slot
-      )
-      notes.value = contextNotes
-    } catch (error) {
-      console.error('Error loading notes', error)
-    }
+    const contextNotes = await dbOps.getItemsByContext<Note>(
+      'notes',
+      contextsStore.currentContext.slot
+    )
+    console.log('Loaded notes', contextNotes)
+    notes.value = contextNotes
+  }
+
+  function subscribeToNotes(slot: number) {
+    const observable = liveQuery(() =>
+      dbOps.getItemsByContext<Note>('notes', slot)
+    )
+
+    observable.subscribe((newNotes) => {
+      notes.value = newNotes
+    })
   }
 
   async function getNoteById(id: string): Promise<Note | null> {
-    const note = await db.getItemById<Note>('notes', id)
+    const note = await dbOps.getItemById<Note>('notes', id)
     return note ?? null
   }
 
@@ -87,7 +123,7 @@ export const useNotesStore = defineStore('notes', () => {
     }
 
     try {
-      const createdNote = await db.addItem('notes', newNote)
+      const createdNote = await dbOps.addItem('notes', newNote)
       notes.value.push(createdNote as Note)
       return createdNote as Note
     } catch (error) {
@@ -108,25 +144,21 @@ export const useNotesStore = defineStore('notes', () => {
     if (!updates.id) return
     const id = updates.id
 
-    try {
-      const safeUpdates = {
-        ...updates,
-        preview: createPreview(updates.content)
-      }
-      const updatedNote = await db.updateItem('notes', safeUpdates)
+    const safeUpdates = {
+      ...updates,
+      preview: createPreview(updates.content)
+    }
+    const updatedNote = await dbOps.updateItem('notes', safeUpdates)
 
-      const index = notes.value.findIndex((n) => n.id === id)
-      if (index !== -1 && notes.value[index] !== undefined) {
-        notes.value[index] = {
-          ...notes.value[index],
-          ...safeUpdates
-        }
+    const index = notes.value.findIndex((n) => n.id === id)
+    if (index !== -1 && notes.value[index] !== undefined) {
+      notes.value[index] = {
+        ...notes.value[index],
+        ...safeUpdates
       }
-      if (updates.deletedAt === null) {
-        notes.value.push(updatedNote as Note)
-      }
-    } catch (error) {
-      console.error(error)
+    }
+    if (updates.deletedAt === null) {
+      notes.value.push(updatedNote as Note)
     }
   }
 
@@ -155,17 +187,18 @@ export const useNotesStore = defineStore('notes', () => {
    */
   async function setSortBy(option: SortByOption) {
     sortBy.value = option
-    await db.setPreference('notes_sort_by', option)
+    await dbOps.setPreference('notes_sort_by', option)
   }
 
   async function toggleSortOrder() {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await db.setPreference('notes_sort_order', sortOrder.value)
+    await dbOps.setPreference('notes_sort_order', sortOrder.value)
   }
 
   async function loadSortPreferences() {
-    sortBy.value = (await db.getPreference('notes_sort_by')) ?? 'modification'
-    sortOrder.value = (await db.getPreference('notes_sort_order')) ?? 'desc'
+    sortBy.value =
+      (await dbOps.getPreference('notes_sort_by')) ?? 'modification'
+    sortOrder.value = (await dbOps.getPreference('notes_sort_order')) ?? 'desc'
   }
 
   return {
@@ -174,6 +207,7 @@ export const useNotesStore = defineStore('notes', () => {
     sortOrder,
     sortedNotes,
     loadNotes,
+    subscribeToNotes,
     getNoteById,
     addNewNote,
     updateNote,

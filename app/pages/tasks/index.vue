@@ -67,14 +67,6 @@ function handleStartDrag() {
 function handleEndDrag() {
   isDragging.value = false
 }
-
-watch(
-  () => contextsStore.currentContext,
-  () => {
-    tasksStore.loadTasks()
-  },
-  { immediate: true }
-)
 </script>
 
 <template>
@@ -87,7 +79,8 @@ watch(
           size="xl"
           icon="i-tabler-checkbox"
           class="px-6"
-          @click="handleAddTask" />
+          @click="handleAddTask"
+        />
       </template>
     </DashboardHeader>
     <!-- Pending tasks -->
@@ -95,7 +88,8 @@ watch(
       :items="items"
       size="xl"
       :ui="{ trigger: 'grow' }"
-      class="w-full">
+      class="w-full"
+    >
       <template #pending>
         <section>
           <draggable
@@ -107,42 +101,49 @@ watch(
             chosen-class="chosen"
             item-key="id"
             @start="handleStartDrag"
-            @end="handleEndDrag">
+            @end="handleEndDrag"
+          >
             <template #item="{ element: task, index }">
               <TaskPreview
                 :task="task"
-                :index="index" />
+                :index="index"
+              />
             </template>
           </draggable>
           <EmptyNotice
             v-else
             class="mt-4"
-            :title="$t('tasks.no_pending_tasks')" />
+            :title="$t('tasks.no_pending_tasks')"
+          />
         </section>
       </template>
       <template #completed>
         <section>
           <ul
             v-if="completedTasks.length > 0"
-            class="grid grid-cols-1 gap-4">
+            class="grid grid-cols-1 gap-4"
+          >
             <TaskPreview
               v-for="(task, index) in completedTasks"
               :key="task.id"
               :task="task"
               :index="index"
-              @update="tasksStore.updateTask" />
+              @update="tasksStore.updateTask"
+            />
           </ul>
           <EmptyNotice
             v-else
             class="mt-4"
-            :title="$t('tasks.no_completed_tasks')" />
+            :title="$t('tasks.no_completed_tasks')"
+          />
         </section>
       </template>
     </UTabs>
     <!-- Quick task creation dialog -->
     <AdaptativeDialog
       v-model="isShowingQuickTask"
-      @close="handleCloseQuickTask">
+      @close="handleCloseQuickTask"
+    >
       <QuickTask @close="handleCloseQuickTask" />
     </AdaptativeDialog>
     <template #button>
@@ -150,7 +151,8 @@ watch(
         v-if="!isDesktop"
         icon="i-tabler-checkbox"
         :label="$t('tasks.add')"
-        @add="handleAddTask" />
+        @add="handleAddTask"
+      />
     </template>
   </NuxtLayout>
 </template>

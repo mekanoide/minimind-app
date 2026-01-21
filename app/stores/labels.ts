@@ -1,13 +1,41 @@
 import { defineStore } from 'pinia'
 import type { Label } from '../../types/content'
 import { useContextsStore } from './contexts'
+import { liveQuery } from 'dexie'
 
 export const useLabelsStore = defineStore('labels', () => {
-  const db = useDatabase()
+  const dbOps = useDatabase()
   const contextsStore = useContextsStore()
 
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
+
+  let subscription: { unsubscribe: () => void } | null = null
+
+  function subscribe(slot: number) {
+    if (subscription) {
+      subscription.unsubscribe()
+    }
+
+    const observable = liveQuery(() =>
+      dbOps.getItemsByContext<Label>('labels', slot)
+    )
+
+    subscription = observable.subscribe((newLabels) => {
+      labels.value = newLabels
+    })
+  }
+
+  // Resubscribe to notes when the current context changes
+  watch(
+    () => contextsStore.currentContext?.slot,
+    (slot) => {
+      if (slot !== undefined) {
+        subscribe(slot)
+      }
+    },
+    { immediate: true }
+  )
 
   /**
    * Loads all labels for the current context from the database
@@ -18,7 +46,7 @@ export const useLabelsStore = defineStore('labels', () => {
 
     if (!contextsStore.currentContext) throw Error('No current context')
 
-    const loadedLabels = await db.getItemsByContext<Label>(
+    const loadedLabels = await dbOps.getItemsByContext<Label>(
       'labels',
       contextsStore.currentContext.slot
     )
@@ -45,7 +73,7 @@ export const useLabelsStore = defineStore('labels', () => {
       name: name
     }
 
-    const createdLabel = await db.addItem('labels', newLabel)
+    const createdLabel = await dbOps.addItem('labels', newLabel)
 
     if (createdLabel) {
       labels.value.push(createdLabel as Label)
@@ -61,7 +89,7 @@ export const useLabelsStore = defineStore('labels', () => {
    * @returns {Promise<void>}
    */
   async function removeLabel(id: string): Promise<void> {
-    await db.deleteItem('labels', id)
+    await dbOps.deleteItem('labels', id)
     // Optimistic UI update
     labels.value = labels.value.filter((label) => label.id !== id)
   }

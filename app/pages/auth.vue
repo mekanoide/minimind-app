@@ -63,18 +63,23 @@ const tabs = [
   <div class="py-8 px-4 grid place-items-center">
     <UPageCard class="w-full max-w-lg">
       <LogoComplete class="h-6 text-primary dark:text-primary mx-auto" />
-      <UTabs :items="tabs">
+      <UTabs
+        :items="tabs"
+        variant="pill"
+      >
         <template #login>
           <UAuthForm
             :schema="schema"
             :title="$t('auth.login')"
             :fields="fields"
-            @submit="handleLoginSubmit">
+            @submit="handleLoginSubmit"
+          >
             <template #password-hint>
               <ULink
                 to="#"
                 class="text-primary font-medium"
-                tabindex="-1">
+                tabindex="-1"
+              >
                 {{ $t('auth.forgot_password') }}
               </ULink>
             </template>
@@ -85,7 +90,8 @@ const tabs = [
             :schema="schema"
             :title="$t('auth.register')"
             :fields="fields"
-            @submit="handleRegisterSubmit" />
+            @submit="handleRegisterSubmit"
+          />
         </template>
       </UTabs>
     </UPageCard>

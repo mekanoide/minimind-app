@@ -2,6 +2,7 @@ import type { TableKey } from '../../types/database'
 import type { Entity } from '../../types/content'
 import { db } from '../services/db'
 import type Dexie from 'dexie'
+import { liveQuery } from 'dexie'
 
 export function useDatabase() {
   async function get<T extends Entity>(table: TableKey): Promise<T[]> {
@@ -23,7 +24,7 @@ export function useDatabase() {
         /*         .where({ contextSlot: contextSlot, deletedAt: null }) */
         .where('contextSlot')
         .equals(contextSlot)
-        .filter((item: Entity) => item.deletedAt === null)
+        .and((item: Entity) => !item.deletedAt)
         .toArray() as unknown as T[]
     )
   }
@@ -33,6 +34,13 @@ export function useDatabase() {
     id: string
   ): Promise<T | undefined> {
     return db[key].get(id) as Promise<T | undefined>
+  }
+
+  async function getContext<Context>(slot: number): Promise<Context | null> {
+    return db.contexts
+      .where('slot')
+      .equals(slot)
+      .first() as Promise<Context | null>
   }
 
   /**
@@ -138,11 +146,32 @@ export function useDatabase() {
     await db.preferences.put({ key, value }, key)
   }
 
+  function subscribeTo<T extends Entity>(
+    table: TableKey,
+    slot: number | null = null
+  ) {
+    const observable = liveQuery(async () => {
+      if (slot !== null) {
+        return db[table]
+          .where('contextSlot')
+          .equals(slot)
+          .filter((item: Entity) => item.deletedAt === null)
+          .toArray() as unknown as T[]
+      }
+      return db[table].toArray() as unknown as T[]
+    })
+
+    return observable
+  }
+
   return {
+    db,
     get,
     getItemsByContext,
     getItems,
+    subscribeTo,
     getItemById,
+    getContext,
     addInBulk,
     addItem,
     updateInBulk,
