@@ -1,12 +1,14 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { SyncableEntity, TableKey } from '../../types/database'
+import type { RemoteContext, RemoteEntity } from '../../types/supabase'
 import { db } from '../services/db'
-import type { Note } from '../../types/content'
+import type { Context } from '../../types/content'
 
 /**
- * Sync interval in milliseconds (30 seconds)
+ * Sync intervals in milliseconds
  */
-const SYNC_INTERVAL = 30000
+const DEBOUNCE_INTERVAL = 30000
+const CHECK_REMOTE_INTERVAL = 60000
 
 /**
  * Composable for syncing local IndexedDB data with Supabase.
@@ -20,10 +22,22 @@ export function useSync() {
   const dbOps = useDatabase()
 
   // State
-  const isSyncing = ref(false)
-  const syncError = ref(null)
-  const lastSyncTime = ref(0)
+  const isSyncing = ref<boolean>(false)
+  const syncError = ref<string | null>(null)
+  const isSyncFromRemote = ref<boolean>(false)
 
+  /**
+   * Performs a full sync between the local IndexedDB and the Supabase database.
+   * This includes uploading local changes and downloading remote changes.
+   *
+   * @returns A promise that resolves to an object containing the sync result.
+   * The object has the following properties:
+   * - success: A boolean indicating whether the sync was successful.
+   * - uploaded: The number of local changes uploaded to the Supabase database.
+   * - downloaded: The number of remote changes downloaded from the Supabase database.
+   * - updated: The number of local items updated as a result of the sync.
+   * - error: A string containing the error message if the sync failed.
+   */
   async function performFullSync() {
     console.log('Starting full sync...')
     isSyncing.value = true
@@ -39,8 +53,6 @@ export function useSync() {
     console.log(`   Uploaded: ${uploadResult.uploaded || 0}`)
     console.log(`   Downloaded: ${downloadResult.downloaded || 0}`)
     console.log(`   Updated: ${downloadResult.updated || 0}`)
-
-    lastSyncTime.value = Date.now()
     isSyncing.value = false
 
     return {
@@ -49,11 +61,6 @@ export function useSync() {
       downloaded: downloadResult.downloaded || 0,
       updated: downloadResult.updated || 0
     }
-    console.error('Error in sync:', error)
-    syncError.value = error.message
-    isSyncing.value = false
-
-    return { success: false, error: error.message }
   }
 
   async function syncLocalChanges() {
@@ -118,6 +125,7 @@ export function useSync() {
 
   async function syncRemoteChanges() {
     console.log('⚡ Checking remote changes...')
+    isSyncFromRemote.value = true
     let totalDownloaded = 0
     let totalUpdated = 0
 
@@ -151,6 +159,7 @@ export function useSync() {
     console.log(`   Nuevos: ${totalDownloaded}`)
     console.log(`   Actualizados: ${totalUpdated}`)
 
+    isSyncFromRemote.value = false
     return {
       success: true,
       downloaded: totalDownloaded,
@@ -174,6 +183,8 @@ export function useSync() {
       contextSlot: 'context_slot',
       title: 'title',
       content: 'content',
+      preview: 'preview',
+      favourite: 'favourite',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     },
@@ -249,184 +260,169 @@ export function useSync() {
   async function uploadContexts(ids: string[]) {
     console.log('Uploading contexts...')
 
-    let uploaded = 0
-    let errors = 0
+    const results = await Promise.all(ids.map(processContextUpload))
 
-    for (const id of ids) {
-      const localContext = await dbOps.getItemById('contexts', id)
-
-      if (!localContext) {
-        console.log(`Context not found: ${id}`)
-        continue
-      }
-
-      // Buscar en remoto por SLOT, no por ID
-      const { data: remoteContext, error: fetchError } = await supabase
-        .from('contexts')
-        .select('*')
-        .eq('slot', localContext.slot)
-        .maybeSingle()
-
-      if (fetchError) {
-        console.error(fetchError)
-        errors++
-        continue
-      }
-
-      // Soft delete local → DELETE remoto (si existe)
-      if (localContext.deletedAt !== null) {
-        if (remoteContext) {
-          await supabase.from('contexts').delete().eq('slot', localContext.slot)
-          uploaded++
-        }
-        continue
-      }
-
-      const remoteData = transformToSupabase('contexts', localContext)
-
-      if (!remoteContext) {
-        // No existe en remoto → INSERT
-        const { error: insertError } = await supabase
-          .from('contexts')
-          .insert(remoteData)
-
-        if (insertError) {
-          console.error(insertError)
-          errors++
-        } else {
-          uploaded++
-        }
-
-        await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
-      } else {
-        // Existe en remoto → comparar timestamps (LWW)
-        const remoteUpdatedAt = new Date(remoteContext.updated_at).getTime()
-
-        if (localContext.updatedAt > remoteUpdatedAt) {
-          // Local más nuevo → UPDATE remoto
-          await supabase
-            .from('contexts')
-            .update(remoteData)
-            .eq('slot', localContext.slot)
-
-          uploaded++
-        }
-        // Si remoto es más nuevo → no hacer nada, downloadContexts() lo traerá
-
-        await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
-      }
-    }
+    const uploaded = results.filter((r) => r === 'uploaded').length
+    const errors = results.filter((r) => r === 'error').length
 
     console.log(`✅ Contexts uploaded: ${uploaded}/${ids.length}`)
     return { uploaded, errors }
   }
 
+  /**
+   * Processes the upload of a single context.
+   *
+   * It first fetches the local context by its ID. If the context is not found,
+   * it returns 'skipped'. If the context is deleted, it deletes the remote
+   * context and returns 'uploaded'. If the context does not exist remotely, it creates
+   * it and returns 'uploaded'. If the local context is newer than the remote
+   * context, it updates the remote context and returns 'uploaded'. If the remote
+   * context is newer or the same as the local context, it updates the local
+   * context's syncedAt timestamp and returns 'skipped'.
+   *
+   * @param id The ID of the context to process.
+   * @returns A promise that resolves to either 'uploaded', 'skipped', or 'error'.
+   */
+  async function processContextUpload(
+    id: string
+  ): Promise<'uploaded' | 'skipped' | 'error'> {
+    const localContext = (await dbOps.getItemById('contexts', id)) as Context
+
+    if (!localContext) {
+      console.log(`Context not found: ${id}`)
+      return 'skipped'
+    }
+
+    const { data: remoteContext, error: fetchError } = (await supabase
+      .from('contexts')
+      .select('*')
+      .eq('slot', localContext.slot)
+      .maybeSingle()) as { data: RemoteContext | null; error: Error | null }
+
+    if (fetchError) {
+      console.error(fetchError)
+      return 'error'
+    }
+
+    if (localContext.deletedAt !== null) {
+      if (remoteContext) {
+        await supabase.from('contexts').delete().eq('slot', localContext.slot)
+        return 'uploaded'
+      }
+      return 'skipped'
+    }
+
+    if (!remoteContext) {
+      const remoteData = transformToSupabase('contexts', localContext)
+      const { error } = await supabase
+        .from('contexts')
+        .insert(remoteData as never)
+
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
+
+      await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      return 'uploaded'
+    }
+
+    const remoteUpdatedAt = new Date(remoteContext.updated_at).getTime()
+
+    if (localContext.updatedAt > remoteUpdatedAt) {
+      const remoteData = transformToSupabase('contexts', localContext)
+      await supabase
+        .from('contexts')
+        .update(remoteData as never)
+        .eq('slot', localContext.slot)
+      await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      return 'uploaded'
+    }
+
+    await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+    return 'skipped'
+  }
+
   async function uploadItems(table: TableKey, ids: string[]) {
     console.log(`Uploading ${table}...`)
 
-    let uploaded = 0
-    let errors = 0
+    const results = await Promise.all(
+      ids.map((id) => processItemUpload(table, id))
+    )
 
-    for (const id of ids) {
-      const localItem = (await dbOps.getItemById(table, id)) as Note
-
-      if (!localItem) {
-        console.log(`item not found: ${id}`)
-        continue
-      }
-
-      const { data: remoteItem, error: fetchError } = await supabase
-        .from(table)
-        .select('*')
-        .eq('id', id)
-        .maybeSingle()
-
-      if (fetchError) {
-        console.error(fetchError)
-      }
-
-      // 3a. If note is deleted in local → DELETE
-      if (localItem.deletedAt !== null) {
-        if (remoteItem) {
-          const { error: deleteError } = await supabase
-            .from(table)
-            .delete()
-            .eq('id', id)
-
-          uploaded++
-        } else {
-          // No existe en remoto, nada que hacer
-          console.log(`Item already deleted remotely`)
-        }
-      }
-
-      // 3b. Preparar datos para Supabase
-      const remoteData = transformToSupabase(table, localItem)
-
-      // 3c. Si NO existe en remoto → INSERT
-      if (!remoteItem) {
-        const { error: insertError } = await supabase
-          .from(table)
-          .upsert(remoteData)
-
-        if (insertError) {
-          console.error(insertError)
-          errors++
-        } else {
-          console.log(`Item inserted: ${localItem.id}`)
-          uploaded++
-        }
-
-        // Actualizar syncedAt local
-        await dbOps.updateItem(table, {
-          id: localItem.id,
-          syncedAt: Date.now()
-        })
-      }
-
-      // 3d. Si existe en remoto → Comparar timestamps y UPDATE si es más nuevo
-      else {
-        const remoteUpdatedAt = new Date(remoteItem.updated_at).getTime()
-
-        // Local es más nuevo → actualizar remoto
-        if (localItem.updatedAt > remoteUpdatedAt) {
-          const { error: updateError } = await supabase
-            .from(table)
-            .update(remoteData)
-            .eq('id', id)
-
-          uploaded++
-
-          // Actualizar syncedAt local
-          await dbOps.updateItem(table, {
-            id: localItem.id,
-            syncedAt: Date.now()
-          })
-        }
-
-        // Remoto es más nuevo o igual → no hacer nada
-        else {
-          // Actualizar syncedAt local aunque no subamos (ya está sincronizado)
-          await dbOps.updateItem(table, {
-            id: localItem.id,
-            syncedAt: Date.now()
-          })
-        }
-      }
-    }
+    const uploaded = results.filter((r) => r === 'uploaded').length
+    const errors = results.filter((r) => r === 'error').length
 
     console.log(`✅ Items uploaded: ${uploaded}/${ids.length}`)
-
     return { uploaded, errors }
+  }
+
+  async function processItemUpload(
+    table: TableKey,
+    id: string
+  ): Promise<'uploaded' | 'skipped' | 'error'> {
+    const localItem = await dbOps.getItemById(table, id)
+
+    if (!localItem) {
+      console.log(`Item not found: ${id}`)
+      return 'skipped'
+    }
+
+    const { data: remoteItem, error: fetchError } = (await supabase
+      .from(table)
+      .select('*')
+      .eq('id', id)
+      .maybeSingle()) as { data: RemoteEntity | null; error: Error | null }
+
+    if (fetchError) {
+      console.error(fetchError)
+      return 'error'
+    }
+
+    if (localItem.deletedAt !== null) {
+      if (remoteItem) {
+        await supabase.from(table).delete().eq('id', id)
+        return 'uploaded'
+      }
+      return 'skipped'
+    }
+
+    if (!remoteItem) {
+      const remoteData = transformToSupabase(table, localItem)
+      const { error } = await supabase.from(table).insert(remoteData as never)
+
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
+
+      await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+      return 'uploaded'
+    }
+
+    const remoteUpdatedAt = new Date(remoteItem.updated_at).getTime()
+
+    if (localItem.updatedAt > remoteUpdatedAt) {
+      const remoteData = transformToSupabase(table, localItem)
+      await supabase
+        .from(table)
+        .update(remoteData as never)
+        .eq('id', id)
+      await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+      return 'uploaded'
+    }
+
+    await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+    return 'skipped'
   }
 
   async function downloadContexts() {
     let downloaded = 0
     let updated = 0
 
-    const { data: remoteContexts, error } = await supabase
+    const { data: remoteContexts, error } = (await supabase
       .from('contexts')
-      .select('*')
+      .select('*')) as { data: RemoteContext[]; error: Error | null }
 
     if (error) {
       console.error('Error fetching contexts:', error)
@@ -439,10 +435,9 @@ export function useSync() {
     }
 
     for (const remoteContext of remoteContexts) {
-      const localContext = await db.contexts
-        .where('slot')
-        .equals(remoteContext.slot)
-        .first()
+      const localContext = (await dbOps.getContext(
+        remoteContext.slot
+      )) as Context
 
       const transformedContext = transformFromSupabase(
         'contexts',
@@ -475,67 +470,65 @@ export function useSync() {
   }
 
   async function downloadItems(table: TableKey) {
-    console.log(`Downloading ${table}...`)
-
     let downloaded = 0
     let updated = 0
+    let deleted = 0
 
-    // 1. Obtener el último sync time para esta tabla
-    //    (podrías usar el max de syncedAt de los items locales, o un registro global)
-
-    // 2. Fetch items remotos modificados después de lastSyncTime
-    let query = supabase.from(table).select('*')
-
-    if (lastSyncTime.value > 0) {
-      query = query.gt('updated_at', new Date(lastSyncTime.value).toISOString())
+    const { data: remoteItems, error } = (await supabase
+      .from(table)
+      .select('*')) as {
+      data: RemoteEntity[]
+      error: Error | null
     }
-
-    const { data: remoteItems, error } = await query
 
     if (error) {
       console.error(`Error fetching ${table}:`, error)
       return { downloaded: 0, updated: 0 }
     }
 
-    if (!remoteItems || remoteItems.length === 0) {
-      console.log(`   No hay cambios remotos en ${table}`)
-      return { downloaded: 0, updated: 0 }
-    }
+    const remoteIds = new Set(remoteItems?.map((item) => item.id) ?? [])
 
-    console.log(`   Encontrados ${remoteItems.length} items remotos`)
-
-    // 3. Procesar cada item remoto
-    for (const remoteItem of remoteItems) {
-      const localItem = await dbOps.getItemById(table, remoteItem.id)
+    // 1. Process remote items (create or update)
+    for (const remoteItem of remoteItems ?? []) {
+      const localItem = (await dbOps.getItemById(
+        table,
+        remoteItem.id
+      )) as SyncableEntity
       const transformedItem = transformFromSupabase(table, remoteItem)
 
-      // 3a. No existe localmente → INSERT
       if (!localItem) {
-        await db[table].add({
+        await dbOps.addItem(table, {
           ...transformedItem,
+          deletedAt: null,
           syncedAt: Date.now()
         })
         downloaded++
-        console.log(`   ✅ Nuevo: ${remoteItem.id}`)
-        continue
-      }
-
-      // 3b. Existe localmente → comparar timestamps
-      const remoteUpdatedAt = new Date(remoteItem.updated_at).getTime()
-
-      // Remoto es más nuevo → actualizar local
-      if (remoteUpdatedAt > localItem.updatedAt) {
-        await db[table].update(remoteItem.id, {
+      } else if (
+        new Date(remoteItem.updated_at).getTime() > localItem.updatedAt
+      ) {
+        await dbOps.updateItem(table, {
           ...transformedItem,
+          id: remoteItem.id,
           syncedAt: Date.now()
         })
         updated++
-        console.log(`   🔄 Actualizado: ${remoteItem.id}`)
       }
-      // Local es más nuevo o igual → no hacer nada (ya se subirá en el próximo sync)
     }
 
-    return { downloaded, updated }
+    // 2. Delete synced local items that don't exist in remote
+    const localItems = await db[table]
+      .filter((item) => !item.deletedAt && item.syncedAt !== null)
+      .toArray()
+
+    for (const localItem of localItems) {
+      if (!remoteIds.has(localItem.id)) {
+        await dbOps.deleteItem(table, localItem.id)
+        deleted++
+        console.log(`   🗑️ Borrado (no existe en remoto): ${localItem.id}`)
+      }
+    }
+
+    return { downloaded, updated, deleted }
   }
 
   /**
@@ -569,17 +562,19 @@ export function useSync() {
   const debouncedSync = useDebounceFn(() => {
     console.log('⚡ Syncing now...')
     syncLocalChanges()
-  }, SYNC_INTERVAL)
+  }, DEBOUNCE_INTERVAL)
 
   // ==================== Sync Hooks Setup ====================
 
   function handleCreate(table: TableKey, primKey: string) {
+    if (isSyncFromRemote.value) return
     console.log(`${table} created: ${primKey}`)
     queueChange(table, primKey)
     debouncedSync()
   }
 
   function handleUpdate(table: TableKey, primKey: string) {
+    if (isSyncFromRemote.value) return
     console.log(`${table} updated: ${primKey}`)
     queueChange(table, primKey)
     debouncedSync()
@@ -692,22 +687,83 @@ export function useSync() {
     db.labels.hook('deleting').unsubscribe(onLabelDelete)
   }
 
+  // ====== Realtime ======
+
+  let realtimeChannel: ReturnType<typeof supabase.channel> | null = null
+
+  function subscribeToRemoteChanges() {
+    realtimeChannel = supabase
+      .channel('minimind-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'contexts' },
+        handleRemoteChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notes' },
+        handleRemoteChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tasks' },
+        handleRemoteChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lists' },
+        handleRemoteChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'labels' },
+        handleRemoteChange
+      )
+      .subscribe((status) => {
+        console.log('📡 Realtime status:', status)
+      })
+  }
+
+  function unsubscribeFromRemoteChanges() {
+    if (realtimeChannel) {
+      supabase.removeChannel(realtimeChannel)
+      realtimeChannel = null
+    }
+  }
+
+  const debouncedRemoteSync = useDebounceFn(async () => {
+    if (!isSyncing.value) {
+      console.log('📡 Processing remote changes...')
+      await syncRemoteChanges()
+    }
+  }, CHECK_REMOTE_INTERVAL)
+
+  function handleRemoteChange(payload: any) {
+    console.log('📡 Remote change:', payload.table, payload.eventType)
+    debouncedRemoteSync()
+  }
+
+  // =========== Sync setup ==========
+
   // Watch for user authentication changes
   watch(user, async (newUser, oldUser) => {
     if (newUser && !oldUser) {
       console.log('👤 User detected, starting sync...')
       await performFullSync()
       setupSyncHooks()
+      subscribeToRemoteChanges()
     }
 
     if (newUser && oldUser) {
       console.log('👤 User detected, resuming sync...')
       setupSyncHooks()
+      subscribeToRemoteChanges()
     }
 
     if (!newUser && oldUser) {
       console.log('🚫 No user, pausing sync')
       cleanupSyncHooks()
+      unsubscribeFromRemoteChanges()
     }
   })
 

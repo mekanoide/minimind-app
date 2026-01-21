@@ -47,7 +47,7 @@ const sortConfig = computed({
     ({
       by: listsStore.sortBy,
       order: listsStore.sortOrder
-    } as SortConfig),
+    }) as SortConfig,
   set: (value: SortConfig) => {
     if (value.by !== listsStore.sortBy) {
       listsStore.setSortBy(value.by)
@@ -59,17 +59,8 @@ const sortConfig = computed({
 })
 
 onMounted(() => {
-  listsStore.loadLists()
   listsStore.loadSortPreferences()
 })
-
-watch(
-  () => contextsStore.currentContext,
-  () => {
-    listsStore.loadLists()
-  },
-  { immediate: true }
-)
 </script>
 
 <template>
@@ -78,7 +69,8 @@ watch(
       <template #left>
         <SortSelector
           v-model="sortConfig"
-          :options="sortOptions" />
+          :options="sortOptions"
+        />
       </template>
       <template #right>
         <UButton
@@ -87,24 +79,28 @@ watch(
           icon="i-tabler-list"
           size="xl"
           class="px-6"
-          @click="handleAddList" />
+          @click="handleAddList"
+        />
       </template>
     </DashboardHeader>
     <CardContainer v-if="listsStore.lists.length > 0">
       <ListPreview
         v-for="list in listsStore.sortedLists"
         :key="list.id"
-        :list="list" />
+        :list="list"
+      />
     </CardContainer>
     <EmptyNotice
       v-else
-      :title="$t('lists.no_lists')" />
+      :title="$t('lists.no_lists')"
+    />
     <template #button>
       <AddButton
         v-if="!isDesktop"
         icon="i-tabler-list"
         :label="$t('lists.add')"
-        @add="handleAddList" />
+        @add="handleAddList"
+      />
     </template>
   </NuxtLayout>
 </template>

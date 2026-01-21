@@ -56,7 +56,8 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt',
     '@nuxt/eslint',
     '@nuxt/image',
-    '@nuxtjs/supabase'
+    '@nuxtjs/supabase',
+    '@nuxt/test-utils/module'
   ],
   vite: {
     optimizeDeps: {

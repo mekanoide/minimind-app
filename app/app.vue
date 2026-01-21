@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { useAppStore } from './stores/app'
 import { useContextsStore } from './stores/contexts'
 import type { Locale } from '@nuxt/ui'
 
 const { locales, locale } = useI18n()
 
-const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
@@ -50,8 +48,13 @@ useDynamicFavicon()
       <ContextSelector />
     </AdaptativeDialog>
     <ConfirmationDialog />
-    <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <!--     <div class="fixed z-50 right-0 top-0 text-xs">{{ syncStats }}</div> -->
-    <div v-if="isSyncing">{{ $t('syncing') }}</div>
+    <OnboardingPanel />
+    <!-- <OnboardingPanel v-if="appStore.isOnBoardingActive" /> -->
+    <div
+      v-if="isSyncing"
+      class="fixed bottom-4 left-4 right-4 p-2 z-50 bg-elevated/60 rounded-3xl flex items-center justify-center gap-2"
+    >
+      {{ $t('syncing') }}
+    </div>
   </UApp>
 </template>

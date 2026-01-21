@@ -8,7 +8,7 @@ export type Base = {
 }
 
 export type Context = Omit<Base, 'contextSlot'> & {
-  slot: string
+  slot: number
   name: string
   color: string
   position: number
@@ -22,7 +22,7 @@ export type List = Base & {
   title: string
   items: ListItem[]
   preview: string
-  favorite: boolean
+  favourite: boolean
   labels: string[]
 }
 
@@ -38,7 +38,7 @@ export type Note = Base & {
   title: string
   content: string
   preview: string
-  favorite: boolean
+  favourite: boolean
   labels: string[]
 }
 

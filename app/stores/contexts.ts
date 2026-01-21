@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie'
 import type { Context } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
@@ -6,7 +7,7 @@ import { MAX_CONTEXTS } from '../constants/contexts'
 const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
 
 export const useContextsStore = defineStore('contexts', () => {
-  const db = useDatabase()
+  const dbOps = useDatabase()
 
   const nuxtApp = useNuxtApp()
   const { t } = nuxtApp.$i18n
@@ -15,6 +16,14 @@ export const useContextsStore = defineStore('contexts', () => {
   const currentContext = ref<Context>()
   const isInitialized = ref<boolean>(false)
   const isShowingContexts = ref<boolean>(false)
+
+  const contextObservable = liveQuery(async () => {
+    return dbOps.get<Context>('contexts')
+  })
+
+  contextObservable.subscribe((newContexts) => {
+    contexts.value = newContexts
+  })
 
   const availableColors = computed(() => {
     const usedColors = new Set(
@@ -72,7 +81,7 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A void promise that resolves when the contexts are initialized.
    */
   async function initializeContexts(): Promise<void> {
-    const loadedContexts = await db.get<Context>('contexts')
+    const loadedContexts = await dbOps.get<Context>('contexts')
     contexts.value = loadedContexts.sort((a, b) => a.position - b.position)
 
     // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
@@ -151,7 +160,7 @@ export const useContextsStore = defineStore('contexts', () => {
 
     const createdContexts = await Promise.all(
       defaultContexts.map((context) =>
-        db.addItem('contexts', context as Context)
+        dbOps.addItem('contexts', context as Context)
       )
     )
 
@@ -164,7 +173,7 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A promise that resolves with a boolean indicating whether there are contexts in the database.
    */
   async function checkIfTheresContexts(): Promise<boolean> {
-    const loadedContexts = await db.get<Context>('contexts')
+    const loadedContexts = await dbOps.get<Context>('contexts')
 
     return loadedContexts.length > 0
   }
@@ -180,12 +189,12 @@ export const useContextsStore = defineStore('contexts', () => {
    * of the loaded contexts.
    */
   async function loadContexts() {
-    const loadedContexts = await db.get<Context>('contexts')
+    const loadedContexts = await dbOps.get<Context>('contexts')
     contexts.value = loadedContexts
 
     if (contexts.value.length === 0) {
       initializeContexts()
-      contexts.value = await db.get<Context>('contexts')
+      contexts.value = await get<Context>('contexts')
 
       if (!currentContext.value && contexts.value.length > 0) {
         currentContext.value = contexts.value[0] as Context
@@ -215,7 +224,7 @@ export const useContextsStore = defineStore('contexts', () => {
       color: getNextAvailableColor()
     }
 
-    const newContext = await db.addItem('contexts', context as Context)
+    const newContext = await dbOps.addItem('contexts', context as Context)
     contexts.value.push(newContext as Context)
   }
 
@@ -237,7 +246,7 @@ export const useContextsStore = defineStore('contexts', () => {
       updates.name = updates.name.slice(0, 32)
     }
 
-    const updatedContext = await db.updateItem('contexts', updates)
+    const updatedContext = await dbOps.updateItem('contexts', updates)
     if (!updatedContext) return
 
     const index = contexts.value.findIndex((c) => c.id === context.id)
@@ -268,7 +277,7 @@ export const useContextsStore = defineStore('contexts', () => {
       return
     }
 
-    const deleted = await db.deleteContext(id)
+    const deleted = await dbOps.deleteContext(id)
     if (!deleted) return
 
     contexts.value = contexts.value.filter((c) => c.id !== id)

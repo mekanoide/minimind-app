@@ -2,14 +2,42 @@ import { defineStore } from 'pinia'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
 import type { List } from '../../types/content'
+import { liveQuery } from 'dexie'
 
 export const useListsStore = defineStore('lists', () => {
-  const db = useDatabase()
+  const dbOps = useDatabase()
   const contextsStore = useContextsStore()
 
   const lists = ref<List[]>([])
   const sortBy = ref<string>('modification')
   const sortOrder = ref<string>('desc')
+
+  let subscription: { unsubscribe: () => void } | null = null
+
+  function subscribe(slot: number) {
+    if (subscription) {
+      subscription.unsubscribe()
+    }
+
+    const observable = liveQuery(() =>
+      dbOps.getItemsByContext<List>('lists', slot)
+    )
+
+    subscription = observable.subscribe((newLists) => {
+      lists.value = newLists
+    })
+  }
+
+  // Resubscribe to notes when the current context changes
+  watch(
+    () => contextsStore.currentContext?.slot,
+    (slot) => {
+      if (slot !== undefined) {
+        subscribe(slot)
+      }
+    },
+    { immediate: true }
+  )
 
   /**
    * Mapping of sort options to sorting functions.
@@ -43,7 +71,7 @@ export const useListsStore = defineStore('lists', () => {
     }
 
     try {
-      const contextLists = await db.getItemsByContext<List>(
+      const contextLists = await dbOps.getItemsByContext<List>(
         'lists',
         contextsStore.currentContext.slot
       )
@@ -54,7 +82,7 @@ export const useListsStore = defineStore('lists', () => {
   }
 
   async function getListById(id: string): Promise<List | null> {
-    const list = await db.getItemById<List>('lists', id)
+    const list = await dbOps.getItemById<List>('lists', id)
     return list ?? null
   }
 
@@ -76,7 +104,7 @@ export const useListsStore = defineStore('lists', () => {
     }
 
     try {
-      const createdList = await db.addItem('lists', newList)
+      const createdList = await dbOps.addItem('lists', newList)
       console.log('created list', createdList)
       lists.value.push(createdList as List)
       return createdList as List
@@ -102,7 +130,7 @@ export const useListsStore = defineStore('lists', () => {
       const safeUpdates = {
         ...updates
       }
-      const updatedList = await db.updateItem('lists', safeUpdates)
+      const updatedList = await dbOps.updateItem('lists', safeUpdates)
 
       const index = lists.value.findIndex((n: List) => n.id === id)
       if (index !== -1 && lists.value[index] !== undefined) {
@@ -139,17 +167,18 @@ export const useListsStore = defineStore('lists', () => {
 
   async function setSortBy(option: string) {
     sortBy.value = option
-    await db.setPreference('notes_sort_by', option)
+    await dbOps.setPreference('notes_sort_by', option)
   }
 
   async function toggleSortOrder() {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await db.setPreference('notes_sort_order', sortOrder.value)
+    await dbOps.setPreference('notes_sort_order', sortOrder.value)
   }
 
   async function loadSortPreferences() {
-    sortBy.value = (await db.getPreference('notes_sort_by')) ?? 'modification'
-    sortOrder.value = (await db.getPreference('notes_sort_order')) ?? 'desc'
+    sortBy.value =
+      (await dbOps.getPreference('notes_sort_by')) ?? 'modification'
+    sortOrder.value = (await dbOps.getPreference('notes_sort_order')) ?? 'desc'
   }
 
   return {
