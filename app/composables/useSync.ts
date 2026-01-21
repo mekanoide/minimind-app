@@ -1,6 +1,10 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { SyncableEntity, TableKey } from '../../types/database'
-import type { RemoteContext, RemoteEntity } from '../../types/supabase'
+import type {
+  RemoteChangePayload,
+  RemoteContext,
+  RemoteEntity
+} from '../../types/supabase'
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
 
@@ -24,7 +28,7 @@ export function useSync() {
   // State
   const isSyncing = ref<boolean>(false)
   const syncError = ref<string | null>(null)
-  const isSyncFromRemote = ref<boolean>(false)
+  const isSyncingFromRemote = ref<boolean>(false)
 
   /**
    * Performs a full sync between the local IndexedDB and the Supabase database.
@@ -65,7 +69,7 @@ export function useSync() {
 
   async function syncLocalChanges() {
     console.log('⚡ Syncing now...')
-    const pendingChanges = await db.changes.toArray()
+    const pendingChanges = await dbOps.getChanges()
 
     if (pendingChanges.length === 0) {
       console.log(`✅ There's no pending changes`)
@@ -118,14 +122,14 @@ export function useSync() {
     }
 
     // Clear sync queue after successful sync
-    await db.changes.clear()
+    await dbOps.clearChanges()
 
     return { success: true, uploaded: totalUploaded }
   }
 
   async function syncRemoteChanges() {
     console.log('⚡ Checking remote changes...')
-    isSyncFromRemote.value = true
+    isSyncingFromRemote.value = true
     let totalDownloaded = 0
     let totalUpdated = 0
 
@@ -159,7 +163,7 @@ export function useSync() {
     console.log(`   Nuevos: ${totalDownloaded}`)
     console.log(`   Actualizados: ${totalUpdated}`)
 
-    isSyncFromRemote.value = false
+    isSyncingFromRemote.value = false
     return {
       success: true,
       downloaded: totalDownloaded,
@@ -445,7 +449,7 @@ export function useSync() {
       )
 
       if (!localContext) {
-        await db.contexts.add({
+        await dbOps.addItem('contexts', {
           ...transformedContext,
           deletedAt: null,
           syncedAt: Date.now()
@@ -455,7 +459,8 @@ export function useSync() {
       } else if (
         new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
       ) {
-        await db.contexts.update(localContext.id, {
+        await dbOps.updateItem('contexts', {
+          id: localContext.id,
           name: transformedContext.name,
           color: transformedContext.color,
           updatedAt: transformedContext.updatedAt,
@@ -539,17 +544,15 @@ export function useSync() {
   async function queueChange(table: TableKey, itemId: string) {
     // Verify if the item is already in the queue
     queueMicrotask(async () => {
-      const existing = await db.changes.get({ table: table, itemId: itemId })
+      const existing = await dbOps.getChange(table, itemId)
 
       if (existing) {
         // If it's already in the queue, update the timestamp
         console.log(`Item ${itemId} already in queue, updating timestamp...`)
-        await db.changes.update(existing.id!, {
-          timestamp: Date.now()
-        })
+        await dbOps.updateChange(existing.id!)
       } else {
         // Añadir nuevo a la cola
-        await db.changes.add({
+        await dbOps.addChange({
           id: crypto.randomUUID(),
           table,
           itemId,
@@ -566,125 +569,33 @@ export function useSync() {
 
   // ==================== Sync Hooks Setup ====================
 
-  function handleCreate(table: TableKey, primKey: string) {
-    if (isSyncFromRemote.value) return
-    console.log(`${table} created: ${primKey}`)
-    queueChange(table, primKey)
-    debouncedSync()
-  }
-
-  function handleUpdate(table: TableKey, primKey: string) {
-    if (isSyncFromRemote.value) return
-    console.log(`${table} updated: ${primKey}`)
-    queueChange(table, primKey)
-    debouncedSync()
-  }
-
-  function handleDelete(table: TableKey, primKey: string) {
-    console.log(`${table} deleted: ${primKey}`)
-    queueChange(table, primKey)
-    debouncedSync()
-  }
-
-  function onContextCreate(primKey: string) {
-    handleCreate('contexts', primKey)
-  }
-
-  function onContextUpdate(modifications: object, primKey: string) {
-    handleUpdate('contexts', primKey)
-  }
-
-  function onContextDelete(primKey: string) {
-    handleDelete('contexts', primKey)
-  }
-
-  function onNoteCreate(primKey: string) {
-    handleCreate('notes', primKey)
-  }
-
-  function onNoteUpdate(modifications: object, primKey: string) {
-    handleUpdate('notes', primKey)
-  }
-
-  function onNoteDelete(primKey: string) {
-    handleDelete('notes', primKey)
-  }
-
-  function onTaskCreate(primKey: string) {
-    handleCreate('tasks', primKey)
-  }
-
-  function onTaskUpdate(modifications: object, primKey: string) {
-    handleUpdate('tasks', primKey)
-  }
-
-  function onTaskDelete(primKey: string) {
-    handleDelete('tasks', primKey)
-  }
-
-  function onListCreate(primKey: string) {
-    handleCreate('lists', primKey)
-  }
-
-  function onListUpdate(modifications: object, primKey: string) {
-    handleUpdate('lists', primKey)
-  }
-
-  function onListDelete(primKey: string) {
-    handleDelete('lists', primKey)
-  }
-
-  function onLabelCreate(primKey: string) {
-    handleCreate('labels', primKey)
-  }
-
-  function onLabelUpdate(modifications: object, primKey: string) {
-    handleUpdate('labels', primKey)
-  }
-
-  function onLabelDelete(primKey: string) {
-    handleDelete('labels', primKey)
-  }
-
   function setupSyncHooks() {
     console.log('Setting up sync hooks...')
-    db.contexts.hook('creating', onContextCreate)
-    db.contexts.hook('updating', onContextUpdate)
-    db.contexts.hook('deleting', onContextDelete)
 
-    db.notes.hook('creating', onNoteCreate)
-    db.notes.hook('updating', onNoteUpdate)
-    db.notes.hook('deleting', onNoteDelete)
-
-    db.tasks.hook('creating', onTaskCreate)
-    db.tasks.hook('updating', onTaskUpdate)
-    db.tasks.hook('deleting', onTaskDelete)
-
-    db.lists.hook('creating', onListCreate)
-    db.lists.hook('updating', onListUpdate)
-    db.lists.hook('deleting', onListDelete)
-
-    db.labels.hook('creating', onLabelCreate)
-    db.labels.hook('updating', onLabelUpdate)
-    db.labels.hook('deleting', onLabelDelete)
+    dbOps.subscribeToChanges(
+      (table, primKey) => {
+        if (isSyncingFromRemote.value) return
+        console.log(`${table} created: ${primKey}`)
+        queueChange(table, primKey)
+        debouncedSync()
+      },
+      (table, primKey) => {
+        if (isSyncingFromRemote.value) return
+        console.log(`${table} updated: ${primKey}`)
+        queueChange(table, primKey)
+        debouncedSync()
+      },
+      (table, primKey) => {
+        if (isSyncingFromRemote.value) return
+        console.log(`${table} deleted: ${primKey}`)
+        queueChange(table, primKey)
+        debouncedSync()
+      }
+    )
   }
 
   function cleanupSyncHooks() {
-    db.contexts.hook('creating').unsubscribe(onContextCreate)
-    db.contexts.hook('updating').unsubscribe(onContextUpdate)
-    db.contexts.hook('deleting').unsubscribe(onContextDelete)
-    db.notes.hook('creating').unsubscribe(onNoteCreate)
-    db.notes.hook('updating').unsubscribe(onNoteUpdate)
-    db.notes.hook('deleting').unsubscribe(onNoteDelete)
-    db.tasks.hook('creating').unsubscribe(onTaskCreate)
-    db.tasks.hook('updating').unsubscribe(onTaskUpdate)
-    db.tasks.hook('deleting').unsubscribe(onTaskDelete)
-    db.lists.hook('creating').unsubscribe(onListCreate)
-    db.lists.hook('updating').unsubscribe(onListUpdate)
-    db.lists.hook('deleting').unsubscribe(onListDelete)
-    db.labels.hook('creating').unsubscribe(onLabelCreate)
-    db.labels.hook('updating').unsubscribe(onLabelUpdate)
-    db.labels.hook('deleting').unsubscribe(onLabelDelete)
+    dbOps.unsubscribeFromChanges()
   }
 
   // ====== Realtime ======
@@ -738,7 +649,7 @@ export function useSync() {
     }
   }, CHECK_REMOTE_INTERVAL)
 
-  function handleRemoteChange(payload: any) {
+  function handleRemoteChange(payload: RemoteChangePayload) {
     console.log('📡 Remote change:', payload.table, payload.eventType)
     debouncedRemoteSync()
   }

@@ -1,10 +1,12 @@
-import type { TableKey } from '../../types/database'
+import type { Change, HookCallback, TableKey } from '../../types/database'
 import type { Entity } from '../../types/content'
 import { db } from '../services/db'
 import type Dexie from 'dexie'
 import { liveQuery } from 'dexie'
 
 export function useDatabase() {
+  const subscriptions: Array<() => void> = []
+
   async function get<T extends Entity>(table: TableKey): Promise<T[]> {
     return db[table].toArray() as unknown as T[]
   }
@@ -137,6 +139,37 @@ export function useDatabase() {
     window.location.reload()
   }
 
+  async function getChanges() {
+    return db.changes.toArray()
+  }
+
+  async function getChange(
+    table: TableKey,
+    itemId: string
+  ): Promise<Change | null> {
+    const result = (await db.changes.get({
+      table: table,
+      itemId: itemId
+    })) as Change
+    return result ?? null
+  }
+
+  async function clearChanges(): Promise<void> {
+    await db.changes.clear()
+  }
+
+  async function addChange(change: Change): Promise<void> {
+    await db.changes.add(change)
+  }
+
+  async function deleteChange(id: string): Promise<void> {
+    await db.changes.where('id').equals(id).delete()
+  }
+
+  async function updateChange(id: string): Promise<void> {
+    await db.changes.update(id, { timestamp: Date.now() })
+  }
+
   async function getPreference(key: string): Promise<string | null> {
     const preference = await db.preferences.get(key)
     return preference?.value ?? null
@@ -164,6 +197,36 @@ export function useDatabase() {
     return observable
   }
 
+  function subscribeToChanges(
+    onCreated: HookCallback,
+    onUpdated: HookCallback,
+    onDeleted: HookCallback
+  ) {
+    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
+
+    for (const table of tables) {
+      const createHandler = (primKey: string) => onCreated(table, primKey)
+      const updateHandler = (_mods: object, primKey: string) =>
+        onUpdated(table, primKey)
+      const deleteHandler = (primKey: string) => onDeleted(table, primKey)
+
+      db[table].hook('creating', createHandler)
+      db[table].hook('updating', updateHandler)
+      db[table].hook('deleting', deleteHandler)
+
+      subscriptions.push(
+        () => db[table].hook('creating').unsubscribe(createHandler),
+        () => db[table].hook('updating').unsubscribe(updateHandler),
+        () => db[table].hook('deleting').unsubscribe(deleteHandler)
+      )
+    }
+  }
+
+  function unsubscribeFromChanges() {
+    subscriptions.forEach((unsub) => unsub())
+    subscriptions.length = 0
+  }
+
   return {
     db,
     get,
@@ -180,7 +243,15 @@ export function useDatabase() {
     deleteItem,
     deleteContext,
     clearLocalDatabase,
+    getChanges,
+    getChange,
+    clearChanges,
+    addChange,
+    deleteChange,
+    updateChange,
     getPreference,
-    setPreference
+    setPreference,
+    subscribeToChanges,
+    unsubscribeFromChanges
   }
 }

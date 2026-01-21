@@ -4,6 +4,8 @@ import type { Context, Note, List, Label, Task } from './types/content'
 export type SyncableEntity = Note | Task | List | Context | Label
 export type TableKey = 'notes' | 'lists' | 'contexts' | 'tasks' | 'labels'
 
+export type HookCallback = (table: TableKey, id: string) => void
+
 export type Change = {
   id: string
   table: TableKey

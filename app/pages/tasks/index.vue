@@ -2,7 +2,6 @@
 import type { TabsItem } from '@nuxt/ui'
 import type { Task } from '../../../types/content'
 import { useTasksStore } from '../../stores/tasks'
-import { useContextsStore } from '../../stores/contexts'
 import draggable from 'vuedraggable'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
@@ -16,7 +15,6 @@ definePageMeta({
 const { t } = useI18n()
 
 const tasksStore = useTasksStore()
-const contextsStore = useContextsStore()
 
 const isShowingQuickTask = ref<boolean>(false)
 const isDragging = ref<boolean>(false)

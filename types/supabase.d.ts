@@ -1,5 +1,3 @@
-import type { JsonObjectExpression } from 'typescript'
-
 export type Database = {
   public: {
     Tables: {
@@ -111,6 +109,11 @@ export type RemoteTask = RemoteBase & {
   completed: boolean
   due_date: string
   favourite: boolean
+}
+
+export type RemoteChangePayload = {
+  table: string
+  eventType: string
 }
 
 export type RemoteContent = RemoteNote | RemoteList | RemoteTask
