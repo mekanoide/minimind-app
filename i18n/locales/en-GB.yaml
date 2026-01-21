@@ -162,6 +162,7 @@ today: Today
 tomorrow: Tomorrow
 overdue: Overdue
 sync: Synchronize data
+install: Install
 
 headings:
   h1: Heading 1

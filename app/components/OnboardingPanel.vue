@@ -16,25 +16,21 @@ const appStore = useAppStore()
         role="menu"
         class="flex gap-2"
       >
+        <InstallPwaButton size="xl" />
         <UButton
           color="primary"
           size="xl"
-          class="mx-auto"
           :label="$t('onboarding.start')"
           @click="appStore.finishOnboarding"
         >
           {{ $t('onboarding.start') }}
         </UButton>
-        <!--         <UButton
-          color="primary"
-          size="xl"
-          :label="$t('onboarding.start')"
-          disabled
-          @click="appStore.finishOnboarding"
-        >
-          {{ $t('onboarding.sync_data') }}
-        </UButton> -->
       </div>
+    </div>
+    <div class="text-xs">
+      <div>Show Install Button {{ $pwa?.showInstallPrompt }}</div>
+      <div>Is installed {{ $pwa?.isPWAInstalled }}</div>
+      <div>Offline ready {{ $pwa?.offlineReady }}</div>
     </div>
   </section>
 </template>

@@ -4,6 +4,7 @@ import type { Locale } from '@nuxt/ui'
 
 const { locales, locale } = useI18n()
 
+const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
@@ -48,8 +49,8 @@ useDynamicFavicon()
       <ContextSelector />
     </AdaptativeDialog>
     <ConfirmationDialog />
-    <OnboardingPanel />
-    <!-- <OnboardingPanel v-if="appStore.isOnBoardingActive" /> -->
+
+    <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <div
       v-if="isSyncing"
       class="fixed bottom-4 left-4 right-4 p-2 z-50 bg-elevated/60 rounded-3xl flex items-center justify-center gap-2"
