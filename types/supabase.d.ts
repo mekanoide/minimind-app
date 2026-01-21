@@ -1,5 +1,3 @@
-import type { JsonObjectExpression } from 'typescript'
-
 export type Database = {
   public: {
     Tables: {
