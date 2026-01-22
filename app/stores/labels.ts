@@ -75,12 +75,10 @@ export const useLabelsStore = defineStore('labels', () => {
 
     const createdLabel = await dbOps.addItem('labels', newLabel)
 
-    if (createdLabel) {
-      labels.value.push(createdLabel as Label)
-      return createdLabel as Label
+    if (!createdLabel) {
+      return null
     }
-
-    return null
+    return createdLabel as Label
   }
 
   /**

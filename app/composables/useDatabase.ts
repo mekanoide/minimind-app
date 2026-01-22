@@ -121,20 +121,27 @@ export function useDatabase() {
     await db[key].delete(id)
   }
 
-  async function deleteContext(slot: string): Promise<void> {
-    db.transaction(
+  async function deleteContext(slot: number): Promise<void> {
+    const context = await db.contexts.where('slot').equals(slot).first()
+
+    if (!context) {
+      console.warn(`Context with slot ${slot} not found`)
+      return
+    }
+
+    await db.transaction(
       'rw',
       db.contexts,
       db.notes,
       db.lists,
       db.tasks,
       async () => {
-        Promise.all([
+        await Promise.all([
           db.notes.where('contextSlot').equals(slot).delete(),
           db.lists.where('contextSlot').equals(slot).delete(),
-          db.tasks.where('contextSlot').equals(slot).delete()
+          db.tasks.where('contextSlot').equals(slot).delete(),
+          db.contexts.delete(context.id)
         ])
-        await db.contexts.delete(slot)
       }
     )
   }

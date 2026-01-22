@@ -59,9 +59,9 @@ export const useTasksStore = defineStore('tasks', () => {
     return task ? { ...task } : null
   }
 
-  async function addNewTask(payload: Partial<Task>): Promise<void> {
+  async function addNewTask(payload: Partial<Task>): Promise<Task | null> {
     if (!contextsStore.currentContext) {
-      return
+      return null
     }
 
     console.log('payload', payload)
@@ -73,12 +73,12 @@ export const useTasksStore = defineStore('tasks', () => {
       position: tasks.value.length
     }
 
-    try {
-      const createdTask = await dbOps.addItem('tasks', newTask)
-      tasks.value.push(createdTask as Task)
-    } catch (error) {
-      console.error('Error creating task', error)
+    const createdTask = await dbOps.addItem('tasks', newTask)
+
+    if (!createdTask) {
+      return null
     }
+    return createdTask as Task
   }
 
   /**

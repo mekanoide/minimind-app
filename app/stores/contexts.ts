@@ -120,8 +120,13 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @returns The last used context ID, or null if it doesn't exist.
    */
-  function getLastcontextSlot(): string | null {
-    return localStorage.getItem(LAST_SELECTED_CONTEXT_KEY)
+  function getLastcontextSlot(): number | null {
+    const lastSelectedContext = localStorage.getItem(LAST_SELECTED_CONTEXT_KEY)
+    return lastSelectedContext ? Number(lastSelectedContext) : null
+  }
+
+  function getNextAvailablePosition(): number {
+    return contexts.value.length
   }
 
   /**
@@ -209,23 +214,27 @@ export const useContextsStore = defineStore('contexts', () => {
    * "New context" and the next available color from the DEFAULT_COLORS array.
    * Then, it adds the new context to the contexts array and to the database.
    */
-  async function addNewContext(name: string): Promise<void> {
+  async function addNewContext(name: string): Promise<Context | null> {
     if (
       contexts.value.length >= MAX_CONTEXTS ||
       getNextAvailableSlot() === null
     ) {
       console.warn('Max number of contexts reached')
-      return
+      return null
     }
 
     const context = {
       slot: getNextAvailableSlot(),
+      position: getNextAvailablePosition(),
       name: name,
       color: getNextAvailableColor()
     }
 
-    const newContext = await dbOps.addItem('contexts', context as Context)
-    contexts.value.push(newContext as Context)
+    const createdContext = await dbOps.addItem('contexts', context as Context)
+    if (!createdContext) {
+      return null
+    }
+    return createdContext as Context
   }
 
   /**
@@ -272,17 +281,14 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @param id The ID of the context to delete.
    */
-  async function deleteContextById(id: string) {
+  async function deleteContextBySlot(slot: number) {
     if (contexts.value.length === 1) {
       return
     }
 
-    const deleted = await dbOps.deleteContext(id)
-    if (!deleted) return
+    await dbOps.deleteContext(slot)
 
-    contexts.value = contexts.value.filter((c) => c.id !== id)
-
-    if (currentContext.value?.id === id) {
+    if (currentContext.value?.slot === slot) {
       setCurrentContext(contexts.value[0] as Context)
     }
   }
@@ -300,6 +306,18 @@ export const useContextsStore = defineStore('contexts', () => {
     localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
   }
 
+  async function updateContextOrder(items: Context[]) {
+    const updatedContexts = items.map((context, index) => ({
+      ...context,
+      position: index,
+      updatedAt: Date.now()
+    }))
+    await Promise.all(
+      updatedContexts.map((context) => dbOps.updateItem('contexts', context))
+    )
+    contexts.value = [...updatedContexts]
+  }
+
   return {
     contexts,
     currentContext,
@@ -312,7 +330,8 @@ export const useContextsStore = defineStore('contexts', () => {
     loadContexts,
     addNewContext,
     updateContext,
-    deleteContextById,
-    setCurrentContext
+    deleteContextBySlot,
+    setCurrentContext,
+    updateContextOrder
   }
 })

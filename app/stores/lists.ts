@@ -103,15 +103,11 @@ export const useListsStore = defineStore('lists', () => {
       contextSlot: contextsStore.currentContext.slot
     }
 
-    try {
-      const createdList = await dbOps.addItem('lists', newList)
-      console.log('created list', createdList)
-      lists.value.push(createdList as List)
-      return createdList as List
-    } catch (error) {
-      console.error('Error creating list', error)
+    const createdList = await dbOps.addItem('lists', newList)
+    if (!createdList) {
       return null
     }
+    return createdList as List
   }
 
   /**

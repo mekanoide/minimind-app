@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
 import type { Context } from '../../types/content'
-import { CONTEXT_COLOR_NAMES } from '../constants/colors'
+import draggable from 'vuedraggable'
 import { MAX_CONTEXTS } from '../constants/contexts'
 
 const contextsStore = useContextsStore()
@@ -16,8 +16,12 @@ const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
 })
 
-const computedContexts = computed(() => {
-  return contextsStore.contexts
+const contexts = computed({
+  get: () =>
+    [...contextsStore.contexts].toSorted(
+      (a, b) => (a.position ?? 0) - (b.position ?? 0)
+    ),
+  set: (value) => contextsStore.updateContextOrder(value as Context[])
 })
 
 function handleAddNewContext() {
@@ -52,35 +56,7 @@ function handleSelectColor(color: string): void {
 
 <template>
   <!-- Context editor -->
-  <section v-if="isEditingContexts">
-    <!-- Color picker -->
-    <div
-      v-if="colorPickerSelected"
-      class="space-y-4"
-    >
-      <header class="flex gap-2 items-center">
-        <UButton
-          icon="i-tabler-arrow-left"
-          variant="ghost"
-          color="neutral"
-          @click="handleCloseColorPicker"
-        />
-        <h3 class="font-semibold">{{ $t('contexts.pick_color') }}</h3>
-      </header>
-      <ul class="grid grid-cols-3 gap-2">
-        <li
-          v-for="colorName in CONTEXT_COLOR_NAMES"
-          :key="colorName"
-        >
-          <button
-            class="block w-full aspect-video rounded-3xl"
-            :style="{ backgroundColor: `var(--color-context-${colorName})` }"
-            @click="handleSelectColor(colorName)"
-          />
-        </li>
-      </ul>
-    </div>
-    <!-- Context edition -->
+  <!--   <section v-if="isEditingContexts">
     <div
       v-else
       class="space-y-4"
@@ -119,23 +95,13 @@ function handleSelectColor(color: string): void {
         </UTooltip>
       </footer>
     </div>
-  </section>
+  </section> -->
   <!-- Context selector -->
-  <section
-    v-else
-    class="space-y-4"
-  >
+  <section class="space-y-4">
     <header class="flex gap-2 justify-between items-center">
       <h3 class="font-semibold flex-1">{{ $t('contexts.selector_title') }}</h3>
-      <UButton
-        variant="ghost"
-        color="neutral"
-        :label="$t('edit')"
-        trailing-icon="i-tabler-pencil"
-        @click="isEditingContexts = true"
-      />
     </header>
-    <ul class="space-y-2">
+    <!--     <ul class="space-y-2">  
       <li
         v-for="context in computedContexts"
         :key="context.id"
@@ -157,6 +123,34 @@ function handleSelectColor(color: string): void {
           />
         </UButton>
       </li>
-    </ul>
+    </ul> -->
+    <draggable
+      v-model="contexts"
+      :animation="200"
+      :delay="200"
+      ghost-class="ghost"
+      chosen-class="chosen"
+      class="space-y-2"
+      item-key="id"
+    >
+      <template #item="{ element: task, index }">
+        <ContextItem
+          :context="task"
+          :index="index"
+        />
+      </template>
+    </draggable>
+    <footer class="flex justify-center">
+      <UButton
+        color="neutral"
+        size="lg"
+        class="self-center rounded-3xl"
+        variant="outline"
+        :disabled="!canAddNewContext"
+        :label="$t('contexts.new_context')"
+        icon="i-tabler-plus"
+        @click="handleAddNewContext"
+      />
+    </footer>
   </section>
 </template>

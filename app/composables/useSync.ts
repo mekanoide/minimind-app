@@ -11,8 +11,8 @@ import type { Context } from '../../types/content'
 /**
  * Sync intervals in milliseconds
  */
-const DEBOUNCE_INTERVAL = 30000
-const CHECK_REMOTE_INTERVAL = 60000
+const DEBOUNCE_INTERVAL = 1000
+const CHECK_REMOTE_INTERVAL = 1000
 
 /**
  * Composable for syncing local IndexedDB data with Supabase.
@@ -178,6 +178,7 @@ export function useSync() {
       id: 'id',
       slot: 'slot',
       name: 'name',
+      position: 'position',
       color: 'color',
       createdAt: 'created_at',
       updatedAt: 'updated_at'

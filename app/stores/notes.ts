@@ -122,14 +122,11 @@ export const useNotesStore = defineStore('notes', () => {
       contextSlot: contextsStore.currentContext.slot
     }
 
-    try {
-      const createdNote = await dbOps.addItem('notes', newNote)
-      notes.value.push(createdNote as Note)
-      return createdNote as Note
-    } catch (error) {
-      console.error('Error creating note', error)
+    const createdNote = await dbOps.addItem('notes', newNote)
+    if (!createdNote) {
       return null
     }
+    return createdNote as Note
   }
 
   /**

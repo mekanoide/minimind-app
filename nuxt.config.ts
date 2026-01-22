@@ -3,6 +3,7 @@ import pkg from './package.json'
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-06',
+  ssr: false,
   devServer: {
     https: true
   },
@@ -10,14 +11,6 @@ export default defineNuxtConfig({
     public: {
       appVersion: pkg.version
     }
-  },
-  routeRules: {
-    '/api/**': { ssr: true, cors: true },
-    '/notes': { ssr: false },
-    '/tasks': { ssr: false },
-    '/links': { ssr: false },
-    '/lists': { ssr: false },
-    '/**': { ssr: false }
   },
   modules: [
     '@nuxt/ui',
