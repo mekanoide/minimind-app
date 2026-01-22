@@ -76,6 +76,11 @@ export function useDatabase() {
     return newItem
   }
 
+  async function addItemWithId(key: TableKey, item: Entity): Promise<Entity> {
+    await (db[key] as Dexie.Table<Entity>).add(item)
+    return item
+  }
+
   async function updateInBulk(key: TableKey, items: Entity[]): Promise<void> {
     if (items.length === 0) return
     // Transform to Dexie's bulkUpdate format
@@ -237,6 +242,7 @@ export function useDatabase() {
     getContext,
     addInBulk,
     addItem,
+    addItemWithId,
     updateInBulk,
     updateItem,
     removeItem,

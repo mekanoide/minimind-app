@@ -11,31 +11,26 @@ const preview = computed(() => useMarkdown(props.note.preview))
 </script>
 
 <template>
-  <MasonryCard>
-    <NuxtLink
-      :to="`/notes/${props.note.id}`"
-      class="space-y-2"
+  <MasonryCard :to="`/notes/${props.note.id}`">
+    <h3
+      v-if="props.note.title"
+      class="font-semibold"
     >
-      <h3
-        v-if="props.note.title"
-        class="font-semibold"
-      >
-        {{ props.note.title }}
-      </h3>
-      <div
-        v-html="preview"
-        class="text-sm"
-      />
-      <!--       <footer>
-        <span class="text-xs text-neutral-500">
-          {{ $t('updated_at') }}
-          <NuxtTime
-            :locale="locale"
-            :datetime="props.note.updatedAt"
-            date-style="long"
-            time-style="short" />
-        </span>
-      </footer> -->
-    </NuxtLink>
+      {{ props.note.title }}
+    </h3>
+    <div
+      v-html="preview"
+      class="text-sm"
+    />
+    <!--       <footer>
+          <span class="text-xs text-neutral-500">
+            {{ $t('updated_at') }}
+            <NuxtTime
+              :locale="locale"
+              :datetime="props.note.updatedAt"
+              date-style="long"
+              time-style="short" />
+          </span>
+        </footer> -->
   </MasonryCard>
 </template>

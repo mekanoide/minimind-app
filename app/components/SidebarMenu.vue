@@ -16,14 +16,20 @@ const handleSignout = () => {
     <div class="flex-1">
       <UButton
         variant="ghost"
-        class="p-2 mb-4 overflow-hidden"
+        class="p-2 w-full mb-4 overflow-hidden flex gap-2 items-center"
         color="neutral"
-        trailing-icon="i-tabler-chevron-down"
         size="lg"
         @click="contextsStore.openContextSelector"
       >
         <div class="bg-[var(--ui-primary)] rounded-full w-6 h-6" />
-        {{ contextsStore.currentContext?.name }}
+        <span class="flex-1 text-left truncate">
+          {{ contextsStore.currentContext?.name }}
+        </span>
+        <UIcon
+          name="i-tabler-chevron-down"
+          size="24"
+          class="ml-auto"
+        />
       </UButton>
       <MuiSeparator class="mb-4" />
       <GeneralNavigation />

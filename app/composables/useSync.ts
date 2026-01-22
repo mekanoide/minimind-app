@@ -502,7 +502,7 @@ export function useSync() {
       const transformedItem = transformFromSupabase(table, remoteItem)
 
       if (!localItem) {
-        await dbOps.addItem(table, {
+        await dbOps.addItemWithId(table, {
           ...transformedItem,
           deletedAt: null,
           syncedAt: Date.now()
