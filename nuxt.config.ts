@@ -19,6 +19,19 @@ export default defineNuxtConfig({
     '/lists': { ssr: false },
     '/**': { ssr: false }
   },
+  modules: [
+    '@nuxt/ui',
+    '@vueuse/nuxt',
+    '@nuxt/fonts',
+    '@nuxtjs/i18n',
+    '@pinia/nuxt',
+    '@nuxtjs/color-mode',
+    '@vite-pwa/nuxt',
+    '@nuxt/eslint',
+    '@nuxt/image',
+    '@nuxtjs/supabase',
+    '@nuxt/test-utils/module'
+  ],
   css: ['@/assets/css/main.css'],
   app: {
     head: {
@@ -54,19 +67,6 @@ export default defineNuxtConfig({
       ]
     }
   },
-  modules: [
-    '@nuxt/ui',
-    '@vueuse/nuxt',
-    '@nuxt/fonts',
-    '@nuxtjs/i18n',
-    '@pinia/nuxt',
-    '@nuxtjs/color-mode',
-    '@vite-pwa/nuxt',
-    '@nuxt/eslint',
-    '@nuxt/image',
-    '@nuxtjs/supabase',
-    '@nuxt/test-utils/module'
-  ],
   vite: {
     optimizeDeps: {
       include: ['cookie'],
@@ -85,11 +85,10 @@ export default defineNuxtConfig({
       name: 'Minimind',
       short_name: 'Minimind',
       description: 'A tiny backup for your brain.',
-      theme_color: '#18181b',
       display: 'standalone',
+      theme_color: '#18181b',
       background_color: '#18181b',
       orientation: 'any',
-      scope: '/',
       start_url: '/',
       icons: [
         {
@@ -111,58 +110,16 @@ export default defineNuxtConfig({
       periodicSyncForUpdates: 20
     },
     workbox: {
-      skipWaiting: true,
-      clientsClaim: true,
       cleanupOutdatedCaches: true,
-      navigateFallback: '/',
-      navigateFallbackDenylist: [/^\/api\//],
-      globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,svg,webp,woff2}'],
-      runtimeCaching: [
-        // For pages
-        {
-          urlPattern: ({ request, url }) =>
-            request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
-          handler: 'NetworkFirst',
-          options: {
-            cacheName: 'pages-cache',
-            expiration: {
-              maxEntries: 10,
-              maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
-            }
-          }
-        },
-        // For API
-        {
-          urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
-          handler: 'NetworkFirst',
-          options: {
-            cacheName: 'api-cache',
-            expiration: {
-              maxEntries: 50,
-              maxAgeSeconds: 60 * 5 // 5 minutes
-            },
-            networkTimeoutSeconds: 10
-          }
-        },
-        // For static assets
-        {
-          urlPattern: ({ request }) =>
-            request.destination === 'image' || request.destination === 'font',
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'static-assets',
-            expiration: {
-              maxEntries: 100,
-              maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
-            }
-          }
-        }
-      ]
+      clientsClaim: true
     },
     devOptions: {
       enabled: true,
       type: 'module'
     }
+  },
+  nitro: {
+    preset: 'static'
   },
   sourcemap: {
     server: true,

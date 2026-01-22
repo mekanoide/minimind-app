@@ -15,6 +15,7 @@ const fields: AuthFormField[] = [
     label: t('auth.email'),
     placeholder: t('auth.email_placeholder'),
     type: 'email',
+    size: 'xl',
     required: true
   },
   {
@@ -22,6 +23,7 @@ const fields: AuthFormField[] = [
     label: t('auth.password'),
     placeholder: t('auth.password_placeholder'),
     type: 'password',
+    size: 'xl',
     required: true
   }
 ]
@@ -62,9 +64,10 @@ const tabs = [
 <template>
   <div class="py-8 px-4 grid place-items-center">
     <UPageCard class="w-full max-w-lg">
-      <LogoComplete class="h-6 text-primary dark:text-primary mx-auto" />
+      <LogoComplete class="h-6 text-primary dark:text-primary mx-auto my-8" />
       <UTabs
         :items="tabs"
+        size="xl"
         variant="pill"
       >
         <template #login>
@@ -72,6 +75,7 @@ const tabs = [
             :schema="schema"
             :title="$t('auth.login')"
             :fields="fields"
+            class="mt-8"
             @submit="handleLoginSubmit"
           >
             <template #password-hint>
@@ -90,6 +94,7 @@ const tabs = [
             :schema="schema"
             :title="$t('auth.register')"
             :fields="fields"
+            class="mt-8"
             @submit="handleRegisterSubmit"
           />
         </template>

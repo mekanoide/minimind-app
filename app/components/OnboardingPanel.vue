@@ -27,10 +27,5 @@ const appStore = useAppStore()
         </UButton>
       </div>
     </div>
-    <div class="text-xs">
-      <div>Show Install Button {{ $pwa?.showInstallPrompt }}</div>
-      <div>Is installed {{ $pwa?.isPWAInstalled }}</div>
-      <div>Offline ready {{ $pwa?.offlineReady }}</div>
-    </div>
   </section>
 </template>
