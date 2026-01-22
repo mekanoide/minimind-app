@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
-    "start": "node .output/server/index.mjs",
+    "build": "nuxt build --prerender",
+    "start": "npx serve .output/public",
     "dev": "nuxt dev -p 3003 --host localhost --host",
     "generate": "nuxt generate",
     "preview": "nuxt preview",

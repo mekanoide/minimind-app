@@ -112,7 +112,8 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
-    preset: 'static'
+    preset: 'node-server',
+    static: true
   },
   sourcemap: {
     server: true,
