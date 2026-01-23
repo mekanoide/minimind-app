@@ -4,7 +4,7 @@ import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { Storage } from '@tiptap/core'
 /* import { CustomMarkdown } from '@/utils/editor/extensions/CustomMarkdown' */
 import StarterKit from '@tiptap/starter-kit'
-import { CharacterCount, Placeholder, UndoRedo } from '@tiptap/extensions'
+import { CharacterCount, Placeholder } from '@tiptap/extensions'
 import { Markdown } from 'tiptap-markdown'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Typography from '@tiptap/extension-typography'

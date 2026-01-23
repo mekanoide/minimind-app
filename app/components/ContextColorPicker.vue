@@ -4,10 +4,6 @@ import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 const emit = defineEmits<{
   (e: 'select', color: string): void
 }>()
-
-function handleSelectColor(color: string): void {
-  contextsStore.updateContext({ id: context.id, color: color })
-}
 </script>
 
 <template>
@@ -17,9 +13,9 @@ function handleSelectColor(color: string): void {
       :key="colorName"
     >
       <button
-        class="block w-full aspect-video rounded-3xl"
+        class="block w-12 aspect-square rounded-3xl"
         :style="{ backgroundColor: `var(--color-context-${colorName})` }"
-        @click="handleSelectColor(colorName)"
+        @click="emit('select', colorName)"
       />
     </li>
   </ul>

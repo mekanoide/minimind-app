@@ -27,6 +27,10 @@ function handleOpenColorPicker(contextSlot: string) {
   emit('open', contextSlot)
 }
 
+function handleSelectColor(color: string) {
+  contextsStore.updateContext({ id: context.id, color })
+}
+
 function handleStopEditing() {
   emit('end')
 }
@@ -44,7 +48,7 @@ function handleStopEditing() {
         @click="handleOpenColorPicker(context.id)"
       />
       <template #content>
-        <ContextColorPicker />
+        <ContextColorPicker @select="handleSelectColor" />
       </template>
     </UPopover>
     <UInput
