@@ -39,7 +39,7 @@ export default defineNuxtConfig({
         { property: 'og:site_name', content: 'Minimind' },
         { property: 'og:title', content: 'minimind' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:locale', content: 'en_EN' },
+        { property: 'og:locale', content: 'en_GB' },
         { property: 'og:image', content: '/og.png' },
         { property: 'og:description', content: '' }
       ],
