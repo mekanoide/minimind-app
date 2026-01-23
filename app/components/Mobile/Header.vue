@@ -6,7 +6,12 @@ const contextsStore = useContextsStore()
 
 const user = useSupabaseUser()
 
-const isSyncing = ref<boolean>(false)
+const icon = computed(() => {
+  if (user.value) {
+    return 'i-tabler-cloud'
+  }
+  return 'i-tabler-cloud-off'
+})
 </script>
 
 <template>
@@ -42,12 +47,9 @@ const isSyncing = ref<boolean>(false)
     </div>
     <!-- Sync status -->
     <div class="col-start-3 flex justify-end">
-      <UButton
-        :title="isSyncing ? 'Sincronizando...' : 'Modo local'"
-        variant="ghost"
-        class="text-current"
-        :icon="isSyncing ? 'i-tabler-cloud-upload' : 'i-tabler-cloud-off'"
-        :loading="isSyncing"
+      <UIcon
+        :name="icon"
+        size="24"
       />
     </div>
   </PageHeader>
