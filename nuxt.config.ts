@@ -151,12 +151,6 @@ export default defineNuxtConfig({
         iso: 'es-ES',
         name: 'Español',
         file: 'es-ES.yaml'
-      },
-      {
-        code: 'ar-MA',
-        iso: 'ar-MA',
-        name: 'العربية',
-        file: 'ar-MA.yaml'
       }
     ],
     langDir: 'locales',
