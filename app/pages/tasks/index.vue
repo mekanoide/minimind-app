@@ -38,12 +38,6 @@ const pendingTasks = computed({
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
-/* const inProgressTasks = computed({
-  get: () =>
-    [...tasksStore.tasks].filter((task) => task.progress === 'in-progress'),
-  set: (value) => tasksStore.updateTaskOrder(value as Task[])
-}) */
-
 const completedTasks = computed({
   get: () => [...tasksStore.tasks].filter((task) => task.completed === true),
   set: (value) => tasksStore.updateTaskOrder(value as Task[])

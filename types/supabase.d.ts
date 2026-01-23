@@ -105,10 +105,9 @@ export type RemoteListItem = {
 export type RemoteTask = RemoteBase & {
   title: string
   description: string
-  progress: 'pending' | 'in-progress' | 'completed'
   completed: boolean
+  position: number
   due_date: string
-  favourite: boolean
 }
 
 export type RemoteChangePayload = {

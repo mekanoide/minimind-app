@@ -56,7 +56,7 @@ export const useTasksStore = defineStore('tasks', () => {
       title: payload.title,
       contextSlot: contextsStore.currentContext.slot,
       dueDate: payload.dueDate || undefined,
-      progress: 'pending',
+      completed: false,
       position: tasks.value.length
     }
 
