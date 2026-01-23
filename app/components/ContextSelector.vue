@@ -8,10 +8,6 @@ const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
-const open = ref<boolean>(false)
-const isEditingContexts = ref<boolean>(false)
-const colorPickerSelected = ref<string | null>(null)
-
 const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
 })
@@ -27,30 +23,6 @@ const contexts = computed({
 function handleAddNewContext() {
   if (!canAddNewContext.value) return
   contextsStore.addNewContext(t('contexts.new_context'))
-}
-
-function selectContext(context: Context) {
-  contextsStore.setCurrentContext(context)
-  open.value = false
-}
-
-function handleOpenColorPicker(id: string) {
-  colorPickerSelected.value = id
-}
-
-function handleCloseColorPicker() {
-  colorPickerSelected.value = null
-}
-
-function handleFinishEditingContexts() {
-  isEditingContexts.value = false
-  colorPickerSelected.value = null
-}
-
-function handleSelectColor(color: string): void {
-  if (!colorPickerSelected.value) return
-  contextsStore.updateContext({ id: colorPickerSelected.value, color: color })
-  colorPickerSelected.value = null
 }
 </script>
 
@@ -133,11 +105,8 @@ function handleSelectColor(color: string): void {
       class="space-y-2"
       item-key="id"
     >
-      <template #item="{ element: task, index }">
-        <ContextItem
-          :context="task"
-          :index="index"
-        />
+      <template #item="{ element: task }">
+        <ContextItem :context="task" />
       </template>
     </draggable>
     <footer class="flex justify-center">

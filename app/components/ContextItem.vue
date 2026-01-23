@@ -4,9 +4,9 @@ import type { Context } from '../../types/content'
 const contextsStore = useContextsStore()
 const isEditingContext = ref<boolean>(false)
 
-const { context, index } = defineProps<{
+const { t } = useI18n()
+const { context } = defineProps<{
   context: Context
-  index: number
 }>()
 
 const menuItems = [
@@ -21,16 +21,42 @@ const menuItems = [
     label: 'Delete',
     icon: 'i-tabler-trash',
     onClick: () => {
-      contextsStore.deleteContextBySlot(context.slot)
+      handleDeleteContext()
     }
   }
 ]
+
+async function handleDeleteContext() {
+  await contextsStore.removeContext(context.id)
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('contexts.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          await contextsStore.restoreContext(context.id)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
 
 function handleSelectContext(context: Context) {
   contextsStore.setCurrentContext(context)
 }
 function handleFinishEditingContext() {
   isEditingContext.value = false
+}
+
+function handleSelectColor(color: string): void {
+  if (!colorPickerSelected.value) return
+  contextsStore.updateContext({ id: colorPickerSelected.value, color: color })
+  colorPickerSelected.value = null
 }
 </script>
 

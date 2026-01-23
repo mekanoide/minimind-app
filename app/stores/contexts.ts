@@ -18,7 +18,7 @@ export const useContextsStore = defineStore('contexts', () => {
   const isShowingContexts = ref<boolean>(false)
 
   const contextObservable = liveQuery(async () => {
-    return dbOps.get<Context>('contexts')
+    return dbOps.getItems<Context>('contexts')
   })
 
   contextObservable.subscribe((newContexts) => {
@@ -271,16 +271,22 @@ export const useContextsStore = defineStore('contexts', () => {
     }
   }
 
-  /**
-   * Deletes a context by its ID.
-   *
-   * This function deletes a context by its `id` from the database and from the
-   * `contexts` array. If the context is the current context, it selects the first
-   * available context. If there's only one context left, it does nothing.
-   * If the deletion fails, the function returns early without modifying the state.
-   *
-   * @param id The ID of the context to delete.
-   */
+  async function removeContext(id: string) {
+    if (contexts.value.length === 1) {
+      return
+    }
+
+    await updateContext({ id: id, deletedAt: Date.now() })
+
+    if (currentContext.value?.id === id) {
+      setCurrentContext(contexts.value[0] as Context)
+    }
+  }
+
+  async function restoreContext(id: string) {
+    await updateContext({ id: id, deletedAt: null })
+  }
+
   async function deleteContextBySlot(slot: number) {
     if (contexts.value.length === 1) {
       return
@@ -309,13 +315,10 @@ export const useContextsStore = defineStore('contexts', () => {
   async function updateContextOrder(items: Context[]) {
     const updatedContexts = items.map((context, index) => ({
       ...context,
-      position: index,
-      updatedAt: Date.now()
+      position: index
     }))
-    await Promise.all(
-      updatedContexts.map((context) => dbOps.updateItem('contexts', context))
-    )
-    contexts.value = [...updatedContexts]
+
+    await dbOps.updateInBulk('contexts', updatedContexts)
   }
 
   return {
@@ -330,6 +333,8 @@ export const useContextsStore = defineStore('contexts', () => {
     loadContexts,
     addNewContext,
     updateContext,
+    removeContext,
+    restoreContext,
     deleteContextBySlot,
     setCurrentContext,
     updateContextOrder

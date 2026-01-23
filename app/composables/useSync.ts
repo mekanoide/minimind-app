@@ -464,6 +464,7 @@ export function useSync() {
           id: localContext.id,
           name: transformedContext.name,
           color: transformedContext.color,
+          position: transformedContext.position,
           updatedAt: transformedContext.updatedAt,
           syncedAt: Date.now()
         })
