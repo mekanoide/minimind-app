@@ -1,31 +1,29 @@
 <script lang="ts" setup>
-const progress = defineModel<'completed' | 'in-progress' | 'pending'>({
-  required: true
-})
+const completed = defineModel<boolean>()
 
 const classes = computed(() => {
   return {
-    'bg-primary text-inverted': progress.value === 'completed',
-    'border border-neutral-500':
-      progress.value === 'pending' || progress.value === 'in-progress'
+    'bg-primary text-inverted': completed.value === true,
+    'ring ring-neutral-900/20 dark:ring-neutral-100/20':
+      completed.value === false
   }
 })
 
 const icon = computed(() => {
-  if (progress.value === 'completed') {
+  if (completed.value === true) {
     return 'i-tabler-check'
   }
-  if (progress.value === 'in-progress') {
+  if (completed.value === false) {
     return 'i-tabler-refresh'
   }
   return ''
 })
 
 function handleProgress() {
-  if (progress.value === 'pending') {
-    progress.value = 'completed'
+  if (completed.value === false) {
+    completed.value = true
   } else {
-    progress.value = 'pending'
+    completed.value = false
   }
 }
 </script>
@@ -38,7 +36,7 @@ function handleProgress() {
     @click="handleProgress"
   >
     <UIcon
-      v-if="progress === 'completed' || progress === 'in-progress'"
+      v-if="completed === true"
       :name="icon"
       color="inverted"
       size="24"

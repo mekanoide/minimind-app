@@ -1,5 +1,5 @@
 <script setup>
-const db = useDatabase()
+const dbOps = useDatabase()
 const { openConfirmation } = useConfirmation()
 
 const { t, locale, locales, setLocale } = useI18n()
@@ -14,9 +14,20 @@ async function handleDeleteData() {
     cancelMessage: t('cancel')
   })
   if (confirmation) {
-    db.clearLocalDatabase()
+    dbOps.clearLocalDatabase()
   }
-  /* if (confirmation) console.log('Clearing data...') */
+}
+
+async function handleDeleteAccount() {
+  const confirmation = await openConfirmation({
+    title: t('settings.delete_account_confirmation'),
+    description: t('settings.delete_account_description'),
+    confirmMessage: t('delete'),
+    cancelMessage: t('cancel')
+  })
+  if (confirmation) {
+    db.deleteAccount()
+  }
 }
 </script>
 
@@ -32,23 +43,30 @@ async function handleDeleteData() {
         @update:model-value="setLocale($event)"
       />
     </section>
-    <section class="space-y-4">
-      <h2 class="text-lg font-semibold">
-        {{ $t('settings.clear_local_data') }}
-      </h2>
-      <p>{{ $t('settings.clear_local_data_description') }}</p>
-      <UButton
-        size="xl"
-        :label="$t('settings.clear_data')"
-        @click="handleDeleteData"
-      />
-    </section>
     <section>
       <h2 class="text-lg font-semibold">{{ $t('settings.color_mode') }}</h2>
       <UColorModeSelect
         class="mt-4"
         size="xl"
         color="primary"
+      />
+    </section>
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold">
+        {{ $t('settings.your_data') }}
+      </h2>
+      <UButton
+        size="xl"
+        :label="$t('settings.clear_local_data')"
+        @click="handleDeleteData"
+      />
+    </section>
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold">{{ $t('settings.account') }}</h2>
+      <UButton
+        size="xl"
+        :label="$t('settings.delete_account')"
+        @click="handleDeleteAccount"
       />
     </section>
     <MuiSeparator />

@@ -51,11 +51,11 @@ useDynamicFavicon()
     <ConfirmationDialog />
 
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <div
+    <!--     <div
       v-if="isSyncing"
       class="fixed bottom-4 left-4 right-4 p-2 z-50 bg-elevated/60 rounded-3xl flex items-center justify-center gap-2"
     >
       {{ $t('syncing') }}
-    </div>
+    </div> -->
   </UApp>
 </template>

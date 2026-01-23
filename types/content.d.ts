@@ -45,11 +45,10 @@ export type Note = Base & {
 export type Task = Base & {
   title: string
   description: string
-  progress: 'pending' | 'in-progress' | 'completed'
   completed: boolean
   labels?: string[]
   dueDate?: number
-  position?: number
+  position: number
 }
 
 export type Content = List | Note | Task

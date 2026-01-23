@@ -199,7 +199,8 @@ export function useSync() {
       title: 'title',
       description: 'description',
       completed: 'completed',
-      deadline: 'deadline',
+      dueDate: 'due_date',
+      position: 'position',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     },
@@ -227,7 +228,7 @@ export function useSync() {
     for (const [localField, remoteField] of Object.entries(mapping)) {
       const value = (localItem as SyncableEntity)[localField]
 
-      if (isDateField(localField) && value !== null) {
+      if (isDateField(localField) && value !== null && value !== undefined) {
         remoteItem[remoteField] = new Date(Number(value)).toISOString()
       } else {
         remoteItem[remoteField] = value
@@ -247,8 +248,8 @@ export function useSync() {
     for (const [localField, remoteField] of Object.entries(mapping)) {
       const value = remoteItem[remoteField]
 
-      if (isDateField(localField) && value !== null) {
-        // Convertir ISO string a timestamp
+      if (isDateField(localField) && value !== null && value !== undefined) {
+        // Convert to timestamp
         localItem[localField] = new Date(value as string).getTime()
       } else {
         localItem[localField] = value
@@ -259,7 +260,12 @@ export function useSync() {
   }
 
   function isDateField(field: string): boolean {
-    return field.endsWith('At') || field === 'deadline'
+    return (
+      field.endsWith('At') ||
+      field.endsWith('_at') ||
+      field.endsWith('Date') ||
+      field.endsWith('_date')
+    )
   }
 
   async function uploadContexts(ids: string[]) {

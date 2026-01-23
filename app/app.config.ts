@@ -30,7 +30,7 @@ export default defineAppConfig({
         {
           color: 'neutral',
           variant: 'outline',
-          class: 'bg-transparent'
+          class: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'
         }
       ]
     },
@@ -43,7 +43,7 @@ export default defineAppConfig({
       slots: {
         overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
         content:
-          'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-lg'
+          'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-xl'
       },
       variants: {
         side: {
@@ -119,12 +119,12 @@ export default defineAppConfig({
       slots: {
         overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
         content:
-          'rounded-3xl shadow-md p-4 bg-neutral-100/60 dark:bg-neutral-800/60 backdrop-blur-lg'
+          'rounded-3xl shadow-lg p-4 bg-neutral-100/60 dark:bg-neutral-800/60 backdrop-blur-xl'
       },
       variants: {
         fullscreen: {
           false: {
-            content: 'rounded-3xl shadow-md'
+            content: 'rounded-3xl shadow-md border-0 ring-0'
           }
         }
       }
@@ -148,7 +148,15 @@ export default defineAppConfig({
     },
     textarea: {
       slots: {
-        base: 'rounded-3xl bg-transparent border border-neutral-900/20 dark:border-neutral-200/20'
+        base: 'rounded-3xl bg-transparent'
+      },
+      variant: {
+        outline: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'
+      }
+    },
+    popover: {
+      slots: {
+        content: 'rounded-3xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl'
       }
     },
     tabs: {

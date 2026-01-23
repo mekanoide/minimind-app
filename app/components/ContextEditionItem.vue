@@ -2,7 +2,7 @@
 import type { Context } from '../../types/content'
 import { useContextsStore } from '../stores/contexts'
 
-const props = defineProps<{
+const { context } = defineProps<{
   context: Context
 }>()
 
@@ -15,11 +15,11 @@ const contextsStore = useContextsStore()
 
 const contextName = computed({
   get() {
-    return props.context.name
+    return context.name
   },
   set(value: string) {
-    if (value === props.context.name) return
-    contextsStore.updateContext({ id: props.context.id, name: value })
+    if (value === context.name) return
+    contextsStore.updateContext({ id: context.id, name: value })
   }
 })
 
@@ -34,14 +34,19 @@ function handleStopEditing() {
 
 <template>
   <li class="flex items-center gap-2">
-    <button
-      class="p-2 rounded-3xl w-10 h-10"
-      type="button"
-      :style="{
-        backgroundColor: `var(--color-context-${props.context.color})`
-      }"
-      @click="handleOpenColorPicker(props.context.id)"
-    />
+    <UPopover>
+      <button
+        class="p-2 rounded-3xl w-10 h-10"
+        type="button"
+        :style="{
+          backgroundColor: `var(--color-context-${context.color})`
+        }"
+        @click="handleOpenColorPicker(context.id)"
+      />
+      <template #content>
+        <ContextColorPicker />
+      </template>
+    </UPopover>
     <UInput
       v-model="contextName"
       class="flex-1"

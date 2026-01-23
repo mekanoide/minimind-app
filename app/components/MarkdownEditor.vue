@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <BubbleMenu
       v-if="editor && isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-lg rounded-3xl p-2 shadow-2xl z-10"
+      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-2xl z-10"
       :options="{ placement: 'bottom' }"
     >
       <UButton
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
       />
       <div
         role="separator"
-        class="mx-2 border-r border-neutral-300 dark:border-neutral-800"
+        class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
       <UButton
         icon="i-tabler-list"
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
       />
       <div
         role="separator"
-        class="mx-2 border-r border-neutral-300 dark:border-neutral-800"
+        class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
       <UButton
         icon="i-mingcute-heading-1-fill"
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
         />
         <div
           role="separator"
-          class="mx-2 border-r border-neutral-300 dark:border-neutral-800"
+          class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
         />
         <UButton
           icon="i-tabler-list"
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
         />
         <div
           role="separator"
-          class="mx-2 border-r border-neutral-300 dark:border-neutral-800"
+          class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
         />
         <UButton
           icon="i-mingcute-heading-1-fill"
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
     </StickyContainer>
     <footer
       v-if="editor"
-      class="sticky bottom-2 mx-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-lg"
+      class="sticky bottom-2 mx-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
     >
       <div class="flex items-center">
         <span> {{ words }} {{ $t('words') }} </span>

@@ -52,19 +52,19 @@ function toggleExpandedView() {
         <DatePicker v-model="date" />
       </div>
       <footer
-        class="flex gap-2 pt-4 border-t border-neutral-200 dark:border-neutral-800"
+        class="flex gap-2 pt-4 border-t border-neutral-900/10 dark:border-neutral-100/10"
       >
         <UButton
           variant="outline"
           color="neutral"
-          size="lg"
+          size="xl"
           @click="handleCloseTask"
         >
           {{ $t('cancel') }}
         </UButton>
         <UButton
           color="primary"
-          size="lg"
+          size="xl"
           type="submit"
           :disabled="!title"
         >

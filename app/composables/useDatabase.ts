@@ -21,14 +21,11 @@ export function useDatabase() {
     key: TableKey,
     contextSlot: number
   ): Promise<T[]> {
-    return (
-      db[key]
-        /*         .where({ contextSlot: contextSlot, deletedAt: null }) */
-        .where('contextSlot')
-        .equals(contextSlot)
-        .and((item: Entity) => !item.deletedAt)
-        .toArray() as unknown as T[]
-    )
+    return db[key]
+      .where('contextSlot')
+      .equals(contextSlot)
+      .and((item: Entity) => !item.deletedAt)
+      .toArray() as unknown as T[]
   }
 
   async function getItemById<T extends Entity>(

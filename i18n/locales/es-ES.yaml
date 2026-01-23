@@ -70,6 +70,10 @@ settings:
   clear_data: Borrar datos
   clear_local_data_confirmation: ¿Borrar datos locales?
   clear_local_data_description: Esto borrará todos los datos almacenados en este dispositivo y no se puede deshacer.
+  account: Cuenta
+  delete_account: Eliminar cuenta
+  delete_account_confirmation: ¿Seguro que quieres eliminar tu cuenta?
+  delete_account_description: Esto borrará tu cuenta y todos los datos almacenados en la nube (no los que tengas en este dispositivo). Esta acción no se puede deshacer.
   color_mode: Modo de color
 
 auth:
@@ -80,6 +84,7 @@ auth:
   password_placeholder: Introduce tu contraseña...
   login: Iniciar sesión
   register: Registrarse
+  description: Puedes registrarte para acceder a tus notas, tareas y listas en cualquier dispositivo. Tus datos son tuyos y solo tuyos, así que no los venderemos, analizaremos, ni entrenaremos IAs con ellos, así de simple.
   logout: Cerrar sesión
   remember_me: Recordarme
   remember_me_description: Te mantendrás conectado durante 30 días.

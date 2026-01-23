@@ -29,7 +29,8 @@ const menuItems = [
 <template>
   <nav
     role="navigation"
-    class="flex gap-2 justify-around items-center px-4 h-16 bg-elevated/60 z-10 rounded-3xl backdrop-blur-lg">
+    class="flex gap-2 justify-around items-center px-4 h-16 bg-elevated/60 z-10 rounded-3xl backdrop-blur-xl"
+  >
     <ULink
       v-for="item in menuItems"
       :key="item.value"
@@ -39,10 +40,12 @@ const menuItems = [
       variant="ghost"
       :to="item.to"
       :aria-label="item.label"
-      class="flex items-center justify-center">
+      class="flex items-center justify-center"
+    >
       <UIcon
         :name="item.icon"
-        size="24" />
+        size="24"
+      />
     </ULink>
   </nav>
 </template>

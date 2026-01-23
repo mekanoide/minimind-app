@@ -1,11 +1,3 @@
-<script setup lang="ts">
-import { useContextsStore } from '../stores/contexts'
-
-const user = useSupabaseUser()
-
-const contextsStore = useContextsStore()
-</script>
-
 <template>
   <div class="lg:flex lg:min-h-screen">
     <MobileHeader class="lg:hidden" />

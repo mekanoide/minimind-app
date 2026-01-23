@@ -33,7 +33,7 @@ function handleEditlist() {
         <li
           v-for="item in filteredContent"
           :key="item.position"
-          class="border-b-1 border-neutral-300/30 dark:border-neutral-700/30 py-1 last:border-b-0 text-sm"
+          class="border-b-1 border-neutral-900/10 dark:border-neutral-100/10 py-1 last:border-b-0 text-sm"
         >
           {{ item.title }}
         </li>

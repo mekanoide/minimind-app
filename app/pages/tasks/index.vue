@@ -33,7 +33,7 @@ const items = [
 const pendingTasks = computed({
   get: () =>
     [...tasksStore.tasks]
-      .filter((task) => task.progress === 'pending')
+      .filter((task) => task.completed === false)
       .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
@@ -45,8 +45,7 @@ const pendingTasks = computed({
 }) */
 
 const completedTasks = computed({
-  get: () =>
-    [...tasksStore.tasks].filter((task) => task.progress === 'completed'),
+  get: () => [...tasksStore.tasks].filter((task) => task.completed === true),
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 

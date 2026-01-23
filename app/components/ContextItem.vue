@@ -52,12 +52,6 @@ function handleSelectContext(context: Context) {
 function handleFinishEditingContext() {
   isEditingContext.value = false
 }
-
-function handleSelectColor(color: string): void {
-  if (!colorPickerSelected.value) return
-  contextsStore.updateContext({ id: colorPickerSelected.value, color: color })
-  colorPickerSelected.value = null
-}
 </script>
 
 <template>
@@ -66,7 +60,6 @@ function handleSelectColor(color: string): void {
       v-if="isEditingContext"
       :key="context.id"
       :context="context"
-      @open="handleOpenColorPicker"
       @end="handleFinishEditingContext"
     />
     <div
@@ -83,7 +76,7 @@ function handleSelectColor(color: string): void {
         @click="handleSelectContext(context)"
       >
         <span class="flex-1 truncate text-left">
-          {{ context.position }} {{ context.name }}
+          {{ context.name }}
         </span>
         <UIcon
           v-if="context.id === contextsStore.currentContext?.id"

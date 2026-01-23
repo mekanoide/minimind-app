@@ -66,10 +66,15 @@ contexts:
 settings:
   title: Settings
   language: Language
+  your_data: Your data
   clear_local_data: Clear local data
-  clear_data: Clear data
+  clear_data: Clear all data
   clear_local_data_confirmation: Clear local data?
   clear_local_data_description: This action will delete all your data on this device and cannot be undone.
+  account: Account
+  delete_account: Delete account
+  delete_account_confirmation: Are you sure you want to delete your account?
+  delete_account_description: This action will delete your account and all your data stored in the cloud (no local data will be deleted). It cannot be undone.
   color_mode: Color mode
 
 auth:
@@ -80,6 +85,7 @@ auth:
   password_placeholder: Enter your password
   login: Login
   register: Register
+  description: By registering, you'll be able to access your notes, tasks and lists on any device. Your data is yours and only yours, so we'll never sell it, analyse it, train AI with it or anything else, it's that simple.
   logout: Logout
   remember_me: Remember me
   remember_me_description: You'll be logged in for 30 days.
