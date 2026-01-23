@@ -118,6 +118,9 @@ onboarding:
   sync_cloud: Sincronizar con la nube
   sync_data: Sincronizar tus datos
 
+sponsor:
+  sponsor_us: Apoya Minimind
+
 home: Inicio
 back_home: Volver a inicio
 add: Añadir

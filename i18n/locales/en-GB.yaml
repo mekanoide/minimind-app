@@ -119,6 +119,9 @@ onboarding:
   sync_cloud: Sync with cloud
   sync_data: Sync your data
 
+sponsor:
+  sponsor_us: Sponsor us
+
 home: Home
 back_home: Back to home
 add: Add

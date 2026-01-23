@@ -36,6 +36,8 @@ const handleSignout = () => {
     </div>
     <!-- Bottom -->
     <div class="space-y-4">
+      <SponsorButton />
+      <MuiSeparator />
       <div v-if="user">
         <div>{{ user.email }}</div>
         <UButton
