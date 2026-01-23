@@ -75,28 +75,6 @@ export const useNotesStore = defineStore('notes', () => {
     }`
   }
 
-  /**
-   * Loads all notes from the database that belong to the current context.
-   * If there is no current context, this function logs an error and returns.
-   * @returns A promise that resolves when the notes are loaded.
-   */
-  async function loadNotes() {
-    console.log('Loading notes...')
-    notes.value = [] as Note[]
-
-    if (!contextsStore.currentContext) {
-      console.error('No current context')
-      return
-    }
-
-    const contextNotes = await dbOps.getItemsByContext<Note>(
-      'notes',
-      contextsStore.currentContext.slot
-    )
-    console.log('Loaded notes', contextNotes)
-    notes.value = contextNotes
-  }
-
   function subscribeToNotes(slot: number) {
     const observable = liveQuery(() =>
       dbOps.getItemsByContext<Note>('notes', slot)
@@ -203,7 +181,6 @@ export const useNotesStore = defineStore('notes', () => {
     sortBy,
     sortOrder,
     sortedNotes,
-    loadNotes,
     subscribeToNotes,
     getNoteById,
     addNewNote,

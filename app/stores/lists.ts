@@ -57,30 +57,6 @@ export const useListsStore = defineStore('lists', () => {
     return sortOrder.value === 'desc' ? sorted.reverse() : sorted
   })
 
-  /**
-   * Loads all lists from the database that belong to the current context.
-   * If there is no current context, this function logs an error and returns.
-   * @returns A promise that resolves when the lists are loaded.
-   */
-  async function loadLists() {
-    lists.value = [] as List[]
-
-    if (!contextsStore.currentContext) {
-      console.error('No current context')
-      return
-    }
-
-    try {
-      const contextLists = await dbOps.getItemsByContext<List>(
-        'lists',
-        contextsStore.currentContext.slot
-      )
-      lists.value = contextLists
-    } catch (error) {
-      console.error('Error loading lists', error)
-    }
-  }
-
   async function getListById(id: string): Promise<List | null> {
     const list = await dbOps.getItemById<List>('lists', id)
     return list ?? null
@@ -182,7 +158,6 @@ export const useListsStore = defineStore('lists', () => {
     sortBy,
     sortOrder,
     sortedLists,
-    loadLists,
     getListById,
     addNewList,
     updateList,

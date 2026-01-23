@@ -93,6 +93,7 @@ const tabs = [
           <UAuthForm
             :schema="schema"
             :title="$t('auth.register')"
+            :description="$t('auth.description')"
             :fields="fields"
             class="mt-8"
             @submit="handleRegisterSubmit"

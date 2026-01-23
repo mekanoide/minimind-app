@@ -51,6 +51,7 @@ contexts:
   new: New context
   list: Context list
   delete: Delete context
+  deleted: Deleted context
   edit: Edit contexts
   no_contexts: No contexts
   context_edition: Context edition
@@ -82,6 +83,7 @@ auth:
   logout: Logout
   remember_me: Remember me
   remember_me_description: You'll be logged in for 30 days.
+  trust_device: Trust this device
   forgot_password: Forgot password?
   reset_password: Reset password
   send_code: Send code

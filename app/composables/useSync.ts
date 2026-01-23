@@ -11,8 +11,8 @@ import type { Context } from '../../types/content'
 /**
  * Sync intervals in milliseconds
  */
-const DEBOUNCE_INTERVAL = 1000
-const CHECK_REMOTE_INTERVAL = 1000
+const DEBOUNCE_INTERVAL = 5000
+const CHECK_REMOTE_INTERVAL = 30000
 
 /**
  * Composable for syncing local IndexedDB data with Supabase.
@@ -310,10 +310,26 @@ export function useSync() {
     }
 
     if (localContext.deletedAt !== null) {
+      console.log(
+        `Context ${id} is soft-deleted, deletedAt:`,
+        localContext.deletedAt
+      )
       if (remoteContext) {
-        await supabase.from('contexts').delete().eq('slot', localContext.slot)
+        console.log(`Deleting remote context slot ${localContext.slot}`)
+        const { error } = await supabase
+          .from('contexts')
+          .delete()
+          .eq('slot', localContext.slot)
+
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
         return 'uploaded'
       }
+      console.log(
+        `No remote context found for slot ${localContext.slot}, skipping`
+      )
       return 'skipped'
     }
 
@@ -424,6 +440,7 @@ export function useSync() {
   async function downloadContexts() {
     let downloaded = 0
     let updated = 0
+    let deleted = 0
 
     const { data: remoteContexts, error } = (await supabase
       .from('contexts')
@@ -431,19 +448,16 @@ export function useSync() {
 
     if (error) {
       console.error('Error fetching contexts:', error)
-      return { downloaded: 0, updated: 0 }
+      return { downloaded: 0, updated: 0, deleted: 0 }
     }
 
-    if (!remoteContexts?.length) {
-      console.log('   No hay contextos remotos')
-      return { downloaded: 0, updated: 0 }
-    }
+    const remoteSlots = new Set(remoteContexts?.map((c) => c.slot) ?? [])
 
-    for (const remoteContext of remoteContexts) {
+    // 1. Process remote contexts (create or update)
+    for (const remoteContext of remoteContexts ?? []) {
       const localContext = (await dbOps.getContext(
         remoteContext.slot
       )) as Context
-
       const transformedContext = transformFromSupabase(
         'contexts',
         remoteContext
@@ -461,11 +475,8 @@ export function useSync() {
         new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
       ) {
         await dbOps.updateItem('contexts', {
+          ...transformedContext,
           id: localContext.id,
-          name: transformedContext.name,
-          color: transformedContext.color,
-          position: transformedContext.position,
-          updatedAt: transformedContext.updatedAt,
           syncedAt: Date.now()
         })
         updated++
@@ -473,7 +484,22 @@ export function useSync() {
       }
     }
 
-    return { downloaded, updated }
+    // 2. Delete synced local contexts that don't exist in remote
+    const localContexts = await db.contexts
+      .filter((c) => !c.deletedAt && c.syncedAt !== null)
+      .toArray()
+
+    for (const localContext of localContexts) {
+      if (!remoteSlots.has(localContext.slot)) {
+        await dbOps.deleteItem('contexts', localContext.id)
+        deleted++
+        console.log(
+          `   🗑️ Contexto borrado (no existe en remoto): slot ${localContext.slot}`
+        )
+      }
+    }
+
+    return { downloaded, updated, deleted }
   }
 
   async function downloadItems(table: TableKey) {

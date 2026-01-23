@@ -41,19 +41,6 @@ export const useTasksStore = defineStore('tasks', () => {
     return tasks.value
   })
 
-  async function loadTasks() {
-    if (!contextsStore.currentContext) {
-      tasks.value = []
-      return
-    }
-
-    const contextTasks = await dbOps.getItemsByContext<Task>(
-      'tasks',
-      contextsStore.currentContext.slot
-    )
-    tasks.value = contextTasks
-  }
-
   async function getTaskById(id: string) {
     const task = await dbOps.getItemById<Task>('tasks', id)
     return task ? { ...task } : null
@@ -163,7 +150,6 @@ export const useTasksStore = defineStore('tasks', () => {
   return {
     tasks,
     filteredTasks,
-    loadTasks,
     getTaskById,
     addNewTask,
     updateTask,

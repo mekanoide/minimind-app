@@ -51,6 +51,7 @@ contexts:
   new: Nuevo contexto
   list: Lista de contextos
   delete: Eliminar contexto
+  deleted: Contexto eliminado
   edit: Editar contextos
   no_contexts: No hay contextos
   context_edition: Edición de contexto
@@ -82,6 +83,7 @@ auth:
   logout: Cerrar sesión
   remember_me: Recordarme
   remember_me_description: Te mantendrás conectado durante 30 días.
+  trust_device: Confiar en este dispositivo
   reset_password: Restablecer contraseña
   forgot_password: Olvidaste tu contraseña?
   send_code: Enviar código

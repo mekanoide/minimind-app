@@ -184,30 +184,6 @@ export const useContextsStore = defineStore('contexts', () => {
   }
 
   /**
-   * Loads the contexts from the database.
-   *
-   * If there are no contexts in the database, it initializes the contexts
-   * and loads them. If there are contexts in the database, it simply loads
-   * them.
-   *
-   * If there's no current context selected, it selects the first context
-   * of the loaded contexts.
-   */
-  async function loadContexts() {
-    const loadedContexts = await dbOps.get<Context>('contexts')
-    contexts.value = loadedContexts
-
-    if (contexts.value.length === 0) {
-      initializeContexts()
-      contexts.value = await get<Context>('contexts')
-
-      if (!currentContext.value && contexts.value.length > 0) {
-        currentContext.value = contexts.value[0] as Context
-      }
-    }
-  }
-
-  /**
    * Add a new context.
    *
    * This function creates a new context with a UUID as id, the translated name
@@ -271,6 +247,16 @@ export const useContextsStore = defineStore('contexts', () => {
     }
   }
 
+  /**
+   * Removes a context.
+   *
+   * If the context to be removed is the only active context, this function does
+   * nothing. Otherwise, it marks the context as deleted by setting its `deletedAt`
+   * property to the current timestamp. If the current context is the one being
+   * removed, it sets the current context to the first active context that is not
+   * being removed.
+   * @param id The ID of the context to remove.
+   */
   async function removeContext(id: string) {
     if (contexts.value.length === 1) {
       return
@@ -279,10 +265,19 @@ export const useContextsStore = defineStore('contexts', () => {
     await updateContext({ id: id, deletedAt: Date.now() })
 
     if (currentContext.value?.id === id) {
-      setCurrentContext(contexts.value[0] as Context)
+      const activeContexts = contexts.value.filter(
+        (c) => c.deletedAt === null && c.id !== id
+      )
+      setCurrentContext(activeContexts[0] as Context)
     }
   }
 
+  /**
+   * Restores a soft deleted context by its ID.
+   *
+   * This function sets the `deletedAt` property of the context with the given ID to null.
+   * @param id The ID of the context to restore.
+   */
   async function restoreContext(id: string) {
     await updateContext({ id: id, deletedAt: null })
   }
@@ -312,6 +307,15 @@ export const useContextsStore = defineStore('contexts', () => {
     localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
   }
 
+  /**
+   * Updates the order of contexts.
+   *
+   * This function takes an array of Context objects, maps over it to update the
+   * position property of each context, and then updates the contexts in the
+   * database in bulk.
+   *
+   * @param {Context[]} items The array of Context objects to update.
+   */
   async function updateContextOrder(items: Context[]) {
     const updatedContexts = items.map((context, index) => ({
       ...context,
@@ -330,7 +334,6 @@ export const useContextsStore = defineStore('contexts', () => {
     initializeContexts,
     openContextSelector,
     checkIfTheresContexts,
-    loadContexts,
     addNewContext,
     updateContext,
     removeContext,
