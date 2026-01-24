@@ -14,12 +14,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <NuxtLink
+  <div
     ref="cardRef"
-    :to="to"
-    class="grid-row-span-1 cursor-pointer ring ring-neutral-900/20 dark:ring-neutral-100/20 rounded-3xl overflow-hidden p-4 hover:bg-elevated/10 hover:ring-primary transition-all duration-300"
-    :style="`grid-row-end: span ${Math.ceil(cardHeight / 24)}`"
-  >
-    <slot />
-  </NuxtLink>
+    class="block cursor-pointer ring ring-neutral-900/20 dark:ring-neutral-100/20 rounded-3xl hover:bg-elevated/10 hover:ring-primary transition-all duration-300"
+    :style="`grid-row-end: span ${Math.ceil(cardHeight / 16)}`">
+    <NuxtLink
+      :to="to"
+      class="block w-full h-full p-4 overflow-hidden">
+      <slot />
+    </NuxtLink>
+  </div>
 </template>
