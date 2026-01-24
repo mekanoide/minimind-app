@@ -124,7 +124,7 @@ watchDebounced(
             size="xl"
             class="w-full"
             autoresize
-            :rows="1"
+            :rows="4"
             :maxrows="12"
             :placeholder="$t('description_placeholder')" />
         </UFormField>
