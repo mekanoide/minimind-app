@@ -26,7 +26,7 @@ const preview = computed(() => useMarkdown(note.preview))
         <NuxtTime
           :locale="locale"
           :datetime="note.updatedAt"
-          date-style="long"
+          date-style="short"
           time-style="short" />
       </span>
     </footer>
