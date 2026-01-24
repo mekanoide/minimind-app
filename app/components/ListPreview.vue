@@ -34,7 +34,7 @@ const filteredContent = computed(() => {
         <NuxtTime
           :locale="locale"
           :datetime="list.updatedAt"
-          date-style="long"
+          date-style="short"
           time-style="short" />
       </span>
     </footer>

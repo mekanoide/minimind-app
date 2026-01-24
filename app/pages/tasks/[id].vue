@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Task } from '../../../types/content'
-import { watchDebounced } from '@vueuse/core'
 import { useTasksStore } from '../../stores/tasks'
 
 definePageMeta({
