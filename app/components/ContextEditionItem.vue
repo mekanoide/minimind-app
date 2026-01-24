@@ -45,8 +45,7 @@ function handleStopEditing() {
         :style="{
           backgroundColor: `var(--color-context-${context.color})`
         }"
-        @click="handleOpenColorPicker(context.id)"
-      />
+        @click.stop />
       <template #content>
         <ContextColorPicker @select="handleSelectColor" />
       </template>
@@ -55,17 +54,14 @@ function handleStopEditing() {
       v-model="contextName"
       class="flex-1"
       type="text"
-      autofocus
       size="xl"
       :maxlength="32"
       @keydown.enter.stop="handleStopEditing"
-      @keydown.esc.stop="handleStopEditing"
-    />
+      @keydown.esc.stop="handleStopEditing" />
     <UButton
       variant="ghost"
       color="neutral"
       icon="i-tabler-check"
-      @click="handleStopEditing"
-    />
+      @click="handleStopEditing" />
   </li>
 </template>
