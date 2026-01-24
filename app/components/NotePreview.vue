@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import type { Note } from '../../types/content'
 
-const props = defineProps<{
+const { note } = defineProps<{
   note: Note
 }>()
 
 const { locale } = useI18n()
 
-const preview = computed(() => useMarkdown(props.note.preview))
+const preview = computed(() => useMarkdown(note.preview))
 </script>
 
 <template>
-  <MasonryCard :to="`/notes/${props.note.id}`">
+  <MasonryCard :to="`/notes/${note.id}`">
     <h3
-      v-if="props.note.title"
+      v-if="note.title"
       class="font-semibold">
-      {{ props.note.title }}
+      {{ note.title }}
     </h3>
     <div
       v-if="preview"
@@ -25,7 +25,7 @@ const preview = computed(() => useMarkdown(props.note.preview))
       <span class="text-xs text-neutral-500">
         <NuxtTime
           :locale="locale"
-          :datetime="props.note.updatedAt"
+          :datetime="note.updatedAt"
           date-style="long"
           time-style="short" />
       </span>
