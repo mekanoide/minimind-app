@@ -41,7 +41,7 @@ export default defineAppConfig({
     },
     slideover: {
       slots: {
-        overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
+        overlay: 'bg-neutral-200/20 dark:bg-neutral-900/20',
         content:
           'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-xl'
       },
@@ -69,9 +69,24 @@ export default defineAppConfig({
     },
     drawer: {
       slots: {
-        overlay: 'bg-elevated/60',
-        content: 'rounded-t-3xl shadow-2xl'
-      }
+        overlay: 'bg-neutral-200/40 dark:bg-neutral-900/40',
+        content: 'bg-elevated/60 backdrop-blur-xl ring-0',
+        container: 'rounded-3xl shadow-md'
+      },
+      variants: {
+        inset: {
+          true: {
+            content: 'rounded-3xl'
+          }
+        }
+      },
+      compoundVariants: [
+        {
+          direction: 'bottom',
+          inset: true,
+          class: { content: 'inset-x-2 bottom-2' }
+        }
+      ]
     },
     dropdownMenu: {
       slots: {

@@ -40,6 +40,7 @@ function handleClick(callback: () => void) {
   <UDrawer
     v-else
     :handle="false"
+    inset
     v-model:open="open"
   >
     <UButton

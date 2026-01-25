@@ -8,6 +8,10 @@ const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
+
 const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
 })
@@ -27,48 +31,6 @@ function handleAddNewContext() {
 </script>
 
 <template>
-  <!-- Context editor -->
-  <!--   <section v-if="isEditingContexts">
-    <div
-      v-else
-      class="space-y-4"
-    >
-      <header class="flex gap-2 justify-start items-center">
-        <UButton
-          icon="i-tabler-arrow-left"
-          variant="ghost"
-          color="neutral"
-          :aria-label="$t('contexts.finish_editing')"
-          @click="handleFinishEditingContexts"
-        />
-        <h3 class="font-semibold">
-          {{ $t('contexts.context_edition') }}
-        </h3>
-      </header>
-      <ul class="space-y-2">
-        <ContextEditionItem
-          v-for="context in computedContexts"
-          :key="context.id"
-          :context="context"
-          @open="handleOpenColorPicker"
-        />
-      </ul>
-      <footer class="w-full flex place-content-center">
-        <UTooltip>
-          <UButton
-            color="neutral"
-            class="self-center rounded-3xl"
-            variant="outline"
-            :disabled="!canAddNewContext"
-            :label="$t('contexts.new_context')"
-            icon="i-tabler-plus"
-            @click="handleAddNewContext"
-          />
-        </UTooltip>
-      </footer>
-    </div>
-  </section> -->
-  <!-- Context selector -->
   <section class="space-y-4">
     <header class="flex gap-2 justify-between items-center">
       <h3 class="font-semibold flex-1">{{ $t('contexts.selector_title') }}</h3>
@@ -106,7 +68,10 @@ function handleAddNewContext() {
       item-key="id"
     >
       <template #item="{ element: task }">
-        <ContextItem :context="task" />
+        <ContextItem
+          :context="task"
+          @select="emit('close')"
+        />
       </template>
     </draggable>
     <footer class="flex justify-center">

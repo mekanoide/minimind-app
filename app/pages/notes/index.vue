@@ -14,6 +14,9 @@ definePageMeta({
 const { t } = useI18n()
 
 const notesStore = useNotesStore()
+const selectedNotes = ref<string[]>([])
+
+const isSelectionMode = ref<boolean>(false)
 
 async function handleAddNote() {
   const newTitle = `${t('notes.new')} ${new Date().toLocaleString()}`
@@ -22,6 +25,32 @@ async function handleAddNote() {
     navigateTo(`/notes/${note?.id}`)
   } catch (error) {
     console.error(error)
+  }
+}
+
+function handleStartSelectionMode() {
+  isSelectionMode.value = true
+}
+
+function handleStopSelectionMode() {
+  selectedNotes.value = []
+  isSelectionMode.value = false
+}
+
+const handlePreviewClick = (noteId: string) => {
+  if (!isSelectionMode.value) {
+    navigateTo(`/notes/${noteId}`)
+  } else {
+    console.log('select item', noteId)
+    toggleSelectItem(noteId)
+  }
+}
+
+function toggleSelectItem(noteId: string) {
+  if (selectedNotes.value.includes(noteId)) {
+    selectedNotes.value = selectedNotes.value.filter((id) => id !== noteId)
+  } else {
+    selectedNotes.value.push(noteId)
   }
 }
 
@@ -55,6 +84,28 @@ const sortConfig = computed({
   }
 })
 
+async function handleDeleteSelection() {
+  if (selectedNotes.value.length === 0) return
+
+  await notesStore.removeNotesInBulk(selectedNotes.value)
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('notes.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          await notesStore.restoreNotesInBulk(selectedNotes.value)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
+
 onMounted(() => {
   notesStore.loadSortPreferences()
 })
@@ -68,6 +119,17 @@ onMounted(() => {
           v-model="sortConfig"
           :options="sortOptions"
         />
+        <Transition
+          appear
+          name="slide"
+        >
+          <SelectionMenu
+            v-if="isSelectionMode"
+            :items="selectedNotes"
+            @close="handleStopSelectionMode"
+            @delete="handleDeleteSelection"
+          />
+        </Transition>
       </template>
       <template #right>
         <UButton
@@ -81,17 +143,44 @@ onMounted(() => {
       </template>
     </DashboardHeader>
     <!-- Notes -->
-    <CardContainer v-if="notesStore.notes.length > 0">
-      <NotePreview
-        v-for="note in notesStore.sortedNotes"
-        :key="note.id"
-        :note="note"
+    <div class="space-y-4">
+      <h2
+        v-if="notesStore.sortedFavouriteNotes.length > 0"
+        class="font-semibold text-neutral-500"
+      >
+        {{ $t('notes.favourite_notes') }}
+      </h2>
+      <CardContainer v-if="notesStore.sortedFavouriteNotes.length > 0">
+        <NotePreview
+          v-for="note in notesStore.sortedFavouriteNotes"
+          :key="note.id"
+          :note="note"
+          :selected="selectedNotes.includes(note.id)"
+          @long-press="handleStartSelectionMode"
+          @click.prevent="handlePreviewClick(note.id)"
+        />
+      </CardContainer>
+      <h2
+        v-if="notesStore.sortedFavouriteNotes.length > 0"
+        class="font-semibold text-neutral-500"
+      >
+        {{ $t('notes.regular_notes') }}
+      </h2>
+      <CardContainer v-if="notesStore.sortedRegularNotes.length > 0">
+        <NotePreview
+          v-for="note in notesStore.sortedRegularNotes"
+          :key="note.id"
+          :note="note"
+          :selected="selectedNotes.includes(note.id)"
+          @long-press="handleStartSelectionMode"
+          @click.prevent="handlePreviewClick(note.id)"
+        />
+      </CardContainer>
+      <EmptyNotice
+        v-else
+        :title="$t('notes.no_notes')"
       />
-    </CardContainer>
-    <EmptyNotice
-      v-else
-      :title="$t('notes.no_notes')"
-    />
+    </div>
     <template #button>
       <AddButton
         v-if="!isDesktop"
@@ -102,3 +191,16 @@ onMounted(() => {
     </template>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.slide-enter-active,
+.slide-leave-active {
+  transition: all 200ms ease-in;
+}
+
+.slide-enter-from,
+.slide-leave-to {
+  opacity: 0;
+  translate: 0 -2rem;
+}
+</style>

@@ -19,6 +19,11 @@ const itemToEdit = ref<ListItem | null>(null)
 
 const menuItems = [
   {
+    label: list.value ? t('remove_from_favourites') : t('add_to_favourites'),
+    icon: 'i-tabler-star',
+    onClick: toggleFavourite
+  },
+  {
     label: t('lists.export'),
     icon: 'i-tabler-download',
     onClick: handleExport
@@ -34,6 +39,11 @@ const menuItems = [
     onClick: handleDelete
   }
 ]
+
+async function toggleFavourite() {
+  if (!list.value) return
+  list.value.favourite = !list.value.favourite
+}
 
 const listItems = computed({
   get() {
