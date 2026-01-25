@@ -8,6 +8,8 @@ notes:
   new_note_placeholder: New note...
   no_notes: No notes
   export: Export note
+  favourite_notes: Favourite notes
+  regular_notes: Rest of the notes
 
 lists:
   title: Lists
@@ -22,6 +24,8 @@ lists:
   export: Export list
   new_list_item: New list item
   new_list_item_placeholder: New list item...
+  favourite_lists: Favourite lists
+  regular_lists: Rest of the lists
 
 tasks:
   title: Tasks
@@ -171,6 +175,8 @@ tomorrow: Tomorrow
 overdue: Overdue
 sync: Synchronize data
 install: Install
+add_to_favourites: Add to favourites
+remove_from_favourites: Remove from favourites
 
 headings:
   h1: Heading 1

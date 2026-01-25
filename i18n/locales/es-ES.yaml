@@ -170,6 +170,8 @@ tomorrow: Mañana
 overdue: Vencido
 sync: Sincronizar datos
 install: Instalar
+add_to_favourites: Añadir a favoritos
+remove_from_favourites: Eliminar de favoritos
 
 headings:
   h1: Encabezado 1

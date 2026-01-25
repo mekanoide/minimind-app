@@ -83,17 +83,39 @@ onMounted(() => {
         />
       </template>
     </DashboardHeader>
-    <CardContainer v-if="listsStore.lists.length > 0">
-      <ListPreview
-        v-for="list in listsStore.sortedLists"
-        :key="list.id"
-        :list="list"
+    <div class="space-y-4">
+      <h2
+        v-if="listsStore.sortedFavouriteLists.length > 0"
+        class="font-semibold text-neutral-500"
+      >
+        {{ $t('lists.favourite_lists') }}
+      </h2>
+      <CardContainer v-if="listsStore.sortedFavouriteLists.length > 0">
+        <ListPreview
+          v-for="list in listsStore.sortedFavouriteLists"
+          :key="list.id"
+          :list="list"
+        />
+      </CardContainer>
+      <h2
+        v-if="listsStore.sortedFavouriteLists.length > 0"
+        class="font-semibold text-neutral-500"
+      >
+        {{ $t('lists.regular_lists') }}
+      </h2>
+      <CardContainer v-if="listsStore.sortedRegularLists.length > 0">
+        <ListPreview
+          v-for="list in listsStore.sortedRegularLists"
+          :key="list.id"
+          :list="list"
+        />
+      </CardContainer>
+      <EmptyNotice
+        v-else
+        :title="$t('lists.no_lists')"
       />
-    </CardContainer>
-    <EmptyNotice
-      v-else
-      :title="$t('lists.no_lists')"
-    />
+    </div>
+
     <template #button>
       <AddButton
         v-if="!isDesktop"

@@ -23,6 +23,10 @@ function applyTheme(color: string) {
   )
 }
 
+function handleCloseContextSelector() {
+  contextsStore.isShowingContexts = false
+}
+
 watch(
   currentContext,
   () => {
@@ -46,7 +50,7 @@ useDynamicFavicon()
       :height="4"
     />
     <AdaptativeDialog v-model="contextsStore.isShowingContexts">
-      <ContextSelector />
+      <ContextSelector @close="handleCloseContextSelector" />
     </AdaptativeDialog>
     <ConfirmationDialog />
 

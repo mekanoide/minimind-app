@@ -49,12 +49,17 @@ export const useNotesStore = defineStore('notes', () => {
     title: (a: Note, b: Note) => b.title.localeCompare(a.title) as number
   }
 
-  /**
-   * Computes the sorted notes based on the current sort order and strategy.
-   * @returns An array of sorted notes.
-   */
-  const sortedNotes = computed(() => {
-    const sorted = [...notes.value].sort(sortStrategies[sortBy.value])
+  const favouriteNotes = computed(() => notes.value.filter((n) => n.favourite))
+
+  const regularNotes = computed(() => notes.value.filter((n) => !n.favourite))
+
+  const sortedFavouriteNotes = computed(() => {
+    const sorted = [...favouriteNotes.value].sort(sortStrategies[sortBy.value])
+    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+  })
+
+  const sortedRegularNotes = computed(() => {
+    const sorted = [...regularNotes.value].sort(sortStrategies[sortBy.value])
     return sortOrder.value === 'desc' ? sorted.reverse() : sorted
   })
 
@@ -146,6 +151,12 @@ export const useNotesStore = defineStore('notes', () => {
     await updateNote({ id: id, deletedAt: Date.now() })
   }
 
+  async function removeNotesInBulk(ids: string[]) {
+    for (const id of ids) {
+      await removeNote(id)
+    }
+  }
+
   /**
    * Restores a previously deleted note.
    * @param id - The ID of the note to restore.
@@ -153,6 +164,12 @@ export const useNotesStore = defineStore('notes', () => {
    */
   async function restoreNote(id: string) {
     await updateNote({ id: id, deletedAt: null })
+  }
+
+  async function restoreNotesInBulk(ids: string[]) {
+    for (const id of ids) {
+      await restoreNote(id)
+    }
   }
 
   /**
@@ -180,13 +197,16 @@ export const useNotesStore = defineStore('notes', () => {
     notes,
     sortBy,
     sortOrder,
-    sortedNotes,
+    sortedFavouriteNotes,
+    sortedRegularNotes,
     subscribeToNotes,
     getNoteById,
     addNewNote,
     updateNote,
     removeNote,
+    removeNotesInBulk,
     restoreNote,
+    restoreNotesInBulk,
     setSortBy,
     toggleSortOrder,
     loadSortPreferences

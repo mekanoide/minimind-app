@@ -28,7 +28,7 @@ export const useListsStore = defineStore('lists', () => {
     })
   }
 
-  // Resubscribe to notes when the current context changes
+  // Resubscribe to lists when the current context changes
   watch(
     () => contextsStore.currentContext?.slot,
     (slot) => {
@@ -47,6 +47,20 @@ export const useListsStore = defineStore('lists', () => {
     creation: (a: List, b: List) => a.createdAt - b.createdAt,
     title: (a: List, b: List) => b.title.localeCompare(a.title) as number
   }
+
+  const favouriteLists = computed(() => lists.value.filter((n) => n.favourite))
+
+  const regularLists = computed(() => lists.value.filter((n) => !n.favourite))
+
+  const sortedFavouriteLists = computed(() => {
+    const sorted = [...favouriteLists.value].sort(sortStrategies[sortBy.value])
+    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+  })
+
+  const sortedRegularLists = computed(() => {
+    const sorted = [...regularLists.value].sort(sortStrategies[sortBy.value])
+    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+  })
 
   /**
    * Computes the sorted lists based on the current sort order and strategy.
@@ -139,18 +153,18 @@ export const useListsStore = defineStore('lists', () => {
 
   async function setSortBy(option: string) {
     sortBy.value = option
-    await dbOps.setPreference('notes_sort_by', option)
+    await dbOps.setPreference('lists_sort_by', option)
   }
 
   async function toggleSortOrder() {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await dbOps.setPreference('notes_sort_order', sortOrder.value)
+    await dbOps.setPreference('lists_sort_order', sortOrder.value)
   }
 
   async function loadSortPreferences() {
     sortBy.value =
-      (await dbOps.getPreference('notes_sort_by')) ?? 'modification'
-    sortOrder.value = (await dbOps.getPreference('notes_sort_order')) ?? 'desc'
+      (await dbOps.getPreference('lists_sort_by')) ?? 'modification'
+    sortOrder.value = (await dbOps.getPreference('lists_sort_order')) ?? 'desc'
   }
 
   return {
@@ -158,6 +172,8 @@ export const useListsStore = defineStore('lists', () => {
     sortBy,
     sortOrder,
     sortedLists,
+    sortedFavouriteLists,
+    sortedRegularLists,
     getListById,
     addNewList,
     updateList,

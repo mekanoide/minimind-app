@@ -9,6 +9,10 @@ const { context } = defineProps<{
   context: Context
 }>()
 
+const emit = defineEmits<{
+  (e: 'select'): void
+}>()
+
 const menuItems = [
   {
     label: 'Edit',
@@ -48,6 +52,7 @@ async function handleDeleteContext() {
 
 function handleSelectContext(context: Context) {
   contextsStore.setCurrentContext(context)
+  emit('select')
 }
 function handleFinishEditingContext() {
   isEditingContext.value = false

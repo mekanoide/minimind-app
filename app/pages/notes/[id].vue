@@ -18,6 +18,11 @@ const isShowingLabels = ref<boolean>(false)
 
 const menuItems = [
   {
+    label: note.value ? t('remove_from_favourites') : t('add_to_favourites'),
+    icon: 'i-tabler-star',
+    onClick: toggleFavourite
+  },
+  {
     label: t('notes.export'),
     icon: 'i-tabler-download',
     onClick: handleExport
@@ -38,6 +43,11 @@ const menuItems = [
     onClick: handleDelete
   }
 ]
+
+async function toggleFavourite() {
+  if (!note.value) return
+  note.value.favourite = !note.value.favourite
+}
 
 async function handleExport() {
   if (!note.value) return
@@ -60,7 +70,7 @@ function handleMoveToAnotherContext() {
   isShowingLabels.value = true
 } */
 
-async function updateNote() {
+async function handleUpdateNote() {
   if (!note.value || !note.value.id) return
 
   const rawNote = toRaw(note.value)
@@ -116,7 +126,7 @@ async function handleDelete() {
 watchDebounced(
   note,
   () => {
-    updateNote()
+    handleUpdateNote()
   },
   {
     deep: true,
@@ -133,20 +143,24 @@ watchDebounced(
         icon="i-tabler-arrow-left"
         :ui="{ base: 'text-current hover:bg-white/20' }"
         :aria-label="$t('back')"
-        @click="handleBack" />
+        @click="handleBack"
+      />
       <EditableTextField
         v-if="note"
         v-model="note.title"
         class="flex-1"
         :placeholder="$t('title_placeholder')"
-        tag="h1" />
+        tag="h1"
+      />
       <LazyAdaptativeMenu
         v-model="isShowingMenu"
-        :items="menuItems" />
+        :items="menuItems"
+      />
       <LazyAdaptativeDialog v-model="isShowingLabels">
         <LabelSelector
           v-if="note"
-          v-model="note.labels" />
+          v-model="note.labels"
+        />
       </LazyAdaptativeDialog>
     </PageHeader>
     <!-- Content -->
@@ -155,6 +169,7 @@ watchDebounced(
       v-model="note.content"
       autofocus
       class="mt-18"
-      :placeholder="$t('content_markdown_placeholder')" />
+      :placeholder="$t('content_markdown_placeholder')"
+    />
   </article>
 </template>
