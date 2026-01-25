@@ -16,7 +16,7 @@ async function handleCreateTask(): Promise<void> {
       dueDate: date.value || undefined
     })
     title.value = ''
-    emit('created')
+    emit('close')
   }
 }
 
@@ -38,28 +38,24 @@ function toggleExpandedView() {
   <section>
     <UForm
       class="grid gap-4"
-      @submit.prevent="handleCreateTask"
-    >
+      @submit.prevent="handleCreateTask">
       <UInput
         v-model="title"
         class="flex-1"
         type="text"
         size="xl"
         :autofocus="true"
-        :placeholder="$t('tasks.new_task_placeholder')"
-      />
+        :placeholder="$t('tasks.new_task_placeholder')" />
       <div>
         <DatePicker v-model="date" />
       </div>
       <footer
-        class="flex gap-2 pt-4 border-t border-neutral-900/10 dark:border-neutral-100/10"
-      >
+        class="flex gap-2 pt-4 border-t border-neutral-900/10 dark:border-neutral-100/10">
         <UButton
           variant="outline"
           color="neutral"
           size="xl"
-          @click="handleCloseTask"
-        >
+          @click="handleCloseTask">
           {{ $t('cancel') }}
         </UButton>
         <UButton
@@ -67,7 +63,7 @@ function toggleExpandedView() {
           size="xl"
           type="submit"
           :disabled="!title"
-        >
+          @click.stop>
           {{ $t('tasks.add') }}
         </UButton>
       </footer>

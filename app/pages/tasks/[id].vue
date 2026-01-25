@@ -40,7 +40,9 @@ async function updateTask() {
 
 function handleExport() {}
 
-function handleMoveToAnotherContext() {}
+function handleMoveToAnotherContext() {
+  tasksStore.removeTask(task.value?.id, contextId.value)
+}
 
 function handleBack() {
   navigateTo('/tasks')
