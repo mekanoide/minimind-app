@@ -23,10 +23,6 @@ const contextName = computed({
   }
 })
 
-function handleOpenColorPicker(contextSlot: string) {
-  emit('open', contextSlot)
-}
-
 function handleSelectColor(color: string) {
   contextsStore.updateContext({ id: context.id, color })
 }
