@@ -172,6 +172,8 @@ sync: Sincronizar datos
 install: Instalar
 add_to_favourites: Añadir a favoritos
 remove_from_favourites: Eliminar de favoritos
+toggle_favourites: Alternar favoritos
+delete_selected: Eliminar seleccionados
 
 headings:
   h1: Encabezado 1

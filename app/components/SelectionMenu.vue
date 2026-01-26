@@ -2,7 +2,7 @@
 const { items } = defineProps<{ items: string[] }>()
 
 const emit = defineEmits<{
-  (e: 'close' | 'fav' | 'delete'): void
+  (e: 'close' | 'fav' | 'download' | 'delete'): void
 }>()
 
 const itemsCount = computed(() => {
@@ -30,13 +30,23 @@ const itemsCount = computed(() => {
         color="neutral"
         size="xl"
         icon="i-tabler-star"
+        :aria-label="$t('toggle_favourite')"
         @click="emit('fav')"
       />
+      <!--       <UButton
+        variant="ghost"
+        color="neutral"
+        size="xl"
+        icon="i-tabler-download"
+        :aria-label="$t('download_selected')"
+        @click="emit('download')"
+      /> -->
       <UButton
         variant="ghost"
         color="neutral"
         size="xl"
         icon="i-tabler-trash"
+        :aria-label="$t('delete_selected')"
         @click="emit('delete')"
       />
     </div>
