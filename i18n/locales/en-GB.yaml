@@ -180,6 +180,8 @@ sync: Synchronize data
 install: Install
 add_to_favourites: Add to favourites
 remove_from_favourites: Remove from favourites
+toggle_favourites: Toggle favourites
+delete_selected: Delete selected
 
 headings:
   h1: Heading 1
