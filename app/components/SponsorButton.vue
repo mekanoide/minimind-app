@@ -2,7 +2,7 @@
 
 <template>
   <UButton
-    :label="$t('sponsor.sponsor_us')"
+    :label="$t('support.title')"
     to="/sponsor"
     color="primary"
     variant="outline"

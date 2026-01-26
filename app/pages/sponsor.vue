@@ -1,7 +1,25 @@
 <script lang="ts" setup></script>
 
 <template>
-  <div>
-    <h1>Sponsor</h1>
+  <div
+    class="space-y-4 mx-auto"
+    style="width: min(100%, 80ch)"
+  >
+    <h1 class="font-bold text-3xl">{{ $t('support.title') }}</h1>
+    <p
+      v-for="(p, index) in $tm('support.description')"
+      :key="index"
+    >
+      {{ $rt(p) }}
+    </p>
+    <UButton
+      to="https://ko-fi.com/mekanoide"
+      color="primary"
+      size="xl"
+      target="_blank"
+    >
+      <LogoKofi class="w-6 h-6" />
+      {{ $t('support.support_on_kofi') }}
+    </UButton>
   </div>
 </template>
