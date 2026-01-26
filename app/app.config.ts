@@ -31,6 +31,11 @@ export default defineAppConfig({
           color: 'neutral',
           variant: 'outline',
           class: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'
+        },
+        {
+          color: 'neutral',
+          variant: 'ghost',
+          class: 'hover:bg-neutral-900/10 hover:dark:bg-neutral-100/10'
         }
       ]
     },
@@ -179,6 +184,12 @@ export default defineAppConfig({
         root: 'rounded-3xl!',
         list: 'bg-elevated rounded-3xl!',
         indicator: 'rounded-3xl!'
+      }
+    },
+    tooltip: {
+      slots: {
+        content:
+          'rounded-3xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring-0'
       }
     }
   }
