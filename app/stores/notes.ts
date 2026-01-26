@@ -173,7 +173,7 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Sets the sort option for the notes list.
+   * Sets the sort option for the notes Note.
    * @param option - The sort option to set. Must be one of 'by_modification', 'by_creation', or 'by_title'.
    * @returns A promise that resolves when the sort option is set.
    */
@@ -193,6 +193,23 @@ export const useNotesStore = defineStore('notes', () => {
     sortOrder.value = (await dbOps.getPreference('notes_sort_order')) ?? 'desc'
   }
 
+  async function toggleFavouriteNote(id: string) {
+    await updateNote({
+      id: id,
+      favourite: !notes.value.find((n) => n.id === id)?.favourite
+    })
+  }
+
+  async function toggleFavouriteNotesInBulk(ids: string[]) {
+    const selectedNotes = notes.value.filter((n) => ids.includes(n.id))
+    const allFavourite = selectedNotes.every((n) => n.favourite)
+    const newValue = !allFavourite
+
+    for (const id of ids) {
+      await updateNote({ id, favourite: newValue })
+    }
+  }
+
   return {
     notes,
     sortBy,
@@ -209,6 +226,8 @@ export const useNotesStore = defineStore('notes', () => {
     restoreNotesInBulk,
     setSortBy,
     toggleSortOrder,
-    loadSortPreferences
+    loadSortPreferences,
+    toggleFavouriteNote,
+    toggleFavouriteNotesInBulk
   }
 })

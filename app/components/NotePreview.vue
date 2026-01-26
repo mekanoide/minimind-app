@@ -2,6 +2,8 @@
 import { onLongPress } from '@vueuse/core'
 import type { Note } from '../../types/content'
 
+const { locale } = useI18n()
+
 const { note, selected } = defineProps<{
   note: Note
   selected: boolean
@@ -11,7 +13,6 @@ const emit = defineEmits<{
   (e: 'long-press', event: PointerEvent): void
 }>()
 
-const { locale } = useI18n()
 const cardRef = ref<HTMLElement | null>(null)
 
 function handleLongPress(event: PointerEvent) {

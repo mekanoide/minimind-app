@@ -142,6 +142,12 @@ export const useListsStore = defineStore('lists', () => {
     await updateList({ id: id, deletedAt: Date.now() })
   }
 
+  async function removeListsInBulk(ids: string[]) {
+    for (const id of ids) {
+      await removeList(id)
+    }
+  }
+
   /**
    * Restores a previously deleted list.
    * @param id - The ID of the list to restore.
@@ -149,6 +155,12 @@ export const useListsStore = defineStore('lists', () => {
    */
   async function restoreList(id: string) {
     await updateList({ id: id, deletedAt: null })
+  }
+
+  async function restoreListsInBulk(ids: string[]) {
+    for (const id of ids) {
+      await restoreList(id)
+    }
   }
 
   async function setSortBy(option: string) {
@@ -167,6 +179,23 @@ export const useListsStore = defineStore('lists', () => {
     sortOrder.value = (await dbOps.getPreference('lists_sort_order')) ?? 'desc'
   }
 
+  async function toggleFavouriteList(id: string) {
+    await updateList({
+      id: id,
+      favourite: !lists.value.find((l) => l.id === id)?.favourite
+    })
+  }
+
+  async function toggleFavouriteListsInBulk(ids: string[]) {
+    const selectedLists = lists.value.filter((l) => ids.includes(l.id))
+    const allFavourite = selectedLists.every((l) => l.favourite)
+    const newValue = !allFavourite
+
+    for (const id of ids) {
+      await updateList({ id, favourite: newValue })
+    }
+  }
+
   return {
     lists,
     sortBy,
@@ -178,9 +207,13 @@ export const useListsStore = defineStore('lists', () => {
     addNewList,
     updateList,
     removeList,
+    removeListsInBulk,
     restoreList,
+    restoreListsInBulk,
     setSortBy,
     toggleSortOrder,
-    loadSortPreferences
+    loadSortPreferences,
+    toggleFavouriteList,
+    toggleFavouriteListsInBulk
   }
 })

@@ -106,6 +106,10 @@ async function handleDeleteSelection() {
   })
 }
 
+async function handleFavSelection() {
+  await notesStore.toggleFavouriteNotesInBulk(selectedNotes.value)
+}
+
 onMounted(() => {
   notesStore.loadSortPreferences()
 })
@@ -126,6 +130,7 @@ onMounted(() => {
           <SelectionMenu
             v-if="isSelectionMode"
             :items="selectedNotes"
+            @fav="handleFavSelection"
             @close="handleStopSelectionMode"
             @delete="handleDeleteSelection"
           />

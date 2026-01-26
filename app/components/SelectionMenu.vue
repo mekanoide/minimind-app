@@ -2,7 +2,7 @@
 const { items } = defineProps<{ items: string[] }>()
 
 const emit = defineEmits<{
-  (e: 'close' | 'delete'): void
+  (e: 'close' | 'fav' | 'delete'): void
 }>()
 
 const itemsCount = computed(() => {
@@ -25,6 +25,13 @@ const itemsCount = computed(() => {
       <span> {{ itemsCount }} {{ $t('selected') }} </span>
     </div>
     <div class="flex gap-1 items-center">
+      <UButton
+        variant="ghost"
+        color="neutral"
+        size="xl"
+        icon="i-tabler-star"
+        @click="emit('fav')"
+      />
       <UButton
         variant="ghost"
         color="neutral"
