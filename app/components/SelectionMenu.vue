@@ -15,24 +15,28 @@ const itemsCount = computed(() => {
     class="absolute bg-elevated/60 backdrop-blur-xl -inset-2 rounded-3xl flex gap-2 justify-between items-center p-2 shadow-md z-20"
   >
     <div class="flex gap-1 items-center">
-      <UButton
-        variant="ghost"
-        color="neutral"
-        icon="i-tabler-arrow-left"
-        size="xl"
-        @click="emit('close')"
-      />
+      <UTooltip :text="$t('exit_select_mode')">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          icon="i-tabler-arrow-left"
+          size="xl"
+          @click="emit('close')"
+        />
+      </UTooltip>
       <span> {{ itemsCount }} {{ $t('selected') }} </span>
     </div>
     <div class="flex gap-1 items-center">
-      <UButton
-        variant="ghost"
-        color="neutral"
-        size="xl"
-        icon="i-tabler-star"
-        :aria-label="$t('toggle_favourite')"
-        @click="emit('fav')"
-      />
+      <UTooltip :text="$t('toggle_favourites')">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="xl"
+          icon="i-tabler-star"
+          :aria-label="$t('toggle_favourites')"
+          @click="emit('fav')"
+        />
+      </UTooltip>
       <!--       <UButton
         variant="ghost"
         color="neutral"
@@ -41,14 +45,16 @@ const itemsCount = computed(() => {
         :aria-label="$t('download_selected')"
         @click="emit('download')"
       /> -->
-      <UButton
-        variant="ghost"
-        color="neutral"
-        size="xl"
-        icon="i-tabler-trash"
-        :aria-label="$t('delete_selected')"
-        @click="emit('delete')"
-      />
+      <UTooltip :text="$t('delete_selected')">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="xl"
+          icon="i-tabler-trash"
+          :aria-label="$t('delete_selected')"
+          @click="emit('delete')"
+        />
+      </UTooltip>
     </div>
   </div>
 </template>

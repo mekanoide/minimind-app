@@ -182,6 +182,7 @@ add_to_favourites: Add to favourites
 remove_from_favourites: Remove from favourites
 toggle_favourites: Toggle favourites
 delete_selected: Delete selected
+exit_select_mode: Exit select mode
 
 headings:
   h1: Heading 1
