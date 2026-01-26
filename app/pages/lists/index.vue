@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useListsStore } from '../../stores/lists'
-import { useContextsStore } from '../../stores/contexts'
 import type { SortConfig } from '../../../types/sorting'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
@@ -12,9 +11,11 @@ const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
 const listsStore = useListsStore()
-const contextsStore = useContextsStore()
 
 const { t } = useI18n()
+
+const selectedLists = ref<string[]>([])
+const isSelectionMode = ref<boolean>(false)
 
 async function handleAddList() {
   try {
@@ -24,6 +25,33 @@ async function handleAddList() {
     navigateTo(`/lists/${list?.id}`)
   } catch (error) {
     console.error(error)
+  }
+}
+
+function handleStartSelectionMode() {
+  console.log('start selection mode')
+  isSelectionMode.value = true
+}
+
+function handleStopSelectionMode() {
+  selectedLists.value = []
+  isSelectionMode.value = false
+}
+
+const handlePreviewClick = (listId: string) => {
+  if (!isSelectionMode.value) {
+    // navigateTo(`/lists/${listId}`)
+  } else {
+    console.log('select item', listId)
+    toggleSelectItem(listId)
+  }
+}
+
+function toggleSelectItem(listId: string) {
+  if (selectedLists.value.includes(listId)) {
+    selectedLists.value = selectedLists.value.filter((id) => id !== listId)
+  } else {
+    selectedLists.value.push(listId)
   }
 }
 
@@ -58,6 +86,28 @@ const sortConfig = computed({
   }
 })
 
+async function handleDeleteSelection() {
+  if (selectedLists.value.length === 0) return
+
+  await listsStore.removeListsInBulk(selectedLists.value)
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('lists.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          await listsStore.restoreListsInBulk(selectedLists.value)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
+
 onMounted(() => {
   listsStore.loadSortPreferences()
 })
@@ -71,6 +121,17 @@ onMounted(() => {
           v-model="sortConfig"
           :options="sortOptions"
         />
+        <Transition
+          appear
+          name="slide"
+        >
+          <SelectionMenu
+            v-if="isSelectionMode"
+            :items="selectedLists"
+            @close="handleStopSelectionMode"
+            @delete="handleDeleteSelection"
+          />
+        </Transition>
       </template>
       <template #right>
         <UButton
@@ -95,6 +156,9 @@ onMounted(() => {
           v-for="list in listsStore.sortedFavouriteLists"
           :key="list.id"
           :list="list"
+          :selected="selectedLists.includes(list.id)"
+          @long-press="handleStartSelectionMode"
+          @click.prevent="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <h2
@@ -108,6 +172,9 @@ onMounted(() => {
           v-for="list in listsStore.sortedRegularLists"
           :key="list.id"
           :list="list"
+          :selected="selectedLists.includes(list.id)"
+          @long-press="handleStartSelectionMode"
+          @click.prevent="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <EmptyNotice

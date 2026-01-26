@@ -21,7 +21,7 @@ const menuItems = [
   {
     label: list.value ? t('remove_from_favourites') : t('add_to_favourites'),
     icon: 'i-tabler-star',
-    onClick: toggleFavourite
+    onClick: handleToggleFavourite
   },
   {
     label: t('lists.export'),
@@ -40,9 +40,9 @@ const menuItems = [
   }
 ]
 
-async function toggleFavourite() {
+async function handleToggleFavourite() {
   if (!list.value) return
-  list.value.favourite = !list.value.favourite
+  listsStore.toggleFavouriteList(list.value.id)
 }
 
 const listItems = computed({
