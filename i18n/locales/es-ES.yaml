@@ -118,6 +118,14 @@ onboarding:
   sync_cloud: Sincronizar con la nube
   sync_data: Sincronizar tus datos
 
+support:
+  support_us: Apoya Minimind
+  title: Apoya a Minimind
+  description:
+    - He creado Minimind como una alternativa pequeña, ética y europea a un montón de herramientas de toma de notas y gestión de tareas que me resultaban demasiado enormes y pesadas o que pertenecían a grandes corporaciones con las que cada vez me gusta menos tratar.
+    - Si te gusta Minimind (¡o la idea!) y quieres ayudarme a que siga evolucionando y mejorando, puedes dejar un donativo. Te estaré eternamente agradecido.
+  support_on_kofi: Apóyame en Ko-fi
+
 home: Inicio
 back_home: Volver a inicio
 add: Añadir
