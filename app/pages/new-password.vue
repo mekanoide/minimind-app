@@ -9,6 +9,8 @@ definePageMeta({
 const { t } = useI18n()
 const auth = useAuth()
 
+const isLoading = ref<boolean>(false)
+
 const fields: AuthFormField[] = [
   {
     name: 'password',
@@ -45,25 +47,26 @@ const schema = z
 type Schema = z.output<typeof schema>
 
 async function handleSubmit(payload: FormSubmitEvent<Schema>) {
+  isLoading.value = true
   const { error } = await auth.changePassword(payload.data.password)
+  isLoading.value = false
   if (error) throw error
   navigateTo('/')
 }
 </script>
 
 <template>
-  <div class="py-8 px-4 grid place-items-center">
-    <UPageCard class="w-full max-w-lg">
-      <LogoIcon class="h-12 text-primary mx-auto my-4" />
-      <UAuthForm
-        :schema="schema"
-        :title="$t('auth.new_password')"
-        :description="$t('auth.new_password_description')"
-        :fields="fields"
-        class="mt-8"
-        @submit="handleSubmit"
-      >
-      </UAuthForm>
-    </UPageCard>
-  </div>
+  <UPageCard class="w-full max-w-lg mx-auto my-8">
+    <LogoIcon class="h-12 text-primary mx-auto my-4" />
+    <UAuthForm
+      :schema="schema"
+      :title="$t('auth.new_password')"
+      :description="$t('auth.new_password_description')"
+      :loading="isLoading"
+      :fields="fields"
+      class="mt-8"
+      @submit="handleSubmit"
+    >
+    </UAuthForm>
+  </UPageCard>
 </template>

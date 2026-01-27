@@ -102,6 +102,9 @@ auth:
   forgot_password: Forgot password?
   reset_password: Reset password
   reset_password_description: Please enter the email address associated with your account and we'll send you a link to reset your password.
+  reset_password_confirmed: Success!
+  reset_password_confirmed_description: Please check your inbox. If your email is in our database, we'll send you a link to reset your password.
+  back_to_login: Back to login
   send_code: Send code
   error: Error
   success: Success

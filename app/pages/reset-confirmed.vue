@@ -1,0 +1,28 @@
+<script setup lang="ts">
+definePageMeta({
+  layout: 'headerless'
+})
+
+const { t } = useI18n()
+</script>
+
+<template>
+  <UPageCard class="w-full max-w-lg mx-auto my-8">
+    <div class="space-y-8">
+      <LogoIcon class="h-12 text-primary mx-auto my-4" />
+      <h1 class="text-3xl font-bold">
+        {{ t('auth.reset_password_confirmed') }}
+      </h1>
+      <p>
+        {{ t('auth.reset_password_confirmed_description') }}
+      </p>
+      <UButton
+        to="/auth"
+        class="w-full"
+        size="xl"
+      >
+        {{ t('auth.back_to_login') }}
+      </UButton>
+    </div>
+  </UPageCard>
+</template>

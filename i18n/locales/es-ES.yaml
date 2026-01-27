@@ -96,6 +96,9 @@ auth:
   trust_device: Confiar en este dispositivo
   reset_password: Restablecer contraseña
   reset_password_description: Por favor, introduce el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
+  reset_password_confirmed: ¡Éxito!
+  reset_password_confirmed_description: Por favor, revisa tu bandeja de entrada. Si tu correo está en nuestra base de datos, te enviaremos un enlace para restablecer tu contraseña.
+  back_to_login: Volver al inicio de sesión
   forgot_password: Olvidaste tu contraseña?
   send_code: Enviar código
   error: Error

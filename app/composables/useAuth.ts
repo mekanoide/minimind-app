@@ -62,9 +62,11 @@ export function useAuth() {
     return { data, error }
   }
 
-  async function changePassword(password: string) {
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) throw error
+  async function changePassword(
+    password: string
+  ): Promise<{ data: unknown; error: unknown }> {
+    const { data, error } = await supabase.auth.updateUser({ password })
+    return { data, error }
   }
 
   return {

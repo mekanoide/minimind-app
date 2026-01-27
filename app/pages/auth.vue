@@ -62,44 +62,42 @@ const tabs = [
 </script>
 
 <template>
-  <div class="py-8 px-4 grid place-items-center">
-    <UPageCard class="w-full max-w-lg">
-      <LogoIcon class="h-12 text-primary mx-auto my-4" />
-      <UTabs
-        :items="tabs"
-        size="xl"
-        variant="pill"
-      >
-        <template #login>
-          <UAuthForm
-            :schema="schema"
-            :title="$t('auth.login')"
-            :fields="fields"
-            class="mt-8"
-            @submit="handleLoginSubmit"
-          >
-            <template #password-hint>
-              <ULink
-                to="/reset-password"
-                class="text-primary font-medium"
-                tabindex="-1"
-              >
-                {{ $t('auth.forgot_password') }}
-              </ULink>
-            </template>
-          </UAuthForm>
-        </template>
-        <template #register>
-          <UAuthForm
-            :schema="schema"
-            :title="$t('auth.register')"
-            :description="$t('auth.description')"
-            :fields="fields"
-            class="mt-8"
-            @submit="handleRegisterSubmit"
-          />
-        </template>
-      </UTabs>
-    </UPageCard>
-  </div>
+  <UPageCard class="w-full max-w-lg mx-auto my-8">
+    <LogoIcon class="h-12 text-primary mx-auto my-4" />
+    <UTabs
+      :items="tabs"
+      size="xl"
+      variant="pill"
+    >
+      <template #login>
+        <UAuthForm
+          :schema="schema"
+          :title="$t('auth.login')"
+          :fields="fields"
+          class="mt-8"
+          @submit="handleLoginSubmit"
+        >
+          <template #password-hint>
+            <ULink
+              to="/reset-password"
+              class="text-primary font-medium"
+              tabindex="-1"
+            >
+              {{ $t('auth.forgot_password') }}
+            </ULink>
+          </template>
+        </UAuthForm>
+      </template>
+      <template #register>
+        <UAuthForm
+          :schema="schema"
+          :title="$t('auth.register')"
+          :description="$t('auth.description')"
+          :fields="fields"
+          class="mt-8"
+          @submit="handleRegisterSubmit"
+        />
+      </template>
+    </UTabs>
+  </UPageCard>
 </template>
