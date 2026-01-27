@@ -3,15 +3,6 @@ import { useContextsStore } from '../../stores/contexts'
 
 const isOpen = ref<boolean>(false)
 const contextsStore = useContextsStore()
-
-const user = useSupabaseUser()
-
-const icon = computed(() => {
-  if (user.value) {
-    return 'i-tabler-cloud'
-  }
-  return 'i-tabler-cloud-off'
-})
 </script>
 
 <template>
@@ -47,10 +38,7 @@ const icon = computed(() => {
     </div>
     <!-- Sync status -->
     <div class="col-start-3 flex justify-end">
-      <UIcon
-        :name="icon"
-        size="24"
-      />
+      <MobileSyncButton />
     </div>
   </PageHeader>
 </template>
