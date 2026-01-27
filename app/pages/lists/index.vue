@@ -40,7 +40,7 @@ function handleStopSelectionMode() {
 
 const handlePreviewClick = (listId: string) => {
   if (!isSelectionMode.value) {
-    // navigateTo(`/lists/${listId}`)
+    navigateTo(`/lists/${listId}`)
   } else {
     console.log('select item', listId)
     toggleSelectItem(listId)
