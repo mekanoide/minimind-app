@@ -162,7 +162,10 @@ onMounted(() => {
         />
       </CardContainer>
       <h2
-        v-if="listsStore.sortedFavouriteLists.length > 0"
+        v-if="
+          listsStore.sortedFavouriteLists.length > 0 &&
+          listsStore.sortedRegularLists.length > 0
+        "
         class="font-semibold text-neutral-500"
       >
         {{ $t('lists.regular_lists') }}
