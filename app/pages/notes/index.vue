@@ -100,6 +100,7 @@ async function handleDeleteSelection() {
         onClick: async () => {
           await notesStore.restoreNotesInBulk(selectedNotes.value)
           toast.remove(toastInstance.id)
+          selectedNotes.value = []
         }
       }
     ]
@@ -166,7 +167,10 @@ onMounted(() => {
         />
       </CardContainer>
       <h2
-        v-if="notesStore.sortedFavouriteNotes.length > 0"
+        v-if="
+          notesStore.sortedFavouriteNotes.length > 0 &&
+          notesStore.sortedRegularNotes.length > 0
+        "
         class="font-semibold text-neutral-500"
       >
         {{ $t('notes.regular_notes') }}
@@ -182,7 +186,7 @@ onMounted(() => {
         />
       </CardContainer>
       <EmptyNotice
-        v-else
+        v-if="notesStore.notes.length === 0"
         :title="$t('notes.no_notes')"
       />
     </div>

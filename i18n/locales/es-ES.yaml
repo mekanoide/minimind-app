@@ -8,6 +8,9 @@ notes:
   new_note_placeholder: Nueva nota...
   no_notes: No hay notas
   export: Exportar nota
+  favourite_notes: Notas favoritas
+  regular_notes: Resto de las notas
+  save_md: Guardar como .md (Markdown)
 
 lists:
   title: Listas
@@ -22,6 +25,8 @@ lists:
   export: Exportar lista
   new_list_item: Nuevo elemento de lista
   new_list_item_placeholder: Nuevo elemento de lista...
+  favourite_lists: Listas favoritas
+  regular_lists: Resto de las listas
 
 tasks:
   title: Tareas

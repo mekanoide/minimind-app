@@ -23,7 +23,7 @@ const menuItems = [
     onClick: handleToggleFavourite
   },
   {
-    label: t('notes.export'),
+    label: t('notes.save_md'),
     icon: 'i-tabler-download',
     onClick: handleExport
   },

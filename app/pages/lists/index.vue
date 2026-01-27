@@ -178,7 +178,7 @@ onMounted(() => {
         />
       </CardContainer>
       <EmptyNotice
-        v-else
+        v-if="listsStore.lists.length === 0"
         :title="$t('lists.no_lists')"
       />
     </div>
