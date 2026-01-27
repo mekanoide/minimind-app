@@ -33,7 +33,7 @@ export default defineNuxtConfig({
         {
           name: 'viewport',
           content:
-            'width=device-width, initial-scale=1, interactive-widget=resizes-content'
+            'width=device-width, initial-scale=1, interactive-widget=resizes-visual'
         },
         { name: 'robots', content: 'none' },
         { property: 'og:site_name', content: 'Minimind' },

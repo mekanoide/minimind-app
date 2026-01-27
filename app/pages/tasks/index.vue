@@ -110,10 +110,7 @@ function handleEndDrag() {
       </template>
       <template #completed>
         <section>
-          <ul
-            v-if="completedTasks.length > 0"
-            class="grid grid-cols-1 gap-4"
-          >
+          <ul v-if="completedTasks.length > 0">
             <TaskPreview
               v-for="(task, index) in completedTasks"
               :key="task.id"

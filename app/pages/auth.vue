@@ -64,7 +64,7 @@ const tabs = [
 <template>
   <div class="py-8 px-4 grid place-items-center">
     <UPageCard class="w-full max-w-lg">
-      <LogoComplete class="h-6 text-primary dark:text-primary mx-auto my-8" />
+      <LogoIcon class="h-12 text-primary mx-auto my-4" />
       <UTabs
         :items="tabs"
         size="xl"
@@ -80,7 +80,7 @@ const tabs = [
           >
             <template #password-hint>
               <ULink
-                to="#"
+                to="/reset-password"
                 class="text-primary font-medium"
                 tabindex="-1"
               >

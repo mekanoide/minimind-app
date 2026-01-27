@@ -10,7 +10,7 @@ defineProps<{
     :style="
       list
         ? ''
-        : 'grid-template-columns: repeat(auto-fit, minmax(clamp(8rem, 33%, 16rem), 1fr))'
+        : 'grid-template-columns: repeat(auto-fill, minmax(clamp(8rem, 33%, 16rem), 1fr))'
     "
   >
     <slot />

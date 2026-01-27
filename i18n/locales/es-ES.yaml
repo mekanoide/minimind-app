@@ -82,6 +82,11 @@ auth:
   email_placeholder: Introduce tu correo...
   password: Contraseña
   password_placeholder: Introduce tu contraseña...
+  new_password: Nueva contraseña
+  new_password_description: Por favor, introduce una contraseña nueva de al menos 8 caracteres.
+  confirm_password: Confirmar contraseña
+  confirm_password_placeholder: Confirma tu contraseña
+  passwords_do_not_match: Las contraseñas no coinciden
   login: Iniciar sesión
   register: Registrarse
   description: Puedes registrarte para acceder a tus notas, tareas y listas en cualquier dispositivo. Tus datos son tuyos y solo tuyos, así que no los venderemos, analizaremos, ni entrenaremos IAs con ellos, así de simple.
@@ -90,6 +95,7 @@ auth:
   remember_me_description: Te mantendrás conectado durante 30 días.
   trust_device: Confiar en este dispositivo
   reset_password: Restablecer contraseña
+  reset_password_description: Por favor, introduce el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
   forgot_password: Olvidaste tu contraseña?
   send_code: Enviar código
   error: Error

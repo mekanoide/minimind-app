@@ -87,6 +87,11 @@ auth:
   email_placeholder: Enter your email
   password: Password
   password_placeholder: Enter your password
+  new_password: New password
+  new_password_description: Please enter a new password of at least 8 characters.
+  confirm_password: Confirm password
+  confirm_password_placeholder: Confirm your password
+  passwords_do_not_match: Passwords do not match
   login: Login
   register: Register
   description: By registering, you'll be able to access your notes, tasks and lists on any device. Your data is yours and only yours, so we'll never sell it, analyse it, train AI with it or anything else, it's that simple.
@@ -96,6 +101,7 @@ auth:
   trust_device: Trust this device
   forgot_password: Forgot password?
   reset_password: Reset password
+  reset_password_description: Please enter the email address associated with your account and we'll send you a link to reset your password.
   send_code: Send code
   error: Error
   success: Success

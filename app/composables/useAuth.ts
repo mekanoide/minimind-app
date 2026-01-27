@@ -53,9 +53,25 @@ export function useAuth() {
     if (error) throw error
   }
 
+  async function resetPassword(
+    email: string
+  ): Promise<{ data: unknown; error: unknown }> {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://minimind.es/new-password'
+    })
+    return { data, error }
+  }
+
+  async function changePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw error
+  }
+
   return {
     signUp,
     signIn,
-    signOut
+    signOut,
+    resetPassword,
+    changePassword
   }
 }
