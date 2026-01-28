@@ -81,7 +81,7 @@ export default defineNuxtConfig({
       display: 'standalone',
       theme_color: '#18181b',
       background_color: '#18181b',
-      orientation: 'any',
+      orientation: 'natural',
       start_url: '/',
       icons: [
         {
