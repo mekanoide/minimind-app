@@ -1,10 +1,4 @@
 <script lang="ts" setup>
-import { onClickOutside } from '@vueuse/core'
-
-const props = defineProps<{
-  dismissable?: boolean
-}>()
-
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
@@ -33,14 +27,13 @@ onMounted(() => {
     })
   }
 })
-
-onClickOutside(container, () => {
-  console.log('click outside')
-  if (props.dismissable) emit('close')
-})
 </script>
 
 <template>
+  <div
+    class="fixed inset-0 bg-neutral-200/20 dark:bg-neutral-900/20"
+    @click.stop="emit('close')"
+  />
   <Transition
     name="slide"
     appear
@@ -52,7 +45,7 @@ onClickOutside(container, () => {
       class="shadow-2xl rounded-3xl fixed left-2 right-2 z-30 p-4 bg-neutral-200/80 dark:bg-neutral-800/80 backdrop-blur-xl"
       :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem)` }"
     >
-      <slot />
+      <slot @click.stop />
     </section>
   </Transition>
 </template>
