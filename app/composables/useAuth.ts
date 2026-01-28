@@ -1,6 +1,6 @@
 export function useAuth() {
   const supabase = useSupabaseClient()
-
+  const user = useSupabaseUser()
   /**
    * Signs up a new user.
    * @param {string} email - The email to use for the new user.
@@ -70,6 +70,7 @@ export function useAuth() {
   }
 
   return {
+    user,
     signUp,
     signIn,
     signOut,

@@ -7,6 +7,7 @@ import type {
 } from '../../types/supabase'
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
+import { is } from 'zod/v4/locales'
 
 /**
  * Sync intervals in milliseconds
@@ -44,7 +45,6 @@ export function useSync() {
    */
   async function performFullSync() {
     console.log('Starting full sync...')
-    isSyncing.value = true
     syncError.value = null
 
     // 1. Upload local changes
@@ -57,7 +57,6 @@ export function useSync() {
     console.log(`   Uploaded: ${uploadResult.uploaded || 0}`)
     console.log(`   Downloaded: ${downloadResult.downloaded || 0}`)
     console.log(`   Updated: ${downloadResult.updated || 0}`)
-    isSyncing.value = false
 
     return {
       success: true,
@@ -69,6 +68,7 @@ export function useSync() {
 
   async function syncLocalChanges() {
     console.log('⚡ Syncing now...')
+    isSyncing.value = true
     const pendingChanges = await dbOps.getChanges()
 
     if (pendingChanges.length === 0) {
@@ -123,13 +123,14 @@ export function useSync() {
 
     // Clear sync queue after successful sync
     await dbOps.clearChanges()
-
+    isSyncing.value = false
     return { success: true, uploaded: totalUploaded }
   }
 
   async function syncRemoteChanges() {
     console.log('⚡ Checking remote changes...')
     isSyncingFromRemote.value = true
+    isSyncing.value = true
     let totalDownloaded = 0
     let totalUpdated = 0
 
@@ -164,6 +165,7 @@ export function useSync() {
     console.log(`   Actualizados: ${totalUpdated}`)
 
     isSyncingFromRemote.value = false
+    isSyncing.value = false
     return {
       success: true,
       downloaded: totalDownloaded,
