@@ -49,7 +49,10 @@ function toggleExpandedView() {
         :placeholder="$t('tasks.new_task_placeholder')"
       />
       <div>
-        <DatePicker v-model="date" />
+        <DatePicker
+          v-model="date"
+          @click.stop
+        />
       </div>
       <footer
         class="flex gap-2 pt-4 border-t border-neutral-900/10 dark:border-neutral-100/10"
