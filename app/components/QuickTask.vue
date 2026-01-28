@@ -27,14 +27,6 @@ function handleCloseTask(): void {
   title.value = ''
   emit('close')
 }
-
-/* const expandButtonText = computed(() => {
-  return isExpanded.value ? $t('collapse') : $t('expand')
-})
-
-function toggleExpandedView() {
-  isExpanded.value = !isExpanded.value
-} */
 </script>
 
 <template>

@@ -1,35 +1,40 @@
 <script lang="ts" setup>
 const { t, locale } = useI18n()
 
-const props = defineProps<{
+const { date } = defineProps<{
   date: number
 }>()
 
+const dueDate = computed(() => normalizeDate(date))
+const today = computed(() => normalizeDate(Date.now()))
+const tomorrow = computed(() => today.value + 24 * 60 * 60 * 1000)
+
+function normalizeDate(timestamp: number): number {
+  const date = new Date(timestamp)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
+}
+
 const formattedDate = computed(() => {
-  const date = new Date(props.date)
-  const today = new Date()
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
-  if (date.toDateString() === today.toDateString()) {
+  const dateDate = new Date(date)
+  if (dueDate.value === today.value) {
     return t('today')
-  } else if (date.toDateString() === tomorrow.toDateString()) {
+  } else if (dueDate.value === tomorrow.value) {
     return t('tomorrow')
-  } else if (date.toDateString() < today.toDateString()) {
+  } else if (dueDate.value < today.value) {
     return t('overdue')
   }
   const options: Intl.DateTimeFormatOptions = {
     dateStyle: 'medium'
   }
-  return date.toLocaleDateString(locale.value, options)
+  return dateDate.toLocaleDateString(locale.value, options)
 })
 
 const formattedColor = computed(() => {
-  const date = new Date(props.date)
-  const today = new Date()
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
   if (
-    date.toDateString() === tomorrow.toDateString() ||
-    date.toDateString() === today.toDateString() ||
-    date.toDateString() < today.toDateString()
+    dueDate.value === tomorrow.value ||
+    dueDate.value === today.value ||
+    dueDate.value < today.value
   ) {
     return 'primary'
   }
