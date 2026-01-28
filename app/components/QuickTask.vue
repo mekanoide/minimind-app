@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { set } from 'zod'
 import { useTasksStore } from '../stores/tasks'
 
 const title = ref<string>('')
 const date = ref<number | undefined>()
 const tasksStore = useTasksStore()
+
+const titleInputRef = useTemplateRef('titleInputRef')
 
 const emit = defineEmits<{
   (e: 'created' | 'close'): void
@@ -16,8 +19,8 @@ async function handleCreateTask(): Promise<void> {
       dueDate: date.value || undefined
     })
     title.value = ''
-    emit('close')
   }
+  setTimeout(() => titleInputRef.value?.inputRef?.focus(), 300)
 }
 
 function handleCloseTask(): void {
@@ -41,6 +44,7 @@ function toggleExpandedView() {
       @submit.prevent="handleCreateTask"
     >
       <UInput
+        ref="titleInputRef"
         v-model="title"
         class="flex-1"
         type="text"
