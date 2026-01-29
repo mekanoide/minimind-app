@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
-import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { Storage } from '@tiptap/core'
 /* import { CustomMarkdown } from '@/utils/editor/extensions/CustomMarkdown' */
 import StarterKit from '@tiptap/starter-kit'
@@ -16,15 +15,12 @@ import ts from 'highlight.js/lib/languages/typescript'
 import html from 'highlight.js/lib/languages/xml'
 import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
 const props = defineProps<{
   placeholder?: string
 }>()
 
-const breakpoints = useBreakpoints(breakpointsTailwind)
-const isDesktop = breakpoints.greaterOrEqual('md')
-
+const editorContainer = useTemplateRef('editorContainer')
 const content = defineModel<string>()
 const isContentLoaded = ref<boolean>(false)
 
@@ -130,13 +126,6 @@ const textOptions = [
 
 const textValue = ref<string>('normal')
 
-const isTextSelected = computed(() => {
-  if (!editor.value?.state.selection.empty) {
-    return true
-  }
-  return false
-})
-
 const characters = computed(() => {
   return new Intl.NumberFormat(locale.value).format(
     editor.value?.storage.characterCount.characters() as number
@@ -148,6 +137,10 @@ const words = computed(() => {
     editor.value?.storage.characterCount.words() as number
   )
 })
+
+function handleDeselectText() {
+  editor.value?.commands.deselect()
+}
 
 watch(textValue, () => {
   textOptions.find((item) => item.value === textValue.value)?.onClick()
@@ -166,6 +159,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section
+    ref="editorContainer"
     class="mx-auto"
     style="width: min(100%, 80ch)"
   >
@@ -174,247 +168,11 @@ onBeforeUnmount(() => {
       :editor="editor"
       class="p-6 md:py-8 overflow-y-auto"
     />
-    <BubbleMenu
-      v-if="editor && isDesktop"
+    <ResponsiveBubbleMenu
+      v-if="editor"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-2xl z-10"
-      :options="{ placement: 'bottom' }"
-    >
-      <UButton
-        icon="i-tabler-bold"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('bold')"
-        @click="editor.chain().focus().toggleBold().run()"
-      />
-      <UButton
-        icon="i-tabler-italic"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('italic')"
-        @click="editor.chain().focus().toggleItalic().run()"
-      />
-      <UButton
-        type="button"
-        icon="i-tabler-underline"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('underline')"
-        @click="editor.chain().focus().toggleUnderline().run()"
-      />
-      <UButton
-        icon="i-tabler-strikethrough"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('strike')"
-        @click="editor.chain().focus().toggleStrike().run()"
-      />
-      <div
-        role="separator"
-        class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
-      />
-      <UButton
-        icon="i-tabler-list"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('bulletList')"
-        @click="editor.chain().focus().toggleBulletList().run()"
-      />
-      <UButton
-        icon="i-tabler-list-numbers"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('orderedList')"
-        @click="editor.chain().focus().toggleOrderedList().run()"
-      />
-      <UButton
-        icon="i-tabler-code"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('codeBlock')"
-        @click="editor.chain().focus().toggleCodeBlock().run()"
-      />
-      <div
-        role="separator"
-        class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
-      />
-      <UButton
-        icon="i-mingcute-heading-1-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('heading', { level: 1 })"
-        @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
-      />
-      <UButton
-        icon="i-mingcute-heading-2-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('heading', { level: 2 })"
-        @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
-      />
-      <UButton
-        icon="i-mingcute-heading-3-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('heading', { level: 3 })"
-        @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
-      />
-      <UButton
-        icon="i-mingcute-text-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-        :active="editor.isActive('paragraph')"
-        @click="editor.chain().focus().setParagraph().run()"
-      />
-    </BubbleMenu>
-    <StickyContainer
-      v-else-if="editor && !isDesktop && isTextSelected"
-      class="overflow-y-auto"
-    >
-      <div class="flex gap-1 items-center">
-        <UButton
-          icon="i-tabler-bold"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('bold')"
-          @click="editor.chain().focus().toggleBold().run()"
-        />
-        <UButton
-          icon="i-tabler-italic"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('italic')"
-          @click="editor.chain().focus().toggleItalic().run()"
-        />
-        <UButton
-          type="button"
-          icon="i-tabler-underline"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('underline')"
-          @click="editor.chain().focus().toggleUnderline().run()"
-        />
-        <UButton
-          icon="i-tabler-strikethrough"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('strike')"
-          @click="editor.chain().focus().toggleStrike().run()"
-        />
-        <div
-          role="separator"
-          class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
-        <UButton
-          icon="i-tabler-list"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('bulletList')"
-          @click="editor.chain().focus().toggleBulletList().run()"
-        />
-        <UButton
-          icon="i-tabler-list-numbers"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('orderedList')"
-          @click="editor.chain().focus().toggleOrderedList().run()"
-        />
-        <UButton
-          icon="i-tabler-code"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('codeBlock')"
-          @click="editor.chain().focus().toggleCodeBlock().run()"
-        />
-        <div
-          role="separator"
-          class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
-        <UButton
-          icon="i-mingcute-heading-1-fill"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('heading', { level: 1 })"
-          @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
-        />
-        <UButton
-          icon="i-mingcute-heading-2-fill"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('heading', { level: 2 })"
-          @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
-        />
-        <UButton
-          icon="i-mingcute-heading-3-fill"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('heading', { level: 3 })"
-          @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
-        />
-        <UButton
-          icon="i-mingcute-text-fill"
-          variant="ghost"
-          color="neutral"
-          size="xl"
-          class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-          active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
-          :active="editor.isActive('paragraph')"
-          @click="editor.chain().focus().setParagraph().run()"
-        />
-      </div>
-    </StickyContainer>
+      :teleport-target="editorContainer"
+    />
     <footer
       v-if="editor"
       class="sticky bottom-2 mx-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"

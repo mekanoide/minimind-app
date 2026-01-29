@@ -90,14 +90,14 @@ function handleFinishEditingContext() {
           size="24"
         />
       </UButton>
-      <AdaptativeMenu :items="menuItems">
+      <ResponsiveMenu :items="menuItems">
         <UButton
           variant="ghost"
           color="neutral"
           size="xl"
           icon="i-tabler-dots-vertical"
         />
-      </AdaptativeMenu>
+      </ResponsiveMenu>
     </div>
   </section>
 </template>

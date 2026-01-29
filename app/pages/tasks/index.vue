@@ -128,12 +128,12 @@ function handleEndDrag() {
       </template>
     </UTabs>
     <!-- Quick task creation dialog -->
-    <AdaptativeDialog
+    <ResponsiveDialog
       v-model="isShowingQuickTask"
       @close="handleCloseQuickTask"
     >
       <QuickTask @close="handleCloseQuickTask" />
-    </AdaptativeDialog>
+    </ResponsiveDialog>
     <template #button>
       <AddButton
         v-if="!isDesktop"

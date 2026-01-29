@@ -1,0 +1,68 @@
+<script lang="ts" setup>
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
+
+const toolbarBottom = ref(0)
+const container = useTemplateRef<HTMLElement>('container')
+
+onMounted(() => {
+  if (window.visualViewport) {
+    const updatePosition = () => {
+      if (!window.visualViewport) return
+      const viewport = window.visualViewport
+      const offsetBottom =
+        window.innerHeight - viewport.height - viewport.offsetTop
+      toolbarBottom.value = offsetBottom
+    }
+
+    window.visualViewport.addEventListener('resize', updatePosition)
+    window.visualViewport.addEventListener('scroll', updatePosition)
+
+    updatePosition()
+
+    onBeforeUnmount(() => {
+      window.visualViewport?.removeEventListener('resize', updatePosition)
+      window.visualViewport?.removeEventListener('scroll', updatePosition)
+    })
+  }
+})
+</script>
+
+<template>
+  <div
+    class="fixed inset-0 bg-transparent"
+    @click.stop="emit('close')"
+  />
+  <Transition
+    name="slide"
+    appear
+  >
+    <section
+      ref="container"
+      role="dialog"
+      aria-modal="true"
+      class="shadow-md rounded-3xl fixed left-2 right-2 z-30 p-2 bg-elevated/60 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
+      :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem)` }"
+    >
+      <slot @click.stop />
+    </section>
+  </Transition>
+</template>
+
+<style scoped>
+.slide-enter-active,
+.slide-leave-active {
+  transition: all 240ms ease;
+}
+
+.slide-enter-from,
+.slide-leave-to {
+  translate: 0 100%;
+}
+
+.slide-enter-to,
+.slide-leave-from {
+  translate: 0 0;
+}
+</style>
