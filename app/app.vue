@@ -55,11 +55,25 @@ useDynamicFavicon()
     <ConfirmationDialog />
 
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <div
-      v-if="isSyncing"
-      class="fixed bottom-4 left-4 right-4 p-2 z-50 bg-elevated/60 rounded-3xl flex items-center justify-center gap-2 z-50"
+    <!--     <OnboardingPanel /> -->
+    <Transition
+      appear
+      name="slide-up"
     >
-      {{ $t('syncing') }}
-    </div>
+      <div
+        v-if="isSyncing"
+        class="fixed bottom-4 left-2 right-2 text-xs z-50 grid place-items-center pointer-events-none"
+      >
+        <div
+          class="p-2 mx-auto bg-default shadow-md rounded-3xl flex items-center justify-center gap-2"
+        >
+          <UIcon
+            name="i-tabler-refresh"
+            class="animate-spin"
+          />
+          {{ $t('syncing') }}
+        </div>
+      </div>
+    </Transition>
   </UApp>
 </template>

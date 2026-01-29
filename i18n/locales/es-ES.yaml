@@ -126,15 +126,25 @@ sorting:
   by_title: Por título
 
 onboarding:
-  title: ¡Hola!
-  description: Minimind es una herramienta sencilla para crear notas, tareas y listas. Todos tus datos se almacenan en tu dispositivo sin necesidad de registrar. Pronto podrás sincronizar tus datos para acceder a ellos desde cualquier lugar.
-  start: Empezar
+  title: Bienvenida a Minimind
+  description:
+    - Maneja tus notas, tareas y listas sin conexión. La sincronización es opcional.
+    - Organiza y céntrate usando contextos. Markdown incluido.
+    - Tus datos son tuyos.
+  start: Empezar ahora
+  start_info:
+    - Sin registro
+    - Todo guardado en tu dispositivo
+  sign_up: Registrarme
+  sign_up_info:
+    - Opcional
+    - Accede desde cualquier sitio
   sync_cloud: Sincronizar con la nube
   sync_data: Sincronizar tus datos
 
 support:
   support_us: Apoya Minimind
-  title: Apoya a Minimind
+  title: Apoya Minimind
   description:
     - He creado Minimind como una alternativa pequeña, ética y europea a un montón de herramientas de toma de notas y gestión de tareas que me resultaban demasiado enormes y pesadas o que pertenecían a grandes corporaciones con las que cada vez me gusta menos tratar.
     - Si te gusta Minimind (¡o la idea!) y quieres ayudarme a que siga evolucionando y mejorando, puedes dejar un donativo. Te estaré eternamente agradecido.

@@ -1,14 +1,12 @@
 <script lang="ts" setup>
-const user = useSupabaseUser()
-const { isSyncing } = useSync()
+const { online } = defineProps<{
+  online: boolean
+}>()
 
 const icon = computed(() => {
-  if (user.value === null) {
+  if (online === null) {
     console.log('no user')
     return 'i-tabler-cloud-off'
-  }
-  if (isSyncing.value) {
-    return 'i-tabler-refresh'
   }
   return 'i-tabler-cloud'
 })

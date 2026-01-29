@@ -7,7 +7,7 @@
     color="primary"
     variant="outline"
     size="xl"
-    icon="i-tabler-heart"
+    icon="i-tabler-coins"
     class="w-full"
   />
 </template>

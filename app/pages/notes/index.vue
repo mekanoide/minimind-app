@@ -19,13 +19,9 @@ const selectedNotes = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
 
 async function handleAddNote() {
-  const newTitle = `${t('notes.new')} ${new Date().toLocaleString()}`
-  try {
-    const note = await notesStore.addNewNote(newTitle)
-    navigateTo(`/notes/${note?.id}`)
-  } catch (error) {
-    console.error(error)
-  }
+  const newTitle = t('notes.new')
+  const note = await notesStore.addNewNote(newTitle)
+  navigateTo(`/notes/${note?.id}`)
 }
 
 function handleStartSelectionMode() {
