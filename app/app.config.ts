@@ -35,7 +35,8 @@ export default defineAppConfig({
         {
           color: 'neutral',
           variant: 'ghost',
-          class: 'hover:bg-neutral-900/10 hover:dark:bg-neutral-100/10'
+          class:
+            'hover:bg-neutral-900/10 hover:dark:bg-neutral-100/10 active:bg-neutral-900/20 active:dark:bg-neutral-100/20'
         }
       ]
     },

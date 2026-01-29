@@ -128,8 +128,18 @@ sorting:
 
 onboarding:
   title: Minimind helps you manage your life
-  description: Minimind is a simple tool for creating notes, tasks, and lists. All your data is stored on your device without needing to register. Soon you'll be able to sync your data in order to access it anywhere.
+  description:
+    - Your notes, tasks and lists without connection. Synchronization is optional.
+    - Organize and focus using contexts. Markdown included.
+    - Your data is yours.
   start: Start now
+  start_info:
+    - No registration
+    - Everything is saved on your device
+  sign_up: Sign up
+  sign_up_info:
+    - Optional
+    - Access from any device
   sync_cloud: Sync with cloud
   sync_data: Sync your data
 

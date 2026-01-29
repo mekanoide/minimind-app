@@ -18,14 +18,8 @@ const selectedLists = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
 
 async function handleAddList() {
-  try {
-    const list = await listsStore.addNewList(
-      `${t('lists.new_list')} ${new Date().toLocaleString()}`
-    )
-    navigateTo(`/lists/${list?.id}`)
-  } catch (error) {
-    console.error(error)
-  }
+  const list = await listsStore.addNewList(t('lists.new_list'))
+  navigateTo(`/lists/${list?.id}`)
 }
 
 function handleStartSelectionMode() {

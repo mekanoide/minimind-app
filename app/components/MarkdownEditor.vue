@@ -56,9 +56,7 @@ const editor = useEditor({
       }
     }),
     Placeholder.configure({
-      placeholder: props.placeholder || '...',
-      emptyEditorClass: 'is-empty',
-      emptyNodeClass: 'is-empty'
+      placeholder: props.placeholder
     }),
     CodeBlockLowlight.configure({
       lowlight,
