@@ -152,16 +152,16 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <LazyAdaptativeMenu
+      <LazyResponsiveMenu
         v-model="isShowingMenu"
         :items="menuItems"
       />
-      <LazyAdaptativeDialog v-model="isShowingLabels">
+      <LazyResponsiveDialog v-model="isShowingLabels">
         <LabelSelector
           v-if="note"
           v-model="note.labels"
         />
-      </LazyAdaptativeDialog>
+      </LazyResponsiveDialog>
     </PageHeader>
     <!-- Content -->
     <MarkdownEditor

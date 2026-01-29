@@ -49,9 +49,9 @@ useDynamicFavicon()
       color="var(--ui-primary)"
       :height="4"
     />
-    <AdaptativeDialog v-model="contextsStore.isShowingContexts">
+    <ResponsiveDialog v-model="contextsStore.isShowingContexts">
       <ContextSelector @close="handleCloseContextSelector" />
-    </AdaptativeDialog>
+    </ResponsiveDialog>
     <ConfirmationDialog />
 
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />

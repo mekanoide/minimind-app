@@ -10,7 +10,7 @@ const isOpen = computed({
 </script>
 
 <template>
-  <AdaptativeDialog
+  <ResponsiveDialog
     v-model="isOpen"
     :title="confirmation?.title"
   >
@@ -33,5 +33,5 @@ const isOpen = computed({
         @click="confirm"
       />
     </footer>
-  </AdaptativeDialog>
+  </ResponsiveDialog>
 </template>

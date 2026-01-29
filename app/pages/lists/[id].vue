@@ -204,7 +204,7 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <LazyAdaptativeMenu
+      <LazyResponsiveMenu
         v-model="isShowingMenu"
         :items="menuItems"
       />
@@ -236,7 +236,7 @@ watchDebounced(
         @add="handleAddNewItem"
       />
     </div>
-    <AdaptativeDialog
+    <ResponsiveDialog
       v-if="itemToEdit"
       v-model="isEditingItem"
       @close="handleCloseItemEdition"
@@ -264,7 +264,7 @@ watchDebounced(
           @click="handleRemoveItem"
         />
       </UForm>
-    </AdaptativeDialog>
+    </ResponsiveDialog>
   </article>
 </template>
 
