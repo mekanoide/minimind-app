@@ -8,8 +8,8 @@ const error = useError()
 const clear = {
   label: t('back_home'),
   color: 'neutral',
-  size: 'xl',
-  icon: 'i-tabler-arrow-left'
+  variant: 'solid',
+  size: 'lg'
 }
 </script>
 

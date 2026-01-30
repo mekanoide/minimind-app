@@ -15,6 +15,7 @@ const { t } = useI18n()
 const list = ref<List | null>(null)
 const isShowingMenu = ref<boolean>(false)
 const isEditingItem = ref<boolean>(false)
+const isInitialLoad = ref<boolean>(true)
 const itemToEdit = ref<ListItem | null>(null)
 
 const menuItems = [
@@ -178,6 +179,11 @@ function handleAddNewItem(item: Partial<ListItem>) {
 watchDebounced(
   list,
   () => {
+    if (isInitialLoad.value) {
+      isInitialLoad.value = false
+      console.log('Initial load finished')
+      return
+    }
     updateList()
   },
   {

@@ -13,6 +13,7 @@ const notesStore = useNotesStore()
 const { t } = useI18n()
 
 const note = ref<Note | null>(null)
+const isInitialLoad = ref<boolean>(true)
 const isShowingMenu = ref<boolean>(false)
 const isShowingLabels = ref<boolean>(false)
 
@@ -83,11 +84,7 @@ async function handleUpdateNote() {
 
 onMounted(async () => {
   const noteId = route.params.id as string
-  try {
-    note.value = await notesStore.getNoteById(noteId)
-  } catch (error) {
-    console.error(error)
-  }
+  note.value = await notesStore.getNoteById(noteId)
 })
 
 function handleBack() {
@@ -126,6 +123,11 @@ async function handleDelete() {
 watchDebounced(
   note,
   () => {
+    if (isInitialLoad.value) {
+      isInitialLoad.value = false
+      console.log('Initial load finished')
+      return
+    }
     handleUpdateNote()
   },
   {

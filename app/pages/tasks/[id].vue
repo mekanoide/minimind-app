@@ -12,6 +12,7 @@ const tasksStore = useTasksStore()
 const { t } = useI18n()
 const task = ref<Task | null>(null)
 const isShowingMenu = ref<boolean>(false)
+const isInitialLoad = ref<boolean>(true)
 
 const menuItems = [
   {
@@ -41,7 +42,7 @@ async function updateTask() {
 function handleExport() {}
 
 function handleMoveToAnotherContext() {
-  tasksStore.removeTask(task.value?.id, contextId.value)
+  tasksStore.removeTask(task.value?.id, contextSlot.value)
 }
 
 function handleBack() {
@@ -85,6 +86,11 @@ onMounted(async () => {
 watchDebounced(
   task,
   () => {
+    if (isInitialLoad.value) {
+      isInitialLoad.value = false
+      console.log('Initial load finished')
+      return
+    }
     updateTask()
   },
   {
