@@ -136,7 +136,7 @@ watchDebounced(
     </PageHeader>
     <div
       v-if="task"
-      class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-4 items-center bg-default mx-auto"
+      class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-2 items-center bg-default mx-auto overflow-x-auto"
       style="width: min(100%, 80ch)"
     >
       <DeadlinePicker

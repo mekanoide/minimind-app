@@ -7,7 +7,7 @@ export type Base = {
   syncedAt: number | null
 }
 
-export type Priority = 'low' | 'medium' | 'high'
+export type Priority = 'low' | 'medium' | 'high' | null
 
 export type Context = Omit<Base, 'contextSlot'> & {
   slot: number

@@ -24,6 +24,16 @@ const completed = computed({
   }
 })
 
+const priorityIcon = computed(() => {
+  if (task.priority === 'high') return 'i-tabler-flame'
+  return 'i-tabler-zzz'
+})
+
+const priorityColor = computed(() => {
+  if (task.priority === 'high') return 'text-primary'
+  return 'text-neutral-500'
+})
+
 function handleEditTask() {
   navigateTo(`/tasks/${task.id}`)
 }
@@ -64,6 +74,11 @@ function handleEditTask() {
           <DateTag
             v-if="task.dueDate"
             :date="task.dueDate"
+          />
+          <UIcon
+            v-if="task.priority === 'high' || task.priority === 'low'"
+            :class="priorityColor"
+            :name="priorityIcon"
           />
         </div>
       </div>

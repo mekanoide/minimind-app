@@ -208,16 +208,25 @@ remove_from_favourites: Eliminar de favoritos
 toggle_favourites: Alternar favoritos
 delete_selected: Eliminar seleccionados
 exit_select_mode: Salir de modo de selección
+unset: Sin establecer
 
-headings:
-  h1: Encabezado 1
-  h2: Encabezado 2
-  h3: Encabezado 3
+editor:
+  headings:
+    h1: Encabezado 1
+    h2: Encabezado 2
+    h3: Encabezado 3
+  normal_text: Texto normal
+  bold: Negrita
+  italic: Cursiva
+  underline: Subrayado
+  strikethrough: Tachado
+  bullet_list: Listado
+  ordered_list: Listado numerado
+  check_list: Listado de verificación
+  code_block: Bloque de código
 
 priority:
   label: Prioridad
   low: Baja
   medium: Media
   high: Alta
-
-normal_text: Normal

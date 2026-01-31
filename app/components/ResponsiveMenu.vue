@@ -12,10 +12,6 @@ const props = defineProps<{
 
 const open = defineModel<boolean>()
 
-function handleOpen() {
-  open.value = true
-}
-
 function handleClick(callback: () => void) {
   callback()
   open.value = false
@@ -27,7 +23,7 @@ function handleClick(callback: () => void) {
   <UDropdownMenu
     v-if="isDesktop"
     :items="props.items"
-    size="lg"
+    size="xl"
   >
     <!--     <UButton
       :icon="props.icon || 'i-tabler-dots-vertical'"
@@ -40,9 +36,9 @@ function handleClick(callback: () => void) {
   <!-- Mobile: Drawer -->
   <UDrawer
     v-else
+    v-model:open="open"
     :handle="false"
     inset
-    v-model:open="open"
   >
     <!--     <UButton
       :icon="props.icon || 'i-tabler-dots-vertical'"
@@ -59,7 +55,7 @@ function handleClick(callback: () => void) {
           :key="item.label"
           variant="ghost"
           color="neutral"
-          size="lg"
+          size="xl"
           :label="item.label"
           :icon="item.icon"
           @click="handleClick(item.onClick)"
