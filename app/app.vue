@@ -53,8 +53,6 @@ useDynamicFavicon()
       <ContextSelector @close="handleCloseContextSelector" />
     </ResponsiveDialog>
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <OnboardingPanel />
-    <!--     <OnboardingPanel /> -->
     <Transition
       appear
       name="slide-up"
