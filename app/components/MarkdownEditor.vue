@@ -136,10 +136,6 @@ const words = computed(() => {
   )
 })
 
-function handleDeselectText() {
-  editor.value?.commands.deselect()
-}
-
 watch(textValue, () => {
   textOptions.find((item) => item.value === textValue.value)?.onClick()
 })
@@ -160,7 +156,7 @@ onBeforeUnmount(() => {
     <!-- Editor -->
     <EditorContent
       :editor="editor"
-      class="overflow-y-auto"
+      class="pb-4"
     />
     <ResponsiveBubbleMenu
       v-if="editor"

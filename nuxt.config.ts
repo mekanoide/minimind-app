@@ -23,7 +23,8 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxt/image',
     '@nuxtjs/supabase',
-    '@nuxt/test-utils/module'
+    '@nuxt/test-utils/module',
+    'nuxt-og-image'
   ],
   css: ['@/assets/css/main.css'],
   app: {
