@@ -23,7 +23,7 @@ const calendarValue = computed({
 
 const formattedDate = computed(() => {
   if (!model.value) {
-    return t('select_deadline')
+    return t('deadline')
   }
   const date = new Date(model.value)
   const options: Intl.DateTimeFormatOptions = {

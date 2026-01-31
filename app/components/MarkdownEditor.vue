@@ -156,15 +156,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section
-    ref="editorContainer"
-    class="mx-auto"
-    style="width: min(100%, 80ch)"
-  >
+  <section ref="editorContainer">
     <!-- Editor -->
     <EditorContent
       :editor="editor"
-      class="p-6 md:py-8 overflow-y-auto"
+      class="overflow-y-auto"
     />
     <ResponsiveBubbleMenu
       v-if="editor"
@@ -173,7 +169,7 @@ onBeforeUnmount(() => {
     />
     <footer
       v-if="editor"
-      class="sticky bottom-2 mx-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
+      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
     >
       <div class="flex items-center">
         <span> {{ words }} {{ $t('words') }} </span>

@@ -187,6 +187,7 @@ characters: caracteres
 updated_at: Actualizado el
 created_at: Creado el
 select_deadline: Seleccionar fecha límite
+deadline: Vencimiento
 content_placeholder: Escribe algo...
 content_markdown_placeholder: Escribe algo (puedes usar Markdown)...
 sort_by: Ordenar por
@@ -212,5 +213,11 @@ headings:
   h1: Encabezado 1
   h2: Encabezado 2
   h3: Encabezado 3
+
+priority:
+  label: Prioridad
+  low: Baja
+  medium: Media
+  high: Alta
 
 normal_text: Normal

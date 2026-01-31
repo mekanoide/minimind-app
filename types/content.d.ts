@@ -7,6 +7,8 @@ export type Base = {
   syncedAt: number | null
 }
 
+export type Priority = 'low' | 'medium' | 'high'
+
 export type Context = Omit<Base, 'contextSlot'> & {
   slot: number
   name: string
@@ -45,6 +47,7 @@ export type Note = Base & {
 export type Task = Base & {
   title: string
   description: string
+  priority: Priority
   completed: boolean
   labels?: string[]
   dueDate?: number

@@ -31,7 +31,7 @@ function handleEditTask() {
 
 <template>
   <div
-    class="flex items-start gap-2 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
+    class="flex items-start gap-4 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
   >
     <!-- Task card container -->
     <TaskProgress v-model="completed" />

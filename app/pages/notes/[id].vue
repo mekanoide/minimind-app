@@ -154,24 +154,37 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <LazyResponsiveMenu
+      <ResponsiveMenu
         v-model="isShowingMenu"
         :items="menuItems"
-      />
-      <LazyResponsiveDialog v-model="isShowingLabels">
+      >
+        <UButton
+          variant="ghost"
+          icon="i-tabler-dots-vertical"
+          class="text-inherit"
+          :aria-label="$t('open_menu')"
+        />
+      </ResponsiveMenu>
+      <ResponsiveDialog v-model="isShowingLabels">
         <LabelSelector
           v-if="note"
           v-model="note.labels"
         />
-      </LazyResponsiveDialog>
+      </ResponsiveDialog>
     </PageHeader>
     <!-- Content -->
-    <MarkdownEditor
+    <div
       v-if="note"
-      v-model="note.content"
-      autofocus
-      class="mt-18"
-      :placeholder="$t('content_markdown_placeholder')"
-    />
+      class="z-10 max-w-3xl mx-auto px-4"
+      style="width: min(100%, 80ch)"
+    >
+      <MarkdownEditor
+        v-if="note"
+        v-model="note.content"
+        autofocus
+        class="mt-18"
+        :placeholder="$t('content_markdown_placeholder')"
+      />
+    </div>
   </article>
 </template>

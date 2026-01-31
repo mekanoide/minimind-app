@@ -188,6 +188,7 @@ characters: characters
 updated_at: Updated at
 created_at: Created at
 select_deadline: Select a deadline
+deadline: Deadline
 content_placeholder: Write something...
 content_markdown_placeholder: Write something (you can use Markdown)...
 sort_by: Sort by
@@ -213,5 +214,11 @@ headings:
   h1: Heading 1
   h2: Heading 2
   h3: Heading 3
+
+priority:
+  label: Priority
+  low: Low
+  medium: Medium
+  high: High
 
 normal_text: Normal

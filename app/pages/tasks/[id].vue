@@ -20,11 +20,11 @@ const menuItems = [
     icon: 'i-tabler-download',
     onClick: handleExport
   },
-  {
+  /*   {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-left-from-arc',
     onClick: handleMoveToAnotherContext
-  },
+  }, */
   {
     label: t('tasks.delete'),
     icon: 'i-tabler-trash',
@@ -39,12 +39,14 @@ async function updateTask() {
   await tasksStore.updateTask(taskUpdates)
 }
 
-function handleExport() {}
-
-function handleMoveToAnotherContext() {
-  tasksStore.removeTask(task.value?.id, contextSlot.value)
+function handleExport() {
+  // TODO: implement export
 }
 
+/* function handleMoveToAnotherContext() {
+  tasksStore.removeTask(task.value?.id, contextSlot.value)
+}
+ */
 function handleBack() {
   navigateTo('/tasks')
 }
@@ -119,17 +121,40 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <LazyResponsiveMenu
+      <ResponsiveMenu
         v-model="isShowingMenu"
         :items="menuItems"
-      />
+      >
+        <UButton
+          variant="ghost"
+          color="neutral"
+          class="text-inherit"
+          icon="i-tabler-dots-vertical"
+          :aria-label="$t('open_menu')"
+        />
+      </ResponsiveMenu>
     </PageHeader>
     <div
       v-if="task"
-      class="fixed top-18 z-20 w-full bottom-0"
+      class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-4 items-center bg-default mx-auto"
+      style="width: min(100%, 80ch)"
     >
-      <UForm class="p-4 gap-4 grid">
-        <UFormField :label="$t('description_label')">
+      <DeadlinePicker
+        v-model="task.dueDate"
+        class="justify-self-start"
+      />
+      <PrioritySelector v-model="task.priority" />
+    </div>
+    <div
+      v-if="task"
+      class="z-10 max-w-3xl mx-auto px-4"
+      style="width: min(100%, 80ch)"
+    >
+      <MarkdownEditor
+        v-model="task.description"
+        :placeholder="$t('description_placeholder')"
+      />
+      <!-- 
           <UTextarea
             v-model="task.description"
             variant="outline"
@@ -140,15 +165,9 @@ watchDebounced(
             :maxrows="12"
             :placeholder="$t('description_placeholder')"
           />
-        </UFormField>
-        <UFormField :label="$t('deadline_label')">
-          <DatePicker
-            v-model="task.dueDate"
-            class="justify-self-start"
-          />
-        </UFormField>
-        <!-- <LabelSelector v-if="task" v-model="task.labels" /> -->
-      </UForm>
+ -->
+
+      <!-- <LabelSelector v-if="task" v-model="task.labels" /> -->
     </div>
   </article>
 </template>

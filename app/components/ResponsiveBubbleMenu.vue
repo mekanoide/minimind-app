@@ -26,40 +26,27 @@ function handleDeselectText() {
       class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-2xl z-10"
       :options="{ placement: 'bottom' }"
     >
-      <UButton
+      <ToolbarButton
         icon="i-tabler-bold"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.bold')"
         :active="editor.isActive('bold')"
         @click="editor.chain().focus().toggleBold().run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-tabler-italic"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.italic')"
         :active="editor.isActive('italic')"
         @click="editor.chain().focus().toggleItalic().run()"
       />
-      <UButton
-        type="button"
+      <ToolbarButton
         icon="i-tabler-underline"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.underline')"
         :active="editor.isActive('underline')"
         @click="editor.chain().focus().toggleUnderline().run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-tabler-strikethrough"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.strikethrough')"
         :active="editor.isActive('strike')"
         @click="editor.chain().focus().toggleStrike().run()"
       />
@@ -67,30 +54,27 @@ function handleDeselectText() {
         role="separator"
         class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
-      <UButton
+      <ToolbarButton
         icon="i-tabler-list"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.bulletList')"
         :active="editor.isActive('bulletList')"
         @click="editor.chain().focus().toggleBulletList().run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-tabler-list-numbers"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.orderedList')"
         :active="editor.isActive('orderedList')"
         @click="editor.chain().focus().toggleOrderedList().run()"
       />
-      <UButton
+      <ToolbarButton
+        icon="i-tabler-list-check"
+        :label="$t('editor.checkList')"
+        :active="editor.isActive('taskList')"
+        @click="editor.chain().focus().toggleTaskList().run()"
+      />
+      <ToolbarButton
         icon="i-tabler-code"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('editor.codeBlock')"
         :active="editor.isActive('codeBlock')"
         @click="editor.chain().focus().toggleCodeBlock().run()"
       />
@@ -98,39 +82,27 @@ function handleDeselectText() {
         role="separator"
         class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
-      <UButton
+      <ToolbarButton
         icon="i-mingcute-heading-1-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('headings.h1')"
         :active="editor.isActive('heading', { level: 1 })"
         @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-mingcute-heading-2-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('headings.h2')"
         :active="editor.isActive('heading', { level: 2 })"
         @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-mingcute-heading-3-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('headings.h3')"
         :active="editor.isActive('heading', { level: 3 })"
         @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
       />
-      <UButton
+      <ToolbarButton
         icon="i-mingcute-text-fill"
-        variant="ghost"
-        size="lg"
-        class="text-neutral-900 dark:text-neutral-200 hover:bg-primary hover:text-neutral-900"
-        active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+        :label="$t('normal_text')"
         :active="editor.isActive('paragraph')"
         @click="editor.chain().focus().setParagraph().run()"
       />
@@ -141,44 +113,27 @@ function handleDeselectText() {
     class="overflow-y-auto"
     @close="handleDeselectText"
   >
-    <UButton
+    <ToolbarButton
       icon="i-tabler-bold"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.bold')"
       :active="editor.isActive('bold')"
       @click="editor.chain().focus().toggleBold().run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-tabler-italic"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.italic')"
       :active="editor.isActive('italic')"
       @click="editor.chain().focus().toggleItalic().run()"
     />
-    <UButton
-      type="button"
+    <ToolbarButton
       icon="i-tabler-underline"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.underline')"
       :active="editor.isActive('underline')"
       @click="editor.chain().focus().toggleUnderline().run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-tabler-strikethrough"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.strikethrough')"
       :active="editor.isActive('strike')"
       @click="editor.chain().focus().toggleStrike().run()"
     />
@@ -186,33 +141,27 @@ function handleDeselectText() {
       role="separator"
       class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
     />
-    <UButton
+    <ToolbarButton
       icon="i-tabler-list"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.bulletList')"
       :active="editor.isActive('bulletList')"
       @click="editor.chain().focus().toggleBulletList().run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-tabler-list-numbers"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.orderedList')"
       :active="editor.isActive('orderedList')"
       @click="editor.chain().focus().toggleOrderedList().run()"
     />
-    <UButton
+    <ToolbarButton
+      icon="i-tabler-list-check"
+      :label="$t('editor.checkList')"
+      :active="editor.isActive('taskList')"
+      @click="editor.chain().focus().toggleTaskList().run()"
+    />
+    <ToolbarButton
       icon="i-tabler-code"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('editor.codeBlock')"
       :active="editor.isActive('codeBlock')"
       @click="editor.chain().focus().toggleCodeBlock().run()"
     />
@@ -220,43 +169,27 @@ function handleDeselectText() {
       role="separator"
       class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
     />
-    <UButton
+    <ToolbarButton
       icon="i-mingcute-heading-1-fill"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('headings.h1')"
       :active="editor.isActive('heading', { level: 1 })"
       @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-mingcute-heading-2-fill"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('headings.h2')"
       :active="editor.isActive('heading', { level: 2 })"
       @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-mingcute-heading-3-fill"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('headings.h3')"
       :active="editor.isActive('heading', { level: 3 })"
       @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-mingcute-text-fill"
-      variant="ghost"
-      color="neutral"
-      size="xl"
-      class="text-neutral-900 dark:text-neutral-200 hover:bg-neutral-200 hover:dark:bg-neutral-800"
-      active-class="bg-primary dark:bg-primary text-neutral-900! dark:text-neutral-900!"
+      :label="$t('normal_text')"
       :active="editor.isActive('paragraph')"
       @click="editor.chain().focus().setParagraph().run()"
     />

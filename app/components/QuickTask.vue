@@ -45,7 +45,7 @@ function handleCloseTask(): void {
         :placeholder="$t('tasks.new_task_placeholder')"
       />
       <div>
-        <DatePicker
+        <DeadlinePicker
           v-model="date"
           @click.stop
         />

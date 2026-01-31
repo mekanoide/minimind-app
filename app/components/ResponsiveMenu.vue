@@ -29,12 +29,13 @@ function handleClick(callback: () => void) {
     :items="props.items"
     size="lg"
   >
-    <UButton
+    <!--     <UButton
       :icon="props.icon || 'i-tabler-dots-vertical'"
       variant="ghost"
       :ui="{ base: 'text-current hover:bg-white/20' }"
       :title="$t('open_menu')"
-    />
+    /> -->
+    <slot />
   </UDropdownMenu>
   <!-- Mobile: Drawer -->
   <UDrawer
@@ -43,13 +44,14 @@ function handleClick(callback: () => void) {
     inset
     v-model:open="open"
   >
-    <UButton
+    <!--     <UButton
       :icon="props.icon || 'i-tabler-dots-vertical'"
       variant="ghost"
       :ui="{ base: 'text-current hover:bg-white/20' }"
       :title="$t('open_menu')"
       @click="handleOpen"
-    />
+    /> -->
+    <slot />
     <template #body>
       <div class="grid gap-2">
         <UButton

@@ -210,10 +210,17 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <LazyResponsiveMenu
+      <ResponsiveMenu
         v-model="isShowingMenu"
         :items="menuItems"
-      />
+      >
+        <UButton
+          variant="ghost"
+          icon="i-tabler-dots-vertical"
+          class="text-inherit"
+          :aria-label="$t('open_menu')"
+        />
+      </ResponsiveMenu>
     </PageHeader>
     <div class="flex flex-col px-4 pb-24 mt-20">
       <draggable

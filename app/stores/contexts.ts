@@ -154,12 +154,6 @@ export const useContextsStore = defineStore('contexts', () => {
         position: 1,
         name: t('contexts.defaults.life'),
         color: CONTEXT_COLOR_NAMES[0]!
-      },
-      {
-        slot: 2,
-        position: 2,
-        name: t('contexts.defaults.work'),
-        color: CONTEXT_COLOR_NAMES[6]!
       }
     ]
 
