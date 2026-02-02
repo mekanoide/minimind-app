@@ -74,6 +74,7 @@ settings:
   your_data: Your data
   clear_local_data: Clear local data
   clear_data: Clear all data
+  clear_data_description: This action will delete all your data stored in this device.
   clear_local_data_confirmation: Clear local data?
   clear_local_data_description: This action will delete all your data on this device and cannot be undone.
   account: Account
@@ -103,6 +104,8 @@ auth:
   forgot_password: Forgot password?
   reset_password: Reset password
   reset_password_description: Please enter the email address associated with your account and we'll send you a link to reset your password.
+  change_password: Change password
+  change_password_description: In order to change your password, you'll need to enter the email address associated with your account and we'll send you a link to reset your password.
   reset_password_confirmed: Success!
   reset_password_confirmed_description: Please check your inbox. If your email is in our database, we'll send you a link to reset your password.
   back_to_login: Back to login

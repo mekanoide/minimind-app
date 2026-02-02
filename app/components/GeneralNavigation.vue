@@ -37,7 +37,7 @@ function handleClose() {
         :to="item.to"
         size="xl"
         exact-active-class="bg-primary text-inverted"
-        class="flex items-center gap-2 p-2 rounded-3xl font-semibold transition-all duration-300"
+        class="flex items-center gap-2 p-2 rounded-3xl font-bold transition-all duration-300"
         @click="handleClose"
       >
         <UIcon
@@ -51,7 +51,7 @@ function handleClose() {
     <NuxtLink
       to="/settings"
       size="xl"
-      class="flex items-center gap-2 rounded-3xl p-2 font-semibold transition-all duration-300"
+      class="flex items-center gap-2 rounded-3xl p-2 font-bold transition-all duration-300"
       @click="handleClose"
     >
       <UIcon

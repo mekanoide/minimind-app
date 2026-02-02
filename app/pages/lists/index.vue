@@ -141,7 +141,7 @@ onMounted(() => {
     <div class="space-y-4">
       <h2
         v-if="listsStore.sortedFavouriteLists.length > 0"
-        class="font-semibold text-neutral-500"
+        class="font-bold text-neutral-500"
       >
         {{ $t('lists.favourite_lists') }}
       </h2>
@@ -160,7 +160,7 @@ onMounted(() => {
           listsStore.sortedFavouriteLists.length > 0 &&
           listsStore.sortedRegularLists.length > 0
         "
-        class="font-semibold text-neutral-500"
+        class="font-bold text-neutral-500"
       >
         {{ $t('lists.regular_lists') }}
       </h2>

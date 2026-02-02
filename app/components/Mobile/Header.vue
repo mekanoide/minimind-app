@@ -37,7 +37,7 @@ function handleLogout() {
       </USlideover>
     </div>
     <!-- Title -->
-    <div class="col-start-2 grid items-center justify-center font-semibold">
+    <div class="col-start-2 grid items-center justify-center font-bold">
       <UButton
         variant="solid"
         class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"

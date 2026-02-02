@@ -33,7 +33,7 @@ function handleAddNewContext() {
 <template>
   <section class="space-y-4">
     <header class="flex gap-2 justify-between items-center">
-      <h3 class="font-semibold flex-1">{{ $t('contexts.selector_title') }}</h3>
+      <h3 class="font-bold flex-1">{{ $t('contexts.selector_title') }}</h3>
     </header>
     <!--     <ul class="space-y-2">  
       <li

@@ -41,7 +41,7 @@ onLongPress(cardRef, handleLongPress, {
     <!-- list card container -->
     <h3
       v-if="list.title"
-      class="font-semibold"
+      class="font-bold"
     >
       {{ list.title }}
     </h3>

@@ -7,7 +7,6 @@ import type {
 } from '../../types/supabase'
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
-import { is } from 'zod/v4/locales'
 
 /**
  * Sync intervals in milliseconds

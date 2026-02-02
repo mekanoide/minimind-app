@@ -12,8 +12,8 @@ export function useAuth() {
     email: string,
     password: string
   ): Promise<{
-    data: any
-    error: any
+    data: unknown
+    error: unknown
   }> {
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -33,8 +33,8 @@ export function useAuth() {
     email: string,
     password: string
   ): Promise<{
-    data: any
-    error: any
+    data: unknown
+    error: unknown
   }> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,

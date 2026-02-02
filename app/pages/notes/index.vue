@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { useNotesStore } from '../../stores/notes'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
-import type { SortByOption, SortConfig } from '../../../types/sorting'
+import type {
+  SortByOption,
+  SortConfig,
+  SortOrder
+} from '../../../types/sorting'
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
@@ -67,8 +71,8 @@ const sortOptions = [
 
 const sortConfig = computed({
   get: (): SortConfig => ({
-    by: notesStore.sortBy,
-    order: notesStore.sortOrder
+    by: notesStore.sortBy as SortByOption,
+    order: notesStore.sortOrder as SortOrder
   }),
   set: (value: SortConfig): void => {
     if (value.by !== notesStore.sortBy) {
@@ -148,7 +152,7 @@ onMounted(() => {
     <div class="space-y-4">
       <h2
         v-if="notesStore.sortedFavouriteNotes.length > 0"
-        class="font-semibold text-neutral-500"
+        class="font-bold text-neutral-500"
       >
         {{ $t('notes.favourite_notes') }}
       </h2>
@@ -167,7 +171,7 @@ onMounted(() => {
           notesStore.sortedFavouriteNotes.length > 0 &&
           notesStore.sortedRegularNotes.length > 0
         "
-        class="font-semibold text-neutral-500"
+        class="font-bold text-neutral-500"
       >
         {{ $t('notes.regular_notes') }}
       </h2>

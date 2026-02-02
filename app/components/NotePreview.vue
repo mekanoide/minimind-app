@@ -38,7 +38,7 @@ const preview = computed(() => useMarkdown(note.preview))
   >
     <h3
       v-if="note.title"
-      class="font-semibold"
+      class="font-bold"
     >
       {{ note.title }}
     </h3>

@@ -1,5 +1,6 @@
 <script setup>
 const dbOps = useDatabase()
+const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 
 const { t, locale, locales, setLocale } = useI18n()
@@ -35,7 +36,7 @@ async function handleDeleteAccount() {
   <div class="space-y-12">
     <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold">{{ $t('settings.language') }}</h2>
+      <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
       <ULocaleSelect
         :model-value="locale"
         :locales="Object.values(locales)"
@@ -44,7 +45,7 @@ async function handleDeleteAccount() {
       />
     </section>
     <section>
-      <h2 class="text-lg font-semibold">{{ $t('settings.color_mode') }}</h2>
+      <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
       <UColorModeSelect
         class="mt-4"
         size="xl"
@@ -52,17 +53,36 @@ async function handleDeleteAccount() {
       />
     </section>
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold">
+      <h2 class="text-xl font-bold">
         {{ $t('settings.your_data') }}
       </h2>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.clear_data_description') }}
+      </p>
       <UButton
         size="xl"
         :label="$t('settings.clear_local_data')"
         @click="handleDeleteData"
       />
     </section>
-    <section class="space-y-4">
-      <h2 class="text-lg font-semibold">{{ $t('settings.account') }}</h2>
+    <section
+      v-if="user"
+      class="space-y-4"
+    >
+      <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
+      <h3 class="font-bold">{{ $t('auth.change_password') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('auth.change_password_description') }}
+      </p>
+      <UButton
+        size="xl"
+        :label="$t('auth.change_password')"
+        to="/reset-password"
+      />
+      <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.delete_account_description') }}
+      </p>
       <UButton
         size="xl"
         :label="$t('settings.delete_account')"

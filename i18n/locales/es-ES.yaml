@@ -71,7 +71,9 @@ contexts:
 settings:
   title: Ajustes
   language: Idioma
+  your_data: Tus datos
   clear_local_data: Borrar datos locales
+  clear_data_description: Esto borrará todos los datos almacenados en este dispositivo.
   clear_data: Borrar datos
   clear_local_data_confirmation: ¿Borrar datos locales?
   clear_local_data_description: Esto borrará todos los datos almacenados en este dispositivo y no se puede deshacer.
@@ -101,6 +103,8 @@ auth:
   trust_device: Confiar en este dispositivo
   reset_password: Restablecer contraseña
   reset_password_description: Por favor, introduce el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
+  change_password: Cambiar contraseña
+  change_password_description: Para cambiar tu contraseña, tendrás que introducir el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
   reset_password_confirmed: ¡Éxito!
   reset_password_confirmed_description: Por favor, revisa tu bandeja de entrada. Si tu correo está en nuestra base de datos, te enviaremos un enlace para restablecer tu contraseña.
   back_to_login: Volver al inicio de sesión

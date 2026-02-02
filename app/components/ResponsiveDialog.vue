@@ -28,7 +28,7 @@ function handleClose() {
       <div class="p-4">
         <h2
           v-if="props.title"
-          class="text-lg font-semibold mb-4"
+          class="text-lg font-bold mb-4"
         >
           {{ props.title }}
         </h2>

@@ -107,8 +107,7 @@ export default defineAppConfig({
     inputMenu: {
       slots: {
         base: 'rounded-3xl',
-        tagsItem:
-          'rounded-3xl bg-primary text-inverted font-semibold ring-none',
+        tagsItem: 'rounded-3xl bg-primary text-inverted font-bold ring-none',
         tagsItemDelete: 'text-inverted'
       }
     },
@@ -163,7 +162,7 @@ export default defineAppConfig({
     selectMenu: {
       slots: {
         base: 'rounded-3xl',
-        tagsItem: 'rounded-3xl bg-primary dark:text-inverted font-semibold',
+        tagsItem: 'rounded-3xl bg-primary dark:text-inverted font-bol',
         tagsItemDelete: 'text-inverted'
       }
     },
