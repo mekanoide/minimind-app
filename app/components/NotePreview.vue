@@ -44,8 +44,8 @@ const preview = computed(() => useMarkdown(note.preview))
     </h3>
     <div
       v-if="preview"
-      v-html="preview"
       class="text-sm line-clamp-3 mt-2"
+      v-html="preview"
     />
     <footer class="mt-2">
       <span class="text-xs text-neutral-500">

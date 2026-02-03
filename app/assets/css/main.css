@@ -135,7 +135,7 @@ html {
   }
 
   & h4 {
-    @apply text-base font-bol;
+    @apply text-base font-bold;
   }
 
   & > *:not(h1, h2, h3, h4) {

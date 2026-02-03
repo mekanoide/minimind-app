@@ -1,5 +1,5 @@
 import type { Change, HookCallback, TableKey } from '../../types/database'
-import type { Entity } from '../../types/content'
+import type { Content } from '../../types/content'
 import { db } from '../services/db'
 import type Dexie from 'dexie'
 import { liveQuery } from 'dexie'
@@ -7,28 +7,28 @@ import { liveQuery } from 'dexie'
 export function useDatabase() {
   const subscriptions: Array<() => void> = []
 
-  async function get<T extends Entity>(table: TableKey): Promise<T[]> {
+  async function get<T extends Content>(table: TableKey): Promise<T[]> {
     return db[table].toArray() as unknown as T[]
   }
 
-  async function getItems<T extends Entity>(key: TableKey): Promise<T[]> {
+  async function getItems<T extends Content>(key: TableKey): Promise<T[]> {
     return db[key]
-      .filter((item: Entity) => item.deletedAt === null)
+      .filter((item: Content) => item.deletedAt === null)
       .toArray() as unknown as T[]
   }
 
-  async function getItemsByContext<T extends Entity>(
+  async function getItemsByContext<T extends Content>(
     key: TableKey,
     contextSlot: number
   ): Promise<T[]> {
     return db[key]
       .where('contextSlot')
       .equals(contextSlot)
-      .and((item: Entity) => !item.deletedAt)
+      .and((item: Content) => !item.deletedAt)
       .toArray() as unknown as T[]
   }
 
-  async function getItemById<T extends Entity>(
+  async function getItemById<T extends Content>(
     key: TableKey,
     id: string
   ): Promise<T | undefined> {
@@ -49,18 +49,18 @@ export function useDatabase() {
    * @param items - An array of items to add
    * @returns A promise that resolves when the items are added
    */
-  async function addInBulk(key: TableKey, items: Entity[]): Promise<void> {
+  async function addInBulk(key: TableKey, items: Content[]): Promise<void> {
     if (items.length === 0) return
-    await (db[key] as Dexie.Table<Entity>).bulkAdd(items)
+    await (db[key] as Dexie.Table<Content>).bulkAdd(items)
   }
 
   async function addItem(
     key: TableKey,
     item: Omit<
-      Entity,
+      Content,
       'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'
     >
-  ): Promise<Entity> {
+  ): Promise<Content> {
     const newItem = {
       ...item,
       id: crypto.randomUUID(),
@@ -68,17 +68,17 @@ export function useDatabase() {
       updatedAt: Date.now(),
       deletedAt: null,
       syncedAt: null
-    } as Entity
-    await (db[key] as Dexie.Table<Entity>).add(newItem)
+    } as Content
+    await (db[key] as Dexie.Table<Content>).add(newItem)
     return newItem
   }
 
-  async function addItemWithId(key: TableKey, item: Entity): Promise<Entity> {
-    await (db[key] as Dexie.Table<Entity>).add(item)
+  async function addItemWithId(key: TableKey, item: Content): Promise<Content> {
+    await (db[key] as Dexie.Table<Content>).add(item)
     return item
   }
 
-  async function updateInBulk(key: TableKey, items: Entity[]): Promise<void> {
+  async function updateInBulk(key: TableKey, items: Content[]): Promise<void> {
     if (items.length === 0) return
     // Transform to Dexie's bulkUpdate format
     const updates = items.map((item) => ({
@@ -90,16 +90,16 @@ export function useDatabase() {
       }
     }))
 
-    await (db[key] as Dexie.Table<Entity>).bulkUpdate(updates)
+    await (db[key] as Dexie.Table<Content>).bulkUpdate(updates)
   }
 
   async function updateItem(
     key: TableKey,
-    item: Partial<Entity & { id: string }>
-  ): Promise<Entity | undefined> {
+    item: Partial<Content & { id: string }>
+  ): Promise<Content | undefined> {
     if (!item.id) return
     const id = item.id
-    const isUpdated = await (db[key] as Dexie.Table<Entity>).update(id, {
+    const isUpdated = await (db[key] as Dexie.Table<Content>).update(id, {
       ...item,
       updatedAt: Date.now()
     })
@@ -188,7 +188,7 @@ export function useDatabase() {
     await db.preferences.put({ key, value }, key)
   }
 
-  function subscribeTo<T extends Entity>(
+  function subscribeTo<T extends Content>(
     table: TableKey,
     slot: number | null = null
   ) {
@@ -197,7 +197,7 @@ export function useDatabase() {
         return db[table]
           .where('contextSlot')
           .equals(slot)
-          .filter((item: Entity) => item.deletedAt === null)
+          .filter((item: Content) => item.deletedAt === null)
           .toArray() as unknown as T[]
       }
       return db[table].toArray() as unknown as T[]

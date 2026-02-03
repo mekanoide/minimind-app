@@ -67,8 +67,7 @@ async function handleSubmit(payload: FormSubmitEvent<Schema>) {
         :fields="fields"
         class="mt-8"
         @submit="handleSubmit"
-      >
-      </UAuthForm>
+      />
     </UPageCard>
   </div>
 </template>

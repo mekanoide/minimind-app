@@ -23,8 +23,7 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxt/image',
     '@nuxtjs/supabase',
-    '@nuxt/test-utils/module',
-    'nuxt-og-image'
+    '@nuxt/test-utils/module'
   ],
   css: ['@/assets/css/main.css'],
   app: {
@@ -36,13 +35,17 @@ export default defineNuxtConfig({
           content:
             'width=device-width, initial-scale=1, interactive-widget=resizes-content'
         },
-        { name: 'robots', content: 'none' },
+        { name: 'robots', content: 'robots.txt' },
+        { name: 'humans', content: 'humans.txt' },
         { property: 'og:site_name', content: 'Minimind' },
-        { property: 'og:title', content: 'minimind' },
+        { property: 'og:title', content: 'Minimind' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'en_GB' },
-        { property: 'og:image', content: '/og.png' },
-        { property: 'og:description', content: '' }
+        { property: 'og:image', content: 'https://minimind.es/og.png' },
+        {
+          property: 'og:description',
+          content: 'A simple backup for your brain.'
+        }
       ],
       link: [
         {
@@ -78,7 +81,7 @@ export default defineNuxtConfig({
     manifest: {
       name: 'Minimind',
       short_name: 'Minimind',
-      description: 'A tiny backup for your brain.',
+      description: 'A simple backup for your brain.',
       display: 'standalone',
       theme_color: '#18181b',
       background_color: '#18181b',
@@ -132,11 +135,7 @@ export default defineNuxtConfig({
     client: true
   },
   devtools: {
-    enabled: true,
-    timeline: {
-      enabled: true
-    },
-    componentInspector: true
+    enabled: true
   },
   colorMode: {
     preference: 'system',
@@ -150,7 +149,6 @@ export default defineNuxtConfig({
     useSsrCookies: false,
     redirect: false
   },
-  ui: {},
   i18n: {
     locales: [
       {

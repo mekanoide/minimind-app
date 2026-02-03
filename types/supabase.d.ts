@@ -115,9 +115,7 @@ export type RemoteChangePayload = {
   eventType: string
 }
 
-export type RemoteContent = RemoteNote | RemoteList | RemoteTask
-
-export type RemoteEntity =
+export type RemoteContent =
   | RemoteNote
   | RemoteContext
   | RemoteList

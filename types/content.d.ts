@@ -54,6 +54,9 @@ export type Task = Base & {
   position: number
 }
 
-export type Content = List | Note | Task
+export type Reference = Omit<Base, 'contextSlot'> & {
+  name: string
+  description: string
+}
 
-export type Entity = Context | Label | List | Note | Task
+export type Content = Context | Label | List | Note | Task | Reference

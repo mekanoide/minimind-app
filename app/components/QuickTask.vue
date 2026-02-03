@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { set } from 'zod'
 import { useTasksStore } from '../stores/tasks'
 
 const title = ref<string>('')

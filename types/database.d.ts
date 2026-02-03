@@ -1,8 +1,21 @@
 import type Dexie from 'dexie'
-import type { Context, Note, List, Label, Task } from './types/content'
+import type {
+  Context,
+  Note,
+  List,
+  Label,
+  Task,
+  Reference
+} from './types/content'
 
-export type SyncableEntity = Note | Task | List | Context | Label
-export type TableKey = 'notes' | 'lists' | 'contexts' | 'tasks' | 'labels'
+export type SyncableContent = Note | Task | List | Context | Reference | Label
+export type TableKey =
+  | 'notes'
+  | 'lists'
+  | 'contexts'
+  | 'tasks'
+  | 'labels'
+  | 'references'
 
 export type HookCallback = (table: TableKey, id: string) => void
 
@@ -19,6 +32,7 @@ export type MinimindDB = Dexie & {
   contexts: Dexie.Table<Context, string>
   labels: Dexie.Table<Label, string>
   tasks: Dexie.Table<Task, string>
+  references: Dexie.Table<Reference, string>
   preferences: Dexie.Table<{ key: string; value: string }>
   changes: Dexie.Table<Change, number>
 }

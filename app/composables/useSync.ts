@@ -1,9 +1,9 @@
 import { useDebounceFn } from '@vueuse/core'
-import type { SyncableEntity, TableKey } from '../../types/database'
+import type { SyncableContent, TableKey } from '../../types/database'
 import type {
   RemoteChangePayload,
   RemoteContext,
-  RemoteEntity
+  RemoteContent
 } from '../../types/supabase'
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
@@ -81,7 +81,8 @@ export function useSync() {
       notes: new Set<string>(),
       tasks: new Set<string>(),
       lists: new Set<string>(),
-      labels: new Set<string>()
+      labels: new Set<string>(),
+      references: new Set<string>()
     }
 
     for (const change of pendingChanges) {
@@ -220,14 +221,21 @@ export function useSync() {
       color: 'color',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
+    },
+    references: {
+      id: 'id',
+      name: 'name',
+      description: 'description',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at'
     }
   }
 
-  function transformToSupabase(table: TableKey, localItem: SyncableEntity) {
+  function transformToSupabase(table: TableKey, localItem: SyncableContent) {
     const mapping = fieldMapping[table]
     const remoteItem: Record<string, unknown> = {}
     for (const [localField, remoteField] of Object.entries(mapping)) {
-      const value = (localItem as SyncableEntity)[localField]
+      const value = (localItem as SyncableContent)[localField]
 
       if (isDateField(localField) && value !== null && value !== undefined) {
         remoteItem[remoteField] = new Date(Number(value)).toISOString()
@@ -242,7 +250,7 @@ export function useSync() {
   function transformFromSupabase(
     table: TableKey,
     remoteItem: Record<string, unknown>
-  ): SyncableEntity {
+  ): SyncableContent {
     const mapping = fieldMapping[table]
     const localItem: Record<string, unknown> = {}
 
@@ -257,7 +265,7 @@ export function useSync() {
       }
     }
 
-    return localItem as SyncableEntity
+    return localItem as SyncableContent
   }
 
   function isDateField(field: string): boolean {
@@ -400,7 +408,7 @@ export function useSync() {
       .from(table)
       .select('*')
       .eq('id', id)
-      .maybeSingle()) as { data: RemoteEntity | null; error: Error | null }
+      .maybeSingle()) as { data: RemoteContent | null; error: Error | null }
 
     if (fetchError) {
       console.error(fetchError)
@@ -517,7 +525,7 @@ export function useSync() {
     const { data: remoteItems, error } = (await supabase
       .from(table)
       .select('*')) as {
-      data: RemoteEntity[]
+      data: RemoteContent[]
       error: Error | null
     }
 
@@ -533,7 +541,7 @@ export function useSync() {
       const localItem = (await dbOps.getItemById(
         table,
         remoteItem.id
-      )) as SyncableEntity
+      )) as SyncableContent
       const transformedItem = transformFromSupabase(table, remoteItem)
 
       if (!localItem) {
