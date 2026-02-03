@@ -125,9 +125,15 @@ auth:
     success: Tu correo ha sido confirmado
 
 sorting:
-  by_creation: Por creación
-  by_modification: Por modificación
-  by_title: Por título
+  sorted_by: Ordenado por
+  by_priority: Prioridad
+  by_deadline: Vencimiento
+  by_creation: Creación
+  by_modification: Modificación
+  by_title: Título
+  order: Orden
+  order_asc: Ascendente
+  order_desc: Descendente
 
 onboarding:
   title: Bienvenida a Minimind

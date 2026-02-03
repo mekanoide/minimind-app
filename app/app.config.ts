@@ -49,7 +49,7 @@ export default defineAppConfig({
       slots: {
         overlay: 'bg-neutral-200/20 dark:bg-neutral-900/20',
         content:
-          'rounded-3xl shadow-md p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-xl'
+          'rounded-3xl shadow-lg p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-xl'
       },
       variants: {
         side: {
@@ -77,7 +77,7 @@ export default defineAppConfig({
       slots: {
         overlay: 'bg-neutral-200/40 dark:bg-neutral-900/40',
         content: 'bg-elevated/60 backdrop-blur-xl ring-0',
-        container: 'rounded-3xl shadow-md'
+        container: 'rounded-3xl shadow-lg'
       },
       variants: {
         inset: {
@@ -144,7 +144,7 @@ export default defineAppConfig({
       variants: {
         fullscreen: {
           false: {
-            content: 'rounded-3xl shadow-md border-0 ring-0'
+            content: 'rounded-3xl shadow-lg border-0 ring-0'
           }
         }
       }

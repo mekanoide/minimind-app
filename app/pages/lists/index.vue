@@ -51,15 +51,15 @@ function toggleSelectItem(listId: string) {
 
 const sortOptions = [
   {
-    label: t('title'),
+    label: t('sorting.by_title'),
     value: 'title'
   },
   {
-    label: t('created'),
+    label: t('sorting.by_creation'),
     value: 'creation'
   },
   {
-    label: t('last_modified'),
+    label: t('sorting.by_modification'),
     value: 'modification'
   }
 ]

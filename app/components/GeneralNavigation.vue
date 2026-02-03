@@ -36,7 +36,7 @@ function handleClose() {
         :key="item.to"
         :to="item.to"
         size="xl"
-        exact-active-class="bg-primary text-inverted"
+        exact-active-class="text-primary"
         class="flex items-center gap-2 p-2 rounded-3xl font-bold transition-all duration-300"
         @click="handleClose"
       >

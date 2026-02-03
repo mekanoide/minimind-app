@@ -1,54 +1,89 @@
 <script lang="ts" setup>
 import type { SortConfig, SortByOption } from '../../types/sorting'
 
-const sortConfig = defineModel<SortConfig>({ required: true })
+const { t } = useI18n()
 
-const props = defineProps<{
+const model = defineModel<SortConfig>({ required: true })
+
+const { options } = defineProps<{
   options: { label: string; value: string }[]
 }>()
 
+const orderList = [
+  { label: t('sorting.order_asc'), value: 'asc' },
+  { label: t('sorting.order_desc'), value: 'desc' }
+]
+
 function handleUpdateSortBy(newValue: string): void {
-  sortConfig.value = {
-    ...sortConfig.value,
+  model.value = {
+    ...model.value,
     by: newValue as SortByOption
   }
 }
 
 function handleToggleSortOrder() {
-  sortConfig.value = {
-    ...sortConfig.value,
-    order: sortConfig.value.order === 'asc' ? 'desc' : 'asc'
+  model.value = {
+    ...model.value,
+    order: model.value.order === 'asc' ? 'desc' : 'asc'
   }
 }
 </script>
 
 <template>
-  <div class="flex items-stretch gap-1">
-    <USelect
-      :model-value="sortConfig.by"
-      variant="outline"
-      color="neutral"
-      class="w-40"
-      :items="props.options"
-      @update:model-value="handleUpdateSortBy"
-    />
+  <ResponsivePopover>
     <UButton
-      :title="$t('sort_order')"
+      :aria-label="$t('sort_order')"
+      icon="i-tabler-filter-2"
       variant="outline"
       color="neutral"
-      size="lg"
-      @click="handleToggleSortOrder"
-    >
-      <UIcon
-        v-if="sortConfig.order === 'asc'"
-        name="i-tabler-sort-ascending"
-        size="24"
-      />
-      <UIcon
-        v-else
-        name="i-tabler-sort-descending"
-        size="24"
-      />
-    </UButton>
-  </div>
+      size="xl"
+    />
+    <template #content>
+      <div class="space-y-4">
+        <div>
+          <h3 class="font-bold text-neutral-500 mb-2">
+            {{ $t('sorting.sorted_by') }}
+          </h3>
+          <UButton
+            v-for="sortingItem in options"
+            :key="sortingItem.value"
+            class="w-full flex text-left justify-between items-center"
+            :class="{
+              'text-primary': model.by === sortingItem.value
+            }"
+            variant="ghost"
+            color="neutral"
+            :trailing-icon="
+              model.by === sortingItem.value ? 'i-tabler-check' : ''
+            "
+            size="xl"
+            :label="sortingItem.label"
+            @click="handleUpdateSortBy(sortingItem.value)"
+          />
+        </div>
+        <USeparator />
+        <div>
+          <h3 class="font-bold text-neutral-500 mb-2">
+            {{ $t('sorting.order') }}
+          </h3>
+          <UButton
+            v-for="orderItem in orderList"
+            :key="orderItem.value"
+            class="w-full flex text-left justify-between items-center"
+            :class="{
+              'text-primary': model.order === orderItem.value
+            }"
+            variant="ghost"
+            color="neutral"
+            :label="orderItem.label"
+            :trailing-icon="
+              model.order === orderItem.value ? 'i-tabler-check' : ''
+            "
+            size="xl"
+            @click="handleToggleSortOrder"
+          />
+        </div>
+      </div>
+    </template>
+  </ResponsivePopover>
 </template>

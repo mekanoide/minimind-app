@@ -125,9 +125,15 @@ auth:
     success: Your email has been confirmed
 
 sorting:
-  by_creation: By creation
-  by_modification: By modification
-  by_title: By title
+  sorted_by: Sorted by
+  by_priority: Priority
+  by_deadline: Deadline
+  by_creation: Creation
+  by_modification: Modification
+  by_title: Title
+  order: Order
+  order_asc: Ascending
+  order_desc: Descending
 
 onboarding:
   title: Minimind helps you manage your life

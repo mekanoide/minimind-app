@@ -31,13 +31,13 @@ const handleSignout = () => {
           class="ml-auto"
         />
       </UButton>
-      <MuiSeparator class="mb-4" />
+      <USeparator class="mb-4" />
       <GeneralNavigation />
     </div>
     <!-- Bottom -->
     <div class="space-y-4">
       <SponsorButton />
-      <MuiSeparator />
+      <USeparator />
       <div v-if="user">
         <div>{{ user.email }}</div>
         <UButton

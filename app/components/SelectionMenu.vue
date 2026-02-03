@@ -12,7 +12,7 @@ const itemsCount = computed(() => {
 
 <template>
   <div
-    class="absolute bg-elevated/60 backdrop-blur-xl -inset-2 rounded-3xl flex gap-2 justify-between items-center p-2 shadow-md z-20"
+    class="absolute bg-elevated/60 backdrop-blur-xl -inset-2 rounded-3xl flex gap-2 justify-between items-center p-2 shadow-lg z-20"
   >
     <div class="flex gap-1 items-center">
       <UTooltip :text="$t('exit_select_mode')">

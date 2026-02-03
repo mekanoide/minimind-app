@@ -2,11 +2,11 @@ export type SortOrder = 'asc' | 'desc'
 
 export type NoteSortOption = 'modification' | 'creation' | 'title'
 export type TaskSortOption =
-  | 'due_date'
+  | 'deadline'
   | 'priority'
   | 'creation'
   | 'modification'
-  | 'status'
+  | 'custom'
 export type ListSortOption =
   | 'modification'
   | 'creation'
