@@ -28,7 +28,7 @@ export default defineNuxtConfig({
   css: ['@/assets/css/main.css'],
   app: {
     head: {
-      title: 'Minimind',
+      title: 'Minimind | A simple backup for your brain',
       meta: [
         {
           name: 'viewport',
@@ -38,13 +38,17 @@ export default defineNuxtConfig({
         { name: 'robots', content: 'robots.txt' },
         { name: 'humans', content: 'humans.txt' },
         { property: 'og:site_name', content: 'Minimind' },
-        { property: 'og:title', content: 'Minimind' },
+        {
+          property: 'og:title',
+          content: 'Minimind | A simple backup for your brain'
+        },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'en_GB' },
         { property: 'og:image', content: 'https://minimind.es/og.png' },
         {
           property: 'og:description',
-          content: 'A simple backup for your brain.'
+          content:
+            'Notes and tasks that work without an internet connection. Optional cloud storage. Your data is yours.'
         }
       ],
       link: [
@@ -81,7 +85,8 @@ export default defineNuxtConfig({
     manifest: {
       name: 'Minimind',
       short_name: 'Minimind',
-      description: 'A simple backup for your brain.',
+      description:
+        'Notes and tasks that work without an internet connection. Optional cloud storage. Your data is yours.',
       display: 'standalone',
       theme_color: '#18181b',
       background_color: '#18181b',
