@@ -52,6 +52,7 @@ useDynamicFavicon()
     <ResponsiveDialog v-model="contextsStore.isShowingContexts">
       <ContextSelector @close="handleCloseContextSelector" />
     </ResponsiveDialog>
+    <!--     <OnboardingPanel /> -->
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition
       appear

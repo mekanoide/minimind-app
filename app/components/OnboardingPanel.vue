@@ -32,20 +32,6 @@ const appStore = useAppStore()
             :label="$t('onboarding.start')"
             @click="appStore.finishOnboarding"
           />
-          <small class="text-neutral-700 dark:text-neutral-400 space-y-2">
-            <p
-              v-for="(p, index) in $tm('onboarding.start_info')"
-              :key="index"
-              class="grid grid-cols-[auto_1fr] gap-1"
-            >
-              <UIcon
-                name="i-tabler-check"
-                size="16"
-                class="w-4"
-              />
-              <span>{{ $rt(p) }}</span>
-            </p>
-          </small>
         </div>
         <div class="flex-1 space-y-4">
           <UButton
@@ -56,20 +42,6 @@ const appStore = useAppStore()
             :label="$t('onboarding.sign_up')"
             to="/auth"
           />
-          <small class="text-neutral-700 dark:text-neutral-400 space-y-2">
-            <p
-              v-for="(p, index) in $tm('onboarding.sign_up_info')"
-              :key="index"
-              class="grid grid-cols-[auto_1fr] gap-1"
-            >
-              <UIcon
-                name="i-tabler-check"
-                size="16"
-                class="w-4"
-              />
-              <span>{{ $rt(p) }}</span>
-            </p>
-          </small>
         </div>
       </div>
     </div>

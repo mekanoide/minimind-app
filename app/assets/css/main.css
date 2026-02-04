@@ -115,7 +115,7 @@ html {
     @apply break-words whitespace-pre-wrap;
   }
   & :is(h1, h2, h3, h4) {
-    @apply font-bold mb-2;
+    @apply font-bold mb-2 mt-8;
   }
   & h1 {
     @apply text-4xl;

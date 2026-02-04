@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Task } from '../../types/content'
+import type { Priority, Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from './contexts'
 import { liveQuery } from 'dexie'
@@ -9,6 +9,14 @@ export const useTasksStore = defineStore('tasks', () => {
   const contextsStore = useContextsStore()
 
   const tasks = ref<Task[]>([])
+  const sortBy = ref<string>('user')
+  const sortOrder = ref<string>('asc')
+
+  const priorityWeight: Record<Exclude<Priority, null>, number> = {
+    high: 0,
+    medium: 1,
+    low: 2
+  }
 
   let subscription: { unsubscribe: () => void } | null = null
 
@@ -26,7 +34,7 @@ export const useTasksStore = defineStore('tasks', () => {
     })
   }
 
-  // Resubscribe to notes when the current context changes
+  // Resubscribe to tasks when the current context changes
   watch(
     () => contextsStore.currentContext?.slot,
     (slot) => {
@@ -36,6 +44,35 @@ export const useTasksStore = defineStore('tasks', () => {
     },
     { immediate: true }
   )
+
+  /**
+   * Mapping of sort options to sorting functions.
+   */
+  const sortStrategies: { [key: string]: (a: Task, b: Task) => number } = {
+    user: (a: Task, b: Task) => b.position - a.position,
+    priority: (a: Task, b: Task) => {
+      const weightA = a.priority ? priorityWeight[a.priority] : 999
+      const weightB = b.priority ? priorityWeight[b.priority] : 999
+      return weightA - weightB
+    },
+    modification: (a: Task, b: Task) => a.updatedAt - b.updatedAt,
+    creation: (a: Task, b: Task) => a.createdAt - b.createdAt,
+    title: (a: Task, b: Task) => b.title.localeCompare(a.title) as number
+  }
+
+  const pendingTasks = computed(() => tasks.value.filter((n) => !n.completed))
+
+  const completedTasks = computed(() => tasks.value.filter((n) => n.completed))
+
+  const sortedPendingTasks = computed(() => {
+    const sorted = [...pendingTasks.value].sort(sortStrategies[sortBy.value])
+    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+  })
+
+  const sortedCompletedTasks = computed(() => {
+    const sorted = [...completedTasks.value].sort(sortStrategies[sortBy.value])
+    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+  })
 
   const filteredTasks = computed(() => {
     return tasks.value
@@ -149,6 +186,8 @@ export const useTasksStore = defineStore('tasks', () => {
 
   return {
     tasks,
+    sortedPendingTasks,
+    sortedCompletedTasks,
     filteredTasks,
     getTaskById,
     addNewTask,
