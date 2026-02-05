@@ -77,11 +77,7 @@ async function handleDelete() {
 
 onMounted(async () => {
   const taskId = route.params.id as string
-  try {
-    task.value = await tasksStore.getTaskById(taskId)
-  } catch (error) {
-    console.error(error)
-  }
+  task.value = await tasksStore.getTaskById(taskId)
 })
 
 // Observe changes in description, title and deadline

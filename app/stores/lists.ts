@@ -112,24 +112,20 @@ export const useListsStore = defineStore('lists', () => {
     if (!updates.id) return
     const id = updates.id
 
-    try {
-      const safeUpdates = {
-        ...updates
-      }
-      const updatedList = await dbOps.updateItem('lists', safeUpdates)
+    const safeUpdates = {
+      ...updates
+    }
+    const updatedList = await dbOps.updateItem('lists', safeUpdates)
 
-      const index = lists.value.findIndex((n: List) => n.id === id)
-      if (index !== -1 && lists.value[index] !== undefined) {
-        lists.value[index] = {
-          ...lists.value[index],
-          ...safeUpdates
-        }
+    const index = lists.value.findIndex((n: List) => n.id === id)
+    if (index !== -1 && lists.value[index] !== undefined) {
+      lists.value[index] = {
+        ...lists.value[index],
+        ...safeUpdates
       }
-      if (updates.deletedAt === null) {
-        lists.value.push(updatedList as List)
-      }
-    } catch (error) {
-      console.error(error)
+    }
+    if (updates.deletedAt === null) {
+      lists.value.push(updatedList as List)
     }
   }
 

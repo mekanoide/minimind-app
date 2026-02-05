@@ -10,12 +10,8 @@ onMounted(() => {
 })
 
 async function handleAddLabel(name: string) {
-  try {
-    const createdLabel = await labelsStore.addNewLabel(name)
-    console.log('created label', createdLabel)
-  } catch (error) {
-    console.error(error)
-  }
+  const createdLabel = await labelsStore.addNewLabel(name)
+  console.log('created label', createdLabel)
 }
 </script>
 

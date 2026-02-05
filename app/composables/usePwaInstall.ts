@@ -82,7 +82,7 @@ export function usePwaInstall() {
 
   onMounted(() => {
     // Check if already installed
-    checkIfInstalled()
+    isInstalled.value = checkIfInstalled()
 
     // Listen for the beforeinstallprompt event
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)

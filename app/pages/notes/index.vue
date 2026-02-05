@@ -163,7 +163,6 @@ onMounted(() => {
           :note="note"
           :selected="selectedNotes.includes(note.id)"
           @long-press="handleStartSelectionMode"
-          @click.prevent="handlePreviewClick(note.id)"
         />
       </CardContainer>
       <h2

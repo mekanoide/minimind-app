@@ -12,9 +12,5 @@ export async function purgeAllObsoleteItems() {
     await (db as any)[table].where('deletedAt').below(cutoff).delete()
   })
 
-  try {
-    await Promise.all(promises)
-  } catch (error) {
-    console.error('Error purging obsolete items:', error)
-  }
+  await Promise.all(promises)
 }

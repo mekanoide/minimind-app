@@ -155,6 +155,7 @@ onboarding:
 support:
   support_us: Support us!
   title: Support Minimind
+  donate_to_minimind: Donate to Minimind
   description:
     - I created Minimind as a small, ethical, European alternative to a bunch of note-taking and task management tools that I don't fully like. They are either too big and cumbersome (and in process of enshittification in many cases), or they belong to large corporations that I increasingly dislike dealing with.
     - If you like Minimind (or the idea!) and want to help me continue to evolve and improve it, you can leave a donation. I will be eternally grateful.

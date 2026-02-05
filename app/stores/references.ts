@@ -95,24 +95,20 @@ export const useReferencesStore = defineStore('references', () => {
     if (!updates.id) return
     const id = updates.id
 
-    try {
-      const safeUpdates = {
-        ...updates
-      }
-      const updatedReference = await dbOps.updateItem('references', safeUpdates)
+    const safeUpdates = {
+      ...updates
+    }
+    const updatedReference = await dbOps.updateItem('references', safeUpdates)
 
-      const index = references.value.findIndex((n: Reference) => n.id === id)
-      if (index !== -1 && references.value[index] !== undefined) {
-        references.value[index] = {
-          ...references.value[index],
-          ...safeUpdates
-        }
+    const index = references.value.findIndex((n: Reference) => n.id === id)
+    if (index !== -1 && references.value[index] !== undefined) {
+      references.value[index] = {
+        ...references.value[index],
+        ...safeUpdates
       }
-      if (updates.deletedAt === null) {
-        references.value.push(updatedReference as Reference)
-      }
-    } catch (error) {
-      console.error(error)
+    }
+    if (updates.deletedAt === null) {
+      references.value.push(updatedReference as Reference)
     }
   }
 
