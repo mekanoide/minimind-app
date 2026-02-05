@@ -1,14 +1,14 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
 import { useAppStore } from '../stores/app'
 import { useContextsStore } from '../stores/contexts'
-import { useLabelsStore } from '../stores/labels'
+/* import { useLabelsStore } from '../stores/labels' */
 
 export default defineNuxtPlugin({
   name: 'init',
   async setup() {
     const appStore = useAppStore()
     const contextsStore = useContextsStore()
-    const labelsStore = useLabelsStore()
+    /* const labelsStore = useLabelsStore() */
 
     /**
      * Sets up the PWA prompt event listener.

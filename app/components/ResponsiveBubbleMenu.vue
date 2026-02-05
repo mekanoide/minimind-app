@@ -23,7 +23,7 @@ function handleDeselectText() {
     <BubbleMenu
       v-show="isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-2xl z-10"
+      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
       :options="{ placement: 'bottom' }"
     >
       <ToolbarButton

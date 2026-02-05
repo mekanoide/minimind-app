@@ -121,17 +121,13 @@ export const useTasksStore = defineStore('tasks', () => {
     if (!task.id) return
     const id = task.id
 
-    try {
-      const updatedTask = await dbOps.updateItem('tasks', task)
-      const index = tasks.value.findIndex((c) => c.id === id)
-      if (index !== -1 && tasks.value[index] !== undefined) {
-        tasks.value[index] = {
-          ...tasks.value[index],
-          ...updatedTask
-        }
+    const updatedTask = await dbOps.updateItem('tasks', task)
+    const index = tasks.value.findIndex((c) => c.id === id)
+    if (index !== -1 && tasks.value[index] !== undefined) {
+      tasks.value[index] = {
+        ...tasks.value[index],
+        ...updatedTask
       }
-    } catch (error) {
-      console.error(error)
     }
   }
 

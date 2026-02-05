@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '#ui/types'
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
-const breakpoints = useBreakpoints(breakpointsTailwind)
-const isDesktop = breakpoints.greaterOrEqual('lg')
+const { isDesktop } = useDeviceType()
 
 const props = defineProps<{
   items: DropdownMenuItem[]

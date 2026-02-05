@@ -9,16 +9,12 @@ export function normalizeUrl(input: string): string | undefined {
     potentialUrl = 'https://' + potentialUrl
   }
 
-  try {
-    const urlObject = new URL(potentialUrl)
+  const urlObject = new URL(potentialUrl)
 
-    if (!urlObject.hostname.includes('.')) {
-      return
-    }
-    return urlObject.href
-  } catch (error) {
-    console.error(error)
+  if (!urlObject.hostname.includes('.')) {
+    return
   }
+  return urlObject.href
 }
 
 /**
@@ -43,17 +39,12 @@ export async function generatePreview(url: string): Promise<{
     return null
   }
 
-  try {
-    // Llamamos a nuestra API de Nuxt
-    const data = await $fetch('/api/preview-link', {
-      params: { url: validUrl }
-    })
+  // Llamamos a nuestra API de Nuxt
+  const data = await $fetch('/api/preview-link', {
+    params: { url: validUrl }
+  }).catch(() => null)
 
-    if (!data) return null
+  if (!data) return null
 
-    return data
-  } catch (error) {
-    console.error(error)
-    return null
-  }
+  return data
 }
