@@ -2,7 +2,9 @@
 import { onLongPress } from '@vueuse/core'
 import type { List } from '../../types/content'
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
+const { isDesktop } = useDeviceType()
+const listsStore = useListsStore()
 
 const filteredContent = computed(() => {
   return list.items.slice(0, 3)
@@ -17,7 +19,48 @@ const emit = defineEmits<{
   (e: 'long-press', event: PointerEvent): void
 }>()
 
+const contextMenuItems = [
+  {
+    label: list.favourite
+      ? t('remove_from_favourites')
+      : t('add_to_favourites'),
+    icon: list.favourite ? 'i-tabler-star-off' : 'i-tabler-star',
+    onClick: () => handleToggleFavourite()
+  },
+
+  {
+    label: t('lists.delete'),
+    icon: 'i-tabler-trash',
+    onClick: () => handleDelete()
+  }
+]
+
 const cardRef = ref<HTMLElement | null>(null)
+
+function handleToggleFavourite() {
+  listsStore.toggleFavouriteList(list.id)
+}
+
+async function handleDelete() {
+  await listsStore.removeList(list.id)
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('lists.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          if (!list) return
+          await listsStore.restoreList(list.id)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
 
 function handleLongPress(event: PointerEvent) {
   event.preventDefault()
@@ -33,7 +76,48 @@ onLongPress(cardRef, handleLongPress, {
 </script>
 
 <template>
+  <UContextMenu
+    v-if="isDesktop"
+    :items="contextMenuItems"
+  >
+    <MasonryCard
+      ref="cardRef"
+      class="data-[selected='true']:ring-primary!"
+      :data-selected="selected"
+    >
+      <!-- list card container -->
+      <h3
+        v-if="list.title"
+        class="font-bold"
+      >
+        {{ list.title }}
+      </h3>
+      <ul
+        v-if="list.items"
+        class="mt-2"
+      >
+        <li
+          v-for="item in filteredContent"
+          :key="item.position"
+          class="border-b-1 border-neutral-900/10 dark:border-neutral-100/10 py-1 last:border-b-0 text-sm"
+        >
+          {{ item.title }}
+        </li>
+      </ul>
+      <footer class="mt-2">
+        <span class="text-xs text-neutral-500">
+          <NuxtTime
+            :locale="locale"
+            :datetime="list.updatedAt"
+            date-style="short"
+            time-style="short"
+          />
+        </span>
+      </footer>
+    </MasonryCard>
+  </UContextMenu>
   <MasonryCard
+    v-else
     ref="cardRef"
     class="data-[selected='true']:ring-primary!"
     :data-selected="selected"

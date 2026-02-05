@@ -43,8 +43,25 @@ function handleToggleFavourite() {
   notesStore.toggleFavouriteNote(note.id)
 }
 
-function handleDelete() {
-  notesStore.removeNote(note.id)
+async function handleDelete() {
+  await notesStore.removeNote(note.id)
+
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('notes.deleted'),
+    icon: 'i-tabler-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        onClick: async () => {
+          if (!note) return
+          await notesStore.restoreNote(note.id)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
 }
 
 function handleLongPress(event: PointerEvent) {
