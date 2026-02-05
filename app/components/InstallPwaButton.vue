@@ -7,12 +7,12 @@ const { size } = defineProps<{
   size: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 }>()
 
-// Maneja la instalación
+// Handles the installation
 async function handleInstall() {
   console.log('Installing...')
   isInstalling.value = true
   if (!$pwa) {
-    console.error('PWA no está disponible')
+    console.error('PWA is not available')
     return
   }
   await $pwa.install()

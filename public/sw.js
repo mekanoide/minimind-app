@@ -1,18 +1,18 @@
 const CACHE_NAME = 'minimind-sync-v1'
-const SYNC_INTERVAL = 5 * 60 * 1000 // 5 minutos
+const SYNC_INTERVAL = 5 * 60 * 1000 // 5 minutes
 const PENDING_OPERATIONS_KEY = 'pending-operations'
 
-// Tipos de operaciones
+// Operation types
 const OPERATION_TYPES = {
   CREATE: 'create',
   UPDATE: 'update',
   DELETE: 'delete'
 }
 
-// Cola de operaciones pendientes
+// Pending operations queue
 let pendingOperations = []
 
-// Cargar operaciones pendientes al iniciar
+// Load pending operations on startup
 self.addEventListener('install', async (event) => {
   self.skipWaiting()
   const db = await openDB('minimind', 1)
@@ -24,20 +24,20 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(clients.claim())
 })
 
-// Manejar eventos de sincronización
+// Handle sync events
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-data') {
     event.waitUntil(syncData())
   }
 })
 
-// Función para guardar operaciones pendientes
+// Function to save pending operations
 async function savePendingOperations() {
   const db = await openDB('minimind', 1)
   await db.put('metadata', pendingOperations, PENDING_OPERATIONS_KEY)
 }
 
-// Función para añadir operación a la cola
+// Function to add operation to queue
 async function addPendingOperation(operation) {
   pendingOperations.push({
     ...operation,
@@ -46,19 +46,19 @@ async function addPendingOperation(operation) {
   await savePendingOperations()
 }
 
-// Función principal de sincronización
+// Main sync function
 async function syncData() {
   try {
     const db = await openDB('minimind', 1)
 
-    // Obtener todos los datos locales
+    // Get all local data
     const [notes, tasks, links] = await Promise.all([
       db.getAll('notes'),
       db.getAll('tasks'),
       db.getAll('links')
     ])
 
-    // Intentar sincronizar con el servidor
+    // Try to sync with server
     const response = await fetch('/api/sync', {
       method: 'POST',
       headers: {
@@ -76,25 +76,25 @@ async function syncData() {
 
     const { data, conflicts } = await response.json()
 
-    // Resolver conflictos
+    // Resolve conflicts
     if (conflicts && conflicts.length > 0) {
       await resolveConflicts(conflicts, db)
     }
 
-    // Actualizar datos locales
+    // Update local data
     await Promise.all([
       db.bulkPut('notes', data.notes),
       db.bulkPut('tasks', data.tasks),
       db.bulkPut('links', data.links)
     ])
 
-    // Limpiar operaciones pendientes sincronizadas
+    // Clear synced pending operations
     pendingOperations = pendingOperations.filter(op =>
       !data.syncedOperations.includes(op.id)
     )
     await savePendingOperations()
 
-    // Notificar a los clientes
+    // Notify clients
     const clients = await self.clients.matchAll()
     clients.forEach(client => {
       client.postMessage({
@@ -104,31 +104,31 @@ async function syncData() {
       })
     })
   } catch (error) {
-    console.error('Error en la sincronización:', error)
-    // Reintentar más tarde
+    console.error('Sync error:', error)
+    // Retry later
     setTimeout(syncData, 30000)
   }
 }
 
-// Función para resolver conflictos
+// Function to resolve conflicts
 async function resolveConflicts(conflicts, db) {
   for (const conflict of conflicts) {
-    // Estrategia simple: usar la versión más reciente
+    // Simple strategy: use most recent version
     const localData = await db.get(conflict.type, conflict.id)
     if (localData && localData.updatedAt > conflict.remoteData.updatedAt) {
-      // Mantener la versión local
+      // Keep local version
       await db.put(conflict.type, localData)
     } else {
-      // Usar la versión remota
+      // Use remote version
       await db.put(conflict.type, conflict.remoteData)
     }
   }
 }
 
-// Sincronización periódica
+// Periodic sync
 setInterval(syncData, SYNC_INTERVAL)
 
-// Manejar mensajes del cliente
+// Handle client messages
 self.addEventListener('message', (event) => {
   if (event.data.type === 'add-operation') {
     addPendingOperation(event.data.operation)

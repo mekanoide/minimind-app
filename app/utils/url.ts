@@ -39,7 +39,7 @@ export async function generatePreview(url: string): Promise<{
     return null
   }
 
-  // Llamamos a nuestra API de Nuxt
+  // Call our Nuxt API
   const data = await $fetch('/api/preview-link', {
     params: { url: validUrl }
   }).catch(() => null)

@@ -49,7 +49,7 @@ export function useSync() {
     // 1. Upload local changes
     const uploadResult = await syncLocalChanges()
 
-    // 2. Luego descargar cambios remotos
+    // 2. Then download remote changes
     const downloadResult = await syncRemoteChanges()
 
     console.log(`\nFull sync result:`)
@@ -98,25 +98,25 @@ export function useSync() {
     }
 
     if (tables.notes.size > 0) {
-      console.log(`   📤 Subiendo ${tables.notes.size} notas...`)
+      console.log(`   📤 Uploading ${tables.notes.size} notes...`)
       const result = await uploadItems('notes', Array.from(tables.notes))
       totalUploaded += result.uploaded
     }
 
     if (tables.tasks.size > 0) {
-      console.log(`   📤 Subiendo ${tables.tasks.size} tareas...`)
+      console.log(`   📤 Uploading ${tables.tasks.size} tasks...`)
       const result = await uploadItems('tasks', Array.from(tables.tasks))
       totalUploaded += result.uploaded
     }
 
     if (tables.lists.size > 0) {
-      console.log(`   📤 Subiendo ${tables.lists.size} listas...`)
+      console.log(`   📤 Uploading ${tables.lists.size} lists...`)
       const result = await uploadItems('lists', Array.from(tables.lists))
       totalUploaded += result.uploaded
     }
 
     if (tables.labels.size > 0) {
-      console.log(`   📤 Subiendo ${tables.labels.size} etiquetas...`)
+      console.log(`   📤 Uploading ${tables.labels.size} labels...`)
       const result = await uploadItems('labels', Array.from(tables.labels))
       totalUploaded += result.uploaded
     }
@@ -134,35 +134,35 @@ export function useSync() {
     let totalDownloaded = 0
     let totalUpdated = 0
 
-    // Sincronizar cada tabla
-    console.log('   📥 Verificando contextos...')
+    // Sync each table
+    console.log('   📥 Checking contexts...')
     const contextsResult = await downloadContexts()
     totalDownloaded += contextsResult.downloaded
     totalUpdated += contextsResult.updated
 
-    console.log('   📥 Verificando notas...')
+    console.log('   📥 Checking notes...')
     const notesResult = await downloadItems('notes')
     totalDownloaded += notesResult.downloaded
     totalUpdated += notesResult.updated
 
-    console.log('   📥 Verificando tareas...')
+    console.log('   📥 Checking tasks...')
     const tasksResult = await downloadItems('tasks')
     totalDownloaded += tasksResult.downloaded
     totalUpdated += tasksResult.updated
 
-    console.log('   📥 Verificando listas...')
+    console.log('   📥 Checking lists...')
     const listsResult = await downloadItems('lists')
     totalDownloaded += listsResult.downloaded
     totalUpdated += listsResult.updated
 
-    console.log('   📥 Verificando etiquetas...')
+    console.log('   📥 Checking labels...')
     const labelsResult = await downloadItems('labels')
     totalDownloaded += labelsResult.downloaded
     totalUpdated += labelsResult.updated
 
-    console.log(`✅ Cambios remotos sincronizados:`)
-    console.log(`   Nuevos: ${totalDownloaded}`)
-    console.log(`   Actualizados: ${totalUpdated}`)
+    console.log(`✅ Remote changes synced:`)
+    console.log(`   New: ${totalDownloaded}`)
+    console.log(`   Updated: ${totalUpdated}`)
 
     isSyncingFromRemote.value = false
     isSyncing.value = false
@@ -485,7 +485,7 @@ export function useSync() {
           syncedAt: Date.now()
         })
         downloaded++
-        console.log(`   ✅ Contexto nuevo en slot ${remoteContext.slot}`)
+        console.log(`   ✅ New context in slot ${remoteContext.slot}`)
       } else if (
         new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
       ) {
@@ -495,7 +495,7 @@ export function useSync() {
           syncedAt: Date.now()
         })
         updated++
-        console.log(`   🔄 Contexto actualizado en slot ${remoteContext.slot}`)
+        console.log(`   🔄 Context updated in slot ${remoteContext.slot}`)
       }
     }
 
@@ -509,7 +509,7 @@ export function useSync() {
         await dbOps.deleteItem('contexts', localContext.id)
         deleted++
         console.log(
-          `   🗑️ Contexto borrado (no existe en remoto): slot ${localContext.slot}`
+          `   🗑️ Context deleted (doesn't exist in remote): slot ${localContext.slot}`
         )
       }
     }
@@ -572,7 +572,7 @@ export function useSync() {
       if (!remoteIds.has(localItem.id)) {
         await dbOps.deleteItem(table, localItem.id)
         deleted++
-        console.log(`   🗑️ Borrado (no existe en remoto): ${localItem.id}`)
+        console.log(`   🗑️ Deleted (doesn't exist in remote): ${localItem.id}`)
       }
     }
 
@@ -594,7 +594,7 @@ export function useSync() {
         console.log(`Item ${itemId} already in queue, updating timestamp...`)
         await dbOps.updateChange(existing.id!)
       } else {
-        // Añadir nuevo a la cola
+        // Add new to queue
         await dbOps.addChange({
           id: crypto.randomUUID(),
           table,

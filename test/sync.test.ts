@@ -5,7 +5,7 @@ import { db } from '../app/services/db'
 import { ref } from 'vue'
 import { useSync } from '../app/composables/useSync'
 
-// Mock de Supabase
+// Supabase Mock
 const mockSupabase = {
   from: vi.fn(() => mockSupabase),
   select: vi.fn(() => mockSupabase),
@@ -25,7 +25,7 @@ vi.mock('#imports', () => ({
 
 describe('useSync', () => {
   beforeEach(async () => {
-    // Limpiar base de datos antes de cada test
+    // Clear database before each test
     await db.notes.clear()
     await db.contexts.clear()
     await db.tasks.clear()
@@ -38,7 +38,7 @@ describe('useSync', () => {
   })
 
   describe('uploadItems', () => {
-    it('sube item nuevo a Supabase', async () => {
+    it('uploads new item to Supabase', async () => {
       // Arrange
       const note = {
         id: 'note-1',
@@ -64,7 +64,7 @@ describe('useSync', () => {
       expect(mockSupabase.insert).toHaveBeenCalled()
     })
 
-    it('actualiza item en Supabase si local es más nuevo', async () => {
+    it('updates item in Supabase if local is newer', async () => {
       // Arrange
       const now = Date.now()
       const note = {
@@ -94,7 +94,7 @@ describe('useSync', () => {
       expect(mockSupabase.update).toHaveBeenCalled()
     })
 
-    it('elimina item en Supabase si está borrado localmente', async () => {
+    it('deletes item in Supabase if deleted locally', async () => {
       // Arrange
       const note = {
         id: 'note-1',
@@ -125,7 +125,7 @@ describe('useSync', () => {
   })
 
   describe('downloadItems', () => {
-    it('descarga items nuevos de Supabase', async () => {
+    it('downloads new items from Supabase', async () => {
       // Arrange
       mockSupabase.select.mockResolvedValue({
         data: [
@@ -152,7 +152,7 @@ describe('useSync', () => {
       expect(localNote?.title).toBe('Remote note')
     })
 
-    it('actualiza item local si remoto es más nuevo', async () => {
+    it('updates local item if remote is newer', async () => {
       // Arrange
       const oldTime = Date.now() - 10000
       const newTime = Date.now()
@@ -192,7 +192,7 @@ describe('useSync', () => {
       expect(localNote?.title).toBe('New title')
     })
 
-    it('borra item local si no existe en remoto y estaba sincronizado', async () => {
+    it('deletes local item if it does not exist in remote and was synced', async () => {
       // Arrange
       await db.notes.add({
         id: 'note-1',
@@ -202,11 +202,11 @@ describe('useSync', () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         deletedAt: null,
-        syncedAt: Date.now() // Estaba sincronizado
+        syncedAt: Date.now() // Was synced
       })
 
       mockSupabase.select.mockResolvedValue({
-        data: [], // No hay nada en remoto
+        data: [], // Nothing in remote
         error: null
       })
 
@@ -220,7 +220,7 @@ describe('useSync', () => {
       expect(localNote).toBeUndefined()
     })
 
-    it('NO borra item local si nunca fue sincronizado', async () => {
+    it('does NOT delete local item if it was never synced', async () => {
       // Arrange
       await db.notes.add({
         id: 'note-1',
@@ -230,7 +230,7 @@ describe('useSync', () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         deletedAt: null,
-        syncedAt: null // Nunca sincronizado
+        syncedAt: null // Never synced
       })
 
       mockSupabase.select.mockResolvedValue({
@@ -250,7 +250,7 @@ describe('useSync', () => {
   })
 
   describe('downloadContexts', () => {
-    it('descarga contexto nuevo por slot', async () => {
+    it('downloads new context by slot', async () => {
       // Arrange
       mockSupabase.select.mockResolvedValue({
         data: [
@@ -276,7 +276,7 @@ describe('useSync', () => {
       expect(localCtx?.name).toBe('Remote context')
     })
 
-    it('actualiza contexto existente en mismo slot si remoto es más nuevo', async () => {
+    it('updates existing context in same slot if remote is newer', async () => {
       // Arrange
       const oldTime = Date.now() - 10000
       const newTime = Date.now()
@@ -314,7 +314,7 @@ describe('useSync', () => {
       expect(result.updated).toBe(1)
       const localCtx = await db.contexts.where('slot').equals(1).first()
       expect(localCtx?.name).toBe('New name')
-      expect(localCtx?.id).toBe('local-ctx') // Mantiene ID local
+      expect(localCtx?.id).toBe('local-ctx') // Keeps local ID
     })
   })
 })
