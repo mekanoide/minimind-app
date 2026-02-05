@@ -84,6 +84,7 @@ onLongPress(cardRef, handleLongPress, {
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
+      @long-press="handleLongPress"
     >
       <!-- list card container -->
       <h3
@@ -121,6 +122,7 @@ onLongPress(cardRef, handleLongPress, {
     ref="cardRef"
     class="data-[selected='true']:ring-primary!"
     :data-selected="selected"
+    @long-press="handleLongPress"
   >
     <!-- list card container -->
     <h3

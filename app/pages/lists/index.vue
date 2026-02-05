@@ -152,7 +152,7 @@ onMounted(() => {
           :list="list"
           :selected="selectedLists.includes(list.id)"
           @long-press="handleStartSelectionMode"
-          @click.prevent="handlePreviewClick(list.id)"
+          @click.stop="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <h2
@@ -171,7 +171,7 @@ onMounted(() => {
           :list="list"
           :selected="selectedLists.includes(list.id)"
           @long-press="handleStartSelectionMode"
-          @click.prevent="handlePreviewClick(list.id)"
+          @click.stop="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <EmptyNotice

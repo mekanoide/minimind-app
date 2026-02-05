@@ -35,10 +35,6 @@ const emit = defineEmits<{
 
 const cardRef = ref<HTMLElement | null>(null)
 
-function handlePreviewClick() {
-  navigateTo(`/notes/${note.id}`)
-}
-
 function handleToggleFavourite() {
   notesStore.toggleFavouriteNote(note.id)
 }
@@ -90,7 +86,6 @@ const preview = computed(() => useMarkdown(note.preview))
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
-      @click.stop="handlePreviewClick"
     >
       <h3
         v-if="note.title"
@@ -121,7 +116,6 @@ const preview = computed(() => useMarkdown(note.preview))
     class="data-[selected='true']:ring-primary!"
     :data-selected="selected"
     @long-press="handleLongPress"
-    @click.stop="handlePreviewClick"
   >
     <h3
       v-if="note.title"
