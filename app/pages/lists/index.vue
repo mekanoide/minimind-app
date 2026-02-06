@@ -32,7 +32,7 @@ function handleStopSelectionMode() {
   isSelectionMode.value = false
 }
 
-const handlePreviewClick = (listId: string) => {
+function handlePreviewClick(listId: string) {
   if (!isSelectionMode.value) {
     navigateTo(`/lists/${listId}`)
   } else {
@@ -152,7 +152,7 @@ onMounted(() => {
           :list="list"
           :selected="selectedLists.includes(list.id)"
           @long-press="handleStartSelectionMode"
-          @click.stop="handlePreviewClick(list.id)"
+          @click="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <h2
@@ -171,7 +171,7 @@ onMounted(() => {
           :list="list"
           :selected="selectedLists.includes(list.id)"
           @long-press="handleStartSelectionMode"
-          @click.stop="handlePreviewClick(list.id)"
+          @click="handlePreviewClick(list.id)"
         />
       </CardContainer>
       <EmptyNotice

@@ -37,7 +37,8 @@ function handleStopSelectionMode() {
   isSelectionMode.value = false
 }
 
-const handlePreviewClick = (noteId: string) => {
+function handlePreviewClick(noteId: string) {
+  console.log('click!')
   if (!isSelectionMode.value) {
     navigateTo(`/notes/${noteId}`)
   } else {
@@ -163,7 +164,7 @@ onMounted(() => {
           :note="note"
           :selected="selectedNotes.includes(note.id)"
           @long-press="handleStartSelectionMode"
-          @click.stop="handlePreviewClick(note.id)"
+          @click="handlePreviewClick(note.id)"
         />
       </CardContainer>
       <h2
@@ -182,7 +183,7 @@ onMounted(() => {
           :note="note"
           :selected="selectedNotes.includes(note.id)"
           @long-press="handleStartSelectionMode"
-          @click.stop="handlePreviewClick(note.id)"
+          @click="handlePreviewClick(note.id)"
         />
       </CardContainer>
       <EmptyNotice

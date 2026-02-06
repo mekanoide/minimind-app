@@ -31,6 +31,7 @@ const contextMenuItems = [
 
 const emit = defineEmits<{
   (e: 'long-press', event: PointerEvent): void
+  (e: 'click'): void
 }>()
 
 const cardRef = ref<HTMLElement | null>(null)
@@ -79,13 +80,13 @@ const preview = computed(() => useMarkdown(note.preview))
   <UContextMenu
     v-if="isDesktop"
     :items="contextMenuItems"
-    :disabled="!isDesktop"
   >
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
+      @click="emit('click')"
     >
       <h3
         v-if="note.title"
@@ -116,6 +117,7 @@ const preview = computed(() => useMarkdown(note.preview))
     class="data-[selected='true']:ring-primary!"
     :data-selected="selected"
     @long-press="handleLongPress"
+    @click="emit('click')"
   >
     <h3
       v-if="note.title"
