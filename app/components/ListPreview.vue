@@ -17,6 +17,7 @@ const { list, selected } = defineProps<{
 
 const emit = defineEmits<{
   (e: 'long-press', event: PointerEvent): void
+  (e: 'click'): void
 }>()
 
 const contextMenuItems = [
@@ -85,6 +86,7 @@ onLongPress(cardRef, handleLongPress, {
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
+      @click="emit('click')"
     >
       <!-- list card container -->
       <h3
@@ -123,6 +125,7 @@ onLongPress(cardRef, handleLongPress, {
     class="data-[selected='true']:ring-primary!"
     :data-selected="selected"
     @long-press="handleLongPress"
+    @click="emit('click')"
   >
     <!-- list card container -->
     <h3

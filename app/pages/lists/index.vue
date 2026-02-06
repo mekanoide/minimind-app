@@ -33,6 +33,7 @@ function handleStopSelectionMode() {
 }
 
 function handlePreviewClick(listId: string) {
+  console.log('click!')
   if (!isSelectionMode.value) {
     navigateTo(`/lists/${listId}`)
   } else {
