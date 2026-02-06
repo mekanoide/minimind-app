@@ -169,6 +169,9 @@ export default defineNuxtConfig({
         file: 'es-ES.yaml'
       }
     ],
+    customBlocks: {
+      defaultSFCLang: 'yaml'
+    },
     langDir: 'locales',
     strategy: 'no_prefix',
     defaultLocale: 'en-GB',
