@@ -58,7 +58,7 @@ const handleSignout = () => {
         size="lg"
         to="/auth"
         icon="i-tabler-refresh"
-        :label="$t('sync')"
+        :label="$t('sync.sync_data')"
       />
       <InstallPwaButton
         size="xl"

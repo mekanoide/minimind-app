@@ -45,6 +45,7 @@ function handleSignOut() {
         <UButton
           :label="$t('auth.logout')"
           color="neutral"
+          icon="i-tabler-logout"
           variant="outline"
           class="w-full"
           size="xl"
