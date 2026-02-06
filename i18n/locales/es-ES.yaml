@@ -156,6 +156,7 @@ support:
   support_us: Apoya Minimind
   title: Apoya Minimind
   donate_to_minimind: Dona a Minimind
+  donate: Donar
   description:
     - He creado Minimind como una alternativa pequeña, ética y europea a un montón de herramientas de toma de notas y gestión de tareas que me resultaban demasiado enormes y pesadas o que pertenecían a grandes corporaciones con las que cada vez me gusta menos tratar.
     - Si te gusta Minimind (¡o la idea!) y quieres ayudarme a que siga evolucionando y mejorando, puedes dejar un donativo. Te estaré eternamente agradecido.
@@ -212,7 +213,6 @@ version: Versión
 today: Hoy
 tomorrow: Mañana
 overdue: Vencido
-sync: Sincronizar datos
 install: Instalar
 add_to_favourites: Añadir a favoritos
 remove_from_favourites: Eliminar de favoritos
@@ -220,6 +220,12 @@ toggle_favourites: Alternar favoritos
 delete_selected: Eliminar seleccionados
 exit_select_mode: Salir de modo de selección
 unset: Sin establecer
+
+sync:
+  sync_data: Sincronizar datos
+  sync_with_cloud: Sincronizar con la nube
+  online_description: Estás conectado a la nube. Tus datos estan sincronizados.
+  offline_description: No tienes conexión a la nube. Tus datos se almacenan en tu dispositivo. Puedes sincronizarlos cuando quieras.
 
 editor:
   headings:

@@ -50,34 +50,7 @@ function handleLogout() {
     </div>
     <!-- Sync status -->
     <div class="col-start-3 flex justify-end">
-      <!--       <UPopover side="right">
-        <MobileSyncButton :online="isOnline" />
-        <template #content>
-          <div
-            v-if="isOnline"
-            class="space-y-4"
-          >
-            <p>{{ user?.email }}</p>
-            <UButton
-              :label="$t('auth.logout')"
-              color="neutral"
-              variant="outline"
-              class="w-full"
-              size="xl"
-              @click="handleLogout"
-            />
-          </div>
-          <div v-else>
-            <UButton
-              :label="$t('auth.login')"
-              color="primary"
-              class="w-full"
-              size="xl"
-              to="/auth"
-            />
-          </div>
-        </template>
-      </UPopover> -->
+      <MobileSyncButton :online="isOnline" />
     </div>
   </PageHeader>
 </template>
