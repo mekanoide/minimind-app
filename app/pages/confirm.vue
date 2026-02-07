@@ -6,7 +6,13 @@ definePageMeta({
 
 <template>
   <div class="flex flex-col items-center">
-    <LogoComplete class="h-6 my-8 text-primary dark:text-primary" />
+    <NuxtLink
+      to="/"
+      :aria-label="$t('back_home')"
+      :title="$t('back_home')"
+    >
+      <LogoIcon class="h-12 text-primary mx-auto my-4" />
+    </NuxtLink>
     <UPageCard class="w-lg">
       <template #header>
         <h1 class="text-3xl font-bold">{{ $t('auth.confirm.title') }}</h1>

@@ -96,7 +96,7 @@ auth:
   passwords_do_not_match: Las contraseñas no coinciden
   login: Iniciar sesión
   register: Registrarse
-  description: Puedes registrarte para acceder a tus notas, tareas y listas en cualquier dispositivo. Tus datos son tuyos y solo tuyos, así que no los venderemos, analizaremos, ni entrenaremos IAs con ellos, así de simple.
+  description: By registering, you'll allow us to store your data in European servers. We'll never sell it, analyse it, train AI with it or anything else.
   logout: Cerrar sesión
   remember_me: Recordarme
   remember_me_description: Te mantendrás conectado durante 30 días.
@@ -116,6 +116,15 @@ auth:
   invalid_email: Correo no válido
   password_required: Contraseña obligatoria
   password_at_least_8_chars: La contraseña debe tener al menos 8 caracteres
+  errors:
+    invalid_credentials: Correo o contraseña incorrectos
+    email_not_confirmed: Por favor, confirma tu correo antes de iniciar sesión
+    user_not_found: No se encontró ningún usuario con ese correo
+    weak_password: La contraseña es demasiado débil
+    email_already_in_use: Ya existe una cuenta con ese correo
+    too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
+    network_error: Error de conexión. Por favor, verifica tu internet
+    unknown_error: Ha ocurrido un error inesperado
   welcome:
     title: Tu cuenta ha sido creada
     description: Confirma tu correo pinchando en el enlace que te hemos enviado. Si no lo encuentras, revisa tu bandeja de spam.

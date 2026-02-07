@@ -96,7 +96,7 @@ auth:
   passwords_do_not_match: Passwords do not match
   login: Login
   register: Register
-  description: By registering, you'll be able to access your notes, tasks and lists on any device. Your data is yours and only yours, so we'll never sell it, analyse it, train AI with it or anything else, it's that simple.
+  description: By registering, you'll allow us to store your data in European servers. We'll never sell it, analyse it, train AI with it or anything else.
   logout: Logout
   remember_me: Remember me
   remember_me_description: You'll be logged in for 30 days.
@@ -116,6 +116,15 @@ auth:
   invalid_email: Invalid email
   password_required: Password is required
   password_at_least_8_chars: Password must be at least 8 characters
+  errors:
+    invalid_credentials: Invalid email or password
+    email_not_confirmed: Please confirm your email before signing in
+    user_not_found: No user found with that email
+    weak_password: Password is too weak
+    email_already_in_use: An account with this email already exists
+    too_many_requests: Too many attempts. Please try again later
+    network_error: Connection error. Please check your internet
+    unknown_error: An unexpected error occurred
   welcome:
     title: Your account has been created
     description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
@@ -213,7 +222,6 @@ version: Version
 today: Today
 tomorrow: Tomorrow
 overdue: Overdue
-sync: Synchronize data
 install: Install
 add_to_favourites: Add to favourites
 remove_from_favourites: Remove from favourites
@@ -221,6 +229,12 @@ toggle_favourites: Toggle favourites
 delete_selected: Delete selected
 exit_select_mode: Exit select mode
 unset: Unset
+
+sync:
+  sync_data: Synchronise data
+  sync_with_cloud: Synchronise with cloud
+  online_description: You are connected to the cloud. Your data is synchronised.
+  offline_description: You are not connected to the cloud. Your data is stored on your device. You can sync it when you want.
 
 editor:
   headings:
