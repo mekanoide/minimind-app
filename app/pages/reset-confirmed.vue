@@ -10,7 +10,13 @@ const { t } = useI18n()
   <div class="px-4 py-8">
     <UPageCard class="w-full max-w-lg mx-auto my-8">
       <div class="space-y-8">
-        <LogoIcon class="h-12 text-primary mx-auto my-4" />
+        <NuxtLink
+          to="/"
+          :aria-label="$t('back_home')"
+          :title="$t('back_home')"
+        >
+          <LogoIcon class="h-12 text-primary mx-auto my-4" />
+        </NuxtLink>
         <h1 class="text-3xl font-bold">
           {{ t('auth.reset_password_confirmed') }}
         </h1>

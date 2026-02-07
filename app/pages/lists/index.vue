@@ -81,6 +81,10 @@ const sortConfig = computed({
   }
 })
 
+/**
+ * Deletes the selected lists and adds a toast notification that allows the user to undo the deletion.
+ * @returns A promise that resolves when the lists are deleted.
+ */
 async function handleDeleteSelection() {
   if (selectedLists.value.length === 0) return
 

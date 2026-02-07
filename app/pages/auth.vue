@@ -8,6 +8,10 @@ definePageMeta({
 
 const { t } = useI18n()
 const auth = useAuth()
+const toast = useToast()
+
+const isLoginLoading = ref(false)
+const isRegisterLoading = ref(false)
 
 const fields: AuthFormField[] = [
   {
@@ -37,15 +41,75 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
+function getAuthErrorMessage(error: unknown): string {
+  if (!error) return t('auth.errors.unknown_error')
+
+  const errorMessage =
+    (error as { message?: string }).message?.toLowerCase() || ''
+
+  // Map Supabase error messages to translated messages
+  if (
+    errorMessage.includes('invalid login credentials') ||
+    errorMessage.includes('invalid credentials')
+  ) {
+    return t('auth.errors.invalid_credentials')
+  }
+  if (errorMessage.includes('email not confirmed')) {
+    return t('auth.errors.email_not_confirmed')
+  }
+  if (errorMessage.includes('user not found')) {
+    return t('auth.errors.user_not_found')
+  }
+  if (errorMessage.includes('password') && errorMessage.includes('weak')) {
+    return t('auth.errors.weak_password')
+  }
+  if (
+    errorMessage.includes('already registered') ||
+    errorMessage.includes('already exists')
+  ) {
+    return t('auth.errors.email_already_in_use')
+  }
+  if (errorMessage.includes('too many requests')) {
+    return t('auth.errors.too_many_requests')
+  }
+  if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
+    return t('auth.errors.network_error')
+  }
+
+  return t('auth.errors.unknown_error')
+}
+
 async function handleLoginSubmit(payload: FormSubmitEvent<Schema>) {
+  isLoginLoading.value = true
   const { error } = await auth.signIn(payload.data.email, payload.data.password)
-  if (error) throw error
+  isLoginLoading.value = false
+
+  if (error) {
+    toast.add({
+      title: t('auth.error'),
+      description: getAuthErrorMessage(error),
+      color: 'error',
+      icon: 'i-heroicons-exclamation-circle'
+    })
+    return
+  }
   navigateTo('/')
 }
 
 async function handleRegisterSubmit(payload: FormSubmitEvent<Schema>) {
+  isRegisterLoading.value = true
   const { error } = await auth.signUp(payload.data.email, payload.data.password)
-  if (error) return
+  isRegisterLoading.value = false
+
+  if (error) {
+    toast.add({
+      title: t('auth.error'),
+      description: getAuthErrorMessage(error),
+      color: 'error',
+      icon: 'i-heroicons-exclamation-circle'
+    })
+    return
+  }
   navigateTo('/confirm')
 }
 
@@ -64,7 +128,13 @@ const tabs = [
 <template>
   <div class="px-4 py-8">
     <UPageCard class="w-full max-w-lg mx-auto">
-      <LogoIcon class="h-12 text-primary mx-auto my-4" />
+      <NuxtLink
+        to="/"
+        :aria-label="$t('back_home')"
+        :title="$t('back_home')"
+      >
+        <LogoIcon class="h-12 text-primary mx-auto my-4" />
+      </NuxtLink>
       <UTabs
         :items="tabs"
         size="xl"
@@ -75,6 +145,7 @@ const tabs = [
             :schema="schema"
             :title="$t('auth.login')"
             :fields="fields"
+            :loading="isLoginLoading"
             class="mt-8"
             @submit="handleLoginSubmit"
           >
@@ -95,6 +166,7 @@ const tabs = [
             :title="$t('auth.register')"
             :description="$t('auth.description')"
             :fields="fields"
+            :loading="isRegisterLoading"
             class="mt-8"
             @submit="handleRegisterSubmit"
           />
