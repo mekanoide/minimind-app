@@ -22,6 +22,8 @@ const selectedNotes = ref<string[]>([])
 
 const isSelectionMode = ref<boolean>(false)
 
+const searchQuery = ref<string>('')
+
 async function handleAddNote() {
   const newTitle = t('notes.new')
   const note = await notesStore.addNewNote(newTitle)
@@ -137,6 +139,7 @@ onMounted(() => {
             @delete="handleDeleteSelection"
           />
         </Transition>
+        <SearchButton />
       </template>
       <template #right>
         <UButton
