@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { is } from 'zod/v4/locales'
-
 const { online } = defineProps<{
   online: boolean
 }>()

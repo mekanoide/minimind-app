@@ -54,6 +54,7 @@ const formattedDate = computed(() => {
     <template #content>
       <UCalendar
         v-model="calendarValue"
+        :locale="locale"
         class="p-2"
       />
     </template>
