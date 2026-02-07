@@ -3,18 +3,12 @@ import { useContextsStore } from '../../stores/contexts'
 
 const user = useSupabaseUser()
 
-const auth = useAuth()
-
 const isOnline = computed(() => {
   return user.value !== null
 })
 
 const isSidebarMenuOpen = ref<boolean>(false)
 const contextsStore = useContextsStore()
-
-function handleLogout() {
-  auth.signOut()
-}
 </script>
 
 <template>
