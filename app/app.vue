@@ -11,6 +11,29 @@ const currentContext = computed(() => contextsStore.currentContext)
 const { isSyncing } = useSync()
 
 /**
+ * Request persistent storage permission on app startup
+ */
+async function requestPersistentStorage() {
+  if (navigator.storage && navigator.storage.persist) {
+    // Check if storage is already persistent
+    const isPersisted = await navigator.storage.persisted()
+
+    if (isPersisted) {
+      console.log('Persistent storage already granted')
+      return
+    }
+
+    // Request persistent storage
+    const granted = await navigator.storage.persist()
+    console.log(`Persistent storage request result: ${granted}`)
+  }
+}
+
+onMounted(() => {
+  requestPersistentStorage()
+})
+
+/**
  * Applies the given color to the UI as the primary color.
  * Does so by updating the '--ui-primary' CSS variable.
  * @param {string} color - a valid CSS color value
