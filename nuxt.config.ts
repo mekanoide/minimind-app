@@ -68,6 +68,12 @@ export default defineNuxtConfig({
       ]
     }
   },
+  icon: {
+    serverBundle: {
+      collections: ['tabler']
+    }
+  },
+  ui: {},
   vite: {
     optimizeDeps: {
       include: ['cookie'],
