@@ -2,7 +2,7 @@
 
 <template>
   <UButton
-    :label="$t('support.donate_to_minimind')"
+    :label="$t('support.donate')"
     to="/sponsor"
     color="primary"
     variant="outline"
