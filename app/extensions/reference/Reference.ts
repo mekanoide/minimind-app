@@ -1,130 +1,65 @@
-// extensions/Reference.ts
-import { Node, mergeAttributes } from '@tiptap/core'
-import { VueNodeViewRenderer } from '@tiptap/vue-3'
-import ReferenceComponent from './ReferenceComponent.vue'
+import { Node } from '@tiptap/core'
+import type { AnyCommands, RawCommands } from '@tiptap/core'
 
-export interface ReferenceOptions {
-  HTMLAttributes: Record<string, unknown>
-}
-
-declare module '@tiptap/core' {
-  interface Commands<ReturnType> {
-    reference: {
-      /**
-       * Insert a reference
-       */
-      setReference: (options: { id: string; name: string }) => ReturnType
-    }
-  }
-}
-
-export const Reference = Node.create<ReferenceOptions>({
+export const Reference = Node.create({
   name: 'reference',
 
-  // Configuración del nodo
-  group: 'inline',
-  inline: true,
-  atom: true, // Importante: no se puede editar el contenido interno
-  selectable: true,
-  draggable: false,
+  // Configuración básica
+  group: 'inline', // Se comporta como texto inline
+  inline: true, // Puede estar dentro de un párrafo
+  atom: true, // No se puede editar su contenido interno
 
-  addOptions() {
-    return {
-      HTMLAttributes: {}
-    }
-  },
-
+  // Definir qué atributos tiene este nodo
   addAttributes() {
     return {
       id: {
-        default: null,
-        parseHTML: (element) => element.getAttribute('data-id'),
-        renderHTML: (attributes) => {
-          if (!attributes.id) {
-            return {}
-          }
-          return {
-            'data-id': attributes.id
-          }
-        }
+        default: null
       },
-      name: {
-        default: null,
-        parseHTML: (element) => element.getAttribute('data-name'),
-        renderHTML: (attributes) => {
-          if (!attributes.name) {
-            return {}
-          }
-          return {
-            'data-name': attributes.name
-          }
-        }
+      label: {
+        default: null
       }
     }
   },
 
+  // Cómo se renderiza como HTML
+  renderHTML({ node }) {
+    return [
+      'span',
+      {
+        'data-type': 'reference',
+        'data-id': node.attrs.id,
+        class: 'reference'
+      },
+      `#${node.attrs.label}`
+    ]
+  },
+
+  // Cómo se parsea desde HTML (importante para pegar contenido)
   parseHTML() {
     return [
       {
-        tag: 'span[data-type="reference"]'
+        tag: 'span[data-type="reference"]',
+        getAttrs: (element) => {
+          return {
+            id: element.getAttribute('data-id'),
+            label: element.textContent?.replace('#', '')
+          }
+        }
       }
     ]
   },
 
-  renderHTML({ node, HTMLAttributes }) {
-    return [
-      'span',
-      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
-        'data-type': 'reference'
-      }),
-      `@${node.attrs.name}` // Fallback para cuando no hay Vue component
-    ]
-  },
-
-  renderText({ node }) {
-    return `@${node.attrs.name}`
-  },
-
-  addNodeView() {
-    return VueNodeViewRenderer(ReferenceComponent)
-  },
-
-  addCommands() {
+  // Comando para insertar una referencia
+  addCommands(): Partial<RawCommands> {
     return {
       setReference:
-        (options) =>
-        ({ commands }) => {
+        (attributes: unknown) =>
+        ({ commands }: AnyCommands) => {
           return commands.insertContent({
             type: this.name,
-            attrs: options
+            attrs: attributes
           })
         }
-    }
-  },
-
-  addKeyboardShortcuts() {
-    return {
-      // Backspace: si estás al lado de una referencia, la borra completa
-      Backspace: () =>
-        this.editor.commands.command(({ tr, state }) => {
-          let isReference = false
-          const { selection } = state
-          const { empty, anchor } = selection
-
-          if (!empty) {
-            return false
-          }
-
-          state.doc.nodesBetween(anchor - 1, anchor, (node, pos) => {
-            if (node.type.name === this.name) {
-              isReference = true
-              tr.insertText('', pos, pos + node.nodeSize)
-              return false
-            }
-          })
-
-          return isReference
-        })
     }
   }
 })
