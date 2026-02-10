@@ -175,6 +175,14 @@ html {
     white-space: pre-wrap;
   }
 
+  & input[type='checkbox'] {
+    @apply mr-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-3xl ring-0;
+  }
+
+  & input[type='checkbox']:checked {
+    @apply bg-primary text-inverted relative;
+  }
+
   /* Code styling */
   & .hljs-comment,
   .hljs-quote {
