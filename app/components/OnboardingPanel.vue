@@ -2,6 +2,15 @@
 import { useAppStore } from '../stores/app'
 
 const appStore = useAppStore()
+
+function handleLogin() {
+  appStore.finishOnboarding()
+  navigateTo('/auth')
+}
+
+function handleFinishOnboarding() {
+  appStore.finishOnboarding()
+}
 </script>
 
 <template>
@@ -20,17 +29,14 @@ const appStore = useAppStore()
       >
         {{ $rt(p) }}
       </p>
-      <div
-        role="menu"
-        class="flex gap-4 mt-12"
-      >
+      <div role="menu" class="flex gap-4 mt-12">
         <div class="flex-1 space-y-4">
           <UButton
             color="primary"
             size="xl"
             class="w-full"
             :label="$t('onboarding.start')"
-            @click="appStore.finishOnboarding"
+            @click="handleFinishOnboarding"
           />
         </div>
         <div class="flex-1 space-y-4">
@@ -39,8 +45,8 @@ const appStore = useAppStore()
             variant="outline"
             class="w-full"
             size="xl"
-            :label="$t('onboarding.sign_up')"
-            to="/auth"
+            :label="$t('onboarding.sign_in')"
+            @click="handleLogin"
           />
         </div>
       </div>
