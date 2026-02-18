@@ -64,15 +64,6 @@ async function handleDeleteAccount() {
     </section>
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
-      <h3 class="font-bold">{{ $t('auth.change_password') }}</h3>
-      <p class="text-neutral-700 dark:text-neutral-400">
-        {{ $t('auth.change_password_description') }}
-      </p>
-      <UButton
-        size="xl"
-        :label="$t('auth.change_password')"
-        to="/reset-password"
-      />
       <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.delete_account_description') }}

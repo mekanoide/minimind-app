@@ -36,7 +36,7 @@ function handleSignOut() {
         v-if="online"
         class="space-y-4 max-w-xs"
       >
-        <p>{{ user?.email }}</p>
+        <p>{{ $t('auth.connected') }}</p>
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('sync.online_description') }}
         </p>

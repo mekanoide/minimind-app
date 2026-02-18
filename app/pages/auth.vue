@@ -1,81 +1,68 @@
 <script setup lang="ts">
-import * as z from 'zod'
-import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
-
 definePageMeta({
   layout: 'headerless'
 })
 
 const { t } = useI18n()
 const auth = useAuth()
-const encryption = useEncryption()
+const seed = useSeed()
 const toast = useToast()
 
-const isLoginLoading = ref(false)
-const isRegisterLoading = ref(false)
+const isLoading = ref(false)
 
-const fields: AuthFormField[] = [
-  {
-    name: 'email',
-    label: t('auth.email'),
-    placeholder: t('auth.email_placeholder'),
-    type: 'email',
-    size: 'xl',
-    required: true
-  },
-  {
-    name: 'password',
-    label: t('auth.password'),
-    placeholder: t('auth.password_placeholder'),
-    type: 'password',
-    size: 'xl',
-    required: true
+// New account state
+const generatedSeed = ref('')
+const hasSavedSeed = ref(false)
+
+// Existing account state
+const seedInput = ref('')
+const isSeedValid = ref(false)
+
+async function handleGenerateSeed() {
+  generatedSeed.value = await seed.generateSeed()
+  hasSavedSeed.value = false
+}
+
+async function handleCopySeed() {
+  await navigator.clipboard.writeText(generatedSeed.value)
+  toast.add({
+    title: t('auth.seed_copied'),
+    icon: 'i-tabler-check'
+  })
+}
+
+watch(seedInput, async (value) => {
+  if (value.trim().split(/\s+/).length === 12) {
+    isSeedValid.value = await seed.validateSeed(value)
+  } else {
+    isSeedValid.value = false
   }
-]
-
-const schema = z.object({
-  email: z.email(t('auth.invalid_email')),
-  password: z
-    .string(t('auth.password_required'))
-    .min(8, t('auth.password_at_least_8_chars'))
 })
 
-type Schema = z.output<typeof schema>
+async function handleAuthenticate(seedPhrase: string) {
+  isLoading.value = true
+  const { error } = await auth.authenticate(seedPhrase)
+  isLoading.value = false
 
-/**
- * Maps Supabase error messages to translated messages.
- *
- * @param {unknown} error The error object from Supabase.
- * @returns {string} The translated error message.
- */
+  if (error) {
+    toast.add({
+      title: t('auth.error'),
+      description: getAuthErrorMessage(error),
+      color: 'error',
+      icon: 'i-heroicons-exclamation-circle'
+    })
+    return
+  }
+
+  navigateTo('/')
+}
+
 function getAuthErrorMessage(error: unknown): string {
   if (!error) return t('auth.errors.unknown_error')
 
   const errorMessage =
     (error as { message?: string }).message?.toLowerCase() || ''
 
-  // Map Supabase error messages to translated messages
-  if (
-    errorMessage.includes('invalid login credentials') ||
-    errorMessage.includes('invalid credentials')
-  ) {
-    return t('auth.errors.invalid_credentials')
-  }
-  if (errorMessage.includes('email not confirmed')) {
-    return t('auth.errors.email_not_confirmed')
-  }
-  if (errorMessage.includes('user not found')) {
-    return t('auth.errors.user_not_found')
-  }
-  if (errorMessage.includes('password') && errorMessage.includes('weak')) {
-    return t('auth.errors.weak_password')
-  }
-  if (
-    errorMessage.includes('already registered') ||
-    errorMessage.includes('already exists')
-  ) {
-    return t('auth.errors.email_already_in_use')
-  }
   if (errorMessage.includes('too many requests')) {
     return t('auth.errors.too_many_requests')
   }
@@ -86,74 +73,14 @@ function getAuthErrorMessage(error: unknown): string {
   return t('auth.errors.unknown_error')
 }
 
-/**
- * Handles login form submission.
- *
- * @param {FormSubmitEvent<Schema>} payload The form data.
- * @returns {Promise<void>} A promise resolving when the login operation is complete.
- * @throws {Error} If there is an error signing in the user.
- */
-async function handleLoginSubmit(payload: FormSubmitEvent<Schema>) {
-  isLoginLoading.value = true
-  const { error } = await auth.signIn(payload.data.email, payload.data.password)
-
-  if (error) {
-    isLoginLoading.value = false
-    toast.add({
-      title: t('auth.error'),
-      description: getAuthErrorMessage(error),
-      color: 'error',
-      icon: 'i-heroicons-exclamation-circle'
-    })
-    return
-  }
-
-  // Recover encryption key, or set up encryption on first login
-  await encryption
-    .recoverEncryptionKey(payload.data.password)
-    .catch((e: Error) => {
-      if (e.message === 'Encryption key not found') {
-        return encryption.setupEncryption(payload.data.password)
-      }
-      throw e
-    })
-
-  isLoginLoading.value = false
-  navigateTo('/')
-}
-
-/**
- * Handles register form submission.
- *
- * @param {FormSubmitEvent<Schema>} payload The form data.
- * @returns {Promise<void>} A promise resolving when the register operation is complete.
- * @throws {Error} If there is an error signing up the user.
- */
-async function handleRegisterSubmit(payload: FormSubmitEvent<Schema>) {
-  isRegisterLoading.value = true
-  const { error } = await auth.signUp(payload.data.email, payload.data.password)
-  isRegisterLoading.value = false
-
-  if (error) {
-    toast.add({
-      title: t('auth.error'),
-      description: getAuthErrorMessage(error),
-      color: 'error',
-      icon: 'i-heroicons-exclamation-circle'
-    })
-    return
-  }
-  navigateTo('/confirm')
-}
-
 const tabs = [
   {
-    slot: 'login' as const,
-    label: t('auth.login')
+    slot: 'new' as const,
+    label: t('auth.new_account')
   },
   {
-    slot: 'register' as const,
-    label: t('auth.register')
+    slot: 'existing' as const,
+    label: t('auth.existing_account')
   }
 ]
 </script>
@@ -165,36 +92,103 @@ const tabs = [
         <LogoIcon class="h-12 text-primary mx-auto my-4" />
       </NuxtLink>
       <UTabs :items="tabs" size="xl" variant="pill">
-        <template #login>
-          <UAuthForm
-            :schema="schema"
-            :title="$t('auth.login')"
-            :fields="fields"
-            :loading="isLoginLoading"
-            class="mt-8"
-            @submit="handleLoginSubmit"
-          >
-            <template #password-hint>
-              <ULink
-                to="/reset-password"
-                class="text-primary font-medium"
-                tabindex="-1"
+        <template #new>
+          <div class="mt-8 space-y-6">
+            <h2 class="text-xl font-bold text-center">
+              {{ $t('auth.new_account') }}
+            </h2>
+
+            <div v-if="!generatedSeed" class="text-center">
+              <UButton
+                size="xl"
+                :label="$t('auth.generate_seed')"
+                icon="i-tabler-key"
+                @click="handleGenerateSeed"
+              />
+            </div>
+
+            <template v-else>
+              <div
+                class="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800"
               >
-                {{ $t('auth.forgot_password') }}
-              </ULink>
+                <p
+                  class="text-sm text-yellow-800 dark:text-yellow-200 font-medium"
+                >
+                  {{ $t('auth.seed_warning') }}
+                </p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div
+                  v-for="(word, index) in generatedSeed.split(' ')"
+                  :key="index"
+                  class="flex items-center gap-2 p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800"
+                >
+                  <span class="text-xs text-neutral-400 w-4 text-right">
+                    {{ index + 1 }}
+                  </span>
+                  <span class="font-mono font-medium">{{ word }}</span>
+                </div>
+              </div>
+
+              <div class="flex justify-center">
+                <UButton
+                  variant="outline"
+                  icon="i-tabler-copy"
+                  :label="$t('auth.copy_seed')"
+                  @click="handleCopySeed"
+                />
+              </div>
+
+              <label class="flex items-center gap-2 cursor-pointer">
+                <UCheckbox v-model="hasSavedSeed" />
+                <span class="text-sm">
+                  {{ $t('auth.saved_seed_checkbox') }}
+                </span>
+              </label>
+
+              <UButton
+                block
+                size="xl"
+                :label="$t('auth.continue')"
+                :loading="isLoading"
+                :disabled="!hasSavedSeed"
+                @click="handleAuthenticate(generatedSeed)"
+              />
             </template>
-          </UAuthForm>
+          </div>
         </template>
-        <template #register>
-          <UAuthForm
-            :schema="schema"
-            :title="$t('auth.register')"
-            :description="$t('auth.description')"
-            :fields="fields"
-            :loading="isRegisterLoading"
-            class="mt-8"
-            @submit="handleRegisterSubmit"
-          />
+
+        <template #existing>
+          <div class="mt-8 space-y-6">
+            <h2 class="text-xl font-bold text-center">
+              {{ $t('auth.existing_account') }}
+            </h2>
+
+            <UTextarea
+              v-model="seedInput"
+              :placeholder="$t('auth.enter_seed')"
+              size="xl"
+              :rows="3"
+              autoresize
+            />
+
+            <p
+              v-if="seedInput.trim() && !isSeedValid"
+              class="text-sm text-red-500"
+            >
+              {{ $t('auth.invalid_seed') }}
+            </p>
+
+            <UButton
+              block
+              size="xl"
+              :label="$t('auth.sign_in')"
+              :loading="isLoading"
+              :disabled="!isSeedValid"
+              @click="handleAuthenticate(seedInput)"
+            />
+          </div>
         </template>
       </UTabs>
     </UPageCard>

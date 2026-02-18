@@ -39,7 +39,7 @@ const handleSignout = () => {
       <SponsorButton />
       <USeparator />
       <div v-if="user">
-        <div>{{ user.email }}</div>
+        <div>{{ $t('auth.connected') }}</div>
         <UButton
           variant="outline"
           class="w-full px-4 py-2 overflow-hidden mt-4"

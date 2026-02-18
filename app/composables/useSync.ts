@@ -705,6 +705,31 @@ export function useSync() {
     }
   } */
 
+  /**
+   * Queues all existing local items for upload.
+   * Called before the first fullSync after login to ensure pre-existing
+   * local content gets uploaded before the remote download can delete it.
+   */
+  async function queueAllLocalItems() {
+    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
+    for (const table of tables) {
+      const items = await db[table]
+        .filter((item) => !item.deletedAt)
+        .toArray()
+      for (const item of items) {
+        const existing = await dbOps.getChange(table, item.id)
+        if (!existing) {
+          await dbOps.addChange({
+            id: crypto.randomUUID(),
+            table,
+            itemId: item.id,
+            timestamp: Date.now()
+          })
+        }
+      }
+    }
+  }
+
   const debouncedSync = useDebounceFn(() => {
     console.log('⚡ Syncing now...')
     syncLocalChanges()
@@ -795,70 +820,6 @@ export function useSync() {
     debouncedRemoteSync()
   }
 
-  // ==================== Encryption Migration ====================
-
-  /**
-   * One-time migration that encrypts existing unencrypted remote data.
-   * Skips items that already have `encrypted_data`.
-   */
-  async function migrateToEncrypted() {
-    const migrated = await dbOps.getPreference('encryption_migrated')
-    if (migrated === 'true') return
-
-    console.log('🔐 Migrating existing data to encrypted format...')
-
-    const tables: TableKey[] = ['notes', 'tasks', 'lists', 'contexts', 'labels']
-
-    for (const table of tables) {
-      const { data: remoteItems, error } = await supabase
-        .from(table)
-        .select('*')
-
-      if (error || !remoteItems) continue
-
-      for (const item of remoteItems as Record<string, unknown>[]) {
-        if (item.encrypted_data) continue
-
-        const sensitiveFields = SENSITIVE_FIELDS[table]
-        const mapping = fieldMapping[table]
-        const sensitiveData: Record<string, unknown> = {}
-
-        for (const [localField, remoteField] of Object.entries(mapping)) {
-          if (sensitiveFields.includes(localField)) {
-            sensitiveData[remoteField] = item[remoteField]
-          }
-        }
-
-        if (Object.keys(sensitiveData).length === 0) continue
-
-        const encryptedData = await encryptPayload(sensitiveData)
-        const updatePayload: Record<string, unknown> = {
-          encrypted_data: encryptedData
-        }
-        for (const [localField, remoteField] of Object.entries(mapping)) {
-          if (sensitiveFields.includes(localField)) {
-            updatePayload[remoteField] = null
-          }
-        }
-
-        if (table === 'contexts') {
-          await supabase
-            .from(table)
-            .update(updatePayload as never)
-            .eq('slot', item.slot as number)
-        } else {
-          await supabase
-            .from(table)
-            .update(updatePayload as never)
-            .eq('id', item.id as string)
-        }
-      }
-    }
-
-    await dbOps.setPreference('encryption_migrated', 'true')
-    console.log('🔐 Migration to encrypted format complete')
-  }
-
   // ==================== Encryption Key Readiness ====================
 
   /**
@@ -900,8 +861,8 @@ export function useSync() {
       }
 
       console.log('👤 Encryption key ready, starting sync...')
+      await queueAllLocalItems()
       await performFullSync()
-      await migrateToEncrypted()
       setupSyncHooks()
       subscribeToRemoteChanges()
     }

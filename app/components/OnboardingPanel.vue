@@ -45,7 +45,7 @@ function handleFinishOnboarding() {
             variant="outline"
             class="w-full"
             size="xl"
-            :label="$t('auth.login')"
+            :label="$t('auth.sign_in')"
             @click="handleLogin"
           />
         </div>

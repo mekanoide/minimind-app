@@ -1,80 +1,68 @@
 export function useAuth() {
   const supabase = useSupabaseClient()
   const user = useSupabaseUser()
+
   /**
-   * Signs up a new user.
-   * @param {string} email - The email to use for the new user.
-   * @param {string} password - The password to use for the new user.
-   * @returns {Promise<{ data: any, error: any }>} A promise resolving to an object with the data and error from the Supabase sign up operation.
-   * @throws {Error} If there is an error signing up the user.
+   * Authenticates using a seed phrase.
+   * Derives credentials from the seed, tries sign-in first, falls back to sign-up.
+   * Stores the derived encryption key in session storage.
    */
-  async function signUp(
-    email: string,
-    password: string
-  ): Promise<{
-    data: unknown
+  async function authenticate(seed: string): Promise<{
+    isNewUser: boolean
     error: unknown
   }> {
-    const { data, error } = await supabase.auth.signUp({
+    const { deriveCredentials } = useSeed()
+    const { storeKeyInSession } = useEncryption()
+
+    const { email, password, encryptionKey } = await deriveCredentials(seed)
+
+    // Try sign-in first
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password
     })
 
-    return { data, error }
-  }
+    if (!signInError) {
+      await storeKeyInSession(encryptionKey)
+      return { isNewUser: false, error: null }
+    }
 
-  /**
-   * Signs in a user with the provided email and password.
-   * @param {string} email The email of the user.
-   * @param {string} password The password of the user.
-   * @returns {Promise<{data: any, error: any}>} A promise resolving to an object containing the data and error of the signin operation.
-   */
-  async function signIn(
-    email: string,
-    password: string
-  ): Promise<{
-    data: unknown
-    error: unknown
-  }> {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-    return { data, error }
+    // If invalid credentials, this is a new user → sign up
+    const errorMessage =
+      (signInError as { message?: string }).message?.toLowerCase() || ''
+
+    if (
+      errorMessage.includes('invalid login credentials') ||
+      errorMessage.includes('invalid credentials')
+    ) {
+      const { error: signUpError } = await supabase.auth.signUp({
+        email,
+        password
+      })
+
+      if (signUpError) {
+        return { isNewUser: false, error: signUpError }
+      }
+
+      await storeKeyInSession(encryptionKey)
+      return { isNewUser: true, error: null }
+    }
+
+    // Other errors (network, rate limit, etc.)
+    return { isNewUser: false, error: signInError }
   }
 
   /**
    * Signs out the current user.
-   * @returns {Promise<void>} A promise resolving to void when the signin operation is complete.
-   * @throws {Error} If there is an error signing out the user.
    */
   async function signOut() {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
 
-  async function resetPassword(
-    email: string
-  ): Promise<{ data: unknown; error: unknown }> {
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://minimind.es/new-password'
-    })
-    return { data, error }
-  }
-
-  async function changePassword(
-    password: string
-  ): Promise<{ data: unknown; error: unknown }> {
-    const { data, error } = await supabase.auth.updateUser({ password })
-    return { data, error }
-  }
-
   return {
     user,
-    signUp,
-    signIn,
-    signOut,
-    resetPassword,
-    changePassword
+    authenticate,
+    signOut
   }
 }

@@ -85,53 +85,26 @@ settings:
 
 auth:
   title: Iniciar sesión
-  email: Correo
-  email_placeholder: Introduce tu correo...
-  password: Contraseña
-  password_placeholder: Introduce tu contraseña...
-  new_password: Nueva contraseña
-  new_password_description: Por favor, introduce una contraseña nueva de al menos 8 caracteres.
-  confirm_password: Confirmar contraseña
-  confirm_password_placeholder: Confirma tu contraseña
-  passwords_do_not_match: Las contraseñas no coinciden
-  login: Iniciar sesión
-  register: Registrarse
-  description: By registering, you'll allow us to store your data in European servers. We'll never sell it, analyse it, train AI with it or anything else.
+  new_account: Nueva cuenta
+  existing_account: Tengo una frase semilla
+  generate_seed: Generar frase semilla
+  enter_seed: Introduce tus 12 palabras separadas por espacios...
+  seed_warning: Escribe estas 12 palabras y guárdalas en un lugar seguro. Son tu ÚNICA forma de acceder a tus datos. No podemos recuperarlas por ti.
+  seed_copied: Frase semilla copiada al portapapeles
+  copy_seed: Copiar al portapapeles
+  saved_seed_checkbox: He guardado mi frase semilla
+  continue: Continuar
+  sign_in: Iniciar sesión
+  invalid_seed: Frase semilla no válida. Verifica que las 12 palabras son correctas.
+  connected: Conectado
+  enter_seed_to_continue: Introduce tu frase semilla para continuar
   logout: Cerrar sesión
-  remember_me: Recordarme
-  remember_me_description: Te mantendrás conectado durante 30 días.
-  trust_device: Confiar en este dispositivo
-  reset_password: Restablecer contraseña
-  reset_password_description: Por favor, introduce el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
-  change_password: Cambiar contraseña
-  change_password_description: Para cambiar tu contraseña, tendrás que introducir el correo asociado a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
-  reset_password_confirmed: ¡Éxito!
-  reset_password_confirmed_description: Por favor, revisa tu bandeja de entrada. Si tu correo está en nuestra base de datos, te enviaremos un enlace para restablecer tu contraseña.
-  back_to_login: Volver al inicio de sesión
-  forgot_password: Olvidaste tu contraseña?
-  send_code: Enviar código
   error: Error
   success: Correcto
-  check_email: Comprueba tu correo
-  invalid_email: Correo no válido
-  password_required: Contraseña obligatoria
-  password_at_least_8_chars: La contraseña debe tener al menos 8 caracteres
   errors:
-    invalid_credentials: Correo o contraseña incorrectos
-    email_not_confirmed: Por favor, confirma tu correo antes de iniciar sesión
-    user_not_found: No se encontró ningún usuario con ese correo
-    weak_password: La contraseña es demasiado débil
-    email_already_in_use: Ya existe una cuenta con ese correo
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
     unknown_error: Ha ocurrido un error inesperado
-  welcome:
-    title: Tu cuenta ha sido creada
-    description: Confirma tu correo pinchando en el enlace que te hemos enviado. Si no lo encuentras, revisa tu bandeja de spam.
-  confirm:
-    title: Confirma tu correo
-    description: Por favor, confirma tu correo pinchando en el enlace que te hemos enviado.
-    success: Tu correo ha sido confirmado
 
 sorting:
   sorted_by: Ordenado por

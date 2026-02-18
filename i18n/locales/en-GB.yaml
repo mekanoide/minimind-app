@@ -85,53 +85,26 @@ settings:
 
 auth:
   title: Sign in
-  email: Email
-  email_placeholder: Enter your email
-  password: Password
-  password_placeholder: Enter your password
-  new_password: New password
-  new_password_description: Please enter a new password of at least 8 characters.
-  confirm_password: Confirm password
-  confirm_password_placeholder: Confirm your password
-  passwords_do_not_match: Passwords do not match
-  login: Login
-  register: Register
-  description: By registering, you'll allow us to store your data in European servers. We'll never sell it, analyse it, train AI with it or anything else.
+  new_account: New account
+  existing_account: I have a seed phrase
+  generate_seed: Generate seed phrase
+  enter_seed: Enter your 12 words separated by spaces...
+  seed_warning: Write down these 12 words and store them safely. They are your ONLY way to access your data. We cannot recover them for you.
+  seed_copied: Seed phrase copied to clipboard
+  copy_seed: Copy to clipboard
+  saved_seed_checkbox: I have saved my seed phrase
+  continue: Continue
+  sign_in: Sign in
+  invalid_seed: Invalid seed phrase. Please check that all 12 words are correct.
+  connected: Connected
+  enter_seed_to_continue: Enter your seed phrase to continue
   logout: Logout
-  remember_me: Remember me
-  remember_me_description: You'll be logged in for 30 days.
-  trust_device: Trust this device
-  forgot_password: Forgot password?
-  reset_password: Reset password
-  reset_password_description: Please enter the email address associated with your account and we'll send you a link to reset your password.
-  change_password: Change password
-  change_password_description: In order to change your password, you'll need to enter the email address associated with your account and we'll send you a link to reset your password.
-  reset_password_confirmed: Success!
-  reset_password_confirmed_description: Please check your inbox. If your email is in our database, we'll send you a link to reset your password.
-  back_to_login: Back to login
-  send_code: Send code
   error: Error
   success: Success
-  check_email: Check your email for the verification code
-  invalid_email: Invalid email
-  password_required: Password is required
-  password_at_least_8_chars: Password must be at least 8 characters
   errors:
-    invalid_credentials: Invalid email or password
-    email_not_confirmed: Please confirm your email before signing in
-    user_not_found: No user found with that email
-    weak_password: Password is too weak
-    email_already_in_use: An account with this email already exists
     too_many_requests: Too many attempts. Please try again later
     network_error: Connection error. Please check your internet
     unknown_error: An unexpected error occurred
-  welcome:
-    title: Your account has been created
-    description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
-  confirm:
-    title: Confirm your email
-    description: Please confirm your email address by clicking the link in the email we just sent you. Check your spam folder if you don't see it.
-    success: Your email has been confirmed
 
 sorting:
   sorted_by: Sorted by
