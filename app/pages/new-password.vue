@@ -8,6 +8,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const auth = useAuth()
+const encryption = useEncryption()
 const toast = useToast()
 
 const isLoading = ref<boolean>(false)
@@ -87,9 +88,9 @@ function getAuthErrorMessage(error: unknown): string {
 async function handleSubmit(payload: FormSubmitEvent<Schema>) {
   isLoading.value = true
   const { error } = await auth.changePassword(payload.data.password)
-  isLoading.value = false
 
   if (error) {
+    isLoading.value = false
     toast.add({
       title: t('auth.error'),
       description: getAuthErrorMessage(error),
@@ -98,6 +99,13 @@ async function handleSubmit(payload: FormSubmitEvent<Schema>) {
     })
     return
   }
+
+  // Re-encrypt the device key with the new password if available in session
+  if (encryption.hasEncryptionKey()) {
+    await encryption.reEncryptDeviceKey(payload.data.password)
+  }
+
+  isLoading.value = false
 
   toast.add({
     title: t('auth.success'),

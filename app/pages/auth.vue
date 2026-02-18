@@ -8,6 +8,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const auth = useAuth()
+const encryption = useEncryption()
 const toast = useToast()
 
 const isLoginLoading = ref(false)
@@ -41,6 +42,12 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
+/**
+ * Maps Supabase error messages to translated messages.
+ *
+ * @param {unknown} error The error object from Supabase.
+ * @returns {string} The translated error message.
+ */
 function getAuthErrorMessage(error: unknown): string {
   if (!error) return t('auth.errors.unknown_error')
 
@@ -79,12 +86,19 @@ function getAuthErrorMessage(error: unknown): string {
   return t('auth.errors.unknown_error')
 }
 
+/**
+ * Handles login form submission.
+ *
+ * @param {FormSubmitEvent<Schema>} payload The form data.
+ * @returns {Promise<void>} A promise resolving when the login operation is complete.
+ * @throws {Error} If there is an error signing in the user.
+ */
 async function handleLoginSubmit(payload: FormSubmitEvent<Schema>) {
   isLoginLoading.value = true
   const { error } = await auth.signIn(payload.data.email, payload.data.password)
-  isLoginLoading.value = false
 
   if (error) {
+    isLoginLoading.value = false
     toast.add({
       title: t('auth.error'),
       description: getAuthErrorMessage(error),
@@ -93,9 +107,28 @@ async function handleLoginSubmit(payload: FormSubmitEvent<Schema>) {
     })
     return
   }
+
+  // Recover encryption key, or set up encryption on first login
+  await encryption
+    .recoverEncryptionKey(payload.data.password)
+    .catch((e: Error) => {
+      if (e.message === 'Encryption key not found') {
+        return encryption.setupEncryption(payload.data.password)
+      }
+      throw e
+    })
+
+  isLoginLoading.value = false
   navigateTo('/')
 }
 
+/**
+ * Handles register form submission.
+ *
+ * @param {FormSubmitEvent<Schema>} payload The form data.
+ * @returns {Promise<void>} A promise resolving when the register operation is complete.
+ * @throws {Error} If there is an error signing up the user.
+ */
 async function handleRegisterSubmit(payload: FormSubmitEvent<Schema>) {
   isRegisterLoading.value = true
   const { error } = await auth.signUp(payload.data.email, payload.data.password)
@@ -128,18 +161,10 @@ const tabs = [
 <template>
   <div class="px-4 py-8">
     <UPageCard class="w-full max-w-lg mx-auto">
-      <NuxtLink
-        to="/"
-        :aria-label="$t('back_home')"
-        :title="$t('back_home')"
-      >
+      <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
         <LogoIcon class="h-12 text-primary mx-auto my-4" />
       </NuxtLink>
-      <UTabs
-        :items="tabs"
-        size="xl"
-        variant="pill"
-      >
+      <UTabs :items="tabs" size="xl" variant="pill">
         <template #login>
           <UAuthForm
             :schema="schema"

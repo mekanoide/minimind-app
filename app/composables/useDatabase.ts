@@ -175,6 +175,24 @@ export function useDatabase() {
     await db.changes.where('id').equals(id).delete()
   }
 
+  async function deleteChangesByIds(ids: string[]): Promise<void> {
+    await Promise.all(ids.map((id) => deleteChange(id)))
+  }
+
+  async function syncUpdate(
+    key: TableKey,
+    item: Partial<Content & { id: string }>
+  ): Promise<void> {
+    if (!item.id) return
+    await (db[key] as Dexie.Table<Content>).update(item.id, item)
+  }
+
+  async function markSynced(key: TableKey, id: string): Promise<void> {
+    await (db[key] as Dexie.Table<Content>).update(id, {
+      syncedAt: Date.now()
+    })
+  }
+
   async function updateChange(id: string): Promise<void> {
     await db.changes.update(id, { timestamp: Date.now() })
   }
@@ -215,8 +233,12 @@ export function useDatabase() {
 
     for (const table of tables) {
       const createHandler = (primKey: string) => onCreated(table, primKey)
-      const updateHandler = (_mods: object, primKey: string) =>
+      const updateHandler = (mods: object, primKey: string) => {
+        // Skip sync-metadata-only updates (e.g. only syncedAt changed)
+        const contentKeys = Object.keys(mods).filter((k) => k !== 'syncedAt')
+        if (contentKeys.length === 0) return
         onUpdated(table, primKey)
+      }
       const deleteHandler = (primKey: string) => onDeleted(table, primKey)
 
       db[table].hook('creating', createHandler)
@@ -258,6 +280,9 @@ export function useDatabase() {
     clearChanges,
     addChange,
     deleteChange,
+    deleteChangesByIds,
+    syncUpdate,
+    markSynced,
     updateChange,
     getPreference,
     setPreference,

@@ -15,6 +15,18 @@ const DEBOUNCE_INTERVAL = 5000
 const CHECK_REMOTE_INTERVAL = 30000
 
 /**
+ * Fields that contain user-sensitive content and must be encrypted before upload.
+ * These fields will be packed into `encrypted_data` and set to null in the remote row.
+ */
+const SENSITIVE_FIELDS: Record<TableKey, string[]> = {
+  notes: ['title', 'content', 'preview'],
+  tasks: ['title', 'description'],
+  lists: ['title', 'items'],
+  contexts: ['name'],
+  labels: ['name']
+}
+
+/**
  * Composable for syncing local IndexedDB data with Supabase.
  * Handles automatic background synchronization when user is authenticated.
  *
@@ -24,6 +36,7 @@ export function useSync() {
   const user = useSupabaseUser()
   const supabase = useSupabaseClient()
   const dbOps = useDatabase()
+  const { encryptPayload, decryptPayload, hasEncryptionKey } = useEncryption()
 
   // State
   const isSyncing = ref<boolean>(false)
@@ -68,6 +81,14 @@ export function useSync() {
   async function syncLocalChanges() {
     console.log('⚡ Syncing now...')
     isSyncing.value = true
+
+    if (!hasEncryptionKey()) {
+      syncError.value = 'encryption_key_missing'
+      console.error('Sync blocked: encryption key not available')
+      isSyncing.value = false
+      return { success: false, uploaded: 0 }
+    }
+
     const pendingChanges = await dbOps.getChanges()
 
     if (pendingChanges.length === 0) {
@@ -76,13 +97,14 @@ export function useSync() {
       return { success: true, synced: 0 }
     }
 
+    const processedChangeIds = pendingChanges.map((c) => c.id)
+
     const tables = {
       contexts: new Set<string>(),
       notes: new Set<string>(),
       tasks: new Set<string>(),
       lists: new Set<string>(),
-      labels: new Set<string>(),
-      references: new Set<string>()
+      labels: new Set<string>()
     }
 
     for (const change of pendingChanges) {
@@ -121,8 +143,8 @@ export function useSync() {
       totalUploaded += result.uploaded
     }
 
-    // Clear sync queue after successful sync
-    await dbOps.clearChanges()
+    // Clear only the changes we processed (new ones queued during sync are preserved)
+    await dbOps.deleteChangesByIds(processedChangeIds)
     isSyncing.value = false
     return { success: true, uploaded: totalUploaded }
   }
@@ -131,6 +153,15 @@ export function useSync() {
     console.log('⚡ Checking remote changes...')
     isSyncingFromRemote.value = true
     isSyncing.value = true
+
+    if (!hasEncryptionKey()) {
+      syncError.value = 'encryption_key_missing'
+      console.error('Sync blocked: encryption key not available')
+      isSyncingFromRemote.value = false
+      isSyncing.value = false
+      return { success: false, downloaded: 0, updated: 0 }
+    }
+
     let totalDownloaded = 0
     let totalUpdated = 0
 
@@ -221,44 +252,94 @@ export function useSync() {
       color: 'color',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
-    },
-    references: {
-      id: 'id',
-      name: 'name',
-      description: 'description',
-      createdAt: 'created_at',
-      updatedAt: 'updated_at'
     }
   }
 
-  function transformToSupabase(table: TableKey, localItem: SyncableContent) {
+  /**
+   * Transform a local item to a remote item for uploading to Supabase.
+   * This function takes a local item and transforms it into a remote item
+   * by mapping local fields to remote fields and encrypting sensitive fields.
+   *
+   * If the local item has a date field that is not null or undefined, the date
+   * will be converted to an ISO string for uploading to Supabase.
+   *
+   * If the local item has sensitive fields, they will be encrypted and stored
+   * in the 'encrypted_data' field of the remote item.
+   *
+   * @param {TableKey} table - The table key of the item
+   * @param {SyncableContent} localItem - The local item to be transformed
+   * @return {Promise<Record<string, unknown>>} - The transformed remote item
+   */
+  async function transformToSupabase(
+    table: TableKey,
+    localItem: SyncableContent
+  ) {
+    console.log(`Transforming ${table}...`)
+
     const mapping = fieldMapping[table]
+    const sensitiveFields = SENSITIVE_FIELDS[table]
     const remoteItem: Record<string, unknown> = {}
+    const sensitiveData: Record<string, unknown> = {}
+
     for (const [localField, remoteField] of Object.entries(mapping)) {
       const value = (localItem as SyncableContent)[localField]
 
-      if (isDateField(localField) && value !== null && value !== undefined) {
+      if (sensitiveFields.includes(localField)) {
+        sensitiveData[remoteField] = value
+        remoteItem[remoteField] = null
+      } else if (
+        isDateField(localField) &&
+        value !== null &&
+        value !== undefined
+      ) {
         remoteItem[remoteField] = new Date(Number(value)).toISOString()
       } else {
         remoteItem[remoteField] = value
       }
     }
 
+    if (Object.keys(sensitiveData).length > 0) {
+      console.log('🔐 Encrypting sensitive data...')
+      remoteItem['encrypted_data'] = await encryptPayload(sensitiveData)
+    }
+
     return remoteItem
   }
 
-  function transformFromSupabase(
+  async function transformFromSupabase(
     table: TableKey,
     remoteItem: Record<string, unknown>
-  ): SyncableContent {
+  ): Promise<SyncableContent> {
     const mapping = fieldMapping[table]
+    const sensitiveFields = SENSITIVE_FIELDS[table]
     const localItem: Record<string, unknown> = {}
 
+    // Decrypt sensitive fields if encrypted_data is present
+    let decryptedSensitive: Record<string, unknown> = {}
+    if (
+      remoteItem['encrypted_data'] &&
+      typeof remoteItem['encrypted_data'] === 'string'
+    ) {
+      decryptedSensitive = await decryptPayload(
+        remoteItem['encrypted_data'] as string
+      )
+    }
+
     for (const [localField, remoteField] of Object.entries(mapping)) {
-      const value = remoteItem[remoteField]
+      let value: unknown
+
+      if (
+        sensitiveFields.includes(localField) &&
+        decryptedSensitive[remoteField] !== undefined
+      ) {
+        // Use decrypted value
+        value = decryptedSensitive[remoteField]
+      } else {
+        // Use cleartext value (non-sensitive or legacy unencrypted data)
+        value = remoteItem[remoteField]
+      }
 
       if (isDateField(localField) && value !== null && value !== undefined) {
-        // Convert to timestamp
         localItem[localField] = new Date(value as string).getTime()
       } else {
         localItem[localField] = value
@@ -349,7 +430,7 @@ export function useSync() {
     }
 
     if (!remoteContext) {
-      const remoteData = transformToSupabase('contexts', localContext)
+      const remoteData = await transformToSupabase('contexts', localContext)
       const { error } = await supabase
         .from('contexts')
         .insert(remoteData as never)
@@ -359,23 +440,23 @@ export function useSync() {
         return 'error'
       }
 
-      await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      await dbOps.markSynced('contexts', id)
       return 'uploaded'
     }
 
     const remoteUpdatedAt = new Date(remoteContext.updated_at).getTime()
 
     if (localContext.updatedAt > remoteUpdatedAt) {
-      const remoteData = transformToSupabase('contexts', localContext)
+      const remoteData = await transformToSupabase('contexts', localContext)
       await supabase
         .from('contexts')
         .update(remoteData as never)
         .eq('slot', localContext.slot)
-      await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+      await dbOps.markSynced('contexts', id)
       return 'uploaded'
     }
 
-    await dbOps.updateItem('contexts', { id, syncedAt: Date.now() })
+    await dbOps.markSynced('contexts', id)
     return 'skipped'
   }
 
@@ -385,6 +466,8 @@ export function useSync() {
     const results = await Promise.all(
       ids.map((id) => processItemUpload(table, id))
     )
+
+    console.log(`Results: ${results}`)
 
     const uploaded = results.filter((r) => r === 'uploaded').length
     const errors = results.filter((r) => r === 'error').length
@@ -397,6 +480,7 @@ export function useSync() {
     table: TableKey,
     id: string
   ): Promise<'uploaded' | 'skipped' | 'error'> {
+    console.log('Processing item upload...')
     const localItem = await dbOps.getItemById(table, id)
 
     if (!localItem) {
@@ -420,11 +504,12 @@ export function useSync() {
         await supabase.from(table).delete().eq('id', id)
         return 'uploaded'
       }
+      console.log(`Local item deleted: ${id}, skipping`)
       return 'skipped'
     }
 
     if (!remoteItem) {
-      const remoteData = transformToSupabase(table, localItem)
+      const remoteData = await transformToSupabase(table, localItem)
       const { error } = await supabase.from(table).insert(remoteData as never)
 
       if (error) {
@@ -432,23 +517,23 @@ export function useSync() {
         return 'error'
       }
 
-      await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+      await dbOps.markSynced(table, id)
       return 'uploaded'
     }
 
     const remoteUpdatedAt = new Date(remoteItem.updated_at).getTime()
 
     if (localItem.updatedAt > remoteUpdatedAt) {
-      const remoteData = transformToSupabase(table, localItem)
+      const remoteData = await transformToSupabase(table, localItem)
       await supabase
         .from(table)
         .update(remoteData as never)
         .eq('id', id)
-      await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+      await dbOps.markSynced(table, id)
       return 'uploaded'
     }
 
-    await dbOps.updateItem(table, { id, syncedAt: Date.now() })
+    await dbOps.markSynced(table, id)
     return 'skipped'
   }
 
@@ -473,23 +558,24 @@ export function useSync() {
       const localContext = (await dbOps.getContext(
         remoteContext.slot
       )) as Context
-      const transformedContext = transformFromSupabase(
+      const transformedContext = await transformFromSupabase(
         'contexts',
         remoteContext
       )
 
       if (!localContext) {
-        await dbOps.addItem('contexts', {
+        await dbOps.addItemWithId('contexts', {
           ...transformedContext,
+          id: crypto.randomUUID(),
           deletedAt: null,
           syncedAt: Date.now()
-        })
+        } as Context)
         downloaded++
         console.log(`   ✅ New context in slot ${remoteContext.slot}`)
       } else if (
         new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
       ) {
-        await dbOps.updateItem('contexts', {
+        await dbOps.syncUpdate('contexts', {
           ...transformedContext,
           id: localContext.id,
           syncedAt: Date.now()
@@ -542,7 +628,7 @@ export function useSync() {
         table,
         remoteItem.id
       )) as SyncableContent
-      const transformedItem = transformFromSupabase(table, remoteItem)
+      const transformedItem = await transformFromSupabase(table, remoteItem)
 
       if (!localItem) {
         await dbOps.addItemWithId(table, {
@@ -554,7 +640,7 @@ export function useSync() {
       } else if (
         new Date(remoteItem.updated_at).getTime() > localItem.updatedAt
       ) {
-        await dbOps.updateItem(table, {
+        await dbOps.syncUpdate(table, {
           ...transformedItem,
           id: remoteItem.id,
           syncedAt: Date.now()
@@ -604,6 +690,20 @@ export function useSync() {
       }
     })
   }
+  /*   async function queueChange(table: TableKey, itemId: string) {
+    const existing = await dbOps.getChange(table, itemId)
+    if (existing) {
+      console.log(`Item ${itemId} ya en cola, actualizando timestamp...`)
+      await dbOps.updateChange(existing.id!)
+    } else {
+      await dbOps.addChange({
+        id: crypto.randomUUID(),
+        table,
+        itemId,
+        timestamp: Date.now()
+      })
+    }
+  } */
 
   const debouncedSync = useDebounceFn(() => {
     console.log('⚡ Syncing now...')
@@ -697,13 +797,113 @@ export function useSync() {
     debouncedRemoteSync()
   }
 
+  // ==================== Encryption Migration ====================
+
+  /**
+   * One-time migration that encrypts existing unencrypted remote data.
+   * Skips items that already have `encrypted_data`.
+   */
+  async function migrateToEncrypted() {
+    const migrated = await dbOps.getPreference('encryption_migrated')
+    if (migrated === 'true') return
+
+    console.log('🔐 Migrating existing data to encrypted format...')
+
+    const tables: TableKey[] = ['notes', 'tasks', 'lists', 'contexts', 'labels']
+
+    for (const table of tables) {
+      const { data: remoteItems, error } = await supabase
+        .from(table)
+        .select('*')
+
+      if (error || !remoteItems) continue
+
+      for (const item of remoteItems as Record<string, unknown>[]) {
+        if (item.encrypted_data) continue
+
+        const sensitiveFields = SENSITIVE_FIELDS[table]
+        const mapping = fieldMapping[table]
+        const sensitiveData: Record<string, unknown> = {}
+
+        for (const [localField, remoteField] of Object.entries(mapping)) {
+          if (sensitiveFields.includes(localField)) {
+            sensitiveData[remoteField] = item[remoteField]
+          }
+        }
+
+        if (Object.keys(sensitiveData).length === 0) continue
+
+        const encryptedData = await encryptPayload(sensitiveData)
+        const updatePayload: Record<string, unknown> = {
+          encrypted_data: encryptedData
+        }
+        for (const [localField, remoteField] of Object.entries(mapping)) {
+          if (sensitiveFields.includes(localField)) {
+            updatePayload[remoteField] = null
+          }
+        }
+
+        if (table === 'contexts') {
+          await supabase
+            .from(table)
+            .update(updatePayload as never)
+            .eq('slot', item.slot as number)
+        } else {
+          await supabase
+            .from(table)
+            .update(updatePayload as never)
+            .eq('id', item.id as string)
+        }
+      }
+    }
+
+    await dbOps.setPreference('encryption_migrated', 'true')
+    console.log('🔐 Migration to encrypted format complete')
+  }
+
+  // ==================== Encryption Key Readiness ====================
+
+  /**
+   * Waits for the encryption key to become available in session storage.
+   * Used to avoid race conditions between auth flow and sync watcher.
+   */
+  function waitForEncryptionKey(timeoutMs: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      if (hasEncryptionKey()) return resolve(true)
+
+      const interval = 100
+      let elapsed = 0
+      const timer = setInterval(() => {
+        elapsed += interval
+        if (hasEncryptionKey()) {
+          clearInterval(timer)
+          return resolve(true)
+        }
+        if (elapsed >= timeoutMs) {
+          clearInterval(timer)
+          return resolve(false)
+        }
+      }, interval)
+    })
+  }
+
   // =========== Sync setup ==========
 
   // Watch for user authentication changes
   watch(user, async (newUser, oldUser) => {
     if (newUser && !oldUser) {
-      console.log('👤 User detected, starting sync...')
+      console.log('👤 User detected, waiting for encryption key...')
+
+      const keyReady = await waitForEncryptionKey(5000)
+      if (!keyReady) {
+        syncError.value = 'encryption_key_missing'
+        console.error('Sync blocked: encryption key not ready after login')
+        return
+      }
+
+      console.log('👤 Encryption key ready, starting sync...')
       await performFullSync()
+      await migrateToEncrypted()
       setupSyncHooks()
       subscribeToRemoteChanges()
     }
@@ -722,6 +922,7 @@ export function useSync() {
   })
 
   return {
-    isSyncing
+    isSyncing,
+    syncError
   }
 }

@@ -69,29 +69,30 @@ export type RemoteBase = {
   created_at: string
   updated_at: string
   synced_at: string
+  encrypted_data?: string | null
 }
 
 export type RemoteContext = Omit<RemoteBase, 'context_slot'> & {
   slot: number
-  name: string
+  name: string | null
   color: string
   position: number
 }
 
 export type RemoteLabel = Omit<RemoteBase, 'context_slot'> & {
-  name: string
+  name: string | null
 }
 
 export type RemoteNote = RemoteBase & {
-  title: string
-  content: string
-  preview: string
+  title: string | null
+  content: string | null
+  preview: string | null
   favourite: boolean
 }
 
 export type RemoteList = RemoteBase & {
-  title: string
-  items: RemoteListItem[]
+  title: string | null
+  items: RemoteListItem[] | null
   favourite: boolean
 }
 
@@ -103,8 +104,8 @@ export type RemoteListItem = {
 }
 
 export type RemoteTask = RemoteBase & {
-  title: string
-  description: string
+  title: string | null
+  description: string | null
   completed: boolean
   position: number
   due_date: string

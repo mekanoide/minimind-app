@@ -8,6 +8,7 @@ const { t, locale, locales, setLocale } = useI18n()
 const version = useRuntimeConfig().public.appVersion
 
 async function handleDeleteData() {
+  console.log('delete data')
   const confirmation = await openConfirmation({
     title: t('settings.clear_local_data_confirmation'),
     description: t('settings.clear_local_data_description'),
@@ -46,11 +47,7 @@ async function handleDeleteAccount() {
     </section>
     <section>
       <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
-      <UColorModeSelect
-        class="mt-4"
-        size="xl"
-        color="primary"
-      />
+      <UColorModeSelect class="mt-4" size="xl" color="primary" />
     </section>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">
@@ -65,10 +62,7 @@ async function handleDeleteAccount() {
         @click="handleDeleteData"
       />
     </section>
-    <section
-      v-if="user"
-      class="space-y-4"
-    >
+    <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
       <h3 class="font-bold">{{ $t('auth.change_password') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">

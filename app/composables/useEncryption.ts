@@ -1,6 +1,17 @@
 export function useEncryption() {
-  const user = useSupabaseUser()
   const supabase = useSupabaseClient()
+
+  /**
+   * Gets the current authenticated user directly from the Supabase session.
+   * Unlike useSupabaseUser(), this reads from the auth client's internal state
+   * which is updated synchronously when signIn resolves.
+   */
+  async function getAuthUser() {
+    const {
+      data: { session }
+    } = await supabase.auth.getSession()
+    return session?.user ?? null
+  }
 
   /**
    * Sets up encryption for a new user account.
@@ -10,8 +21,18 @@ export function useEncryption() {
    * @throws {Error} If the user is not authenticated.
    */
   async function setupEncryption(password: string) {
-    if (!user.value?.email) {
-      throw new Error('User must be authenticated')
+    const user = await getAuthUser()
+    if (!user?.email) throw new Error('User must be authenticated')
+
+    // Guard: if a key already exists in the cloud, recover it instead
+    const { data: existingKey } = await supabase
+      .from('user_encryption_keys')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (existingKey) {
+      return recoverEncryptionKey(password)
     }
 
     // 1. Generate random Device Key
@@ -34,15 +55,14 @@ export function useEncryption() {
    * @throws {Error} If the user is not authenticated or the encryption key is not found.
    */
   async function recoverEncryptionKey(password: string) {
-    if (!user.value?.email) {
-      throw new Error('User must be authenticated')
-    }
+    const user = await getAuthUser()
+    if (!user?.email) throw new Error('User must be authenticated')
 
     // 1. Download encrypted Device Key
     const { data, error } = await supabase
       .from('user_encryption_keys')
       .select('*')
-      .eq('user_id', user.value.id)
+      .eq('user_id', user.id)
       .single()
 
     if (error || !data) {
@@ -50,7 +70,7 @@ export function useEncryption() {
     }
 
     // 2. Derive Master Key from password
-    const masterKey = await deriveMasterKey(password, user.value.email)
+    const masterKey = await deriveMasterKey(password, user.email)
 
     // 3. Decrypt Device Key
     const deviceKey = await decryptDeviceKey(data, masterKey)
@@ -70,11 +90,11 @@ export function useEncryption() {
    * @returns A promise that resolves when the key is backed up to the cloud.
    */
   async function backupKeyToCloud(deviceKey: CryptoKey, password: string) {
-    if (!user.value?.email) {
-      throw new Error('User must be authenticated')
-    }
+    const user = await getAuthUser()
+    if (!user?.email) throw new Error('User must be authenticated')
+
     // 1. Derive Master Key
-    const masterKey = await deriveMasterKey(password, user.value.email!)
+    const masterKey = await deriveMasterKey(password, user.email)
 
     // 2. Export Device Key
     const deviceKeyRaw = await crypto.subtle.exportKey('raw', deviceKey)
@@ -91,7 +111,7 @@ export function useEncryption() {
 
     // 5. Save to Supabase
     await supabase.from('user_encryption_keys').insert({
-      user_id: user.value?.id,
+      user_id: user.id,
       encrypted_key: arrayBufferToBase64(encrypted),
       iv: arrayBufferToBase64(iv.buffer),
       algorithm: 'AES-GCM-256',
@@ -200,6 +220,90 @@ export function useEncryption() {
   }
 
   /**
+   * Checks synchronously whether an encryption key exists in session storage.
+   * @returns True if a key is stored in session storage.
+   */
+  function hasEncryptionKey(): boolean {
+    return sessionStorage.getItem('minimind_encryption_key') !== null
+  }
+
+  /**
+   * Encrypts a JSON-serializable object using the session encryption key.
+   * @param data - The object containing sensitive fields to encrypt.
+   * @returns A string in the format "ivBase64.ciphertextBase64".
+   * @throws {Error} If no encryption key is available in session.
+   */
+  async function encryptPayload(
+    data: Record<string, unknown>
+  ): Promise<string> {
+    const key = await getKeyFromSession()
+    if (!key) throw new Error('Encryption key not available')
+
+    const encoder = new TextEncoder()
+    const plaintext = encoder.encode(JSON.stringify(data))
+
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      plaintext
+    )
+
+    return `${arrayBufferToBase64(iv.buffer)}.${arrayBufferToBase64(ciphertext)}`
+  }
+
+  /**
+   * Decrypts an encrypted payload string back into the original object.
+   * @param encrypted - String in "ivBase64.ciphertextBase64" format.
+   * @returns The decrypted object.
+   * @throws {Error} If key is unavailable or decryption fails.
+   */
+  async function decryptPayload(
+    encrypted: string
+  ): Promise<Record<string, unknown>> {
+    const key = await getKeyFromSession()
+    if (!key) throw new Error('Encryption key not available')
+
+    const dotIndex = encrypted.indexOf('.')
+    if (dotIndex === -1) throw new Error('Invalid encrypted data format')
+
+    const ivBase64 = encrypted.substring(0, dotIndex)
+    const ciphertextBase64 = encrypted.substring(dotIndex + 1)
+
+    const iv = base64ToArrayBuffer(ivBase64)
+    const ciphertext = base64ToArrayBuffer(ciphertextBase64)
+
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: new Uint8Array(iv) },
+      key,
+      ciphertext
+    )
+
+    const decoder = new TextDecoder()
+    return JSON.parse(decoder.decode(decrypted))
+  }
+
+  /**
+   * Re-encrypts the device key with a new password after a password change.
+   * Requires the device key to already be in session storage.
+   * @param newPassword - The user's new password.
+   */
+  async function reEncryptDeviceKey(newPassword: string): Promise<void> {
+    const user = await getAuthUser()
+    if (!user) throw new Error('User must be authenticated')
+
+    const deviceKey = await getKeyFromSession()
+    if (!deviceKey) throw new Error('Device key not in session')
+
+    await supabase
+      .from('user_encryption_keys')
+      .delete()
+      .eq('user_id', user.id)
+
+    await backupKeyToCloud(deviceKey, newPassword)
+  }
+
+  /**
    * Converts an ArrayBuffer to a Base64 string.
    * @param buffer - The ArrayBuffer to convert.
    * @returns The Base64-encoded string.
@@ -230,6 +334,10 @@ export function useEncryption() {
   return {
     setupEncryption,
     recoverEncryptionKey,
-    getKeyFromSession
+    getKeyFromSession,
+    hasEncryptionKey,
+    encryptPayload,
+    decryptPayload,
+    reEncryptDeviceKey
   }
 }
