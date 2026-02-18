@@ -158,6 +158,11 @@ function handleEditItem(index: number) {
   isEditingItem.value = true
 }
 
+function handleFinishItemEdition() {
+  isEditingItem.value = false
+  itemToEdit.value = null
+}
+
 function handleRemoveItem() {
   if (!list.value) return
   list.value.items.splice(itemToEdit.value!.position, 1)
@@ -210,10 +215,7 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <ResponsiveMenu
-        v-model="isShowingMenu"
-        :items="menuItems"
-      >
+      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
         <UButton
           variant="ghost"
           icon="i-tabler-dots-vertical"
@@ -254,10 +256,14 @@ watchDebounced(
       v-model="isEditingItem"
       @close="handleCloseItemEdition"
     >
-      <UForm
-        class="flex gap-2"
-        @submit="handleCloseItemEdition"
-      >
+      <UForm class="flex gap-2" @submit="handleCloseItemEdition">
+        <UButton
+          type="button"
+          variant="ghost"
+          color="neutral"
+          icon="i-tabler-trash"
+          @click="handleRemoveItem"
+        />
         <UTextarea
           v-model="itemToEdit.title"
           variant="outline"
@@ -273,8 +279,8 @@ watchDebounced(
           type="button"
           variant="ghost"
           color="neutral"
-          icon="i-tabler-trash"
-          @click="handleRemoveItem"
+          icon="i-tabler-check"
+          @click="handleFinishItemEdition"
         />
       </UForm>
     </ResponsiveDialog>
