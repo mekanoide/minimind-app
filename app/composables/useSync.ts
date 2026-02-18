@@ -786,10 +786,8 @@ export function useSync() {
   }
 
   const debouncedRemoteSync = useDebounceFn(async () => {
-    if (!isSyncing.value) {
-      console.log('📡 Processing remote changes...')
-      await syncRemoteChanges()
-    }
+    console.log('📡 Processing remote changes...')
+    await syncRemoteChanges()
   }, CHECK_REMOTE_INTERVAL)
 
   function handleRemoteChange(payload: RemoteChangePayload) {
