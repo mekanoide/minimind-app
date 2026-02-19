@@ -36,6 +36,7 @@ tasks:
   add: Add task
   new: New task
   save: Save task
+  export: Export task
   new_task_placeholder: New task...
   task_list: Task list
   delete: Delete task
@@ -122,21 +123,14 @@ sorting:
   order_desc: Descending
 
 onboarding:
-  title: Minimind helps you manage your life
+  title: Hi!
+  subtitle: Welcome to Minimind
   description:
-    - Your notes, tasks and lists without connection. Synchronization is optional.
-    - Organize and focus using contexts. Markdown included.
-    - Your data is yours.
-  start: Start now
-  start_info:
-    - No registration
-    - Everything is saved on your device
-  sign_up: Sign up
-  sign_up_info:
-    - Optional
-    - Access from any device
-  sync_cloud: Sync with cloud
-  sync_data: Sync your data
+    - Minimind allows you to take notes, manage tasks and lists in a simple way on your device. It works offline 100%.
+    - You can also synchronise your data to have it always available from any device. It's encrypted and you don't need to give us even a single piece of personal information, nor even your email.
+    - Your data is only yours.
+  start_offline: Use offline
+  start_cloud: Sync data
 
 support:
   support_us: Support us!

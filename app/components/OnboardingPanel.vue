@@ -19,33 +19,35 @@ function handleFinishOnboarding() {
   >
     <div class="mx-auto max-w-2xl">
       <LogoIcon class="h-12 my-8 text-primary dark:text-primary mx-auto" />
-      <h1 class="text-4xl font-bold text-balance">
+      <h1 class="text-4xl font-bold mb-2">
         {{ $t('onboarding.title') }}
       </h1>
+      <h2 class="font-bold text-2xl">{{ $t('onboarding.subtitle') }}</h2>
       <p
         v-for="(p, index) in $tm('onboarding.description')"
         :key="index"
-        class="text-lg my-4"
+        class="my-4"
       >
         {{ $rt(p) }}
       </p>
-      <div role="menu" class="flex gap-4 mt-12">
+      <div role="menu" class="flex gap-4 mt-12 flex-col md:flex-row">
         <div class="flex-1 space-y-4">
           <UButton
             color="primary"
+            variant="outline"
             size="xl"
             class="w-full"
-            :label="$t('onboarding.start')"
+            :label="$t('onboarding.start_offline')"
             @click="handleFinishOnboarding"
           />
         </div>
         <div class="flex-1 space-y-4">
           <UButton
             color="primary"
-            variant="outline"
+            variant="solid"
             class="w-full"
             size="xl"
-            :label="$t('auth.sign_in')"
+            :label="$t('onboarding.start_cloud')"
             @click="handleLogin"
           />
         </div>

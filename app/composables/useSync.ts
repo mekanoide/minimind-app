@@ -429,6 +429,15 @@ export function useSync() {
       return 'skipped'
     }
 
+    // Never-synced local context should not overwrite existing remote data
+    // (e.g. auto-created default context on a new device)
+    if (localContext.syncedAt === null && remoteContext) {
+      console.log(
+        `Context slot ${localContext.slot} never synced, remote exists. Skipping upload.`
+      )
+      return 'skipped'
+    }
+
     if (!remoteContext) {
       const remoteData = await transformToSupabase('contexts', localContext)
       const { error } = await supabase
@@ -573,7 +582,8 @@ export function useSync() {
         downloaded++
         console.log(`   ✅ New context in slot ${remoteContext.slot}`)
       } else if (
-        new Date(remoteContext.updated_at).getTime() > localContext.updatedAt
+        new Date(remoteContext.updated_at).getTime() > localContext.updatedAt ||
+        localContext.syncedAt === null
       ) {
         await dbOps.syncUpdate('contexts', {
           ...transformedContext,

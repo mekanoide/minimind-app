@@ -36,6 +36,7 @@ tasks:
   add: Añadir tarea
   new: Nueva tarea
   save: Guardar tarea
+  export: Exportar tarea
   new_task_placeholder: Nueva tarea...
   task_list: Lista de tareas
   delete: Eliminar tarea
@@ -122,21 +123,14 @@ sorting:
   order_desc: Descendente
 
 onboarding:
-  title: Bienvenida a Minimind
+  title: Hola!
+  subtitle: Bienvenido/a a Minimind
   description:
-    - Maneja tus notas, tareas y listas sin conexión. La sincronización es opcional.
-    - Organiza y céntrate usando contextos. Markdown incluido.
-    - Tus datos son tuyos.
-  start: Empezar ahora
-  start_info:
-    - Sin registro
-    - Todo guardado en tu dispositivo
-  sign_up: Registrarme
-  sign_up_info:
-    - Opcional
-    - Accede desde cualquier sitio
-  sync_cloud: Sincronizar con la nube
-  sync_data: Sincronizar tus datos
+    - Minimind te permite tomar notas, gestionar tareas y listas de manera sencilla en tu dispositivo. Funciona offline al 100%.
+    - También puedes sincronizar tus datos para tenerlos siempre disponibles desde cualquier dispositivo. Están cifrados de manera segura y no necesitas darnos ni un solo dato personal, ni siquiera tu correo electrónico.
+    - Tus datos son solo tuyos.
+  start_offline: Usar offline
+  start_cloud: Sincronizar datos
 
 support:
   support_us: Apoya Minimind
