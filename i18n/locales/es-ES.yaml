@@ -84,14 +84,16 @@ settings:
   color_mode: Modo de color
 
 auth:
-  title: Iniciar sesión
+  login: Entrar
+  login_description: Si ya tienes cuenta, accede con tu frase guardada.
   new_account: Nueva cuenta
+  new_account_description: Crea una cuenta anónima para sincronizar tus datos en la nube. No necesitamos tu correo ni ningún dato personal, solo genera y guarda una frase.
   existing_account: Tengo una frase semilla
   generate_seed: Generar frase semilla
   enter_seed: Introduce tus 12 palabras separadas por espacios...
   seed_warning: Escribe estas 12 palabras y guárdalas en un lugar seguro. Son tu ÚNICA forma de acceder a tus datos. No podemos recuperarlas por ti.
   seed_copied: Frase semilla copiada al portapapeles
-  copy_seed: Copiar al portapapeles
+  copy: Copiar
   saved_seed_checkbox: He guardado mi frase semilla
   continue: Continuar
   sign_in: Iniciar sesión

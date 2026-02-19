@@ -56,6 +56,8 @@ export function useAuth() {
    * Signs out the current user.
    */
   async function signOut() {
+    const { clearEncryptionKey } = useEncryption()
+    clearEncryptionKey()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }

@@ -80,117 +80,103 @@ const tabs = [
   },
   {
     slot: 'existing' as const,
-    label: t('auth.existing_account')
+    label: t('auth.login')
   }
 ]
 </script>
 
 <template>
-  <div class="px-4 py-8">
-    <UPageCard class="w-full max-w-lg mx-auto">
-      <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
-        <LogoIcon class="h-12 text-primary mx-auto my-4" />
-      </NuxtLink>
-      <UTabs :items="tabs" size="xl" variant="pill">
-        <template #new>
-          <div class="mt-8 space-y-6">
-            <h2 class="text-xl font-bold text-center">
-              {{ $t('auth.new_account') }}
-            </h2>
+  <div class="px-4 py-8 w-full max-w-lg mx-auto">
+    <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
+      <LogoIcon class="h-12 text-primary mx-auto mb-8" />
+    </NuxtLink>
+    <UTabs :items="tabs" size="xl" variant="pill">
+      <template #new>
+        <h2 class="text-xl font-bold mt-8 mb-2">
+          {{ $t('auth.new_account') }}
+        </h2>
 
-            <div v-if="!generatedSeed" class="text-center">
-              <UButton
-                size="xl"
-                :label="$t('auth.generate_seed')"
-                icon="i-tabler-key"
-                @click="handleGenerateSeed"
-              />
+        <div v-if="!generatedSeed" class="space-y-8">
+          <p>
+            {{ $t('auth.new_account_description') }}
+          </p>
+          <UButton
+            size="xl"
+            color="primary"
+            variant="solid"
+            class="w-full"
+            :label="$t('auth.generate_phrase')"
+            icon="i-tabler-key"
+            @click="handleGenerateSeed"
+          />
+        </div>
+
+        <div v-else class="space-y-8">
+          <p>
+            {{ $t('auth.seed_warning') }}
+          </p>
+          <div
+            class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl"
+          >
+            <div class="text-xl font-bold text-primary">
+              {{ generatedSeed }}
             </div>
 
-            <template v-else>
-              <div
-                class="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800"
-              >
-                <p
-                  class="text-sm text-yellow-800 dark:text-yellow-200 font-medium"
-                >
-                  {{ $t('auth.seed_warning') }}
-                </p>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2">
-                <div
-                  v-for="(word, index) in generatedSeed.split(' ')"
-                  :key="index"
-                  class="flex items-center gap-2 p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800"
-                >
-                  <span class="text-xs text-neutral-400 w-4 text-right">
-                    {{ index + 1 }}
-                  </span>
-                  <span class="font-mono font-medium">{{ word }}</span>
-                </div>
-              </div>
-
-              <div class="flex justify-center">
-                <UButton
-                  variant="outline"
-                  icon="i-tabler-copy"
-                  :label="$t('auth.copy_seed')"
-                  @click="handleCopySeed"
-                />
-              </div>
-
-              <label class="flex items-center gap-2 cursor-pointer">
-                <UCheckbox v-model="hasSavedSeed" />
-                <span class="text-sm">
-                  {{ $t('auth.saved_seed_checkbox') }}
-                </span>
-              </label>
-
-              <UButton
-                block
-                size="xl"
-                :label="$t('auth.continue')"
-                :loading="isLoading"
-                :disabled="!hasSavedSeed"
-                @click="handleAuthenticate(generatedSeed)"
-              />
-            </template>
-          </div>
-        </template>
-
-        <template #existing>
-          <div class="mt-8 space-y-6">
-            <h2 class="text-xl font-bold text-center">
-              {{ $t('auth.existing_account') }}
-            </h2>
-
-            <UTextarea
-              v-model="seedInput"
-              :placeholder="$t('auth.enter_seed')"
-              size="xl"
-              :rows="3"
-              autoresize
-            />
-
-            <p
-              v-if="seedInput.trim() && !isSeedValid"
-              class="text-sm text-red-500"
-            >
-              {{ $t('auth.invalid_seed') }}
-            </p>
-
             <UButton
-              block
-              size="xl"
-              :label="$t('auth.sign_in')"
-              :loading="isLoading"
-              :disabled="!isSeedValid"
-              @click="handleAuthenticate(seedInput)"
+              variant="ghost"
+              color="primary"
+              icon="i-tabler-copy"
+              size="lg"
+              :aria-label="$t('auth.copy')"
+              @click="handleCopySeed"
             />
           </div>
-        </template>
-      </UTabs>
-    </UPageCard>
+          <label class="flex gap-2 items-center">
+            <UCheckbox v-model="hasSavedSeed" size="xl" />
+            {{ $t('auth.saved_seed_checkbox') }}
+          </label>
+          <UButton
+            block
+            size="xl"
+            :label="$t('auth.continue')"
+            :loading="isLoading"
+            :disabled="!hasSavedSeed"
+            @click="handleAuthenticate(generatedSeed)"
+          />
+        </div>
+      </template>
+
+      <template #existing>
+        <h2 class="text-xl font-bold mt-8 mb-2">
+          {{ $t('auth.login') }}
+        </h2>
+        <div class="space-y-8">
+          <p>{{ $t('auth.login_description') }}</p>
+          <UTextarea
+            v-model="seedInput"
+            :placeholder="$t('auth.enter_seed')"
+            size="xl"
+            :rows="3"
+            :maxrows="6"
+            class="w-full"
+            autoresize
+          />
+          <p
+            v-if="seedInput.trim() && !isSeedValid"
+            class="text-sm text-red-500"
+          >
+            {{ $t('auth.invalid_seed') }}
+          </p>
+          <UButton
+            block
+            size="xl"
+            :label="$t('auth.sign_in')"
+            :loading="isLoading"
+            :disabled="!isSeedValid"
+            @click="handleAuthenticate(seedInput)"
+          />
+        </div>
+      </template>
+    </UTabs>
   </div>
 </template>

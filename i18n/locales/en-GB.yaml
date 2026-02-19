@@ -84,14 +84,16 @@ settings:
   color_mode: Color mode
 
 auth:
-  title: Sign in
+  login: Login
+  login_description: If you already have an account, log in with your seed phrase.
   new_account: New account
-  existing_account: I have a seed phrase
-  generate_seed: Generate seed phrase
+  new_account_description: Create an anonymous account to synchronize your data in the cloud. We don't need your email or any personal information, just generate and save a phrase.
+  existing_account: I have an account
+  generate_phrase: Generate keyphrase
   enter_seed: Enter your 12 words separated by spaces...
   seed_warning: Write down these 12 words and store them safely. They are your ONLY way to access your data. We cannot recover them for you.
-  seed_copied: Seed phrase copied to clipboard
-  copy_seed: Copy to clipboard
+  seed_copied: Phrase copied to clipboard
+  copy: Copy
   saved_seed_checkbox: I have saved my seed phrase
   continue: Continue
   sign_in: Sign in

@@ -1,20 +1,19 @@
 export function useEncryption() {
+  const STORAGE_KEY = 'minimind_encryption_key'
+
   /**
-   * Stores the encryption key in the browser's session storage.
+   * Stores the encryption key in localStorage (persists across sessions).
    */
   async function storeKeyInSession(key: CryptoKey) {
     const exported = await crypto.subtle.exportKey('raw', key)
-    sessionStorage.setItem(
-      'minimind_encryption_key',
-      arrayBufferToBase64(exported)
-    )
+    localStorage.setItem(STORAGE_KEY, arrayBufferToBase64(exported))
   }
 
   /**
-   * Retrieves the encryption key from the browser's session storage.
+   * Retrieves the encryption key from localStorage.
    */
   async function getKeyFromSession(): Promise<CryptoKey | null> {
-    const stored = sessionStorage.getItem('minimind_encryption_key')
+    const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return null
 
     const buffer = base64ToArrayBuffer(stored)
@@ -25,10 +24,17 @@ export function useEncryption() {
   }
 
   /**
-   * Checks synchronously whether an encryption key exists in session storage.
+   * Checks synchronously whether an encryption key exists in storage.
    */
   function hasEncryptionKey(): boolean {
-    return sessionStorage.getItem('minimind_encryption_key') !== null
+    return localStorage.getItem(STORAGE_KEY) !== null
+  }
+
+  /**
+   * Removes the encryption key from storage (used on sign out).
+   */
+  function clearEncryptionKey() {
+    localStorage.removeItem(STORAGE_KEY)
   }
 
   /**
@@ -107,6 +113,7 @@ export function useEncryption() {
     storeKeyInSession,
     getKeyFromSession,
     hasEncryptionKey,
+    clearEncryptionKey,
     encryptPayload,
     decryptPayload
   }

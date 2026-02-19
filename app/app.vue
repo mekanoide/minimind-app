@@ -10,10 +10,6 @@ const currentContext = computed(() => contextsStore.currentContext)
 
 const { isSyncing } = useSync()
 
-const user = useSupabaseUser()
-const { hasEncryptionKey } = useEncryption()
-const needsReauth = computed(() => !!user.value && !hasEncryptionKey())
-
 /**
  * Request persistent storage permission on app startup
  */
@@ -76,7 +72,6 @@ useDynamicFavicon()
     <ResponsiveDialog v-model="contextsStore.isShowingContexts">
       <ContextSelector @close="handleCloseContextSelector" />
     </ResponsiveDialog>
-    <SeedReauthPrompt v-if="needsReauth" />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition appear name="slide-up">
       <div
