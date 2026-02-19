@@ -81,6 +81,8 @@ settings:
   delete_account: Eliminar cuenta
   delete_account_confirmation: ¿Seguro que quieres eliminar tu cuenta?
   delete_account_description: Esto borrará tu cuenta y todos los datos almacenados en la nube (no los que tengas en este dispositivo). Esta acción no se puede deshacer.
+  export_data: Exportar datos
+  export_data_description: Descarga todos tus datos como un archivo ZIP con tus notas, listas y tareas.
   color_mode: Modo de color
 
 auth:

@@ -5,6 +5,7 @@ const { openConfirmation } = useConfirmation()
 
 const { t, locale, locales, setLocale } = useI18n()
 
+const { exportAllData } = useExportData()
 const version = useRuntimeConfig().public.appVersion
 
 async function handleDeleteData() {
@@ -18,6 +19,10 @@ async function handleDeleteData() {
   if (confirmation) {
     dbOps.clearLocalDatabase()
   }
+}
+
+async function handleExportData() {
+  await exportAllData()
 }
 
 async function handleDeleteAccount() {
@@ -53,6 +58,7 @@ async function handleDeleteAccount() {
       <h2 class="text-xl font-bold">
         {{ $t('settings.your_data') }}
       </h2>
+      <h3 class="font-bold">{{ $t('settings.clear_local_data') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.clear_data_description') }}
       </p>
@@ -60,6 +66,15 @@ async function handleDeleteAccount() {
         size="xl"
         :label="$t('settings.clear_local_data')"
         @click="handleDeleteData"
+      />
+      <h3 class="font-bold">{{ $t('settings.export_data') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.export_data_description') }}
+      </p>
+      <UButton
+        size="xl"
+        :label="$t('settings.export_data')"
+        @click="handleExportData"
       />
     </section>
     <section v-if="user" class="space-y-4">

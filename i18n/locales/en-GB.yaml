@@ -81,6 +81,8 @@ settings:
   delete_account: Delete account
   delete_account_confirmation: Are you sure you want to delete your account?
   delete_account_description: This action will delete your account and all your data stored in the cloud (no local data will be deleted). It cannot be undone.
+  export_data: Export data
+  export_data_description: Download all your data as a ZIP file with your notes, lists and tasks.
   color_mode: Color mode
 
 auth:

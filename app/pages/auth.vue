@@ -75,12 +75,12 @@ function getAuthErrorMessage(error: unknown): string {
 
 const tabs = [
   {
-    slot: 'new' as const,
-    label: t('auth.new_account')
-  },
-  {
     slot: 'existing' as const,
     label: t('auth.login')
+  },
+  {
+    slot: 'new' as const,
+    label: t('auth.new_account')
   }
 ]
 </script>

@@ -45,10 +45,7 @@ function handleEditTask() {
   >
     <!-- Task card container -->
     <TaskProgress v-model="completed" />
-    <div
-      class="flex-1 cursor-pointer"
-      @click="handleEditTask"
-    >
+    <div class="flex-1 cursor-pointer" @click="handleEditTask">
       <!-- Task content section -->
       <div class="flex-1">
         <!-- Task title with conditional styling for completed tasks -->
@@ -62,7 +59,12 @@ function handleEditTask() {
         </p>
         <!-- Task description (optional) with conditional styling -->
         <div
-          v-if="task.description || task.dueDate"
+          v-if="
+            task.description ||
+            task.dueDate ||
+            task.priority === 'high' ||
+            task.priority === 'low'
+          "
           class="flex items-center gap-2 mt-2"
         >
           <UIcon
@@ -71,10 +73,7 @@ function handleEditTask() {
             class="text-neutral-500"
           />
           <!-- Task due date -->
-          <DateTag
-            v-if="task.dueDate"
-            :date="task.dueDate"
-          />
+          <DateTag v-if="task.dueDate" :date="task.dueDate" />
           <UIcon
             v-if="task.priority === 'high' || task.priority === 'low'"
             :class="priorityColor"
