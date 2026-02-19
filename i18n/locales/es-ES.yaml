@@ -227,3 +227,14 @@ priority:
   low: Baja
   medium: Media
   high: Alta
+
+terms:
+  link: Términos y condiciones
+  title: Términos y condiciones
+  description:
+    - Minimind se ofrece tal cual es. Hacemos todo lo posible para que funcione bien y sea útil, pero no podemos garantizar que esté libre de errores o interrupciones en todo momento.
+    - Minimind funciona completamente en local, en tu dispositivo. No necesitas conexión a internet ni crear una cuenta para usarlo. Si decides activar la sincronización en la nube, tus datos se almacenan en servidores ubicados en la Unión Europea y están sujetos a la legislación europea de protección de datos.
+    - Todo el contenido de texto que creas en Minimind se cifra de extremo a extremo. Esto significa que ni siquiera nosotros podemos leerlo, procesarlo o recuperarlo. Tu información es completamente inaccesible para nosotros.
+    - La cuenta que usas para sincronizar tus datos en la nube es anónima. No te pedimos correo electrónico, nombre ni ningún dato personal. No tenemos acceso a información que te identifique, ni aunque quisiéramos.
+    - No rastreamos, analizamos, vendemos ni utilizamos tus datos de ninguna forma. Tu información existe únicamente para ti.
+    - Puedes eliminar tu cuenta y todos tus datos en cualquier momento desde los ajustes de la aplicación. Sin preguntas, sin procesos complicados.

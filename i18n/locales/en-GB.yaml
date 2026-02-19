@@ -227,3 +227,14 @@ priority:
   low: Low
   medium: Medium
   high: High
+
+terms:
+  link: Terms and conditions
+  title: Terms and conditions
+  description:
+    - Minimind is provided as-is. We do our best to make it work well and be useful, but we can't guarantee it will be free from errors or interruptions at all times.
+    - Minimind works entirely offline, on your device. You don't need an internet connection or an account to use it. If you choose to enable cloud sync, your data is stored on servers located in the European Union and is subject to European data protection legislation.
+    - All text content you create in Minimind is end-to-end encrypted. This means that not even we can read it, process it, or recover it. Your information is completely inaccessible to us.
+    - The account you use to sync your data to the cloud is anonymous. We don't ask for your email, name, or any personal information. We have no access to data that identifies you, even if we wanted to.
+    - We don't track, analyse, sell, or use your data in any way. Your information exists solely for you.
+    - You can delete your account and all your data at any time from the application settings. No questions asked, no hoops to jump through.

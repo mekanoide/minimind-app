@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FormError } from '@nuxt/ui'
+
 definePageMeta({
   layout: 'headerless'
 })
@@ -21,6 +23,17 @@ const isSeedValid = ref(false)
 async function handleGenerateSeed() {
   generatedSeed.value = await seed.generateSeed()
   hasSavedSeed.value = false
+}
+
+type Schema = typeof seedInput
+
+function validate(state: Schema): FormError[] {
+  const errors = []
+
+  if (state.value.trim().split(/\s+/).length !== 12) {
+    errors.push({ name: 'phrase', message: t('auth.invalid_seed') })
+  }
+  return errors
 }
 
 async function handleCopySeed() {
@@ -109,6 +122,11 @@ const tabs = [
             icon="i-tabler-key"
             @click="handleGenerateSeed"
           />
+          <footer class="flex justify-center">
+            <ULink to="/terms" target="_blank" class="text-primary underline">
+              {{ $t('terms.link') }}
+            </ULink>
+          </footer>
         </div>
 
         <div v-else class="space-y-8">
@@ -145,36 +163,39 @@ const tabs = [
           />
         </div>
       </template>
-
       <template #existing>
         <h2 class="text-xl font-bold mt-8 mb-2">
           {{ $t('auth.login') }}
         </h2>
         <div class="space-y-8">
           <p>{{ $t('auth.login_description') }}</p>
-          <UTextarea
-            v-model="seedInput"
-            :placeholder="$t('auth.enter_seed')"
-            size="xl"
-            :rows="3"
-            :maxrows="6"
-            class="w-full"
-            autoresize
-          />
-          <p
-            v-if="seedInput.trim() && !isSeedValid"
-            class="text-sm text-red-500"
+          <UForm
+            autocomplete="off"
+            :validate="validate"
+            @submit="handleAuthenticate(seedInput)"
           >
-            {{ $t('auth.invalid_seed') }}
-          </p>
-          <UButton
-            block
-            size="xl"
-            :label="$t('auth.sign_in')"
-            :loading="isLoading"
-            :disabled="!isSeedValid"
-            @click="handleAuthenticate(seedInput)"
-          />
+            <FormField name="phrase">
+              <UTextarea
+                v-model="seedInput"
+                :placeholder="$t('auth.enter_seed')"
+                size="xl"
+                :rows="3"
+                :maxrows="6"
+                class="w-full"
+                autoresize
+                @keydown.enter="handleAuthenticate(seedInput)"
+              />
+            </FormField>
+            <UButton
+              block
+              size="xl"
+              class="mt-8"
+              :label="$t('auth.login')"
+              :loading="isLoading"
+              :disabled="!isSeedValid"
+              @click="handleAuthenticate(seedInput)"
+            />
+          </UForm>
         </div>
       </template>
     </UTabs>
