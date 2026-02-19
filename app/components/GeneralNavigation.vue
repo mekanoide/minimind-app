@@ -40,24 +40,18 @@ function handleClose() {
         class="flex items-center gap-2 p-2 rounded-3xl font-bold transition-all duration-300"
         @click="handleClose"
       >
-        <UIcon
-          :name="item.icon"
-          size="24"
-        />
+        <UIcon :name="item.icon" size="24" />
         <span>{{ item.label }}</span>
       </NuxtLink>
     </div>
-    <MuiSeparator />
+    <USeparator />
     <NuxtLink
       to="/settings"
       size="xl"
       class="flex items-center gap-2 rounded-3xl p-2 font-bold transition-all duration-300"
       @click="handleClose"
     >
-      <UIcon
-        name="i-tabler-settings"
-        size="24"
-      />
+      <UIcon name="i-tabler-settings" size="24" />
       <span>{{ $t('settings.title') }}</span>
     </NuxtLink>
   </section>

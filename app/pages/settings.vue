@@ -89,7 +89,7 @@ async function handleDeleteAccount() {
         @click="handleDeleteAccount"
       />
     </section>
-    <MuiSeparator />
+    <USeparator />
     <div class="text-xs">{{ $t('version') }} {{ version }}</div>
   </div>
 </template>
