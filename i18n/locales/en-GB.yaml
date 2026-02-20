@@ -200,6 +200,7 @@ toggle_favourites: Toggle favourites
 delete_selected: Delete selected
 exit_select_mode: Exit select mode
 unset: Unset
+contact: Contact
 
 sync:
   sync_data: Synchronise data
@@ -230,31 +231,34 @@ priority:
 
 privacy:
   link: Privacy policy
+  short_link: Privacy
   title: Privacy policy
   description:
     - This privacy policy explains how Minimind handles your information. We designed Minimind with privacy as a core principle, collecting the absolute minimum data necessary.
     - Minimind is developed in the European Union and all cloud data is stored on servers located in the EU, subject to the General Data Protection Regulation (GDPR).
   data_collected_title: Data we collect
   data_collected:
-    - "Minimind works 100% offline by default. If you use it without cloud sync, no data ever leaves your device."
-    - "If you enable cloud sync, an anonymous account is created using a seed phrase. The only identifier is a cryptographic hash — we never ask for your email, name, or any personal information."
-    - "Your content (notes, tasks, lists) is end-to-end encrypted before leaving your device. We cannot read, process, or access it."
-    - "We store only the encrypted data, timestamps, and structural metadata (context slots, sort order) necessary for synchronisation."
-    - "We do not use cookies for tracking. The only cookies used are a language preference cookie and a session cookie for authentication, both strictly necessary for the application to function."
+    - 'Minimind works 100% offline by default. If you use it without cloud sync, no data ever leaves your device.'
+    - 'If you enable cloud sync, an anonymous account is created using a seed phrase. The only identifier is a cryptographic hash — we never ask for your email, name, or any personal information.'
+    - 'Your content (notes, tasks, lists) is end-to-end encrypted before leaving your device. We cannot read, process, or access it.'
+    - 'We store only the encrypted data, timestamps, and structural metadata (context slots, sort order) necessary for synchronisation.'
+    - 'We do not use cookies for tracking. The only cookies used are a language preference cookie and a session cookie for authentication, both strictly necessary for the application to function.'
   third_parties_title: Third parties
   third_parties:
-    - "Minimind uses Supabase (supabase.com) as its cloud infrastructure provider for authentication and data storage. Supabase processes data on our behalf within the European Union."
-    - "No other third parties receive, process, or have access to your data. We do not use analytics, advertising, or tracking services of any kind."
+    - 'Minimind uses Supabase (supabase.com) as its cloud infrastructure provider for authentication and data storage. Supabase processes data on our behalf within the European Union.'
+    - 'No other third parties receive, process, or have access to your data. We do not use analytics, advertising, or tracking services of any kind.'
   your_rights_title: Your rights
   your_rights:
-    - "Under the GDPR, you have the right to access, rectify, delete, and export your data."
-    - "You can export all your data at any time from Settings as a ZIP file."
-    - "You can delete your account and all cloud data at any time from Settings. Deletion is immediate and irreversible."
-    - "Since your account is anonymous, we cannot identify you to process external requests. All data management is done directly from the application."
+    - 'Under the GDPR, you have the right to access, rectify, delete, and export your data.'
+    - 'You can export all your data at any time from Settings as a ZIP file.'
+    - 'You can delete your account and all cloud data at any time from Settings. Deletion is immediate and irreversible.'
+    - 'Since your account is anonymous, we cannot identify you to process external requests. All data management is done directly from the application.'
   retention_title: Data retention
   retention: Your data is stored for as long as your account exists. When you delete your account, all associated data is immediately and permanently removed from our servers.
+
 terms:
   link: Terms and conditions
+  short_link: Terms & conditions
   title: Terms and conditions
   description:
     - Minimind is provided as-is. We do our best to make it work well and be useful, but we can't guarantee it will be free from errors or interruptions at all times.

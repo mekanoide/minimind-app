@@ -55,6 +55,21 @@ const handleSignout = () => {
         :label="$t('sync.sync_data')"
       />
       <InstallPwaButton size="xl" class="w-full" />
+      <footer class="flex gap-2 flex-wrap">
+        <ULink to="/terms" target="_blank" class="text-xs underline">
+          {{ $t('terms.short_link') }}
+        </ULink>
+        <ULink to="/privacy" target="_blank" class="text-xs underline">
+          {{ $t('privacy.short_link') }}
+        </ULink>
+        <ULink
+          to="mailto:hello@minimind.es"
+          target="_blank"
+          class="text-xs underline"
+        >
+          {{ $t('contact') }}
+        </ULink>
+      </footer>
     </div>
   </section>
 </template>

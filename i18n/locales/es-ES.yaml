@@ -200,6 +200,7 @@ toggle_favourites: Alternar favoritos
 delete_selected: Eliminar seleccionados
 exit_select_mode: Salir de modo de selección
 unset: Sin establecer
+contact: Contacto
 
 sync:
   sync_data: Sincronizar datos
@@ -230,6 +231,7 @@ priority:
 
 privacy:
   link: Política de privacidad
+  short_link: Privacidad
   title: Política de privacidad
   description:
     - Esta política de privacidad explica cómo Minimind gestiona tu información. Hemos diseñado Minimind con la privacidad como principio fundamental, recopilando el mínimo absoluto de datos necesarios.
@@ -256,6 +258,7 @@ privacy:
 
 terms:
   link: Términos y condiciones
+  short_link: Términos de uso
   title: Términos y condiciones
   description:
     - Minimind se ofrece tal cual es. Hacemos todo lo posible para que funcione bien y sea útil, pero no podemos garantizar que esté libre de errores o interrupciones en todo momento.
