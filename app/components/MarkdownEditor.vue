@@ -63,7 +63,10 @@ const editor = useEditor({
       enableTabIndentation: true,
       tabSize: 2
     }),
-    Markdown,
+    Markdown.configure({
+      transformPastedText: true,
+      transformCopiedText: true,
+    }),
     TabExtension,
     CharacterCount,
     Typography,
