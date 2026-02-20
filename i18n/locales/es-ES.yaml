@@ -228,6 +228,32 @@ priority:
   medium: Media
   high: Alta
 
+privacy:
+  link: Política de privacidad
+  title: Política de privacidad
+  description:
+    - Esta política de privacidad explica cómo Minimind gestiona tu información. Hemos diseñado Minimind con la privacidad como principio fundamental, recopilando el mínimo absoluto de datos necesarios.
+    - Minimind se desarrolla en la Unión Europea y todos los datos en la nube se almacenan en servidores ubicados en la UE, sujetos al Reglamento General de Protección de Datos (RGPD).
+  data_collected_title: Datos que recopilamos
+  data_collected:
+    - 'Minimind funciona 100% offline por defecto. Si lo usas sin sincronización en la nube, ningún dato sale de tu dispositivo.'
+    - 'Si activas la sincronización en la nube, se crea una cuenta anónima mediante una frase semilla. El único identificador es un hash criptográfico — nunca te pedimos correo electrónico, nombre ni ningún dato personal.'
+    - 'Tu contenido (notas, tareas, listas) se cifra de extremo a extremo antes de salir de tu dispositivo. No podemos leerlo, procesarlo ni acceder a él.'
+    - 'Solo almacenamos los datos cifrados, marcas de tiempo y metadatos estructurales (contextos, orden) necesarios para la sincronización.'
+    - 'No usamos cookies de seguimiento. Las únicas cookies que utilizamos son una cookie de preferencia de idioma y una cookie de sesión para la autenticación, ambas estrictamente necesarias para el funcionamiento de la aplicación.'
+  third_parties_title: Terceros
+  third_parties:
+    - 'Minimind utiliza Supabase (supabase.com) como proveedor de infraestructura en la nube para autenticación y almacenamiento de datos. Supabase procesa datos en nuestro nombre dentro de la Unión Europea.'
+    - 'Ningún otro tercero recibe, procesa ni tiene acceso a tus datos. No utilizamos servicios de análisis, publicidad ni seguimiento de ningún tipo.'
+  your_rights_title: Tus derechos
+  your_rights:
+    - 'Según el RGPD, tienes derecho a acceder, rectificar, eliminar y exportar tus datos.'
+    - 'Puedes exportar todos tus datos en cualquier momento desde Ajustes como un archivo ZIP.'
+    - 'Puedes eliminar tu cuenta y todos los datos en la nube en cualquier momento desde Ajustes. La eliminación es inmediata e irreversible.'
+    - 'Como tu cuenta es anónima, no podemos identificarte para procesar solicitudes externas. Toda la gestión de datos se realiza directamente desde la aplicación.'
+  retention_title: Retención de datos
+  retention: Tus datos se conservan mientras tu cuenta exista. Cuando eliminas tu cuenta, todos los datos asociados se eliminan de forma inmediata y permanente de nuestros servidores.
+
 terms:
   link: Términos y condiciones
   title: Términos y condiciones

@@ -1,11 +1,28 @@
+/**
+ * Composable for anonymous authentication via seed phrase.
+ *
+ * Authentication flow:
+ * 1. The user provides a 12-word BIP39 seed phrase.
+ * 2. `useSeed.deriveCredentials` deterministically produces an anonymous email,
+ *    a password, and an AES-GCM encryption key from the seed.
+ * 3. The composable attempts to sign in with the derived credentials.
+ *    If the account doesn't exist yet, it automatically signs up instead.
+ * 4. The encryption key is stored locally (via `useEncryption`) so subsequent
+ *    sync operations can encrypt/decrypt content without re-entering the seed.
+ *
+ * No personal data (name, real email, etc.) is ever collected or transmitted.
+ */
 export function useAuth() {
   const supabase = useSupabaseClient()
   const user = useSupabaseUser()
 
   /**
    * Authenticates using a seed phrase.
-   * Derives credentials from the seed, tries sign-in first, falls back to sign-up.
-   * Stores the derived encryption key in session storage.
+   * Derives credentials from the seed, attempts sign-in first, and falls back
+   * to sign-up if the account doesn't exist. On success, persists the derived
+   * encryption key in localStorage for use by the sync layer.
+   *
+   * @returns `isNewUser` indicates whether a new account was created.
    */
   async function authenticate(seed: string): Promise<{
     isNewUser: boolean
@@ -53,7 +70,9 @@ export function useAuth() {
   }
 
   /**
-   * Signs out the current user.
+   * Signs out the current user and wipes the local encryption key.
+   * Sync hooks and realtime subscriptions are cleaned up reactively by `useSync`
+   * when it detects the user has been set to null.
    */
   async function signOut() {
     const { clearEncryptionKey } = useEncryption()
@@ -62,9 +81,36 @@ export function useAuth() {
     if (error) throw error
   }
 
+  /**
+   * Deletes the user's cloud account and all associated remote data.
+   *
+   * Inserts a row into `deletion_requests` with the user's ID. A database
+   * trigger (`handle_deletion_request`) runs server-side with elevated
+   * privileges to delete all user data and the `auth.users` entry.
+   *
+   * After the request is submitted, local data and encryption key are
+   * cleared and the user is signed out.
+   */
+  async function deleteAccount() {
+    if (!user.value) throw new Error('No authenticated user')
+
+    console.log('Deleting account...')
+    const { error } = await supabase
+      .from('deletion_requests')
+      .insert({ request: true } as never)
+
+    if (error) throw error
+
+    const { clearEncryptionKey } = useEncryption()
+    clearEncryptionKey()
+
+    await supabase.auth.signOut()
+  }
+
   return {
     user,
     authenticate,
-    signOut
+    signOut,
+    deleteAccount
   }
 }

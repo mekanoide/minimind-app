@@ -1,8 +1,21 @@
+/**
+ * Composable for client-side AES-GCM encryption of user content.
+ *
+ * All sensitive data (note bodies, task titles, list items, etc.) is encrypted
+ * before leaving the device. The encryption key is derived from the user's seed
+ * phrase (see `useSeed`) and stored in localStorage so it survives page reloads.
+ *
+ * Encrypted payloads use the format `ivBase64.ciphertextBase64` — a 12-byte random
+ * IV concatenated with the AES-GCM ciphertext via a dot separator.
+ *
+ * The key never leaves the client and is not transmitted to the server.
+ */
 export function useEncryption() {
   const STORAGE_KEY = 'minimind_encryption_key'
 
   /**
-   * Stores the encryption key in localStorage (persists across sessions).
+   * Exports the CryptoKey to raw bytes and persists it in localStorage
+   * so it is available across page reloads without re-deriving from the seed.
    */
   async function storeKeyInSession(key: CryptoKey) {
     const exported = await crypto.subtle.exportKey('raw', key)

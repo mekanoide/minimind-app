@@ -122,9 +122,12 @@ const tabs = [
             icon="i-tabler-key"
             @click="handleGenerateSeed"
           />
-          <footer class="flex justify-center">
+          <footer class="flex justify-center gap-4">
             <ULink to="/terms" target="_blank" class="text-primary underline">
               {{ $t('terms.link') }}
+            </ULink>
+            <ULink to="/privacy" target="_blank" class="text-primary underline">
+              {{ $t('privacy.link') }}
             </ULink>
           </footer>
         </div>

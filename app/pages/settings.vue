@@ -2,6 +2,7 @@
 const dbOps = useDatabase()
 const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
+const { deleteAccount } = useAuth()
 
 const { t, locale, locales, setLocale } = useI18n()
 
@@ -9,7 +10,6 @@ const { exportAllData } = useExportData()
 const version = useRuntimeConfig().public.appVersion
 
 async function handleDeleteData() {
-  console.log('delete data')
   const confirmation = await openConfirmation({
     title: t('settings.clear_local_data_confirmation'),
     description: t('settings.clear_local_data_description'),
@@ -33,7 +33,7 @@ async function handleDeleteAccount() {
     cancelMessage: t('cancel')
   })
   if (confirmation) {
-    db.deleteAccount()
+    await deleteAccount()
   }
 }
 </script>

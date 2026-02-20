@@ -1,5 +1,21 @@
 import { WORDLIST } from '~/constants/bip39-wordlist'
 
+/**
+ * Composable for BIP39 seed phrase generation, validation, and credential derivation.
+ *
+ * The seed phrase is the user's single secret. From it, three independent values
+ * are deterministically derived via HKDF with domain-separated salts:
+ *
+ * 1. **Email identity** — a hex-based anonymous email (`<hash>@anon.minimind.es`)
+ *    used as the Supabase auth identifier. Contains no personal information.
+ * 2. **Password** — a 256-bit base64 string for Supabase auth.
+ * 3. **Encryption key** — an AES-GCM 256-bit CryptoKey used by `useEncryption`
+ *    to encrypt/decrypt all sensitive content client-side.
+ *
+ * Because derivation is deterministic, the same seed always produces the same
+ * credentials, allowing the user to log in from any device without storing
+ * anything server-side. The seed is never transmitted or persisted.
+ */
 export function useSeed() {
   /**
    * Generates a 12-word BIP39 mnemonic seed phrase.

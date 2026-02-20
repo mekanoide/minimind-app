@@ -8,15 +8,16 @@ import type {
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
 
-/**
- * Sync intervals in milliseconds
- */
+/** Delay before uploading local changes after the last edit (ms). */
 const DEBOUNCE_INTERVAL = 5000
+/** Delay before processing batched realtime remote change notifications (ms). */
 const CHECK_REMOTE_INTERVAL = 30000
 
 /**
- * Fields that contain user-sensitive content and must be encrypted before upload.
- * These fields will be packed into `encrypted_data` and set to null in the remote row.
+ * Fields that contain user-generated content and must be encrypted before upload.
+ * During `transformToSupabase`, these fields are packed into a single
+ * `encrypted_data` column and their cleartext columns are set to null,
+ * so the server never sees the actual content.
  */
 const SENSITIVE_FIELDS: Record<TableKey, string[]> = {
   notes: ['title', 'content', 'preview'],
@@ -27,10 +28,23 @@ const SENSITIVE_FIELDS: Record<TableKey, string[]> = {
 }
 
 /**
- * Composable for syncing local IndexedDB data with Supabase.
- * Handles automatic background synchronization when user is authenticated.
+ * Composable for bidirectional sync between local IndexedDB and Supabase.
  *
- * @returns Sync state and control methods
+ * Lifecycle:
+ * - When a user logs in, a watcher detects the auth state change, waits for
+ *   the encryption key to be available, queues all pre-existing local items,
+ *   runs a full sync (upload then download), and starts listening for changes.
+ * - Local changes (create/update/delete via Dexie hooks) are debounced and
+ *   uploaded to Supabase every {@link DEBOUNCE_INTERVAL} ms.
+ * - Remote changes are received via Supabase Realtime and debounced with
+ *   {@link CHECK_REMOTE_INTERVAL} ms before downloading.
+ * - When the user logs out, hooks and realtime subscriptions are cleaned up.
+ *
+ * Conflict resolution: last-write-wins based on `updatedAt` timestamps.
+ *
+ * All sensitive fields are encrypted client-side before upload (via
+ * `useEncryption`) and decrypted on download. The server only stores opaque
+ * ciphertext in the `encrypted_data` column.
  */
 export function useSync() {
   const user = useSupabaseUser()
@@ -78,6 +92,12 @@ export function useSync() {
     }
   }
 
+  /**
+   * Uploads all pending local changes to Supabase.
+   * Reads the change queue, groups changes by table, uploads each group,
+   * then clears only the processed change IDs (new changes queued during
+   * the sync are preserved for the next run).
+   */
   async function syncLocalChanges() {
     console.log('⚡ Syncing now...')
     isSyncing.value = true
@@ -149,6 +169,12 @@ export function useSync() {
     return { success: true, uploaded: totalUploaded }
   }
 
+  /**
+   * Downloads all remote data from Supabase and reconciles with local state.
+   * For each table: new remote items are inserted locally, items with a newer
+   * remote `updated_at` overwrite local versions, and synced local items that
+   * no longer exist remotely are deleted locally.
+   */
   async function syncRemoteChanges() {
     console.log('⚡ Checking remote changes...')
     isSyncingFromRemote.value = true
@@ -206,6 +232,10 @@ export function useSync() {
 
   // ==================== Helpers ====================
 
+  /**
+   * Maps local camelCase field names to remote snake_case column names
+   * for each syncable table. Used by `transformToSupabase` and `transformFromSupabase`.
+   */
   const fieldMapping = {
     contexts: {
       id: 'id',
@@ -306,6 +336,11 @@ export function useSync() {
     return remoteItem
   }
 
+  /**
+   * Transforms a remote Supabase row back into a local item.
+   * Decrypts `encrypted_data` if present, maps snake_case fields to camelCase,
+   * and converts ISO date strings back to epoch timestamps.
+   */
   async function transformFromSupabase(
     table: TableKey,
     remoteItem: Record<string, unknown>
@@ -747,6 +782,11 @@ export function useSync() {
 
   // ==================== Sync Hooks Setup ====================
 
+  /**
+   * Subscribes to Dexie CRUD hooks so every local create/update/delete
+   * is automatically queued for upload and triggers a debounced sync.
+   * Ignores changes that originate from a remote download to avoid loops.
+   */
   function setupSyncHooks() {
     console.log('Setting up sync hooks...')
 
@@ -780,6 +820,7 @@ export function useSync() {
 
   let realtimeChannel: ReturnType<typeof supabase.channel> | null = null
 
+  /** Subscribes to Supabase Realtime on all syncable tables. */
   function subscribeToRemoteChanges() {
     realtimeChannel = supabase
       .channel('minimind-sync')
@@ -856,9 +897,9 @@ export function useSync() {
     })
   }
 
-  // =========== Sync setup ==========
+  // ==================== Auth-reactive Sync Lifecycle ====================
 
-  // Watch for user authentication changes
+  // Reacts to auth state changes to start/stop the sync machinery.
   watch(user, async (newUser, oldUser) => {
     if (newUser && !oldUser) {
       console.log('👤 User detected, waiting for encryption key...')
