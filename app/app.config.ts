@@ -70,7 +70,7 @@ export default defineAppConfig({
     },
     checkbox: {
       slots: {
-        base: 'rounded-3xl ring-neutral-500'
+        base: 'rounded-3xl ring-neutral-700 dark:ring-neutral-300'
       }
     },
     drawer: {

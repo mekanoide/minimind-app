@@ -6,8 +6,7 @@ const isChecked = ref<boolean>(completed.value === true)
 const buttonClasses = computed(() => {
   return {
     'bg-primary text-inverted': isChecked.value === true,
-    'ring ring-neutral-900/20 dark:ring-neutral-100/20':
-      isChecked.value === false
+    'ring ring-neutral-500': isChecked.value === false
   }
 })
 
