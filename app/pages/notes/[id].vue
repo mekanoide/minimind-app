@@ -156,10 +156,7 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <ResponsiveMenu
-        v-model="isShowingMenu"
-        :items="menuItems"
-      >
+      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
         <UButton
           variant="ghost"
           icon="i-tabler-dots-vertical"
@@ -168,10 +165,7 @@ watchDebounced(
         />
       </ResponsiveMenu>
       <ResponsiveDialog v-model="isShowingLabels">
-        <LabelSelector
-          v-if="note"
-          v-model="note.labels"
-        />
+        <LabelSelector v-if="note" v-model="note.labels" />
       </ResponsiveDialog>
     </PageHeader>
     <!-- Content -->

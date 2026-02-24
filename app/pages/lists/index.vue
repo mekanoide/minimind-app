@@ -18,6 +18,17 @@ const { t } = useI18n()
 const selectedLists = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
 
+const searchQuery = ref('')
+const isSearching = computed(() => searchQuery.value.length > 0)
+const searchResults = computed(() => {
+  const q = searchQuery.value.toLowerCase()
+  return listsStore.lists.filter(
+    (list) =>
+      list.title?.toLowerCase().includes(q) ||
+      list.items.some((item) => item.title?.toLowerCase().includes(q))
+  )
+})
+
 async function handleAddList() {
   const list = await listsStore.addNewList(t('lists.new_list'))
   navigateTo(`/lists/${list?.id}`)
@@ -122,7 +133,9 @@ onMounted(() => {
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('lists.title')">
       <template #left>
+        <SearchBar v-model="searchQuery" />
         <SortSelector
+          v-if="!isSearching"
           v-model="sortConfig"
           :options="sortOptions"
         />
@@ -150,7 +163,21 @@ onMounted(() => {
         />
       </template>
     </DashboardHeader>
-    <div class="space-y-4">
+    <!-- Search results -->
+    <div v-if="isSearching" class="space-y-4">
+      <CardContainer v-if="searchResults.length > 0">
+        <ListPreview
+          v-for="list in searchResults"
+          :key="list.id"
+          :list="list"
+          :selected="false"
+          @click="navigateTo(`/lists/${list.id}`)"
+        />
+      </CardContainer>
+      <EmptyNotice v-else :title="$t('search_no_results')" />
+    </div>
+    <!-- Lists -->
+    <div v-else class="space-y-4">
       <h2
         v-if="listsStore.sortedFavouriteLists.length > 0"
         class="font-bold text-neutral-500"

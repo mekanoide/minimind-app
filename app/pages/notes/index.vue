@@ -20,8 +20,18 @@ const { t } = useI18n()
 const notesStore = useNotesStore()
 const contextsStore = useContextsStore()
 const selectedNotes = ref<string[]>([])
-
 const isSelectionMode = ref<boolean>(false)
+
+const searchQuery = ref('')
+const isSearching = computed(() => searchQuery.value.length > 0)
+const searchResults = computed(() => {
+  const q = searchQuery.value.toLowerCase()
+  return notesStore.notes.filter(
+    (note) =>
+      note.title?.toLowerCase().includes(q) ||
+      note.content?.toLowerCase().includes(q)
+  )
+})
 
 async function handleAddNote() {
   const newTitle = t('notes.new')
@@ -127,7 +137,9 @@ onMounted(() => {
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('notes.title')">
       <template #left>
+        <SearchBar v-model="searchQuery" />
         <SortSelector
+          v-if="!isSearching"
           v-model="sortConfig"
           :options="sortOptions"
         />
@@ -156,8 +168,21 @@ onMounted(() => {
         />
       </template>
     </DashboardHeader>
+    <!-- Search results -->
+    <div v-if="isSearching" class="space-y-4">
+      <CardContainer v-if="searchResults.length > 0">
+        <NotePreview
+          v-for="note in searchResults"
+          :key="note.id"
+          :note="note"
+          :selected="false"
+          @click="navigateTo(`/notes/${note.id}`)"
+        />
+      </CardContainer>
+      <EmptyNotice v-else :title="$t('search_no_results')" />
+    </div>
     <!-- Notes -->
-    <div class="space-y-4">
+    <div v-else class="space-y-4">
       <h2
         v-if="notesStore.sortedFavouriteNotes.length > 0"
         class="font-bold text-neutral-500"

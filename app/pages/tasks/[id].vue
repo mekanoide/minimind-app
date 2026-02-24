@@ -119,10 +119,7 @@ watchDebounced(
         :placeholder="$t('title_placeholder')"
         tag="h1"
       />
-      <ResponsiveMenu
-        v-model="isShowingMenu"
-        :items="menuItems"
-      >
+      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
         <UButton
           variant="ghost"
           color="neutral"
@@ -137,10 +134,7 @@ watchDebounced(
       class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-2 items-center bg-default mx-auto overflow-x-auto"
       style="width: min(100%, 80ch)"
     >
-      <DeadlinePicker
-        v-model="task.dueDate"
-        class="justify-self-start"
-      />
+      <DeadlinePicker v-model="task.dueDate" class="justify-self-start" />
       <PrioritySelector v-model="task.priority" />
     </div>
     <div

@@ -19,6 +19,17 @@ const tasksStore = useTasksStore()
 const isShowingQuickTask = ref<boolean>(false)
 const isDragging = ref<boolean>(false)
 
+const searchQuery = ref('')
+const isSearching = computed(() => searchQuery.value.length > 0)
+const searchResults = computed(() => {
+  const q = searchQuery.value.toLowerCase()
+  return tasksStore.tasks.filter(
+    (task) =>
+      task.title?.toLowerCase().includes(q) ||
+      task.description?.toLowerCase().includes(q)
+  )
+})
+
 const items = [
   {
     label: t('tasks.pending'),
@@ -63,6 +74,9 @@ function handleEndDrag() {
 <template>
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('tasks.title')">
+      <template #left>
+        <SearchBar v-model="searchQuery" />
+      </template>
       <template #right>
         <UButton
           v-if="isDesktop"
@@ -74,8 +88,20 @@ function handleEndDrag() {
         />
       </template>
     </DashboardHeader>
+    <!-- Search results -->
+    <div v-if="isSearching" class="space-y-4">
+      <div v-if="searchResults.length > 0">
+        <TaskPreview
+          v-for="task in searchResults"
+          :key="task.id"
+          :task="task"
+        />
+      </div>
+      <EmptyNotice v-else :title="$t('search_no_results')" />
+    </div>
     <!-- Pending tasks -->
     <UTabs
+      v-else
       :items="items"
       size="xl"
       :ui="{ trigger: 'grow' }"
