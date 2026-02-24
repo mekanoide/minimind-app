@@ -8,6 +8,7 @@ definePageMeta({
 
 const route = useRoute()
 const tasksStore = useTasksStore()
+const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 const task = ref<Task | null>(null)
@@ -20,11 +21,11 @@ const menuItems = [
     icon: 'i-tabler-download',
     onClick: handleExport
   },
-  /*   {
+  {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-left-from-arc',
     onClick: handleMoveToAnotherContext
-  }, */
+  },
   {
     label: t('tasks.delete'),
     icon: 'i-tabler-trash',
@@ -43,10 +44,11 @@ function handleExport() {
   // TODO: implement export
 }
 
-/* function handleMoveToAnotherContext() {
-  tasksStore.removeTask(task.value?.id, contextSlot.value)
+function handleMoveToAnotherContext() {
+  if (!task.value) return
+  contextsStore.openContextSwitcherForMove('tasks', [task.value.id])
 }
- */
+
 function handleBack() {
   navigateTo('/tasks')
 }

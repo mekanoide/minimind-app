@@ -168,6 +168,12 @@ export const useTasksStore = defineStore('tasks', () => {
    * task list with the new order.
    */
 
+  async function moveTasksToAnotherContext(ids: string[], slot: number) {
+    for (const id of ids) {
+      await updateTask({ id, contextSlot: slot })
+    }
+  }
+
   async function updateTaskOrder(items: Task[]) {
     const updatedTasks = items.map((task, index) => ({
       ...task,
@@ -190,6 +196,7 @@ export const useTasksStore = defineStore('tasks', () => {
     updateTask,
     removeTask,
     restoreTask,
+    moveTasksToAnotherContext,
     updateTaskOrder
   }
 })

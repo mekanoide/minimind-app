@@ -5,6 +5,7 @@ import type { List } from '../../types/content'
 const { t, locale } = useI18n()
 const { isDesktop } = useDeviceType()
 const listsStore = useListsStore()
+const contextsStore = useContextsStore()
 
 const filteredContent = computed(() => {
   return list.items.slice(0, 3)
@@ -22,13 +23,17 @@ const emit = defineEmits<{
 
 const contextMenuItems = [
   {
+    label: t('move_to_another_context'),
+    icon: 'i-tabler-arrow-right-to-arc',
+    onClick: () => handleMoveToAnotherContext()
+  },
+  {
     label: list.favourite
       ? t('remove_from_favourites')
       : t('add_to_favourites'),
     icon: list.favourite ? 'i-tabler-star-off' : 'i-tabler-star',
     onClick: () => handleToggleFavourite()
   },
-
   {
     label: t('lists.delete'),
     icon: 'i-tabler-trash',
@@ -37,6 +42,10 @@ const contextMenuItems = [
 ]
 
 const cardRef = ref<HTMLElement | null>(null)
+
+function handleMoveToAnotherContext() {
+  contextsStore.openContextSwitcherForMove('lists', [list.id])
+}
 
 function handleToggleFavourite() {
   listsStore.toggleFavouriteList(list.id)

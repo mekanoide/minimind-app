@@ -7,6 +7,7 @@ const { t, locale } = useI18n()
 const { isDesktop } = useDeviceType()
 
 const notesStore = useNotesStore()
+const contextsStore = useContextsStore()
 
 const { note, selected } = defineProps<{
   note: Note
@@ -14,6 +15,11 @@ const { note, selected } = defineProps<{
 }>()
 
 const contextMenuItems = [
+  {
+    label: t('move_to_another_context'),
+    icon: 'i-tabler-arrow-right-to-arc',
+    onClick: () => handleMoveToAnotherContext()
+  },
   {
     label: note.favourite
       ? t('remove_from_favourites')
@@ -61,6 +67,10 @@ async function handleDelete() {
   })
 }
 
+function handleMoveToAnotherContext() {
+  contextsStore.openContextSwitcherForMove('notes', [note.id])
+}
+
 function handleLongPress(event: PointerEvent) {
   event.preventDefault()
   emit('long-press', event)
@@ -77,10 +87,7 @@ const preview = computed(() => useMarkdown(note.preview))
 </script>
 
 <template>
-  <UContextMenu
-    v-if="isDesktop"
-    :items="contextMenuItems"
-  >
+  <UContextMenu v-if="isDesktop" :items="contextMenuItems">
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
@@ -88,17 +95,10 @@ const preview = computed(() => useMarkdown(note.preview))
       @long-press="handleLongPress"
       @click="emit('click')"
     >
-      <h3
-        v-if="note.title"
-        class="font-bold"
-      >
+      <h3 v-if="note.title" class="font-bold">
         {{ note.title }}
       </h3>
-      <div
-        v-if="preview"
-        class="text-sm line-clamp-3 mt-2"
-        v-html="preview"
-      />
+      <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
@@ -119,17 +119,10 @@ const preview = computed(() => useMarkdown(note.preview))
     @long-press="handleLongPress"
     @click="emit('click')"
   >
-    <h3
-      v-if="note.title"
-      class="font-bold"
-    >
+    <h3 v-if="note.title" class="font-bold">
       {{ note.title }}
     </h3>
-    <div
-      v-if="preview"
-      class="text-sm line-clamp-3 mt-2"
-      v-html="preview"
-    />
+    <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
     <footer class="mt-2">
       <span class="text-xs text-neutral-500">
         <NuxtTime

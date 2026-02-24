@@ -9,6 +9,7 @@ definePageMeta({
 
 const route = useRoute()
 const notesStore = useNotesStore()
+const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
@@ -63,7 +64,8 @@ async function handleExport() {
 }
 
 function handleMoveToAnotherContext() {
-  // TODO: implement move to another context
+  if (!note.value) return
+  contextsStore.openContextSwitcherForMove('notes', [note.value.id])
 }
 
 /* function handleManageLabels() {

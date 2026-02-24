@@ -2,7 +2,7 @@
 const { items } = defineProps<{ items: string[] }>()
 
 const emit = defineEmits<{
-  (e: 'close' | 'fav' | 'download' | 'delete'): void
+  (e: 'close' | 'fav' | 'download' | 'delete' | 'move'): void
 }>()
 
 const itemsCount = computed(() => {
@@ -45,6 +45,16 @@ const itemsCount = computed(() => {
         :aria-label="$t('download_selected')"
         @click="emit('download')"
       /> -->
+      <UTooltip :text="$t('move_to_another_context')">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="xl"
+          icon="i-tabler-arrow-right-to-arc"
+          :aria-label="$t('move_to_another_context')"
+          @click="emit('move')"
+        />
+      </UTooltip>
       <UTooltip :text="$t('delete_selected')">
         <UButton
           variant="ghost"

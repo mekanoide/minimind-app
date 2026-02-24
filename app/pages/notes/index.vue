@@ -18,6 +18,7 @@ definePageMeta({
 const { t } = useI18n()
 
 const notesStore = useNotesStore()
+const contextsStore = useContextsStore()
 const selectedNotes = ref<string[]>([])
 
 const isSelectionMode = ref<boolean>(false)
@@ -112,6 +113,11 @@ async function handleFavSelection() {
   await notesStore.toggleFavouriteNotesInBulk(selectedNotes.value)
 }
 
+function handleMoveSelection() {
+  if (selectedNotes.value.length === 0) return
+  contextsStore.openContextSwitcherForMove('notes', selectedNotes.value)
+}
+
 onMounted(() => {
   notesStore.loadSortPreferences()
 })
@@ -133,6 +139,7 @@ onMounted(() => {
             v-if="isSelectionMode"
             :items="selectedNotes"
             @fav="handleFavSelection"
+            @move="handleMoveSelection"
             @close="handleStopSelectionMode"
             @delete="handleDeleteSelection"
           />

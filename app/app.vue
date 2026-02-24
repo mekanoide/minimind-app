@@ -46,10 +46,6 @@ function applyTheme(color: string) {
   )
 }
 
-function handleCloseContextSelector() {
-  contextsStore.isShowingContexts = false
-}
-
 watch(
   currentContext,
   () => {
@@ -69,10 +65,9 @@ useDynamicFavicon()
     </NuxtLayout>
     <NuxtRouteAnnouncer />
     <NuxtLoadingIndicator color="var(--ui-primary)" :height="4" />
-    <ResponsiveDialog v-model="contextsStore.isShowingContexts">
-      <ContextSelector @close="handleCloseContextSelector" />
-    </ResponsiveDialog>
+    <ContextSelector />
     <ConfirmationDialog />
+    <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition appear name="slide-up">
       <div

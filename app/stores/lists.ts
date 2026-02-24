@@ -182,6 +182,12 @@ export const useListsStore = defineStore('lists', () => {
     })
   }
 
+  async function moveListsToAnotherContext(ids: string[], slot: number) {
+    for (const id of ids) {
+      await updateList({ id, contextSlot: slot })
+    }
+  }
+
   async function toggleFavouriteListsInBulk(ids: string[]) {
     const selectedLists = lists.value.filter((l) => ids.includes(l.id))
     const allFavourite = selectedLists.every((l) => l.favourite)
@@ -204,6 +210,7 @@ export const useListsStore = defineStore('lists', () => {
     updateList,
     removeList,
     removeListsInBulk,
+    moveListsToAnotherContext,
     restoreList,
     restoreListsInBulk,
     setSortBy,

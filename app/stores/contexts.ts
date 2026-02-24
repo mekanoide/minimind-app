@@ -12,10 +12,14 @@ export const useContextsStore = defineStore('contexts', () => {
   const nuxtApp = useNuxtApp()
   const { t } = nuxtApp.$i18n
 
+  type ContentType = 'notes' | 'tasks' | 'lists'
+
   const contexts = ref<Context[]>([])
   const currentContext = ref<Context>()
   const isInitialized = ref<boolean>(false)
   const isShowingContexts = ref<boolean>(false)
+  const isSwitchingContexts = ref<boolean>(false)
+  const pendingMove = ref<{ type: ContentType; ids: string[] } | null>(null)
 
   const contextObservable = liveQuery(async () => {
     return dbOps.getItems<Context>('contexts')
@@ -33,6 +37,34 @@ export const useContextsStore = defineStore('contexts', () => {
       (colorName: string) => !usedColors.has(colorName)
     )
   })
+
+  function openContextSwitcher() {
+    isSwitchingContexts.value = true
+  }
+
+  function openContextSwitcherForMove(type: ContentType, ids: string[]) {
+    pendingMove.value = { type, ids }
+    isSwitchingContexts.value = true
+  }
+
+  async function moveContentToContext(type: ContentType, ids: string[], slot: number) {
+    const notesStore = useNotesStore()
+    const tasksStore = useTasksStore()
+    const listsStore = useListsStore()
+
+    const moveActions: Record<ContentType, (ids: string[], slot: number) => Promise<void>> = {
+      notes: (ids, slot) => notesStore.moveNotesToAnotherContext(ids, slot),
+      tasks: (ids, slot) => tasksStore.moveTasksToAnotherContext(ids, slot),
+      lists: (ids, slot) => listsStore.moveListsToAnotherContext(ids, slot),
+    }
+
+    await moveActions[type](ids, slot)
+  }
+
+  function clearPendingMove() {
+    pendingMove.value = null
+    isSwitchingContexts.value = false
+  }
 
   /**
    * Returns the next available color from the CONTEXT_COLOR_NAMES array.
@@ -325,8 +357,14 @@ export const useContextsStore = defineStore('contexts', () => {
     availableColors,
     isInitialized,
     isShowingContexts,
+    isSwitchingContexts,
+    pendingMove,
     initializeContexts,
     openContextSelector,
+    openContextSwitcher,
+    openContextSwitcherForMove,
+    moveContentToContext,
+    clearPendingMove,
     checkIfTheresContexts,
     addNewContext,
     updateContext,

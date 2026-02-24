@@ -11,6 +11,7 @@ const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
 const listsStore = useListsStore()
+const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
@@ -85,6 +86,11 @@ const sortConfig = computed({
  * Deletes the selected lists and adds a toast notification that allows the user to undo the deletion.
  * @returns A promise that resolves when the lists are deleted.
  */
+function handleMoveSelection() {
+  if (selectedLists.value.length === 0) return
+  contextsStore.openContextSwitcherForMove('lists', selectedLists.value)
+}
+
 async function handleDeleteSelection() {
   if (selectedLists.value.length === 0) return
 
@@ -127,6 +133,7 @@ onMounted(() => {
           <SelectionMenu
             v-if="isSelectionMode"
             :items="selectedLists"
+            @move="handleMoveSelection"
             @close="handleStopSelectionMode"
             @delete="handleDeleteSelection"
           />

@@ -172,6 +172,12 @@ export const useNotesStore = defineStore('notes', () => {
     }
   }
 
+  async function moveNotesToAnotherContext(ids: string[], slot: number) {
+    for (const id of ids) {
+      await updateNote({ id: id, contextSlot: slot })
+    }
+  }
+
   /**
    * Sets the sort option for the notes Note.
    * @param option - The sort option to set. Must be one of 'by_modification', 'by_creation', or 'by_title'.
@@ -221,6 +227,7 @@ export const useNotesStore = defineStore('notes', () => {
     addNewNote,
     updateNote,
     removeNote,
+    moveNotesToAnotherContext,
     removeNotesInBulk,
     restoreNote,
     restoreNotesInBulk,

@@ -8,9 +8,10 @@ const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const isOpen = computed({
+  get: () => contextsStore.isShowingContexts,
+  set: (value) => { contextsStore.isShowingContexts = value }
+})
 
 const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
@@ -31,6 +32,7 @@ function handleAddNewContext() {
 </script>
 
 <template>
+  <ResponsiveDialog v-model="isOpen">
   <section class="space-y-4">
     <header class="flex gap-2 justify-between items-center">
       <h3 class="font-bold flex-1">{{ $t('contexts.selector_title') }}</h3>
@@ -67,11 +69,8 @@ function handleAddNewContext() {
       class="space-y-2"
       item-key="id"
     >
-      <template #item="{ element: task }">
-        <ContextItem
-          :context="task"
-          @select="emit('close')"
-        />
+      <template #item="{ element: context }">
+        <ContextItem :context="context" @select="isOpen = false" />
       </template>
     </draggable>
     <footer class="flex justify-center">
@@ -87,4 +86,5 @@ function handleAddNewContext() {
       />
     </footer>
   </section>
+  </ResponsiveDialog>
 </template>

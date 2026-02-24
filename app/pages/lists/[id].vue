@@ -9,6 +9,7 @@ definePageMeta({
 
 const route = useRoute()
 const listsStore = useListsStore()
+const contextsStore = useContextsStore()
 
 const { t } = useI18n()
 
@@ -84,7 +85,8 @@ async function handleExport() {
 }
 
 function handleMoveToAnotherContext() {
-  // TODO: implement move to another context
+  if (!list.value) return
+  contextsStore.openContextSwitcherForMove('lists', [list.value.id])
 }
 
 async function updateList() {
