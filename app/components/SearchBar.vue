@@ -16,10 +16,6 @@ function handleClose() {
   model.value = ''
   isExpanded.value = false
 }
-
-function handleClear() {
-  model.value = ''
-}
 </script>
 
 <template>

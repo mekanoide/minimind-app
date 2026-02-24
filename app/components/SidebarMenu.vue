@@ -4,6 +4,7 @@ import { useContextsStore } from '../stores/contexts'
 const user = useSupabaseUser()
 const { signOut } = useAuth()
 const contextsStore = useContextsStore()
+const { isDesktop } = useDeviceType()
 
 const handleSignout = () => {
   signOut()
@@ -15,19 +16,20 @@ const handleSignout = () => {
     <!-- Top -->
     <div class="flex-1">
       <UButton
+        v-if="isDesktop"
         variant="ghost"
         class="p-2 w-full mb-4 overflow-hidden flex gap-2 items-center"
         color="neutral"
         size="lg"
         @click="contextsStore.openContextSelector"
       >
-        <div class="bg-[var(--ui-primary)] rounded-full w-6 h-6" />
+        <div class="bg-primary rounded-full w-6 h-6" />
         <span class="flex-1 text-left truncate">
           {{ contextsStore.currentContext?.name }}
         </span>
         <UIcon name="i-tabler-chevron-down" size="24" class="ml-auto" />
       </UButton>
-      <USeparator class="mb-4" />
+      <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />
     </div>
     <!-- Bottom -->
