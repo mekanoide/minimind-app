@@ -80,7 +80,7 @@ export const useTasksStore = defineStore('tasks', () => {
 
   async function getTaskById(id: string) {
     const task = await dbOps.getItemById<Task>('tasks', id)
-    return task ? { ...task } : null
+    return task ? { ...task, labels: task.labels ?? [] } : null
   }
 
   async function addNewTask(payload: Partial<Task>): Promise<Task | null> {
@@ -94,6 +94,7 @@ export const useTasksStore = defineStore('tasks', () => {
       contextSlot: contextsStore.currentContext.slot,
       dueDate: payload.dueDate || undefined,
       completed: false,
+      labels: [],
       position: tasks.value.length
     }
 

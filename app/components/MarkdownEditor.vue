@@ -15,14 +15,16 @@ import ts from 'highlight.js/lib/languages/typescript'
 import html from 'highlight.js/lib/languages/xml'
 import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
+import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 
-const props = defineProps<{
+const { placeholder } = defineProps<{
   placeholder?: string
 }>()
 
 const editorContainer = useTemplateRef('editorContainer')
 const content = defineModel<string>()
 const isContentLoaded = ref<boolean>(false)
+const searchStore = useSearchStore()
 
 const lowlight = createLowlight(all)
 
@@ -43,8 +45,14 @@ interface Markdown {
   }) => string
 }
 
+interface SearchHighlightStorage {
+  matchCount: number
+  matchPositions: Array<{ from: number; to: number }>
+}
+
 interface CustomStorage extends Storage {
   markdown: Markdown
+  searchHighlight: SearchHighlightStorage
 }
 
 const editor = useEditor({
@@ -56,7 +64,7 @@ const editor = useEditor({
       }
     }),
     Placeholder.configure({
-      placeholder: props.placeholder
+      placeholder
     }),
     CodeBlockLowlight.configure({
       lowlight,
@@ -68,6 +76,7 @@ const editor = useEditor({
       transformCopiedText: true,
     }),
     TabExtension,
+    SearchHighlight,
     CharacterCount,
     Typography,
     TaskList,
@@ -143,13 +152,50 @@ watch(textValue, () => {
   textOptions.find((item) => item.value === textValue.value)?.onClick()
 })
 
+// Search
+watch(
+  () => searchStore.searchTerm,
+  (term) => {
+    if (!editor.value) return
+    searchStore.currentMatchIndex = 0
+    editor.value.commands.setSearchTerm(term)
+    nextTick(() => {
+      searchStore.totalMatches =
+        (editor.value?.storage as CustomStorage).searchHighlight?.matchCount ?? 0
+    })
+  }
+)
+
+watch(
+  () => searchStore.currentMatchIndex,
+  (index) => {
+    if (!editor.value) return
+    editor.value.commands.setCurrentMatchIndex(index)
+    nextTick(() => {
+      editor.value?.view.dom
+        .querySelector('.search-highlight--current')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+)
+
+function handleSearchKeydown(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    e.preventDefault()
+    searchStore.open()
+  }
+}
+
 onMounted(() => {
   nextTick(() => {
     isContentLoaded.value = true
   })
+  document.addEventListener('keydown', handleSearchKeydown)
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('keydown', handleSearchKeydown)
+  searchStore.close()
   editor.value?.destroy()
 })
 </script>

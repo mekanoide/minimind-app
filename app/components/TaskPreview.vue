@@ -57,7 +57,7 @@ function handleEditTask() {
         >
           {{ task.title }}
         </p>
-        <!-- Task description (optional) with conditional styling -->
+        <!-- Task metadata -->
         <div
           v-if="
             task.description ||
@@ -72,7 +72,6 @@ function handleEditTask() {
             name="i-tabler-align-left"
             class="text-neutral-500"
           />
-          <!-- Task due date -->
           <DateTag v-if="task.dueDate" :date="task.dueDate" />
           <UIcon
             v-if="task.priority === 'high' || task.priority === 'low'"
@@ -80,6 +79,7 @@ function handleEditTask() {
             :name="priorityIcon"
           />
         </div>
+        <LabelList v-if="(task.labels ?? []).length > 0" :labels="task.labels ?? []" class="mt-2" />
       </div>
     </div>
   </div>

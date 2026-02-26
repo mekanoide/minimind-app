@@ -21,6 +21,8 @@ const notesStore = useNotesStore()
 const contextsStore = useContextsStore()
 const selectedNotes = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
+const selectedLabels = ref<string[]>([])
+const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
 const searchQuery = ref('')
 const isSearching = computed(() => searchQuery.value.length > 0)
@@ -32,6 +34,20 @@ const searchResults = computed(() => {
       note.content?.toLowerCase().includes(q)
   )
 })
+
+function filterByLabels<T extends { labels: string[] }>(items: T[]): T[] {
+  if (!isFilteringByLabels.value) return items
+  return items.filter((item) =>
+    item.labels.some((id) => selectedLabels.value.includes(id))
+  )
+}
+
+const filteredFavouriteNotes = computed(() =>
+  filterByLabels(notesStore.sortedFavouriteNotes)
+)
+const filteredRegularNotes = computed(() =>
+  filterByLabels(notesStore.sortedRegularNotes)
+)
 
 async function handleAddNote() {
   const newTitle = t('notes.new')
@@ -138,6 +154,10 @@ onMounted(() => {
     <DashboardHeader :title="$t('notes.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
+        <LabelFilterButton
+          v-if="!isSearching"
+          v-model="selectedLabels"
+        />
         <SortSelector
           v-if="!isSearching"
           v-model="sortConfig"
@@ -184,14 +204,14 @@ onMounted(() => {
     <!-- Notes -->
     <div v-else class="space-y-4">
       <h2
-        v-if="notesStore.sortedFavouriteNotes.length > 0"
+        v-if="filteredFavouriteNotes.length > 0"
         class="font-bold text-neutral-500"
       >
         {{ $t('notes.favourite_notes') }}
       </h2>
-      <CardContainer v-if="notesStore.sortedFavouriteNotes.length > 0">
+      <CardContainer v-if="filteredFavouriteNotes.length > 0">
         <NotePreview
-          v-for="note in notesStore.sortedFavouriteNotes"
+          v-for="note in filteredFavouriteNotes"
           :key="note.id"
           :note="note"
           :selected="selectedNotes.includes(note.id)"
@@ -201,16 +221,16 @@ onMounted(() => {
       </CardContainer>
       <h2
         v-if="
-          notesStore.sortedFavouriteNotes.length > 0 &&
-          notesStore.sortedRegularNotes.length > 0
+          filteredFavouriteNotes.length > 0 &&
+          filteredRegularNotes.length > 0
         "
         class="font-bold text-neutral-500"
       >
         {{ $t('notes.regular_notes') }}
       </h2>
-      <CardContainer v-if="notesStore.sortedRegularNotes.length > 0">
+      <CardContainer v-if="filteredRegularNotes.length > 0">
         <NotePreview
-          v-for="note in notesStore.sortedRegularNotes"
+          v-for="note in filteredRegularNotes"
           :key="note.id"
           :note="note"
           :selected="selectedNotes.includes(note.id)"

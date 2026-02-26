@@ -12,6 +12,7 @@ const notesStore = useNotesStore()
 const contextsStore = useContextsStore()
 
 const { t } = useI18n()
+const searchStore = useSearchStore()
 
 const note = ref<Note | null>(null)
 const isInitialLoad = ref<boolean>(true)
@@ -29,11 +30,6 @@ const menuItems = [
     icon: 'i-tabler-download',
     onClick: handleExport
   },
-  /*   {
-    label: t('manage_labels'),
-    icon: 'i-tabler-label',
-    onClick: handleManageLabels
-  }, */
   {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-left-from-arc',
@@ -68,10 +64,9 @@ function handleMoveToAnotherContext() {
   contextsStore.openContextSwitcherForMove('notes', [note.value.id])
 }
 
-/* function handleManageLabels() {
-  // TODO: implement manage labels
+function handleManageLabels() {
   isShowingLabels.value = true
-} */
+}
 
 async function handleUpdateNote() {
   if (!note.value || !note.value.id) return
@@ -141,33 +136,54 @@ watchDebounced(
 
 <template>
   <article>
-    <PageHeader>
-      <UButton
-        variant="ghost"
-        icon="i-tabler-arrow-left"
-        :ui="{ base: 'text-current hover:bg-white/20' }"
-        :aria-label="$t('back')"
-        @click="handleBack"
-      />
-      <EditableTextField
-        v-if="note"
-        v-model="note.title"
-        class="flex-1"
-        :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
-      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
-        <UButton
-          variant="ghost"
-          icon="i-tabler-dots-vertical"
-          class="text-inherit"
-          :aria-label="$t('open_menu')"
-        />
-      </ResponsiveMenu>
-      <ResponsiveDialog v-model="isShowingLabels">
-        <LabelSelector v-if="note" v-model="note.labels" />
-      </ResponsiveDialog>
-    </PageHeader>
+    <Transition name="slide-up">
+      <DocumentHeader v-if="!searchStore.isOpen">
+        <template #left>
+          <UButton
+            variant="ghost"
+            icon="i-tabler-arrow-left"
+            :ui="{ base: 'text-current hover:bg-white/20' }"
+            :aria-label="$t('back')"
+            @click="handleBack"
+          />
+          <EditableTextField
+            v-if="note"
+            v-model="note.title"
+            class="flex-1 font-bold"
+            :placeholder="$t('title_placeholder')"
+            tag="h1"
+          />
+        </template>
+        <template #right>
+          <UButton
+            variant="ghost"
+            icon="i-tabler-search"
+            class="text-inherit"
+            :aria-label="$t('document_search.open')"
+            @click="searchStore.open()"
+          />
+          <!--           <UButton
+            variant="ghost"
+            icon="i-tabler-tag"
+            class="text-inherit"
+            :aria-label="$t('manage_labels')"
+            @click="handleManageLabels"
+          /> -->
+          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+            <UButton
+              variant="ghost"
+              icon="i-tabler-dots-vertical"
+              class="text-inherit"
+              :aria-label="$t('open_menu')"
+            />
+          </ResponsiveMenu>
+        </template>
+        <ResponsiveDialog v-model="isShowingLabels">
+          <LabelSelector v-if="note" v-model="note.labels" />
+        </ResponsiveDialog>
+      </DocumentHeader>
+      <DocumentSearchBar v-else />
+    </Transition>
     <!-- Content -->
     <div
       v-if="note"
@@ -184,3 +200,16 @@ watchDebounced(
     </div>
   </article>
 </template>
+
+<style scoped>
+article::before {
+  content: '';
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 0.5rem;
+  background-color: var(--ui-primary);
+  z-index: 10;
+}
+</style>

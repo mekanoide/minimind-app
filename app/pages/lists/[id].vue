@@ -12,9 +12,11 @@ const listsStore = useListsStore()
 const contextsStore = useContextsStore()
 
 const { t } = useI18n()
+const searchStore = useSearchStore()
 
 const list = ref<List | null>(null)
 const isShowingMenu = ref<boolean>(false)
+const isShowingLabels = ref<boolean>(false)
 const isEditingItem = ref<boolean>(false)
 const isInitialLoad = ref<boolean>(true)
 const itemToEdit = ref<ListItem | null>(null)
@@ -101,11 +103,6 @@ async function updateList() {
   await listsStore.updateList(listUpdates)
 }
 
-onMounted(async () => {
-  const listId = route.params.id as string
-  list.value = await listsStore.getListById(listId)
-})
-
 function handleBack() {
   navigateTo('/lists')
 }
@@ -182,6 +179,56 @@ function handleAddNewItem(item: Partial<ListItem>) {
   list.value.items.push(newItem)
 }
 
+// List search
+const matchingItemIndices = computed(() => {
+  const term = searchStore.searchTerm.toLowerCase()
+  if (!term || !list.value) return []
+  return listItems.value
+    .map((item, index) =>
+      item.title?.toLowerCase().includes(term) ? index : -1
+    )
+    .filter((i) => i !== -1)
+})
+
+watch(
+  () => searchStore.searchTerm,
+  () => {
+    searchStore.currentMatchIndex = 0
+    searchStore.totalMatches = matchingItemIndices.value.length
+  }
+)
+
+watch(
+  () => searchStore.currentMatchIndex,
+  (index) => {
+    const itemIndex = matchingItemIndices.value[index]
+    if (itemIndex === undefined) return
+    nextTick(() => {
+      document
+        .querySelector(`[data-list-item-index="${itemIndex}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+)
+
+function handleSearchKeydown(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    e.preventDefault()
+    searchStore.open()
+  }
+}
+
+onMounted(async () => {
+  const listId = route.params.id as string
+  list.value = await listsStore.getListById(listId)
+  document.addEventListener('keydown', handleSearchKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleSearchKeydown)
+  searchStore.close()
+})
+
 // Observe changes in items and title
 watchDebounced(
   list,
@@ -202,31 +249,55 @@ watchDebounced(
 
 <template>
   <article>
-    <PageHeader>
-      <UButton
-        variant="ghost"
-        icon="i-tabler-arrow-left"
-        :aria-label="$t('back')"
-        :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack"
-      />
-      <EditableTextField
-        v-if="list"
-        v-model="list.title"
-        class="flex-1"
-        :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
-      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
-        <UButton
-          variant="ghost"
-          icon="i-tabler-dots-vertical"
-          class="text-inherit"
-          :aria-label="$t('open_menu')"
-        />
-      </ResponsiveMenu>
-    </PageHeader>
-    <div class="flex flex-col px-4 pb-24 mt-20">
+    <Transition name="slide-up">
+      <DocumentHeader v-if="!searchStore.isOpen">
+        <template #left>
+          <UButton
+            variant="ghost"
+            icon="i-tabler-arrow-left"
+            :aria-label="$t('back')"
+            :ui="{ base: 'text-current hover:bg-white/20' }"
+            @click="handleBack"
+          />
+          <EditableTextField
+            v-if="list"
+            v-model="list.title"
+            class="font-bold flex-1"
+            :placeholder="$t('title_placeholder')"
+            tag="h1"
+          />
+        </template>
+        <template #right>
+          <UButton
+            variant="ghost"
+            icon="i-tabler-search"
+            class="text-inherit"
+            :aria-label="$t('document_search.open')"
+            @click="searchStore.open()"
+          />
+          <!--           <UButton
+            variant="ghost"
+            icon="i-tabler-tag"
+            class="text-inherit"
+            :aria-label="$t('manage_labels')"
+            @click="isShowingLabels = true"
+          /> -->
+          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+            <UButton
+              variant="ghost"
+              icon="i-tabler-dots-vertical"
+              class="text-inherit"
+              :aria-label="$t('open_menu')"
+            />
+          </ResponsiveMenu>
+        </template>
+        <ResponsiveDialog v-model="isShowingLabels">
+          <LabelSelector v-if="list" v-model="list.labels" />
+        </ResponsiveDialog>
+      </DocumentHeader>
+      <DocumentSearchBar v-else />
+    </Transition>
+    <div class="flex flex-col px-4 pb-4 mt-20">
       <draggable
         v-if="list"
         v-model="listItems"
@@ -242,6 +313,10 @@ watchDebounced(
           <ListItem
             :model-value="listItem"
             :index="index"
+            :highlight-term="
+              searchStore.isOpen ? searchStore.searchTerm : undefined
+            "
+            :data-list-item-index="index"
             @update:model-value="handleItemUpdate(listItem, index)"
             @edit="handleEditItem(index)"
           />
@@ -296,5 +371,16 @@ watchDebounced(
 
 .chosen {
   color: var(--ui-primary);
+}
+
+article::before {
+  content: '';
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 0.5rem;
+  background-color: var(--ui-primary);
+  z-index: 10;
 }
 </style>

@@ -18,6 +18,8 @@ const tasksStore = useTasksStore()
 
 const isShowingQuickTask = ref<boolean>(false)
 const isDragging = ref<boolean>(false)
+const selectedLabels = ref<string[]>([])
+const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
 const searchQuery = ref('')
 const isSearching = computed(() => searchQuery.value.length > 0)
@@ -41,16 +43,28 @@ const items = [
   }
 ] satisfies TabsItem[]
 
+function filterByLabels(tasks: Task[]): Task[] {
+  if (!isFilteringByLabels.value) return tasks
+  return tasks.filter((task) =>
+    (task.labels ?? []).some((id) => selectedLabels.value.includes(id))
+  )
+}
+
 const pendingTasks = computed({
   get: () =>
-    [...tasksStore.tasks]
-      .filter((task) => task.completed === false)
-      .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+    filterByLabels(
+      [...tasksStore.tasks]
+        .filter((task) => task.completed === false)
+        .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    ),
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
 const completedTasks = computed({
-  get: () => [...tasksStore.tasks].filter((task) => task.completed === true),
+  get: () =>
+    filterByLabels(
+      [...tasksStore.tasks].filter((task) => task.completed === true)
+    ),
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
@@ -76,6 +90,7 @@ function handleEndDrag() {
     <DashboardHeader :title="$t('tasks.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
+        <LabelFilterButton v-model="selectedLabels" />
       </template>
       <template #right>
         <UButton
@@ -121,10 +136,7 @@ function handleEndDrag() {
             @end="handleEndDrag"
           >
             <template #item="{ element: task, index }">
-              <TaskPreview
-                :task="task"
-                :index="index"
-              />
+              <TaskPreview :task="task" :index="index" />
             </template>
           </draggable>
           <EmptyNotice

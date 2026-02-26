@@ -37,7 +37,7 @@ function handleClose() {
       icon="i-tabler-search"
       size="xl"
       autofocus
-      class="w-48 lg:w-64"
+      class="w-full"
       :ui="{ trailing: 'pe-1' }"
     >
       <template #trailing>

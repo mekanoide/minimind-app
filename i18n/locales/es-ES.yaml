@@ -175,9 +175,12 @@ labels_label: Etiquetas
 labels_placeholder: Etiquetas...
 list_item_placeholder: Nuevo elemento...
 no_labels: No hay etiquetas
+manage_labels: Gestionar etiquetas
+filter_by_labels: Filtrar por etiquetas
+clear_label_filter: Limpiar filtro
 move_to_another_context: Mover a otro contexto
-move_confirmation_title: "Mover a {context}"
-move_confirmation_description: "Se moverán {count} elemento(s) a {context}"
+move_confirmation_title: 'Mover a {context}'
+move_confirmation_description: 'Se moverán {count} elemento(s) a {context}'
 moved_successfully: Movido correctamente
 words: palabras
 characters: caracteres
@@ -206,6 +209,12 @@ delete_selected: Eliminar seleccionados
 exit_select_mode: Salir de modo de selección
 unset: Sin establecer
 contact: Contacto
+
+document_search:
+  open: Buscar en el documento
+  placeholder: Buscar en el documento...
+  next: Siguiente resultado
+  previous: Anterior resultado
 
 sync:
   sync_data: Sincronizar datos

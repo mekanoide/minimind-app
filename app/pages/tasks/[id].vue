@@ -11,8 +11,10 @@ const tasksStore = useTasksStore()
 const contextsStore = useContextsStore()
 
 const { t } = useI18n()
+const searchStore = useSearchStore()
 const task = ref<Task | null>(null)
 const isShowingMenu = ref<boolean>(false)
+const isShowingLabels = ref<boolean>(false)
 const isInitialLoad = ref<boolean>(true)
 
 const menuItems = [
@@ -101,34 +103,60 @@ watchDebounced(
 </script>
 
 <template>
-  <article class="h-[100dvh]">
-    <PageHeader>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        icon="i-tabler-arrow-left"
-        :aria-label="$t('back')"
-        :ui="{ base: 'text-current hover:bg-white/20' }"
-        @click="handleBack"
-      />
-      <EditableTextField
-        v-if="task"
-        v-model="task.title"
-        class="flex-1"
-        :aria-label="$t('title_label')"
-        :placeholder="$t('title_placeholder')"
-        tag="h1"
-      />
-      <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
-        <UButton
-          variant="ghost"
-          color="neutral"
-          class="text-inherit"
-          icon="i-tabler-dots-vertical"
-          :aria-label="$t('open_menu')"
-        />
-      </ResponsiveMenu>
-    </PageHeader>
+  <article>
+    <Transition name="slide-up">
+      <DocumentHeader v-if="!searchStore.isOpen">
+        <template #left>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-tabler-arrow-left"
+            :aria-label="$t('back')"
+            :ui="{ base: 'text-current hover:bg-white/20' }"
+            @click="handleBack"
+          />
+          <EditableTextField
+            v-if="task"
+            v-model="task.title"
+            class="font-bold flex-1"
+            :aria-label="$t('title_label')"
+            :placeholder="$t('title_placeholder')"
+            tag="h1"
+          />
+        </template>
+        <template #right>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler-search"
+            class="text-inherit"
+            :aria-label="$t('document_search.open')"
+            @click="searchStore.open()"
+          />
+          <!--           <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler-tag"
+            class="text-inherit"
+            :aria-label="$t('manage_labels')"
+            @click="isShowingLabels = true"
+          /> -->
+          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+            <UButton
+              variant="ghost"
+              color="neutral"
+              class="text-inherit"
+              icon="i-tabler-dots-vertical"
+              :aria-label="$t('open_menu')"
+            />
+          </ResponsiveMenu>
+        </template>
+        <ResponsiveDialog v-model="isShowingLabels">
+          <LabelSelector v-if="task" v-model="task.labels" />
+        </ResponsiveDialog>
+      </DocumentHeader>
+      <DocumentSearchBar v-else />
+    </Transition>
     <div
       v-if="task"
       class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-2 items-center bg-default mx-auto overflow-x-auto"
@@ -158,8 +186,19 @@ watchDebounced(
             :placeholder="$t('description_placeholder')"
           />
  -->
-
-      <!-- <LabelSelector v-if="task" v-model="task.labels" /> -->
     </div>
   </article>
 </template>
+
+<style scoped>
+article::before {
+  content: '';
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 0.5rem;
+  background-color: var(--ui-primary);
+  z-index: 10;
+}
+</style>

@@ -175,6 +175,9 @@ labels_label: Labels
 labels_placeholder: Labels...
 list_item_placeholder: New item...
 no_labels: No labels
+manage_labels: Manage labels
+filter_by_labels: Filter by labels
+clear_label_filter: Clear filter
 move_to_another_context: Move to another context
 move_confirmation_title: "Move to {context}"
 move_confirmation_description: "{count} item(s) will be moved to {context}"
@@ -206,6 +209,12 @@ delete_selected: Delete selected
 exit_select_mode: Exit select mode
 unset: Unset
 contact: Contact
+
+document_search:
+  open: Search in document
+  placeholder: Find in document...
+  next: Next match
+  previous: Previous match
 
 sync:
   sync_data: Synchronise data

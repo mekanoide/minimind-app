@@ -237,6 +237,14 @@ html {
   }
 }
 
+.search-highlight {
+  @apply bg-primary/30 rounded-md text-default;
+}
+
+.search-highlight--current {
+  @apply bg-primary text-inverted rounded-md;
+}
+
 /**
  * Transitions
  */

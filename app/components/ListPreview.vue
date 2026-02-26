@@ -116,6 +116,7 @@ onLongPress(cardRef, handleLongPress, {
           {{ item.title }}
         </li>
       </ul>
+      <LabelList v-if="list.labels?.length > 0" :labels="list.labels" class="mt-2" />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
@@ -155,6 +156,7 @@ onLongPress(cardRef, handleLongPress, {
         {{ item.title }}
       </li>
     </ul>
+    <LabelList v-if="list.labels?.length > 0" :labels="list.labels" class="mt-2" />
     <footer class="mt-2">
       <span class="text-xs text-neutral-500">
         <NuxtTime

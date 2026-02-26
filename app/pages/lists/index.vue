@@ -17,6 +17,8 @@ const { t } = useI18n()
 
 const selectedLists = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
+const selectedLabels = ref<string[]>([])
+const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
 const searchQuery = ref('')
 const isSearching = computed(() => searchQuery.value.length > 0)
@@ -28,6 +30,20 @@ const searchResults = computed(() => {
       list.items.some((item) => item.title?.toLowerCase().includes(q))
   )
 })
+
+function filterByLabels<T extends { labels: string[] }>(items: T[]): T[] {
+  if (!isFilteringByLabels.value) return items
+  return items.filter((item) =>
+    item.labels.some((id) => selectedLabels.value.includes(id))
+  )
+}
+
+const filteredFavouriteLists = computed(() =>
+  filterByLabels(listsStore.sortedFavouriteLists)
+)
+const filteredRegularLists = computed(() =>
+  filterByLabels(listsStore.sortedRegularLists)
+)
 
 async function handleAddList() {
   const list = await listsStore.addNewList(t('lists.new_list'))
@@ -134,6 +150,10 @@ onMounted(() => {
     <DashboardHeader :title="$t('lists.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
+        <LabelFilterButton
+          v-if="!isSearching"
+          v-model="selectedLabels"
+        />
         <SortSelector
           v-if="!isSearching"
           v-model="sortConfig"
@@ -179,14 +199,14 @@ onMounted(() => {
     <!-- Lists -->
     <div v-else class="space-y-4">
       <h2
-        v-if="listsStore.sortedFavouriteLists.length > 0"
+        v-if="filteredFavouriteLists.length > 0"
         class="font-bold text-neutral-500"
       >
         {{ $t('lists.favourite_lists') }}
       </h2>
-      <CardContainer v-if="listsStore.sortedFavouriteLists.length > 0">
+      <CardContainer v-if="filteredFavouriteLists.length > 0">
         <ListPreview
-          v-for="list in listsStore.sortedFavouriteLists"
+          v-for="list in filteredFavouriteLists"
           :key="list.id"
           :list="list"
           :selected="selectedLists.includes(list.id)"
@@ -196,16 +216,16 @@ onMounted(() => {
       </CardContainer>
       <h2
         v-if="
-          listsStore.sortedFavouriteLists.length > 0 &&
-          listsStore.sortedRegularLists.length > 0
+          filteredFavouriteLists.length > 0 &&
+          filteredRegularLists.length > 0
         "
         class="font-bold text-neutral-500"
       >
         {{ $t('lists.regular_lists') }}
       </h2>
-      <CardContainer v-if="listsStore.sortedRegularLists.length > 0">
+      <CardContainer v-if="filteredRegularLists.length > 0">
         <ListPreview
-          v-for="list in listsStore.sortedRegularLists"
+          v-for="list in filteredRegularLists"
           :key="list.id"
           :list="list"
           :selected="selectedLists.includes(list.id)"
