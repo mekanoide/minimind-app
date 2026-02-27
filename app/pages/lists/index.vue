@@ -150,19 +150,16 @@ onMounted(() => {
     <DashboardHeader :title="$t('lists.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
-        <LabelFilterButton
+        <!--         <LabelFilterButton
           v-if="!isSearching"
           v-model="selectedLabels"
-        />
+        /> -->
         <SortSelector
           v-if="!isSearching"
           v-model="sortConfig"
           :options="sortOptions"
         />
-        <Transition
-          appear
-          name="slide"
-        >
+        <Transition appear name="slide">
           <SelectionMenu
             v-if="isSelectionMode"
             :items="selectedLists"
@@ -216,8 +213,7 @@ onMounted(() => {
       </CardContainer>
       <h2
         v-if="
-          filteredFavouriteLists.length > 0 &&
-          filteredRegularLists.length > 0
+          filteredFavouriteLists.length > 0 && filteredRegularLists.length > 0
         "
         class="font-bold text-neutral-500"
       >
