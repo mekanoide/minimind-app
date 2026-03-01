@@ -73,7 +73,7 @@ const editor = useEditor({
     }),
     Markdown.configure({
       transformPastedText: true,
-      transformCopiedText: true,
+      transformCopiedText: true
     }),
     TabExtension,
     SearchHighlight,
@@ -161,7 +161,8 @@ watch(
     editor.value.commands.setSearchTerm(term)
     nextTick(() => {
       searchStore.totalMatches =
-        (editor.value?.storage as CustomStorage).searchHighlight?.matchCount ?? 0
+        (editor.value?.storage as CustomStorage).searchHighlight?.matchCount ??
+        0
     })
   }
 )
@@ -203,10 +204,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <!-- Editor -->
-    <EditorContent
-      :editor="editor"
-      class="pb-4"
-    />
+    <EditorContent :editor="editor" class="pb-4" />
     <ResponsiveBubbleMenu
       v-if="editor"
       :editor="editor"

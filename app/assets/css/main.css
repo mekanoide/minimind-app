@@ -154,6 +154,10 @@ html {
     @apply text-primary;
   }
 
+  & a:hover {
+    @apply underline cursor-pointer;
+  }
+
   & blockquote {
     @apply border-l-4 border-neutral-300 pl-4 dark:border-neutral-700 italic;
   }

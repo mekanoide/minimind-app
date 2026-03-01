@@ -194,7 +194,7 @@ watchDebounced(
         v-if="note"
         v-model="note.content"
         autofocus
-        class="mt-24 pb-24"
+        class="mt-24 pb-2"
         :placeholder="$t('content_markdown_placeholder')"
       />
     </div>

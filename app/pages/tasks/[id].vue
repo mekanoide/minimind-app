@@ -159,17 +159,13 @@ watchDebounced(
     </Transition>
     <div
       v-if="task"
-      class="sticky top-0 mt-18 z-20 py-4 px-4 flex gap-2 items-center bg-default mx-auto overflow-x-auto"
+      class="z-10 max-w-3xl mt-18 mx-auto px-4"
       style="width: min(100%, 80ch)"
     >
-      <DeadlinePicker v-model="task.dueDate" class="justify-self-start" />
-      <PrioritySelector v-model="task.priority" />
-    </div>
-    <div
-      v-if="task"
-      class="z-10 max-w-3xl mx-auto px-4"
-      style="width: min(100%, 80ch)"
-    >
+      <div class="flex gap-2 my-4">
+        <DeadlinePicker v-model="task.dueDate" class="justify-self-start" />
+        <PrioritySelector v-model="task.priority" />
+      </div>
       <MarkdownEditor
         v-model="task.description"
         :placeholder="$t('description_placeholder')"

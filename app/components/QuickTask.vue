@@ -17,7 +17,8 @@ async function handleCreateTask(): Promise<void> {
   if (title.value.trim()) {
     await tasksStore.addNewTask({
       title: title.value,
-      dueDate: date.value || undefined
+      dueDate: date.value || undefined,
+      priority: priority.value || null
     })
     title.value = ''
     date.value = undefined
