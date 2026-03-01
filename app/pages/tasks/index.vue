@@ -90,7 +90,7 @@ function handleEndDrag() {
     <DashboardHeader :title="$t('tasks.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
-        <!-- <LabelFilterButton v-model="selectedLabels" /> -->
+        <LabelFilterButton v-model="selectedLabels" />
       </template>
       <template #right>
         <UButton

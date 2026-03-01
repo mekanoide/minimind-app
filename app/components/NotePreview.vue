@@ -14,7 +14,15 @@ const { note, selected } = defineProps<{
   selected: boolean
 }>()
 
+const isShowingLabels = ref(false)
+const localLabels = ref<string[]>([])
+
 const contextMenuItems = [
+  {
+    label: t('manage_labels'),
+    icon: 'i-tabler-tag',
+    onClick: () => handleManageLabels()
+  },
   {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-right-to-arc',
@@ -41,6 +49,17 @@ const emit = defineEmits<{
 }>()
 
 const cardRef = ref<HTMLElement | null>(null)
+
+function handleManageLabels() {
+  localLabels.value = [...(note.labels || [])]
+  isShowingLabels.value = true
+}
+
+watch(isShowingLabels, (showing) => {
+  if (!showing) {
+    notesStore.updateNote({ id: note.id, labels: [...localLabels.value] })
+  }
+})
 
 function handleToggleFavourite() {
   notesStore.toggleFavouriteNote(note.id)
@@ -136,4 +155,7 @@ const preview = computed(() => useMarkdown(note.preview))
       </span>
     </footer>
   </MasonryCard>
+  <ResponsiveDialog v-model="isShowingLabels">
+    <LabelSelector v-model="localLabels" />
+  </ResponsiveDialog>
 </template>

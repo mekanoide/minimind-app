@@ -29,7 +29,7 @@ onMounted(() => {
     <UButton
       :aria-label="t('filter_by_labels')"
       icon="i-tabler-tag"
-      variant="outline"
+      variant="ghost"
       color="neutral"
       size="xl"
     />

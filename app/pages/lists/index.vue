@@ -140,6 +140,27 @@ async function handleDeleteSelection() {
   })
 }
 
+const isShowingSelectionLabels = ref(false)
+const selectionLabels = ref<string[]>([])
+
+function handleLabelsSelection() {
+  if (selectedLists.value.length === 0) return
+  selectionLabels.value = []
+  isShowingSelectionLabels.value = true
+}
+
+watch(isShowingSelectionLabels, async (showing) => {
+  if (!showing && selectionLabels.value.length > 0) {
+    for (const id of selectedLists.value) {
+      const list = listsStore.lists.find((l) => l.id === id)
+      if (list) {
+        const mergedLabels = [...new Set([...list.labels, ...selectionLabels.value])]
+        await listsStore.updateList({ id, labels: mergedLabels })
+      }
+    }
+  }
+})
+
 onMounted(() => {
   listsStore.loadSortPreferences()
 })
@@ -150,10 +171,7 @@ onMounted(() => {
     <DashboardHeader :title="$t('lists.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
-        <!--         <LabelFilterButton
-          v-if="!isSearching"
-          v-model="selectedLabels"
-        /> -->
+        <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
         <SortSelector
           v-if="!isSearching"
           v-model="sortConfig"
@@ -163,6 +181,7 @@ onMounted(() => {
           <SelectionMenu
             v-if="isSelectionMode"
             :items="selectedLists"
+            @labels="handleLabelsSelection"
             @move="handleMoveSelection"
             @close="handleStopSelectionMode"
             @delete="handleDeleteSelection"
@@ -235,6 +254,9 @@ onMounted(() => {
       />
     </div>
 
+    <ResponsiveDialog v-model="isShowingSelectionLabels">
+      <LabelSelector v-model="selectionLabels" />
+    </ResponsiveDialog>
     <template #button>
       <AddButton
         v-if="!isDesktop"

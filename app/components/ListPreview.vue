@@ -21,7 +21,15 @@ const emit = defineEmits<{
   (e: 'click'): void
 }>()
 
+const isShowingLabels = ref(false)
+const localLabels = ref<string[]>([])
+
 const contextMenuItems = [
+  {
+    label: t('manage_labels'),
+    icon: 'i-tabler-tag',
+    onClick: () => handleManageLabels()
+  },
   {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-right-to-arc',
@@ -42,6 +50,17 @@ const contextMenuItems = [
 ]
 
 const cardRef = ref<HTMLElement | null>(null)
+
+function handleManageLabels() {
+  localLabels.value = [...(list.labels || [])]
+  isShowingLabels.value = true
+}
+
+watch(isShowingLabels, (showing) => {
+  if (!showing) {
+    listsStore.updateList({ id: list.id, labels: [...localLabels.value] })
+  }
+})
 
 function handleMoveToAnotherContext() {
   contextsStore.openContextSwitcherForMove('lists', [list.id])
@@ -168,4 +187,7 @@ onLongPress(cardRef, handleLongPress, {
       </span>
     </footer>
   </MasonryCard>
+  <ResponsiveDialog v-model="isShowingLabels">
+    <LabelSelector v-model="localLabels" />
+  </ResponsiveDialog>
 </template>

@@ -1,38 +1,91 @@
 <script lang="ts" setup>
 import { useLabelsStore } from '../stores/labels'
 
+const { t } = useI18n()
 const labelsStore = useLabelsStore()
 
 const model = defineModel<string[]>({ required: true })
+const searchQuery = ref('')
 
 onMounted(() => {
   labelsStore.loadLabels()
 })
 
-async function handleAddLabel(name: string) {
-  const createdLabel = await labelsStore.addNewLabel(name)
-  console.log('created label', createdLabel)
+const filteredLabels = computed(() => {
+  if (!searchQuery.value.trim()) return labelsStore.labels
+  const q = searchQuery.value.trim().toLowerCase()
+  return labelsStore.labels.filter((l) =>
+    l.name.toLowerCase().includes(q)
+  )
+})
+
+const canCreateLabel = computed(() => {
+  const name = searchQuery.value.trim()
+  if (!name) return false
+  return !labelsStore.labels.some(
+    (l) => l.name.toLowerCase() === name.toLowerCase()
+  )
+})
+
+function toggleLabel(labelId: string) {
+  if (model.value.includes(labelId)) {
+    model.value = model.value.filter((id) => id !== labelId)
+  } else {
+    model.value = [...model.value, labelId]
+  }
+}
+
+async function handleCreateLabel() {
+  const name = searchQuery.value.trim()
+  if (!name) return
+  const label = await labelsStore.addNewLabel(name)
+  if (label) {
+    model.value = [...model.value, label.id]
+    searchQuery.value = ''
+  }
 }
 </script>
 
 <template>
-  <section>
-    <form>
-      <UFormField :label="$t('labels_label')">
-        <UInputMenu
-          v-model="model"
-          create-item
-          value-key="id"
-          label-key="name"
-          multiple
-          size="xl"
-          color="primary"
-          :items="labelsStore.labels"
-          class="w-full"
-          :placeholder="$t('labels_placeholder')"
-          @create="handleAddLabel"
-        />
-      </UFormField>
-    </form>
-  </section>
+  <div class="space-y-2 min-w-56">
+    <UInput
+      v-model="searchQuery"
+      :placeholder="t('labels_placeholder')"
+      icon="i-tabler-search"
+      size="md"
+      autofocus
+      variant="subtle"
+    />
+    <div class="max-h-48 overflow-y-auto">
+      <UButton
+        v-for="label in filteredLabels"
+        :key="label.id"
+        class="w-full justify-between"
+        :class="{ 'text-primary': model.includes(label.id) }"
+        variant="ghost"
+        color="neutral"
+        size="md"
+        :label="`#${label.name}`"
+        :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
+        @click="toggleLabel(label.id)"
+      />
+      <p
+        v-if="filteredLabels.length === 0 && !canCreateLabel"
+        class="text-sm text-neutral-500 px-2 py-1"
+      >
+        {{ t('no_labels') }}
+      </p>
+    </div>
+    <USeparator v-if="canCreateLabel" />
+    <UButton
+      v-if="canCreateLabel"
+      class="w-full"
+      variant="ghost"
+      color="neutral"
+      icon="i-tabler-plus"
+      size="md"
+      :label="t('labels_create', { name: searchQuery.trim() })"
+      @click="handleCreateLabel"
+    />
+  </div>
 </template>

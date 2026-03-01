@@ -24,7 +24,7 @@ function handleClose() {
       v-if="!isExpanded"
       :aria-label="t('search')"
       icon="i-tabler-search"
-      variant="outline"
+      variant="ghost"
       color="neutral"
       size="xl"
       @click="handleOpen"

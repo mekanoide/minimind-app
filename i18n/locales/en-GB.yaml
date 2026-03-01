@@ -172,7 +172,8 @@ deadline_label: Deadline
 priority_label: Priority
 labels: Labels
 labels_label: Labels
-labels_placeholder: Labels...
+labels_placeholder: Search labels...
+labels_create: 'Create "{name}"'
 list_item_placeholder: New item...
 no_labels: No labels
 manage_labels: Manage labels

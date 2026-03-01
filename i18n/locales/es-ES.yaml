@@ -172,7 +172,8 @@ deadline_label: Fecha de vencimiento
 priority_label: Prioridad
 labels: Etiquetas
 labels_label: Etiquetas
-labels_placeholder: Etiquetas...
+labels_placeholder: Buscar etiquetas...
+labels_create: 'Crear "{name}"'
 list_item_placeholder: Nuevo elemento...
 no_labels: No hay etiquetas
 manage_labels: Gestionar etiquetas

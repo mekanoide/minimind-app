@@ -144,6 +144,27 @@ function handleMoveSelection() {
   contextsStore.openContextSwitcherForMove('notes', selectedNotes.value)
 }
 
+const isShowingSelectionLabels = ref(false)
+const selectionLabels = ref<string[]>([])
+
+function handleLabelsSelection() {
+  if (selectedNotes.value.length === 0) return
+  selectionLabels.value = []
+  isShowingSelectionLabels.value = true
+}
+
+watch(isShowingSelectionLabels, async (showing) => {
+  if (!showing && selectionLabels.value.length > 0) {
+    for (const id of selectedNotes.value) {
+      const note = notesStore.notes.find((n) => n.id === id)
+      if (note) {
+        const mergedLabels = [...new Set([...note.labels, ...selectionLabels.value])]
+        await notesStore.updateNote({ id, labels: mergedLabels })
+      }
+    }
+  }
+})
+
 onMounted(() => {
   notesStore.loadSortPreferences()
 })
@@ -154,10 +175,7 @@ onMounted(() => {
     <DashboardHeader :title="$t('notes.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
-        <!--         <LabelFilterButton
-          v-if="!isSearching"
-          v-model="selectedLabels"
-        /> -->
+        <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
         <SortSelector
           v-if="!isSearching"
           v-model="sortConfig"
@@ -168,6 +186,7 @@ onMounted(() => {
             v-if="isSelectionMode"
             :items="selectedNotes"
             @fav="handleFavSelection"
+            @labels="handleLabelsSelection"
             @move="handleMoveSelection"
             @close="handleStopSelectionMode"
             @delete="handleDeleteSelection"
@@ -239,6 +258,9 @@ onMounted(() => {
         :title="$t('notes.no_notes')"
       />
     </div>
+    <ResponsiveDialog v-model="isShowingSelectionLabels">
+      <LabelSelector v-model="selectionLabels" />
+    </ResponsiveDialog>
     <template #button>
       <AddButton
         v-if="!isDesktop"

@@ -2,7 +2,7 @@
 const { items } = defineProps<{ items: string[] }>()
 
 const emit = defineEmits<{
-  (e: 'close' | 'fav' | 'download' | 'delete' | 'move'): void
+  (e: 'close' | 'fav' | 'download' | 'delete' | 'move' | 'labels'): void
 }>()
 
 const itemsCount = computed(() => {
@@ -27,6 +27,16 @@ const itemsCount = computed(() => {
       <span> {{ itemsCount }} {{ $t('selected') }} </span>
     </div>
     <div class="flex gap-1 items-center">
+      <UTooltip :text="$t('manage_labels')">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="xl"
+          icon="i-tabler-tag"
+          :aria-label="$t('manage_labels')"
+          @click="emit('labels')"
+        />
+      </UTooltip>
       <UTooltip :text="$t('toggle_favourites')">
         <UButton
           variant="ghost"
