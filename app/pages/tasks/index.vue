@@ -136,7 +136,9 @@ function handleEndDrag() {
             @end="handleEndDrag"
           >
             <template #item="{ element: task, index }">
-              <TaskPreview :task="task" :index="index" />
+              <div data-draggable>
+                <TaskPreview :task="task" :index="index" />
+              </div>
             </template>
           </draggable>
           <EmptyNotice

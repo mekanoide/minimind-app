@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Task } from '../../types/content'
 import { useTasksStore } from '../stores/tasks'
+import { UContextMenu } from '#components'
 
 const { t } = useI18n()
 const { isDesktop } = useDeviceType()
@@ -92,7 +93,10 @@ function handleEditTask() {
 </script>
 
 <template>
-  <UContextMenu v-if="isDesktop" :items="contextMenuItems">
+  <component
+    :is="isDesktop ? UContextMenu : 'div'"
+    v-bind="isDesktop ? { items: contextMenuItems } : {}"
+  >
     <div
       class="flex items-start gap-4 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
     >
@@ -128,51 +132,15 @@ function handleEditTask() {
               :name="priorityIcon"
             />
           </div>
-          <LabelList v-if="(task.labels ?? []).length > 0" :labels="task.labels ?? []" class="mt-2" />
+          <LabelList
+            v-if="(task.labels ?? []).length > 0"
+            :labels="task.labels ?? []"
+            class="mt-2"
+          />
         </div>
       </div>
     </div>
-  </UContextMenu>
-  <div
-    v-else
-    class="flex items-start gap-4 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
-  >
-    <TaskProgress v-model="completed" />
-    <div class="flex-1 cursor-pointer" @click="handleEditTask">
-      <div class="flex-1">
-        <p
-          :class="{
-            'line-through text-gray-400 dark:text-gray-500':
-              task.completed === true
-          }"
-        >
-          {{ task.title }}
-        </p>
-        <div
-          v-if="
-            task.description ||
-            task.dueDate ||
-            task.priority === 'high' ||
-            task.priority === 'low'
-          "
-          class="flex items-center gap-2 mt-2"
-        >
-          <UIcon
-            v-if="task.description"
-            name="i-tabler-align-left"
-            class="text-neutral-500"
-          />
-          <DateTag v-if="task.dueDate" :date="task.dueDate" />
-          <UIcon
-            v-if="task.priority === 'high' || task.priority === 'low'"
-            :class="priorityColor"
-            :name="priorityIcon"
-          />
-        </div>
-        <LabelList v-if="(task.labels ?? []).length > 0" :labels="task.labels ?? []" class="mt-2" />
-      </div>
-    </div>
-  </div>
+  </component>
   <ResponsiveDialog v-model="isShowingLabels">
     <LabelSelector v-model="localLabels" />
   </ResponsiveDialog>
