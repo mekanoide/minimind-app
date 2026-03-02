@@ -20,13 +20,13 @@ export const useTasksStore = defineStore('tasks', () => {
 
   let subscription: { unsubscribe: () => void } | null = null
 
-  function subscribe(slot: number) {
+  function subscribe(contextId: string) {
     if (subscription) {
       subscription.unsubscribe()
     }
 
     const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Task>('tasks', slot)
+      dbOps.getItemsByContext<Task>('tasks', contextId)
     )
 
     subscription = observable.subscribe((newTasks) => {
@@ -36,10 +36,10 @@ export const useTasksStore = defineStore('tasks', () => {
 
   // Resubscribe to tasks when the current context changes
   watch(
-    () => contextsStore.currentContext?.slot,
-    (slot) => {
-      if (slot !== undefined) {
-        subscribe(slot)
+    () => contextsStore.currentContext?.id,
+    (contextId) => {
+      if (contextId !== undefined) {
+        subscribe(contextId)
       }
     },
     { immediate: true }
@@ -92,6 +92,7 @@ export const useTasksStore = defineStore('tasks', () => {
     const newTask: Partial<Task> = {
       title: payload.title,
       contextSlot: contextsStore.currentContext.slot,
+      contextId: contextsStore.currentContext.id,
       dueDate: payload.dueDate || undefined,
       completed: false,
       labels: [],
@@ -169,9 +170,9 @@ export const useTasksStore = defineStore('tasks', () => {
    * task list with the new order.
    */
 
-  async function moveTasksToAnotherContext(ids: string[], slot: number) {
+  async function moveTasksToAnotherContext(ids: string[], contextId: string, slot: number) {
     for (const id of ids) {
-      await updateTask({ id, contextSlot: slot })
+      await updateTask({ id, contextId, contextSlot: slot })
     }
   }
 

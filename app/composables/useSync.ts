@@ -675,9 +675,19 @@ export function useSync() {
       )) as SyncableContent
       const transformedItem = await transformFromSupabase(table, remoteItem)
 
+      // contextId is a local-only stable UUID — it never travels over the wire.
+      // Each device resolves its own contextId by looking up the local context
+      // that owns the contextSlot received from the remote item.
+      const itemSlot = (transformedItem as SyncableContent & { contextSlot?: number }).contextSlot
+      const localContextForItem = itemSlot !== undefined
+        ? await dbOps.getContext(itemSlot)
+        : null
+      const resolvedContextId = (localContextForItem as Context | null)?.id ?? ''
+
       if (!localItem) {
         await dbOps.addItemWithId(table, {
           ...transformedItem,
+          contextId: resolvedContextId,
           deletedAt: null,
           syncedAt: Date.now()
         })
@@ -688,6 +698,7 @@ export function useSync() {
         await dbOps.syncUpdate(table, {
           ...transformedItem,
           id: remoteItem.id,
+          contextId: resolvedContextId,
           syncedAt: Date.now()
         })
         updated++

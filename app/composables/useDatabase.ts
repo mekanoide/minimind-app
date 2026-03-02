@@ -19,11 +19,11 @@ export function useDatabase() {
 
   async function getItemsByContext<T extends Content>(
     key: TableKey,
-    contextSlot: number
+    contextId: string
   ): Promise<T[]> {
     return db[key]
-      .where('contextSlot')
-      .equals(contextSlot)
+      .where('contextId')
+      .equals(contextId)
       .and((item: Content) => !item.deletedAt)
       .toArray() as unknown as T[]
   }
@@ -134,9 +134,9 @@ export function useDatabase() {
       db.tasks,
       async () => {
         await Promise.all([
-          db.notes.where('contextSlot').equals(slot).delete(),
-          db.lists.where('contextSlot').equals(slot).delete(),
-          db.tasks.where('contextSlot').equals(slot).delete(),
+          db.notes.where('contextId').equals(context.id).delete(),
+          db.lists.where('contextId').equals(context.id).delete(),
+          db.tasks.where('contextId').equals(context.id).delete(),
           db.contexts.delete(context.id)
         ])
       }
@@ -208,13 +208,13 @@ export function useDatabase() {
 
   function subscribeTo<T extends Content>(
     table: TableKey,
-    slot: number | null = null
+    contextId: string | null = null
   ) {
     const observable = liveQuery(async () => {
-      if (slot !== null) {
+      if (contextId !== null) {
         return db[table]
-          .where('contextSlot')
-          .equals(slot)
+          .where('contextId')
+          .equals(contextId)
           .filter((item: Content) => item.deletedAt === null)
           .toArray() as unknown as T[]
       }

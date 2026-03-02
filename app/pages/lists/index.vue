@@ -50,9 +50,9 @@ async function handleAddList() {
   navigateTo(`/lists/${list?.id}`)
 }
 
-function handleStartSelectionMode() {
-  console.log('start selection mode')
+function handleStartSelectionMode(listId: string) {
   isSelectionMode.value = true
+  toggleSelectItem(listId)
 }
 
 function handleStopSelectionMode() {
@@ -207,7 +207,7 @@ onMounted(() => {
           :key="list.id"
           :list="list"
           :selected="selectedLists.includes(list.id)"
-          @long-press="handleStartSelectionMode"
+          @long-press="() => handleStartSelectionMode(list.id)"
           @click="handlePreviewClick(list.id)"
         />
       </CardContainer>
@@ -225,7 +225,7 @@ onMounted(() => {
           :key="list.id"
           :list="list"
           :selected="selectedLists.includes(list.id)"
-          @long-press="handleStartSelectionMode"
+          @long-press="() => handleStartSelectionMode(list.id)"
           @click="handlePreviewClick(list.id)"
         />
       </CardContainer>

@@ -47,18 +47,18 @@ export const useContextsStore = defineStore('contexts', () => {
     isSwitchingContexts.value = true
   }
 
-  async function moveContentToContext(type: ContentType, ids: string[], slot: number) {
+  async function moveContentToContext(type: ContentType, ids: string[], targetContext: Context) {
     const notesStore = useNotesStore()
     const tasksStore = useTasksStore()
     const listsStore = useListsStore()
 
-    const moveActions: Record<ContentType, (ids: string[], slot: number) => Promise<void>> = {
-      notes: (ids, slot) => notesStore.moveNotesToAnotherContext(ids, slot),
-      tasks: (ids, slot) => tasksStore.moveTasksToAnotherContext(ids, slot),
-      lists: (ids, slot) => listsStore.moveListsToAnotherContext(ids, slot),
+    const moveActions: Record<ContentType, (ids: string[], contextId: string, slot: number) => Promise<void>> = {
+      notes: (ids, contextId, slot) => notesStore.moveNotesToAnotherContext(ids, contextId, slot),
+      tasks: (ids, contextId, slot) => tasksStore.moveTasksToAnotherContext(ids, contextId, slot),
+      lists: (ids, contextId, slot) => listsStore.moveListsToAnotherContext(ids, contextId, slot),
     }
 
-    await moveActions[type](ids, slot)
+    await moveActions[type](ids, targetContext.id, targetContext.slot)
   }
 
   function clearPendingMove() {
@@ -287,6 +287,17 @@ export const useContextsStore = defineStore('contexts', () => {
     if (contexts.value.length === 1) {
       return
     }
+
+    // Cascade soft-delete all content belonging to this context so that
+    // the deletions propagate to remote on next sync and other devices
+    // download them. This prevents orphaned content from reappearing
+    // in a new context that reuses the same slot.
+    const now = Date.now()
+    const { db } = useDatabase()
+    await db.notes.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
+    await db.tasks.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
+    await db.lists.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
+    await db.labels.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
 
     await updateContext({ id: id, deletedAt: Date.now() })
 

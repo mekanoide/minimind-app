@@ -12,13 +12,13 @@ export const useLabelsStore = defineStore('labels', () => {
 
   let subscription: { unsubscribe: () => void } | null = null
 
-  function subscribe(slot: number) {
+  function subscribe(contextId: string) {
     if (subscription) {
       subscription.unsubscribe()
     }
 
     const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Label>('labels', slot)
+      dbOps.getItemsByContext<Label>('labels', contextId)
     )
 
     subscription = observable.subscribe((newLabels) => {
@@ -26,12 +26,12 @@ export const useLabelsStore = defineStore('labels', () => {
     })
   }
 
-  // Resubscribe to notes when the current context changes
+  // Resubscribe to labels when the current context changes
   watch(
-    () => contextsStore.currentContext?.slot,
-    (slot) => {
-      if (slot !== undefined) {
-        subscribe(slot)
+    () => contextsStore.currentContext?.id,
+    (contextId) => {
+      if (contextId !== undefined) {
+        subscribe(contextId)
       }
     },
     { immediate: true }
@@ -48,7 +48,7 @@ export const useLabelsStore = defineStore('labels', () => {
 
     const loadedLabels = await dbOps.getItemsByContext<Label>(
       'labels',
-      contextsStore.currentContext.slot
+      contextsStore.currentContext.id
     )
     labels.value = loadedLabels
     isLoaded.value = true
@@ -69,8 +69,12 @@ export const useLabelsStore = defineStore('labels', () => {
       return existingLabel
     }
 
+    if (!contextsStore.currentContext) return null
+
     const newLabel: Partial<Label> = {
-      name: name
+      name: name,
+      contextSlot: contextsStore.currentContext.slot,
+      contextId: contextsStore.currentContext.id
     }
 
     const createdLabel = await dbOps.addItem('labels', newLabel)
