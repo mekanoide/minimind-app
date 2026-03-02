@@ -14,13 +14,13 @@ export const useListsStore = defineStore('lists', () => {
 
   let subscription: { unsubscribe: () => void } | null = null
 
-  function subscribe(slot: number) {
+  function subscribe(contextId: string) {
     if (subscription) {
       subscription.unsubscribe()
     }
 
     const observable = liveQuery(() =>
-      dbOps.getItemsByContext<List>('lists', slot)
+      dbOps.getItemsByContext<List>('lists', contextId)
     )
 
     subscription = observable.subscribe((newLists) => {
@@ -30,10 +30,10 @@ export const useListsStore = defineStore('lists', () => {
 
   // Resubscribe to lists when the current context changes
   watch(
-    () => contextsStore.currentContext?.slot,
-    (slot) => {
-      if (slot !== undefined) {
-        subscribe(slot)
+    () => contextsStore.currentContext?.id,
+    (contextId) => {
+      if (contextId !== undefined) {
+        subscribe(contextId)
       }
     },
     { immediate: true }
@@ -90,7 +90,8 @@ export const useListsStore = defineStore('lists', () => {
     const newList: Partial<List> = {
       title: title,
       items: [],
-      contextSlot: contextsStore.currentContext.slot
+      contextSlot: contextsStore.currentContext.slot,
+      contextId: contextsStore.currentContext.id
     }
 
     const createdList = await dbOps.addItem('lists', newList)
@@ -182,9 +183,9 @@ export const useListsStore = defineStore('lists', () => {
     })
   }
 
-  async function moveListsToAnotherContext(ids: string[], slot: number) {
+  async function moveListsToAnotherContext(ids: string[], contextId: string, slot: number) {
     for (const id of ids) {
-      await updateList({ id, contextSlot: slot })
+      await updateList({ id, contextId, contextSlot: slot })
     }
   }
 

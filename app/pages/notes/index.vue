@@ -55,8 +55,9 @@ async function handleAddNote() {
   navigateTo(`/notes/${note?.id}`)
 }
 
-function handleStartSelectionMode() {
+function handleStartSelectionMode(noteId: string) {
   isSelectionMode.value = true
+  toggleSelectItem(noteId)
 }
 
 function handleStopSelectionMode() {
@@ -231,7 +232,7 @@ onMounted(() => {
           :key="note.id"
           :note="note"
           :selected="selectedNotes.includes(note.id)"
-          @long-press="handleStartSelectionMode"
+          @long-press="() => handleStartSelectionMode(note.id)"
           @click="handlePreviewClick(note.id)"
         />
       </CardContainer>
@@ -249,7 +250,7 @@ onMounted(() => {
           :key="note.id"
           :note="note"
           :selected="selectedNotes.includes(note.id)"
-          @long-press="handleStartSelectionMode"
+          @long-press="() => handleStartSelectionMode(note.id)"
           @click="handlePreviewClick(note.id)"
         />
       </CardContainer>

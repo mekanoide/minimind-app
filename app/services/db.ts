@@ -15,6 +15,35 @@ db.version(7).stores({
   changes: '++id, [table+itemId], timestamp'
 })
 
+db.version(8)
+  .stores({
+    notes: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    lists: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    contexts: '++id, slot, deletedAt, syncedAt',
+    labels: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    tasks: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    references: '++id, name, deletedAt, syncedAt',
+    preferences: '++key',
+    changes: '++id, [table+itemId], timestamp'
+  })
+  .upgrade(async (tx) => {
+    // Build a map of slot → context id from existing contexts.
+    // For each content item, set contextId from the matching context by slot.
+    // Items whose slot has no matching context get contextId = '' (not silently lost).
+    const contexts = await tx.table('contexts').toArray()
+    const slotToId = new Map<number, string>(
+      contexts.map((c: { slot: number; id: string }) => [c.slot, c.id])
+    )
+
+    for (const table of ['notes', 'tasks', 'lists', 'labels']) {
+      const items = await tx.table(table).toArray()
+      for (const item of items) {
+        const contextId = slotToId.get(item.contextSlot) ?? ''
+        await tx.table(table).update(item.id, { contextId })
+      }
+    }
+  })
+
 await Promise.all([
   db.notes.count(),
   db.lists.count(),

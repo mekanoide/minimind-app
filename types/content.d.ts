@@ -1,6 +1,7 @@
 export type Base = {
   id: string
   contextSlot: number
+  contextId: string
   createdAt: number
   updatedAt: number
   deletedAt: number | null
@@ -16,7 +17,7 @@ export type Context = Omit<Base, 'contextSlot'> & {
   position: number
 }
 
-export type Label = Omit<Base, 'contextSlot'> & {
+export type Label = Base & {
   name: string
 }
 

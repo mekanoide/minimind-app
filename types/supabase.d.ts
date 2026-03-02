@@ -66,6 +66,7 @@ export type RemoteBase = {
   id: string
   user_id: string
   context_slot: number
+  context_id: string
   created_at: string
   updated_at: string
   synced_at: string

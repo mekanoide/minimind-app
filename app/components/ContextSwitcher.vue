@@ -43,7 +43,7 @@ async function handleSelectContext(context: Context) {
   await contextsStore.moveContentToContext(
     pending.type,
     pending.ids,
-    context.slot
+    context
   )
 
   toast.add({

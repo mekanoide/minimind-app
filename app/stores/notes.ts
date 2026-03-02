@@ -15,13 +15,13 @@ export const useNotesStore = defineStore('notes', () => {
 
   let subscription: { unsubscribe: () => void } | null = null
 
-  function subscribe(slot: number) {
+  function subscribe(contextId: string) {
     if (subscription) {
       subscription.unsubscribe()
     }
 
     const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Note>('notes', slot)
+      dbOps.getItemsByContext<Note>('notes', contextId)
     )
 
     subscription = observable.subscribe((newNotes) => {
@@ -31,10 +31,10 @@ export const useNotesStore = defineStore('notes', () => {
 
   // Resubscribe to notes when the current context changes
   watch(
-    () => contextsStore.currentContext?.slot,
-    (slot) => {
-      if (slot !== undefined) {
-        subscribe(slot)
+    () => contextsStore.currentContext?.id,
+    (contextId) => {
+      if (contextId !== undefined) {
+        subscribe(contextId)
       }
     },
     { immediate: true }
@@ -80,9 +80,9 @@ export const useNotesStore = defineStore('notes', () => {
     }`
   }
 
-  function subscribeToNotes(slot: number) {
+  function subscribeToNotes(contextId: string) {
     const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Note>('notes', slot)
+      dbOps.getItemsByContext<Note>('notes', contextId)
     )
 
     observable.subscribe((newNotes) => {
@@ -102,7 +102,8 @@ export const useNotesStore = defineStore('notes', () => {
 
     const newNote: Partial<Note> = {
       title: newTitle,
-      contextSlot: contextsStore.currentContext.slot
+      contextSlot: contextsStore.currentContext.slot,
+      contextId: contextsStore.currentContext.id
     }
 
     const createdNote = await dbOps.addItem('notes', newNote)
@@ -172,9 +173,9 @@ export const useNotesStore = defineStore('notes', () => {
     }
   }
 
-  async function moveNotesToAnotherContext(ids: string[], slot: number) {
+  async function moveNotesToAnotherContext(ids: string[], contextId: string, slot: number) {
     for (const id of ids) {
-      await updateNote({ id: id, contextSlot: slot })
+      await updateNote({ id, contextId, contextSlot: slot })
     }
   }
 
