@@ -1,0 +1,11 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "https://localhost:3003",
+      "localStorage": [
+        { "name": "minimind_onboarding_completed", "value": "true" }
+      ]
+    }
+  ]
+}

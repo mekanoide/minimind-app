@@ -11,18 +11,12 @@ export default defineConfig({
           environment: 'node'
         }
       },
-      {
-        test: {
-          name: 'e2e',
-          include: ['test/e2e/*.{test,spec}.ts'],
-          environment: 'node'
-        }
-      },
-      await defineVitestProject({
+await defineVitestProject({
         test: {
           name: 'nuxt',
           include: ['test/nuxt/*.{test,spec}.ts'],
-          environment: 'nuxt'
+          environment: 'nuxt',
+          setupFiles: ['fake-indexeddb/auto']
         }
       })
     ]
