@@ -17,11 +17,15 @@ db.version(7).stores({
 
 db.version(8)
   .stores({
-    notes: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    lists: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    notes:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    lists:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
     contexts: '++id, slot, deletedAt, syncedAt',
-    labels: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    tasks: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    labels:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    tasks:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
     references: '++id, name, deletedAt, syncedAt',
     preferences: '++key',
     changes: '++id, [table+itemId], timestamp'
@@ -50,7 +54,6 @@ await Promise.all([
   db.contexts.count(),
   db.labels.count(),
   db.tasks.count(),
-  db.references.count(),
   db.changes.count(),
   db.preferences.count()
 ])

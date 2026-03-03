@@ -73,7 +73,9 @@ export const useListsStore = defineStore('lists', () => {
 
   async function getListById(id: string): Promise<List | null> {
     const list = await dbOps.getItemById<List>('lists', id)
-    return list ?? null
+    if (!list) return null
+    list.labels = list.labels ?? []
+    return list
   }
 
   /**
@@ -90,6 +92,7 @@ export const useListsStore = defineStore('lists', () => {
     const newList: Partial<List> = {
       title: title,
       items: [],
+      labels: [],
       contextSlot: contextsStore.currentContext.slot,
       contextId: contextsStore.currentContext.id
     }

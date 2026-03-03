@@ -106,31 +106,35 @@ const preview = computed(() => useMarkdown(note.preview))
 </script>
 
 <template>
-  <UContextMenu :disabled="!isDesktop" :items="contextMenuItems">
+  <UContextMenu
+    :disabled="!isDesktop"
+    :items="contextMenuItems">
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
-      @click="emit('click')"
-    >
-      <h3 v-if="note.title" class="font-bold">
+      @click="emit('click')">
+      <h3
+        v-if="note.title"
+        class="font-bold">
         {{ note.title }}
       </h3>
-      <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
+      <div
+        v-if="preview"
+        class="text-sm line-clamp-3 mt-2"
+        v-html="preview" />
       <LabelList
         v-if="note.labels?.length > 0"
         :labels="note.labels"
-        class="mt-2"
-      />
+        class="mt-2" />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
             :locale="locale"
             :datetime="note.updatedAt"
             date-style="short"
-            time-style="short"
-          />
+            time-style="short" />
         </span>
       </footer>
     </MasonryCard>

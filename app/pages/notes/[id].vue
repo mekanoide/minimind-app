@@ -77,7 +77,11 @@ async function handleUpdateNote() {
 
 onMounted(async () => {
   const noteId = route.params.id as string
-  note.value = await notesStore.getNoteById(noteId)
+  const loadedNote = await notesStore.getNoteById(noteId)
+  if (loadedNote) {
+    loadedNote.labels = loadedNote.labels ?? []
+  }
+  note.value = loadedNote
 })
 
 function handleBack() {

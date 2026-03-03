@@ -209,6 +209,7 @@ toggle_favourites: Toggle favourites
 delete_selected: Delete selected
 exit_select_mode: Exit select mode
 unset: Unset
+syncing: Syncing...
 contact: Contact
 
 document_search:
