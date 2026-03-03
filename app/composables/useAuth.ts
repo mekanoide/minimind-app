@@ -94,7 +94,6 @@ export function useAuth() {
   async function deleteAccount() {
     if (!user.value) throw new Error('No authenticated user')
 
-    console.log('Deleting account...')
     const { error } = await supabase
       .from('deletion_requests')
       .insert({ request: true } as never)

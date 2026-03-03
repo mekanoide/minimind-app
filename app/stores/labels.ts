@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { Label } from '../../types/content'
 import { useContextsStore } from './contexts'
 import { liveQuery } from 'dexie'
+import { tryCatch } from '../utils/result'
 
 export const useLabelsStore = defineStore('labels', () => {
   const dbOps = useDatabase()
@@ -77,12 +78,12 @@ export const useLabelsStore = defineStore('labels', () => {
       contextId: contextsStore.currentContext.id
     }
 
-    const createdLabel = await dbOps.addItem('labels', newLabel)
-
-    if (!createdLabel) {
+    const result = await tryCatch(() => dbOps.addItem('labels', newLabel))
+    if (!result.ok) {
+      console.error('Failed to add label:', result.error)
       return null
     }
-    return createdLabel as Label
+    return result.value as Label
   }
 
   /**
@@ -91,8 +92,11 @@ export const useLabelsStore = defineStore('labels', () => {
    * @returns {Promise<void>}
    */
   async function removeLabel(id: string): Promise<void> {
-    await dbOps.deleteItem('labels', id)
-    // Optimistic UI update
+    const result = await tryCatch(() => dbOps.deleteItem('labels', id))
+    if (!result.ok) {
+      console.error('Failed to remove label:', result.error)
+      return
+    }
     labels.value = labels.value.filter((label) => label.id !== id)
   }
 

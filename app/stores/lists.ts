@@ -3,6 +3,7 @@ import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
 import type { List } from '../../types/content'
 import { liveQuery } from 'dexie'
+import { tryCatch } from '../utils/result'
 
 export const useListsStore = defineStore('lists', () => {
   const dbOps = useDatabase()
@@ -83,9 +84,7 @@ export const useListsStore = defineStore('lists', () => {
    * @returns A promise that resolves with the newly created list or null if there is no current context.
    */
   async function addNewList(title: string): Promise<List | null> {
-    if (!contextsStore.currentContext) {
-      return null
-    }
+    if (!contextsStore.currentContext) return null
 
     const newList: Partial<List> = {
       title: title,
@@ -94,11 +93,12 @@ export const useListsStore = defineStore('lists', () => {
       contextId: contextsStore.currentContext.id
     }
 
-    const createdList = await dbOps.addItem('lists', newList)
-    if (!createdList) {
+    const result = await tryCatch(() => dbOps.addItem('lists', newList))
+    if (!result.ok) {
+      console.error('Failed to add list:', result.error)
       return null
     }
-    return createdList as List
+    return result.value as List
   }
 
   /**
@@ -113,20 +113,18 @@ export const useListsStore = defineStore('lists', () => {
     if (!updates.id) return
     const id = updates.id
 
-    const safeUpdates = {
-      ...updates
+    const result = await tryCatch(() => dbOps.updateItem('lists', updates))
+    if (!result.ok) {
+      console.error('Failed to update list:', result.error)
+      return
     }
-    const updatedList = await dbOps.updateItem('lists', safeUpdates)
 
     const index = lists.value.findIndex((n: List) => n.id === id)
     if (index !== -1 && lists.value[index] !== undefined) {
-      lists.value[index] = {
-        ...lists.value[index],
-        ...safeUpdates
-      }
+      lists.value[index] = { ...lists.value[index], ...updates }
     }
     if (updates.deletedAt === null) {
-      lists.value.push(updatedList as List)
+      lists.value.push(result.value as List)
     }
   }
 

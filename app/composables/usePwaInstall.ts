@@ -54,7 +54,6 @@ export function usePwaInstall() {
    */
   async function installApp(): Promise<boolean> {
     if (!deferredPrompt.value) {
-      console.warn('Install prompt not available')
       return false
     }
 

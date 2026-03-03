@@ -59,7 +59,6 @@ const listItems = computed({
   },
   set(newItems: ListItem[]) {
     if (!list.value) return
-    console.log('newItems', newItems)
     const updatedListOrder = updateListOrder(newItems)
     list.value.items = updatedListOrder
   }
@@ -109,8 +108,6 @@ function handleBack() {
 
 function handleItemUpdate(updatedItem: ListItem, index: number) {
   if (!list.value) return
-
-  console.log(updatedItem)
 
   if (!updatedItem.title.trim()) {
     list.value.items.splice(index, 1)
@@ -235,7 +232,6 @@ watchDebounced(
   () => {
     if (isInitialLoad.value) {
       isInitialLoad.value = false
-      console.log('Initial load finished')
       return
     }
     updateList()

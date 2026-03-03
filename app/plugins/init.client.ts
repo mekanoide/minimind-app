@@ -20,7 +20,6 @@ export default defineNuxtPlugin({
      */
     if (import.meta.client) {
       window.addEventListener('beforeinstallprompt', (event: Event) => {
-        console.log('beforeinstallprompt', event)
         event.preventDefault()
         appStore.setPwaPrompt()
       })

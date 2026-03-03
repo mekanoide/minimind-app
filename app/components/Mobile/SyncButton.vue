@@ -9,7 +9,6 @@ const isOpen = ref<boolean>(false)
 
 const icon = computed(() => {
   if (!online) {
-    console.log('no user')
     return 'i-tabler-cloud-off'
   }
   return 'i-tabler-cloud'
@@ -29,13 +28,11 @@ function handleSignOut() {
       class="text-inverted"
       size="xl"
       :icon="icon"
-      :aria-label="$t('sync')"
-    />
+      :aria-label="$t('sync.sync')" />
     <template #content>
       <div
         v-if="online"
-        class="space-y-4 max-w-xs"
-      >
+        class="space-y-4 max-w-xs">
         <p>{{ $t('auth.connected') }}</p>
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('sync.online_description') }}
@@ -47,13 +44,11 @@ function handleSignOut() {
           variant="outline"
           class="w-full"
           size="xl"
-          @click="handleSignOut"
-        />
+          @click="handleSignOut" />
       </div>
       <div
         v-else
-        class="space-y-4 max-w-xs"
-      >
+        class="space-y-4 max-w-xs">
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('sync.offline_description') }}
         </p>
@@ -63,8 +58,7 @@ function handleSignOut() {
           icon="i-tabler-refresh"
           class="w-full"
           size="xl"
-          to="/auth"
-        />
+          to="/auth" />
       </div>
     </template>
   </UPopover>

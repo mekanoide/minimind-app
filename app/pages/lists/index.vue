@@ -61,11 +61,9 @@ function handleStopSelectionMode() {
 }
 
 function handlePreviewClick(listId: string) {
-  console.log('click!')
   if (!isSelectionMode.value) {
     navigateTo(`/lists/${listId}`)
   } else {
-    console.log('select item', listId)
     toggleSelectItem(listId)
   }
 }

@@ -217,6 +217,9 @@ document_search:
   previous: Anterior resultado
 
 sync:
+  sync: Sincronizar
+  syncing: Sincronizando
+  offline: Desconectado
   sync_data: Sincronizar datos
   sync_with_cloud: Sincronizar con la nube
   online_description: Estás conectado a la nube. Tus datos estan sincronizados.

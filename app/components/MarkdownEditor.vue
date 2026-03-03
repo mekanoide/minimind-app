@@ -101,7 +101,7 @@ const editor = useEditor({
 
 const textOptions = [
   {
-    label: t('normal_text'),
+    label: t('editor.normal_text'),
     value: 'normal',
     icon: 'i-mingcute-text-fill',
     onClick: () => {
@@ -109,7 +109,7 @@ const textOptions = [
     }
   },
   {
-    label: t('headings.h1'),
+    label: t('editor.headings.h1'),
     value: 'h1',
     icon: 'i-mingcute-heading-1-fill',
     onClick: () => {
@@ -117,7 +117,7 @@ const textOptions = [
     }
   },
   {
-    label: t('headings.h2'),
+    label: t('editor.headings.h2'),
     value: 'h2',
     icon: 'i-mingcute-heading-2-fill',
     onClick: () => {
@@ -125,7 +125,7 @@ const textOptions = [
     }
   },
   {
-    label: t('headings.h3'),
+    label: t('editor.headings.h3'),
     value: 'h3',
     icon: 'i-mingcute-heading-3-fill',
     onClick: () => {
@@ -204,21 +204,21 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <!-- Editor -->
-    <EditorContent :editor="editor" class="pb-4" />
+    <EditorContent
+      :editor="editor"
+      class="pb-4" />
     <ResponsiveBubbleMenu
       v-if="editor"
       :editor="editor"
-      :teleport-target="editorContainer"
-    />
+      :teleport-target="editorContainer" />
     <footer
       v-if="editor"
-      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
-    >
+      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl">
       <div class="flex items-center">
-        <span> {{ words }} {{ $t('words') }} </span>
+        <span> {{ words }} {{ $t('editor.words') }} </span>
         <span class="ml-6">
           {{ characters }}
-          {{ $t('characters') }}
+          {{ $t('editor.characters') }}
         </span>
       </div>
     </footer>

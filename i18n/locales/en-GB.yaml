@@ -179,8 +179,8 @@ manage_labels: Manage labels
 filter_by_labels: Filter by labels
 clear_label_filter: Clear filter
 move_to_another_context: Move to another context
-move_confirmation_title: "Move to {context}"
-move_confirmation_description: "{count} item(s) will be moved to {context}"
+move_confirmation_title: 'Move to {context}'
+move_confirmation_description: '{count} item(s) will be moved to {context}'
 moved_successfully: Moved successfully
 words: words
 characters: characters
@@ -217,6 +217,9 @@ document_search:
   previous: Previous match
 
 sync:
+  sync: Sync
+  syncing: Syncing
+  offline: Offline
   sync_data: Synchronise data
   sync_with_cloud: Synchronise with cloud
   online_description: You are connected to the cloud. Your data is synchronised.

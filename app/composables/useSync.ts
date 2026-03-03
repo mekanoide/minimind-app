@@ -7,6 +7,7 @@ import type {
 } from '../../types/supabase'
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
+import { tryCatch } from '../utils/result'
 
 /** Delay before uploading local changes after the last edit (ms). */
 const DEBOUNCE_INTERVAL = 5000
@@ -70,25 +71,19 @@ export function useSync() {
    * - error: A string containing the error message if the sync failed.
    */
   async function performFullSync() {
-    console.log('Starting full sync...')
     syncError.value = null
-
-    // 1. Upload local changes
-    const uploadResult = await syncLocalChanges()
-
-    // 2. Then download remote changes
-    const downloadResult = await syncRemoteChanges()
-
-    console.log(`\nFull sync result:`)
-    console.log(`   Uploaded: ${uploadResult.uploaded || 0}`)
-    console.log(`   Downloaded: ${downloadResult.downloaded || 0}`)
-    console.log(`   Updated: ${downloadResult.updated || 0}`)
-
-    return {
-      success: true,
-      uploaded: uploadResult.uploaded || 0,
-      downloaded: downloadResult.downloaded || 0,
-      updated: downloadResult.updated || 0
+    try {
+      const uploadResult = await syncLocalChanges()
+      const downloadResult = await syncRemoteChanges()
+      return {
+        success: true,
+        uploaded: uploadResult.uploaded,
+        downloaded: downloadResult.downloaded,
+        updated: downloadResult.updated
+      }
+    } catch (e) {
+      syncError.value = e instanceof Error ? e.message : 'sync_failed'
+      return { success: false, uploaded: 0, downloaded: 0, updated: 0 }
     }
   }
 
@@ -98,75 +93,57 @@ export function useSync() {
    * then clears only the processed change IDs (new changes queued during
    * the sync are preserved for the next run).
    */
-  async function syncLocalChanges() {
-    console.log('⚡ Syncing now...')
+  async function syncLocalChanges(): Promise<{ uploaded: number }> {
     isSyncing.value = true
+    try {
+      if (!hasEncryptionKey()) throw new Error('encryption_key_missing')
 
-    if (!hasEncryptionKey()) {
-      syncError.value = 'encryption_key_missing'
-      console.error('Sync blocked: encryption key not available')
+      const pendingChanges = await dbOps.getChanges()
+      if (pendingChanges.length === 0) return { uploaded: 0 }
+
+      const processedChangeIds = pendingChanges.map((c) => c.id)
+
+      const tables = {
+        contexts: new Set<string>(),
+        notes: new Set<string>(),
+        tasks: new Set<string>(),
+        lists: new Set<string>(),
+        labels: new Set<string>()
+      }
+
+      for (const change of pendingChanges) {
+        tables[change.table].add(change.itemId)
+      }
+
+      let totalUploaded = 0
+
+      if (tables.contexts.size > 0) {
+        const result = await uploadContexts(Array.from(tables.contexts))
+        totalUploaded += result.uploaded
+      }
+      if (tables.notes.size > 0) {
+        const result = await uploadItems('notes', Array.from(tables.notes))
+        totalUploaded += result.uploaded
+      }
+      if (tables.tasks.size > 0) {
+        const result = await uploadItems('tasks', Array.from(tables.tasks))
+        totalUploaded += result.uploaded
+      }
+      if (tables.lists.size > 0) {
+        const result = await uploadItems('lists', Array.from(tables.lists))
+        totalUploaded += result.uploaded
+      }
+      if (tables.labels.size > 0) {
+        const result = await uploadItems('labels', Array.from(tables.labels))
+        totalUploaded += result.uploaded
+      }
+
+      // Clear only the changes we processed (new ones queued during sync are preserved)
+      await dbOps.deleteChangesByIds(processedChangeIds)
+      return { uploaded: totalUploaded }
+    } finally {
       isSyncing.value = false
-      return { success: false, uploaded: 0 }
     }
-
-    const pendingChanges = await dbOps.getChanges()
-
-    if (pendingChanges.length === 0) {
-      console.log(`✅ There's no pending changes`)
-      isSyncing.value = false
-      return { success: true, synced: 0 }
-    }
-
-    const processedChangeIds = pendingChanges.map((c) => c.id)
-
-    const tables = {
-      contexts: new Set<string>(),
-      notes: new Set<string>(),
-      tasks: new Set<string>(),
-      lists: new Set<string>(),
-      labels: new Set<string>()
-    }
-
-    for (const change of pendingChanges) {
-      tables[change.table].add(change.itemId)
-    }
-
-    let totalUploaded = 0
-
-    if (tables.contexts.size > 0) {
-      console.log(`   📤 Uploading ${tables.contexts.size} contexts...`)
-      const result = await uploadContexts(Array.from(tables.contexts))
-      totalUploaded += result.uploaded
-    }
-
-    if (tables.notes.size > 0) {
-      console.log(`   📤 Uploading ${tables.notes.size} notes...`)
-      const result = await uploadItems('notes', Array.from(tables.notes))
-      totalUploaded += result.uploaded
-    }
-
-    if (tables.tasks.size > 0) {
-      console.log(`   📤 Uploading ${tables.tasks.size} tasks...`)
-      const result = await uploadItems('tasks', Array.from(tables.tasks))
-      totalUploaded += result.uploaded
-    }
-
-    if (tables.lists.size > 0) {
-      console.log(`   📤 Uploading ${tables.lists.size} lists...`)
-      const result = await uploadItems('lists', Array.from(tables.lists))
-      totalUploaded += result.uploaded
-    }
-
-    if (tables.labels.size > 0) {
-      console.log(`   📤 Uploading ${tables.labels.size} labels...`)
-      const result = await uploadItems('labels', Array.from(tables.labels))
-      totalUploaded += result.uploaded
-    }
-
-    // Clear only the changes we processed (new ones queued during sync are preserved)
-    await dbOps.deleteChangesByIds(processedChangeIds)
-    isSyncing.value = false
-    return { success: true, uploaded: totalUploaded }
   }
 
   /**
@@ -175,58 +152,39 @@ export function useSync() {
    * remote `updated_at` overwrite local versions, and synced local items that
    * no longer exist remotely are deleted locally.
    */
-  async function syncRemoteChanges() {
-    console.log('⚡ Checking remote changes...')
+  async function syncRemoteChanges(): Promise<{ downloaded: number; updated: number }> {
     isSyncingFromRemote.value = true
     isSyncing.value = true
+    try {
+      if (!hasEncryptionKey()) throw new Error('encryption_key_missing')
 
-    if (!hasEncryptionKey()) {
-      syncError.value = 'encryption_key_missing'
-      console.error('Sync blocked: encryption key not available')
+      let totalDownloaded = 0
+      let totalUpdated = 0
+
+      const contextsResult = await downloadContexts()
+      totalDownloaded += contextsResult.downloaded
+      totalUpdated += contextsResult.updated
+
+      const notesResult = await downloadItems('notes')
+      totalDownloaded += notesResult.downloaded
+      totalUpdated += notesResult.updated
+
+      const tasksResult = await downloadItems('tasks')
+      totalDownloaded += tasksResult.downloaded
+      totalUpdated += tasksResult.updated
+
+      const listsResult = await downloadItems('lists')
+      totalDownloaded += listsResult.downloaded
+      totalUpdated += listsResult.updated
+
+      const labelsResult = await downloadItems('labels')
+      totalDownloaded += labelsResult.downloaded
+      totalUpdated += labelsResult.updated
+
+      return { downloaded: totalDownloaded, updated: totalUpdated }
+    } finally {
       isSyncingFromRemote.value = false
       isSyncing.value = false
-      return { success: false, downloaded: 0, updated: 0 }
-    }
-
-    let totalDownloaded = 0
-    let totalUpdated = 0
-
-    // Sync each table
-    console.log('   📥 Checking contexts...')
-    const contextsResult = await downloadContexts()
-    totalDownloaded += contextsResult.downloaded
-    totalUpdated += contextsResult.updated
-
-    console.log('   📥 Checking notes...')
-    const notesResult = await downloadItems('notes')
-    totalDownloaded += notesResult.downloaded
-    totalUpdated += notesResult.updated
-
-    console.log('   📥 Checking tasks...')
-    const tasksResult = await downloadItems('tasks')
-    totalDownloaded += tasksResult.downloaded
-    totalUpdated += tasksResult.updated
-
-    console.log('   📥 Checking lists...')
-    const listsResult = await downloadItems('lists')
-    totalDownloaded += listsResult.downloaded
-    totalUpdated += listsResult.updated
-
-    console.log('   📥 Checking labels...')
-    const labelsResult = await downloadItems('labels')
-    totalDownloaded += labelsResult.downloaded
-    totalUpdated += labelsResult.updated
-
-    console.log(`✅ Remote changes synced:`)
-    console.log(`   New: ${totalDownloaded}`)
-    console.log(`   Updated: ${totalUpdated}`)
-
-    isSyncingFromRemote.value = false
-    isSyncing.value = false
-    return {
-      success: true,
-      downloaded: totalDownloaded,
-      updated: totalUpdated
     }
   }
 
@@ -304,8 +262,6 @@ export function useSync() {
     table: TableKey,
     localItem: SyncableContent
   ) {
-    console.log(`Transforming ${table}...`)
-
     const mapping = fieldMapping[table]
     const sensitiveFields = SENSITIVE_FIELDS[table]
     const remoteItem: Record<string, unknown> = {}
@@ -329,7 +285,6 @@ export function useSync() {
     }
 
     if (Object.keys(sensitiveData).length > 0) {
-      console.log('🔐 Encrypting sensitive data...')
       remoteItem['encrypted_data'] = await encryptPayload(sensitiveData)
     }
 
@@ -394,14 +349,11 @@ export function useSync() {
   }
 
   async function uploadContexts(ids: string[]) {
-    console.log('Uploading contexts...')
-
     const results = await Promise.all(ids.map(processContextUpload))
 
     const uploaded = results.filter((r) => r === 'uploaded').length
     const errors = results.filter((r) => r === 'error').length
 
-    console.log(`✅ Contexts uploaded: ${uploaded}/${ids.length}`)
     return { uploaded, errors }
   }
 
@@ -425,7 +377,6 @@ export function useSync() {
     const localContext = (await dbOps.getItemById('contexts', id)) as Context
 
     if (!localContext) {
-      console.log(`Context not found: ${id}`)
       return 'skipped'
     }
 
@@ -441,12 +392,7 @@ export function useSync() {
     }
 
     if (localContext.deletedAt !== null) {
-      console.log(
-        `Context ${id} is soft-deleted, deletedAt:`,
-        localContext.deletedAt
-      )
       if (remoteContext) {
-        console.log(`Deleting remote context slot ${localContext.slot}`)
         const { error } = await supabase
           .from('contexts')
           .delete()
@@ -458,18 +404,12 @@ export function useSync() {
         }
         return 'uploaded'
       }
-      console.log(
-        `No remote context found for slot ${localContext.slot}, skipping`
-      )
       return 'skipped'
     }
 
     // Never-synced local context should not overwrite existing remote data
     // (e.g. auto-created default context on a new device)
     if (localContext.syncedAt === null && remoteContext) {
-      console.log(
-        `Context slot ${localContext.slot} never synced, remote exists. Skipping upload.`
-      )
       return 'skipped'
     }
 
@@ -492,10 +432,14 @@ export function useSync() {
 
     if (localContext.updatedAt > remoteUpdatedAt) {
       const remoteData = await transformToSupabase('contexts', localContext)
-      await supabase
+      const { error } = await supabase
         .from('contexts')
         .update(remoteData as never)
         .eq('slot', localContext.slot)
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
       await dbOps.markSynced('contexts', id)
       return 'uploaded'
     }
@@ -505,18 +449,13 @@ export function useSync() {
   }
 
   async function uploadItems(table: TableKey, ids: string[]) {
-    console.log(`Uploading ${table}...`)
-
     const results = await Promise.all(
       ids.map((id) => processItemUpload(table, id))
     )
 
-    console.log(`Results: ${results}`)
-
     const uploaded = results.filter((r) => r === 'uploaded').length
     const errors = results.filter((r) => r === 'error').length
 
-    console.log(`✅ Items uploaded: ${uploaded}/${ids.length}`)
     return { uploaded, errors }
   }
 
@@ -524,11 +463,9 @@ export function useSync() {
     table: TableKey,
     id: string
   ): Promise<'uploaded' | 'skipped' | 'error'> {
-    console.log('Processing item upload...')
     const localItem = await dbOps.getItemById(table, id)
 
     if (!localItem) {
-      console.log(`Item not found: ${id}`)
       return 'skipped'
     }
 
@@ -545,10 +482,13 @@ export function useSync() {
 
     if (localItem.deletedAt !== null) {
       if (remoteItem) {
-        await supabase.from(table).delete().eq('id', id)
+        const { error } = await supabase.from(table).delete().eq('id', id)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
         return 'uploaded'
       }
-      console.log(`Local item deleted: ${id}, skipping`)
       return 'skipped'
     }
 
@@ -569,10 +509,14 @@ export function useSync() {
 
     if (localItem.updatedAt > remoteUpdatedAt) {
       const remoteData = await transformToSupabase(table, localItem)
-      await supabase
+      const { error } = await supabase
         .from(table)
         .update(remoteData as never)
         .eq('id', id)
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
       await dbOps.markSynced(table, id)
       return 'uploaded'
     }
@@ -615,7 +559,6 @@ export function useSync() {
           syncedAt: Date.now()
         } as Context)
         downloaded++
-        console.log(`   ✅ New context in slot ${remoteContext.slot}`)
       } else if (
         new Date(remoteContext.updated_at).getTime() > localContext.updatedAt ||
         localContext.syncedAt === null
@@ -626,7 +569,6 @@ export function useSync() {
           syncedAt: Date.now()
         })
         updated++
-        console.log(`   🔄 Context updated in slot ${remoteContext.slot}`)
       }
     }
 
@@ -639,9 +581,6 @@ export function useSync() {
       if (!remoteSlots.has(localContext.slot)) {
         await dbOps.deleteItem('contexts', localContext.id)
         deleted++
-        console.log(
-          `   🗑️ Context deleted (doesn't exist in remote): slot ${localContext.slot}`
-        )
       }
     }
 
@@ -714,7 +653,6 @@ export function useSync() {
       if (!remoteIds.has(localItem.id)) {
         await dbOps.deleteItem(table, localItem.id)
         deleted++
-        console.log(`   🗑️ Deleted (doesn't exist in remote): ${localItem.id}`)
       }
     }
 
@@ -733,7 +671,6 @@ export function useSync() {
 
       if (existing) {
         // If it's already in the queue, update the timestamp
-        console.log(`Item ${itemId} already in queue, updating timestamp...`)
         await dbOps.updateChange(existing.id!)
       } else {
         // Add new to queue
@@ -746,20 +683,6 @@ export function useSync() {
       }
     })
   }
-  /*   async function queueChange(table: TableKey, itemId: string) {
-    const existing = await dbOps.getChange(table, itemId)
-    if (existing) {
-      console.log(`Item ${itemId} ya en cola, actualizando timestamp...`)
-      await dbOps.updateChange(existing.id!)
-    } else {
-      await dbOps.addChange({
-        id: crypto.randomUUID(),
-        table,
-        itemId,
-        timestamp: Date.now()
-      })
-    }
-  } */
 
   /**
    * Queues all existing local items for upload.
@@ -786,9 +709,9 @@ export function useSync() {
     }
   }
 
-  const debouncedSync = useDebounceFn(() => {
-    console.log('⚡ Syncing now...')
-    syncLocalChanges()
+  const debouncedSync = useDebounceFn(async () => {
+    const result = await tryCatch(() => syncLocalChanges())
+    syncError.value = result.ok ? null : result.error.message
   }, DEBOUNCE_INTERVAL)
 
   // ==================== Sync Hooks Setup ====================
@@ -799,24 +722,19 @@ export function useSync() {
    * Ignores changes that originate from a remote download to avoid loops.
    */
   function setupSyncHooks() {
-    console.log('Setting up sync hooks...')
-
     dbOps.subscribeToChanges(
       (table, primKey) => {
         if (isSyncingFromRemote.value) return
-        console.log(`${table} created: ${primKey}`)
         queueChange(table, primKey)
         debouncedSync()
       },
       (table, primKey) => {
         if (isSyncingFromRemote.value) return
-        console.log(`${table} updated: ${primKey}`)
         queueChange(table, primKey)
         debouncedSync()
       },
       (table, primKey) => {
         if (isSyncingFromRemote.value) return
-        console.log(`${table} deleted: ${primKey}`)
         queueChange(table, primKey)
         debouncedSync()
       }
@@ -860,9 +778,7 @@ export function useSync() {
         { event: '*', schema: 'public', table: 'labels' },
         handleRemoteChange
       )
-      .subscribe((status) => {
-        console.log('📡 Realtime status:', status)
-      })
+      .subscribe()
   }
 
   function unsubscribeFromRemoteChanges() {
@@ -873,12 +789,11 @@ export function useSync() {
   }
 
   const debouncedRemoteSync = useDebounceFn(async () => {
-    console.log('📡 Processing remote changes...')
-    await syncRemoteChanges()
+    const result = await tryCatch(() => syncRemoteChanges())
+    syncError.value = result.ok ? null : result.error.message
   }, CHECK_REMOTE_INTERVAL)
 
-  function handleRemoteChange(payload: RemoteChangePayload) {
-    console.log('📡 Remote change:', payload.table, payload.eventType)
+  function handleRemoteChange(_payload: RemoteChangePayload) {
     debouncedRemoteSync()
   }
 
@@ -913,8 +828,6 @@ export function useSync() {
   // Reacts to auth state changes to start/stop the sync machinery.
   watch(user, async (newUser, oldUser) => {
     if (newUser && !oldUser) {
-      console.log('👤 User detected, waiting for encryption key...')
-
       const keyReady = await waitForEncryptionKey(5000)
       if (!keyReady) {
         syncError.value = 'encryption_key_missing'
@@ -922,7 +835,6 @@ export function useSync() {
         return
       }
 
-      console.log('👤 Encryption key ready, starting sync...')
       await queueAllLocalItems()
       await performFullSync()
       setupSyncHooks()
@@ -930,13 +842,11 @@ export function useSync() {
     }
 
     if (newUser && oldUser) {
-      console.log('👤 User detected, resuming sync...')
       setupSyncHooks()
       subscribeToRemoteChanges()
     }
 
     if (!newUser && oldUser) {
-      console.log('🚫 No user, pausing sync')
       cleanupSyncHooks()
       unsubscribeFromRemoteChanges()
     }

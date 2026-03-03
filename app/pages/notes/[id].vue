@@ -122,7 +122,6 @@ watchDebounced(
   () => {
     if (isInitialLoad.value) {
       isInitialLoad.value = false
-      console.log('Initial load finished')
       return
     }
     handleUpdateNote()

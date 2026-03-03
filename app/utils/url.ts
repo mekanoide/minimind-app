@@ -33,7 +33,6 @@ export async function generatePreview(url: string): Promise<{
   imageUrl?: string
 } | null> {
   const validUrl = normalizeUrl(url)
-  console.log('URL', validUrl)
 
   if (!validUrl) {
     return null

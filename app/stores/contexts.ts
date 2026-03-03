@@ -3,6 +3,7 @@ import type { Context } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'
+import { tryCatch } from '../utils/result'
 
 const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
 
@@ -189,13 +190,14 @@ export const useContextsStore = defineStore('contexts', () => {
       }
     ]
 
-    const createdContexts = await Promise.all(
-      defaultContexts.map((context) =>
-        dbOps.addItem('contexts', context as Context)
-      )
+    const result = await tryCatch(() =>
+      Promise.all(defaultContexts.map((context) => dbOps.addItem('contexts', context as Context)))
     )
-
-    return createdContexts as Context[]
+    if (!result.ok) {
+      console.error('Failed to create default contexts:', result.error)
+      return []
+    }
+    return result.value as Context[]
   }
 
   /**
@@ -232,11 +234,12 @@ export const useContextsStore = defineStore('contexts', () => {
       color: getNextAvailableColor()
     }
 
-    const createdContext = await dbOps.addItem('contexts', context as Context)
-    if (!createdContext) {
+    const result = await tryCatch(() => dbOps.addItem('contexts', context as Context))
+    if (!result.ok) {
+      console.error('Failed to add context:', result.error)
       return null
     }
-    return createdContext as Context
+    return result.value as Context
   }
 
   /**
@@ -257,19 +260,20 @@ export const useContextsStore = defineStore('contexts', () => {
       updates.name = updates.name.slice(0, 32)
     }
 
-    const updatedContext = await dbOps.updateItem('contexts', updates)
-    if (!updatedContext) return
+    const result = await tryCatch(() => dbOps.updateItem('contexts', updates))
+    if (!result.ok) {
+      console.error('Failed to update context:', result.error)
+      return
+    }
+    if (!result.value) return
 
     const index = contexts.value.findIndex((c) => c.id === context.id)
     if (index !== -1 && contexts.value[index] !== undefined) {
-      contexts.value[index] = {
-        ...contexts.value[index],
-        ...updatedContext
-      }
+      contexts.value[index] = { ...contexts.value[index], ...result.value }
     }
 
     if (currentContext.value?.id === context.id) {
-      currentContext.value = updatedContext as Context
+      currentContext.value = result.value as Context
     }
   }
 
@@ -294,10 +298,18 @@ export const useContextsStore = defineStore('contexts', () => {
     // in a new context that reuses the same slot.
     const now = Date.now()
     const { db } = useDatabase()
-    await db.notes.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
-    await db.tasks.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
-    await db.lists.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
-    await db.labels.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
+    const cascadeResult = await tryCatch(() =>
+      Promise.all([
+        db.notes.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
+        db.tasks.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
+        db.lists.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
+        db.labels.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
+      ])
+    )
+    if (!cascadeResult.ok) {
+      console.error('Failed to cascade-delete context content:', cascadeResult.error)
+      return
+    }
 
     await updateContext({ id: id, deletedAt: Date.now() })
 
@@ -359,7 +371,10 @@ export const useContextsStore = defineStore('contexts', () => {
       position: index
     }))
 
-    await dbOps.updateInBulk('contexts', updatedContexts)
+    const result = await tryCatch(() => dbOps.updateInBulk('contexts', updatedContexts))
+    if (!result.ok) {
+      console.error('Failed to update context order:', result.error)
+    }
   }
 
   return {

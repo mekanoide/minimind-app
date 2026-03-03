@@ -3,6 +3,7 @@ import type { Priority, Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from './contexts'
 import { liveQuery } from 'dexie'
+import { tryCatch } from '../utils/result'
 
 export const useTasksStore = defineStore('tasks', () => {
   const dbOps = useDatabase()
@@ -84,11 +85,8 @@ export const useTasksStore = defineStore('tasks', () => {
   }
 
   async function addNewTask(payload: Partial<Task>): Promise<Task | null> {
-    if (!contextsStore.currentContext) {
-      return null
-    }
+    if (!contextsStore.currentContext) return null
 
-    console.log('payload', payload)
     const newTask: Partial<Task> = {
       title: payload.title,
       contextSlot: contextsStore.currentContext.slot,
@@ -99,12 +97,12 @@ export const useTasksStore = defineStore('tasks', () => {
       position: tasks.value.length
     }
 
-    const createdTask = await dbOps.addItem('tasks', newTask)
-
-    if (!createdTask) {
+    const result = await tryCatch(() => dbOps.addItem('tasks', newTask))
+    if (!result.ok) {
+      console.error('Failed to add task:', result.error)
       return null
     }
-    return createdTask as Task
+    return result.value as Task
   }
 
   /**
@@ -123,13 +121,15 @@ export const useTasksStore = defineStore('tasks', () => {
     if (!task.id) return
     const id = task.id
 
-    const updatedTask = await dbOps.updateItem('tasks', task)
+    const result = await tryCatch(() => dbOps.updateItem('tasks', task))
+    if (!result.ok) {
+      console.error('Failed to update task:', result.error)
+      return
+    }
+
     const index = tasks.value.findIndex((c) => c.id === id)
     if (index !== -1 && tasks.value[index] !== undefined) {
-      tasks.value[index] = {
-        ...tasks.value[index],
-        ...updatedTask
-      }
+      tasks.value[index] = { ...tasks.value[index], ...result.value }
     }
   }
 
@@ -182,9 +182,13 @@ export const useTasksStore = defineStore('tasks', () => {
       position: index,
       updatedAt: Date.now()
     }))
-    await Promise.all(
-      updatedTasks.map((task) => dbOps.updateItem('tasks', task))
+    const result = await tryCatch(() =>
+      Promise.all(updatedTasks.map((task) => dbOps.updateItem('tasks', task)))
     )
+    if (!result.ok) {
+      console.error('Failed to update task order:', result.error)
+      return
+    }
     tasks.value = [...updatedTasks]
   }
 

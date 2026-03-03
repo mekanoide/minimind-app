@@ -104,7 +104,8 @@ export function useDatabase() {
       updatedAt: Date.now()
     })
     if (!isUpdated) {
-      throw new Error(`Item with id ${id} not found`)
+      console.warn(`updateItem: no record found for id ${id}`)
+      return undefined
     }
     const updatedItem = await getItemById(key, id)
     return updatedItem

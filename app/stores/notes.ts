@@ -4,6 +4,7 @@ import type { SortByOption } from '../../types/sorting'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from '../stores/contexts'
 import { liveQuery } from 'dexie'
+import { tryCatch } from '../utils/result'
 
 export const useNotesStore = defineStore('notes', () => {
   const dbOps = useDatabase()
@@ -96,9 +97,7 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function addNewNote(newTitle: string): Promise<Note | null> {
-    if (!contextsStore.currentContext) {
-      return null
-    }
+    if (!contextsStore.currentContext) return null
 
     const newNote: Partial<Note> = {
       title: newTitle,
@@ -106,11 +105,12 @@ export const useNotesStore = defineStore('notes', () => {
       contextId: contextsStore.currentContext.id
     }
 
-    const createdNote = await dbOps.addItem('notes', newNote)
-    if (!createdNote) {
+    const result = await tryCatch(() => dbOps.addItem('notes', newNote))
+    if (!result.ok) {
+      console.error('Failed to add note:', result.error)
       return null
     }
-    return createdNote as Note
+    return result.value as Note
   }
 
   /**
@@ -129,17 +129,18 @@ export const useNotesStore = defineStore('notes', () => {
       ...updates,
       preview: createPreview(updates.content)
     }
-    const updatedNote = await dbOps.updateItem('notes', safeUpdates)
+    const result = await tryCatch(() => dbOps.updateItem('notes', safeUpdates))
+    if (!result.ok) {
+      console.error('Failed to update note:', result.error)
+      return
+    }
 
     const index = notes.value.findIndex((n) => n.id === id)
     if (index !== -1 && notes.value[index] !== undefined) {
-      notes.value[index] = {
-        ...notes.value[index],
-        ...safeUpdates
-      }
+      notes.value[index] = { ...notes.value[index], ...safeUpdates }
     }
     if (updates.deletedAt === null) {
-      notes.value.push(updatedNote as Note)
+      notes.value.push(result.value as Note)
     }
   }
 

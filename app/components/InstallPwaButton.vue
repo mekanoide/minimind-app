@@ -9,14 +9,9 @@ const { size } = defineProps<{
 
 // Handles the installation
 async function handleInstall() {
-  console.log('Installing...')
   isInstalling.value = true
-  if (!$pwa) {
-    console.error('PWA is not available')
-    return
-  }
+  if (!$pwa) return
   await $pwa.install()
-  console.log('Offline ready: ', $pwa.offlineReady)
   if ($pwa.offlineReady) {
     isInstalling.value = false
   }
