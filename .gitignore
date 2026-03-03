@@ -21,6 +21,10 @@ logs
 .fleet
 .idea
 
+# Tests
+playwright-report
+test-results
+
 # Local env files
 .env
 .env.*
