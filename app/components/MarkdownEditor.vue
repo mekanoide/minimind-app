@@ -205,16 +205,16 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <!-- Editor -->
-    <EditorContent
-      :editor="editor"
-      class="pb-4" />
+    <EditorContent :editor="editor" class="pb-4" />
     <ResponsiveBubbleMenu
       v-if="editor"
       :editor="editor"
-      :teleport-target="editorContainer" />
-    <footer
+      :teleport-target="editorContainer"
+    />
+    <!--     <footer
       v-if="editor"
-      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl">
+      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
+    >
       <div class="flex items-center">
         <span> {{ words }} {{ $t('editor.words') }} </span>
         <span class="ml-6">
@@ -222,6 +222,6 @@ onBeforeUnmount(() => {
           {{ $t('editor.characters') }}
         </span>
       </div>
-    </footer>
+    </footer> -->
   </section>
 </template>
