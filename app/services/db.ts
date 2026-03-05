@@ -17,11 +17,15 @@ db.version(7).stores({
 
 db.version(8)
   .stores({
-    notes: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    lists: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    notes:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    lists:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
     contexts: '++id, slot, deletedAt, syncedAt',
-    labels: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    tasks: '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    labels:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+    tasks:
+      '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
     references: '++id, name, deletedAt, syncedAt',
     preferences: '++key',
     changes: '++id, [table+itemId], timestamp'
@@ -38,11 +42,21 @@ db.version(8)
     for (const table of ['notes', 'tasks', 'lists', 'labels']) {
       const items = await tx.table(table).toArray()
       for (const item of items) {
-        const contextId = slotToId.get(item.contextSlot) ?? ''
+        const contextId = slotToId.get(item.contextSlot) ?? null
         await tx.table(table).update(item.id, { contextId })
       }
     }
   })
+
+db.version(9).upgrade(async (tx) => {
+  // Delete orphaned labels (no valid contextId) — labels not yet in production
+  const labels = await tx.table('labels').toArray()
+  for (const label of labels) {
+    if (!label.contextId) {
+      await tx.table('labels').delete(label.id)
+    }
+  }
+})
 
 await Promise.all([
   db.notes.count(),
@@ -50,7 +64,6 @@ await Promise.all([
   db.contexts.count(),
   db.labels.count(),
   db.tasks.count(),
-  db.references.count(),
   db.changes.count(),
   db.preferences.count()
 ])

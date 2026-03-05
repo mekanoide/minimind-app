@@ -14,7 +14,15 @@ const { note, selected } = defineProps<{
   selected: boolean
 }>()
 
+const isShowingLabels = ref(false)
+const localLabels = ref<string[]>([])
+
 const contextMenuItems = [
+  {
+    label: t('manage_labels'),
+    icon: 'i-tabler-tag',
+    onClick: () => handleManageLabels()
+  },
   {
     label: t('move_to_another_context'),
     icon: 'i-tabler-arrow-right-to-arc',
@@ -41,6 +49,17 @@ const emit = defineEmits<{
 }>()
 
 const cardRef = ref<HTMLElement | null>(null)
+
+function handleManageLabels() {
+  localLabels.value = [...(note.labels || [])]
+  isShowingLabels.value = true
+}
+
+watch(isShowingLabels, (showing) => {
+  if (!showing) {
+    notesStore.updateNote({ id: note.id, labels: [...localLabels.value] })
+  }
+})
 
 function handleToggleFavourite() {
   notesStore.toggleFavouriteNote(note.id)
@@ -87,53 +106,40 @@ const preview = computed(() => useMarkdown(note.preview))
 </script>
 
 <template>
-  <UContextMenu v-if="isDesktop" :items="contextMenuItems">
+  <UContextMenu
+    :disabled="!isDesktop"
+    :items="contextMenuItems">
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
-      @click="emit('click')"
-    >
-      <h3 v-if="note.title" class="font-bold">
+      @click="emit('click')">
+      <h3
+        v-if="note.title"
+        class="font-bold">
         {{ note.title }}
       </h3>
-      <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
-      <LabelList v-if="note.labels?.length > 0" :labels="note.labels" class="mt-2" />
+      <div
+        v-if="preview"
+        class="text-sm line-clamp-3 mt-2"
+        v-html="preview" />
+      <LabelList
+        v-if="note.labels?.length > 0"
+        :labels="note.labels"
+        class="mt-2" />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
             :locale="locale"
             :datetime="note.updatedAt"
             date-style="short"
-            time-style="short"
-          />
+            time-style="short" />
         </span>
       </footer>
     </MasonryCard>
+    <ResponsiveDialog v-model="isShowingLabels">
+      <LabelSelector v-model="localLabels" />
+    </ResponsiveDialog>
   </UContextMenu>
-  <MasonryCard
-    v-else
-    ref="cardRef"
-    class="data-[selected='true']:ring-primary!"
-    :data-selected="selected"
-    @long-press="handleLongPress"
-    @click="emit('click')"
-  >
-    <h3 v-if="note.title" class="font-bold">
-      {{ note.title }}
-    </h3>
-    <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
-    <LabelList v-if="note.labels?.length > 0" :labels="note.labels" class="mt-2" />
-    <footer class="mt-2">
-      <span class="text-xs text-neutral-500">
-        <NuxtTime
-          :locale="locale"
-          :datetime="note.updatedAt"
-          date-style="short"
-          time-style="short"
-        />
-      </span>
-    </footer>
-  </MasonryCard>
 </template>

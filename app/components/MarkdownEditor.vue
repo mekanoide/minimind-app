@@ -59,6 +59,7 @@ const editor = useEditor({
   content: content.value,
   extensions: [
     StarterKit.configure({
+      codeBlock: false,
       undoRedo: {
         depth: 100
       }

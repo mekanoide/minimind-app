@@ -152,7 +152,10 @@ export function useSync() {
    * remote `updated_at` overwrite local versions, and synced local items that
    * no longer exist remotely are deleted locally.
    */
-  async function syncRemoteChanges(): Promise<{ downloaded: number; updated: number }> {
+  async function syncRemoteChanges(): Promise<{
+    downloaded: number
+    updated: number
+  }> {
     isSyncingFromRemote.value = true
     isSyncing.value = true
     try {
@@ -207,6 +210,7 @@ export function useSync() {
     notes: {
       id: 'id',
       contextSlot: 'context_slot',
+      contextId: 'context_id',
       title: 'title',
       content: 'content',
       preview: 'preview',
@@ -217,6 +221,7 @@ export function useSync() {
     tasks: {
       id: 'id',
       contextSlot: 'context_slot',
+      contextId: 'context_id',
       title: 'title',
       description: 'description',
       completed: 'completed',
@@ -228,6 +233,7 @@ export function useSync() {
     lists: {
       id: 'id',
       contextSlot: 'context_slot',
+      contextId: 'context_id',
       title: 'title',
       items: 'items',
       createdAt: 'created_at',
@@ -236,8 +242,8 @@ export function useSync() {
     labels: {
       id: 'id',
       contextSlot: 'context_slot',
+      contextId: 'context_id',
       name: 'name',
-      color: 'color',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     }
@@ -280,7 +286,9 @@ export function useSync() {
       ) {
         remoteItem[remoteField] = new Date(Number(value)).toISOString()
       } else {
-        remoteItem[remoteField] = value
+        // Convert empty strings to null for UUID fields
+        remoteItem[remoteField] =
+          value === '' && remoteField.endsWith('_id') ? null : value
       }
     }
 
@@ -617,11 +625,13 @@ export function useSync() {
       // contextId is a local-only stable UUID — it never travels over the wire.
       // Each device resolves its own contextId by looking up the local context
       // that owns the contextSlot received from the remote item.
-      const itemSlot = (transformedItem as SyncableContent & { contextSlot?: number }).contextSlot
-      const localContextForItem = itemSlot !== undefined
-        ? await dbOps.getContext(itemSlot)
-        : null
-      const resolvedContextId = (localContextForItem as Context | null)?.id ?? ''
+      const itemSlot = (
+        transformedItem as SyncableContent & { contextSlot?: number }
+      ).contextSlot
+      const localContextForItem =
+        itemSlot !== undefined ? await dbOps.getContext(itemSlot) : null
+      const resolvedContextId =
+        (localContextForItem as Context | null)?.id ?? ''
 
       if (!localItem) {
         await dbOps.addItemWithId(table, {
@@ -692,9 +702,7 @@ export function useSync() {
   async function queueAllLocalItems() {
     const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
     for (const table of tables) {
-      const items = await db[table]
-        .filter((item) => !item.deletedAt)
-        .toArray()
+      const items = await db[table].filter((item) => !item.deletedAt).toArray()
       for (const item of items) {
         const existing = await dbOps.getChange(table, item.id)
         if (!existing) {

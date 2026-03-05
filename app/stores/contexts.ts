@@ -48,15 +48,25 @@ export const useContextsStore = defineStore('contexts', () => {
     isSwitchingContexts.value = true
   }
 
-  async function moveContentToContext(type: ContentType, ids: string[], targetContext: Context) {
+  async function moveContentToContext(
+    type: ContentType,
+    ids: string[],
+    targetContext: Context
+  ) {
     const notesStore = useNotesStore()
     const tasksStore = useTasksStore()
     const listsStore = useListsStore()
 
-    const moveActions: Record<ContentType, (ids: string[], contextId: string, slot: number) => Promise<void>> = {
-      notes: (ids, contextId, slot) => notesStore.moveNotesToAnotherContext(ids, contextId, slot),
-      tasks: (ids, contextId, slot) => tasksStore.moveTasksToAnotherContext(ids, contextId, slot),
-      lists: (ids, contextId, slot) => listsStore.moveListsToAnotherContext(ids, contextId, slot),
+    const moveActions: Record<
+      ContentType,
+      (ids: string[], contextId: string, slot: number) => Promise<void>
+    > = {
+      notes: (ids, contextId, slot) =>
+        notesStore.moveNotesToAnotherContext(ids, contextId, slot),
+      tasks: (ids, contextId, slot) =>
+        tasksStore.moveTasksToAnotherContext(ids, contextId, slot),
+      lists: (ids, contextId, slot) =>
+        listsStore.moveListsToAnotherContext(ids, contextId, slot)
     }
 
     await moveActions[type](ids, targetContext.id, targetContext.slot)
@@ -191,7 +201,11 @@ export const useContextsStore = defineStore('contexts', () => {
     ]
 
     const result = await tryCatch(() =>
-      Promise.all(defaultContexts.map((context) => dbOps.addItem('contexts', context as Context)))
+      Promise.all(
+        defaultContexts.map((context) =>
+          dbOps.addItem('contexts', context as Context)
+        )
+      )
     )
     if (!result.ok) {
       console.error('Failed to create default contexts:', result.error)
@@ -234,7 +248,9 @@ export const useContextsStore = defineStore('contexts', () => {
       color: getNextAvailableColor()
     }
 
-    const result = await tryCatch(() => dbOps.addItem('contexts', context as Context))
+    const result = await tryCatch(() =>
+      dbOps.addItem('contexts', context as Context)
+    )
     if (!result.ok) {
       console.error('Failed to add context:', result.error)
       return null
@@ -298,18 +314,22 @@ export const useContextsStore = defineStore('contexts', () => {
     // in a new context that reuses the same slot.
     const now = Date.now()
     const { db } = useDatabase()
-    const cascadeResult = await tryCatch(() =>
-      Promise.all([
-        db.notes.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
-        db.tasks.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
-        db.lists.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now }),
-        db.labels.where('contextId').equals(id).modify({ deletedAt: now, updatedAt: now })
-      ])
-    )
-    if (!cascadeResult.ok) {
-      console.error('Failed to cascade-delete context content:', cascadeResult.error)
-      return
-    }
+    await db.notes
+      .where('contextId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
+    await db.tasks
+      .where('contextId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
+    await db.lists
+      .where('contextId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
+    await db.labels
+      .where('contextId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
 
     await updateContext({ id: id, deletedAt: Date.now() })
 
@@ -371,7 +391,9 @@ export const useContextsStore = defineStore('contexts', () => {
       position: index
     }))
 
-    const result = await tryCatch(() => dbOps.updateInBulk('contexts', updatedContexts))
+    const result = await tryCatch(() =>
+      dbOps.updateInBulk('contexts', updatedContexts)
+    )
     if (!result.ok) {
       console.error('Failed to update context order:', result.error)
     }

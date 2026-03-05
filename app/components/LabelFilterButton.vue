@@ -29,7 +29,7 @@ onMounted(() => {
     <UButton
       :aria-label="t('filter_by_labels')"
       icon="i-tabler-tag"
-      variant="outline"
+      variant="ghost"
       color="neutral"
       size="xl"
     />
@@ -39,20 +39,23 @@ onMounted(() => {
           <h3 class="font-bold text-neutral-500 mb-2">
             {{ t('filter_by_labels') }}
           </h3>
-          <UButton
-            v-for="label in labelsStore.labels"
-            :key="label.id"
-            class="w-full flex text-left justify-between items-center"
-            :class="{
-              'text-primary': model.includes(label.id)
-            }"
-            variant="ghost"
-            color="neutral"
-            :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
-            size="xl"
-            :label="`#${label.name}`"
-            @click="toggleLabel(label.id)"
-          />
+          <div v-if="labelsStore.labels.length > 0">
+            <UButton
+              v-for="label in labelsStore.labels"
+              :key="label.id"
+              class="w-full flex text-left justify-between items-center"
+              :class="{
+                'text-primary': model.includes(label.id)
+              }"
+              variant="ghost"
+              color="neutral"
+              :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
+              size="xl"
+              :label="`#${label.name}`"
+              @click="toggleLabel(label.id)"
+            />
+          </div>
+          <EmptyNotice v-else :title="$t('no_labels')" />
         </div>
         <USeparator v-if="hasActiveFilters" />
         <UButton

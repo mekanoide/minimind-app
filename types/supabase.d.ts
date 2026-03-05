@@ -80,7 +80,7 @@ export type RemoteContext = Omit<RemoteBase, 'context_slot'> & {
   position: number
 }
 
-export type RemoteLabel = Omit<RemoteBase, 'context_slot'> & {
+export type RemoteLabel = RemoteBase & {
   name: string | null
 }
 

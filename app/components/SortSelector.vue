@@ -34,7 +34,7 @@ function handleToggleSortOrder() {
     <UButton
       :aria-label="$t('sort_order')"
       icon="i-tabler-filter-2"
-      variant="outline"
+      variant="ghost"
       color="neutral"
       size="xl"
     />

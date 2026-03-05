@@ -132,14 +132,18 @@ watchDebounced(
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
           />
-          <!--           <UButton
-            variant="ghost"
-            color="neutral"
-            icon="i-tabler-tag"
-            class="text-inherit"
-            :aria-label="$t('manage_labels')"
-            @click="isShowingLabels = true"
-          /> -->
+          <ResponsivePopover v-model="isShowingLabels">
+            <UButton
+              variant="ghost"
+              color="neutral"
+              icon="i-tabler-tag"
+              class="text-inherit"
+              :aria-label="$t('manage_labels')"
+            />
+            <template #content>
+              <LabelSelector v-if="task && task.labels" v-model="task.labels" />
+            </template>
+          </ResponsivePopover>
           <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
             <UButton
               variant="ghost"
@@ -150,9 +154,6 @@ watchDebounced(
             />
           </ResponsiveMenu>
         </template>
-        <ResponsiveDialog v-model="isShowingLabels">
-          <LabelSelector v-if="task" v-model="task.labels" />
-        </ResponsiveDialog>
       </DocumentHeader>
       <DocumentSearchBar v-else />
     </Transition>

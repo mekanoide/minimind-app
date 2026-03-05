@@ -101,6 +101,7 @@ export const useNotesStore = defineStore('notes', () => {
 
     const newNote: Partial<Note> = {
       title: newTitle,
+      labels: [],
       contextSlot: contextsStore.currentContext.slot,
       contextId: contextsStore.currentContext.id
     }
@@ -174,7 +175,11 @@ export const useNotesStore = defineStore('notes', () => {
     }
   }
 
-  async function moveNotesToAnotherContext(ids: string[], contextId: string, slot: number) {
+  async function moveNotesToAnotherContext(
+    ids: string[],
+    contextId: string,
+    slot: number
+  ) {
     for (const id of ids) {
       await updateNote({ id, contextId, contextSlot: slot })
     }

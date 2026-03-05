@@ -90,7 +90,7 @@ function handleEndDrag() {
     <DashboardHeader :title="$t('tasks.title')">
       <template #left>
         <SearchBar v-model="searchQuery" />
-        <!-- <LabelFilterButton v-model="selectedLabels" /> -->
+        <LabelFilterButton v-model="selectedLabels" />
       </template>
       <template #right>
         <UButton
@@ -136,7 +136,9 @@ function handleEndDrag() {
             @end="handleEndDrag"
           >
             <template #item="{ element: task, index }">
-              <TaskPreview :task="task" :index="index" />
+              <div data-draggable>
+                <TaskPreview :task="task" :index="index" />
+              </div>
             </template>
           </draggable>
           <EmptyNotice

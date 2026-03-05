@@ -10,7 +10,7 @@ export type Base = {
 
 export type Priority = 'low' | 'medium' | 'high' | null
 
-export type Context = Omit<Base, 'contextSlot'> & {
+export type Context = Omit<Base, 'contextSlot' | 'contextId'> & {
   slot: number
   name: string
   color: string

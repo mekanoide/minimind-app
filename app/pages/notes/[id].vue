@@ -64,10 +64,6 @@ function handleMoveToAnotherContext() {
   contextsStore.openContextSwitcherForMove('notes', [note.value.id])
 }
 
-function handleManageLabels() {
-  isShowingLabels.value = true
-}
-
 async function handleUpdateNote() {
   if (!note.value || !note.value.id) return
 
@@ -81,7 +77,11 @@ async function handleUpdateNote() {
 
 onMounted(async () => {
   const noteId = route.params.id as string
-  note.value = await notesStore.getNoteById(noteId)
+  const loadedNote = await notesStore.getNoteById(noteId)
+  if (loadedNote) {
+    loadedNote.labels = loadedNote.labels ?? []
+  }
+  note.value = loadedNote
 })
 
 function handleBack() {
@@ -161,13 +161,17 @@ watchDebounced(
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
           />
-          <!--           <UButton
-            variant="ghost"
-            icon="i-tabler-tag"
-            class="text-inherit"
-            :aria-label="$t('manage_labels')"
-            @click="handleManageLabels"
-          /> -->
+          <ResponsivePopover v-model="isShowingLabels">
+            <UButton
+              variant="ghost"
+              icon="i-tabler-tag"
+              class="text-inherit"
+              :aria-label="$t('manage_labels')"
+            />
+            <template #content>
+              <LabelSelector v-if="note" v-model="note.labels" />
+            </template>
+          </ResponsivePopover>
           <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
             <UButton
               variant="ghost"
@@ -177,9 +181,6 @@ watchDebounced(
             />
           </ResponsiveMenu>
         </template>
-        <ResponsiveDialog v-model="isShowingLabels">
-          <LabelSelector v-if="note" v-model="note.labels" />
-        </ResponsiveDialog>
       </DocumentHeader>
       <DocumentSearchBar v-else />
     </Transition>
