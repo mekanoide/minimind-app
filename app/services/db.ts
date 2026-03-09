@@ -58,6 +58,20 @@ db.version(9).upgrade(async (tx) => {
   }
 })
 
+db.version(10).upgrade(async (tx) => {
+  // Initialize viewMode on existing contexts
+  const contexts = await tx.table('contexts').toArray()
+  for (const context of contexts) {
+    await tx.table('contexts').update(context.id, { tasksProgressMode: 'list' })
+  }
+
+  // Initialize progress on existing tasks
+  const tasks = await tx.table('tasks').toArray()
+  for (const task of tasks) {
+    await tx.table('tasks').update(task.id, { progress: null })
+  }
+})
+
 await Promise.all([
   db.notes.count(),
   db.lists.count(),

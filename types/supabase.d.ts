@@ -78,6 +78,7 @@ export type RemoteContext = Omit<RemoteBase, 'context_slot'> & {
   name: string | null
   color: string
   position: number
+  tasks_progress_mode: string | null
 }
 
 export type RemoteLabel = RemoteBase & {
@@ -110,6 +111,7 @@ export type RemoteTask = RemoteBase & {
   completed: boolean
   position: number
   due_date: string
+  progress: string | null
 }
 
 export type RemoteChangePayload = {

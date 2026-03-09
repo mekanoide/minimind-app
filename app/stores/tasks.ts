@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Priority, Task } from '../../types/content'
+import type { Priority, Progress, Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useContextsStore } from './contexts'
 import { liveQuery } from 'dexie'
@@ -79,6 +79,42 @@ export const useTasksStore = defineStore('tasks', () => {
     return tasks.value
   })
 
+  /** Tasks in the "pending" kanban column. */
+  const pendingKanbanTasks = computed(() =>
+    tasks.value
+      .filter((t) => t.progress === 'pending' && !t.completed)
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  )
+
+  /** Tasks in the "ready" kanban column. */
+  const readyTasks = computed(() =>
+    tasks.value
+      .filter((t) => t.progress === 'ready' && !t.completed)
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  )
+
+  /** Tasks in the "doing" kanban column. */
+  const doingTasks = computed(() =>
+    tasks.value
+      .filter((t) => t.progress === 'doing' && !t.completed)
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  )
+
+  /** Tasks in the "done" kanban column. */
+  const doneTasks = computed(() =>
+    tasks.value
+      .filter((t) => t.progress === 'done')
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  )
+
+  /** All kanban columns grouped by progress state. */
+  const kanbanColumns = computed(() => ({
+    pending: pendingKanbanTasks.value,
+    ready: readyTasks.value,
+    doing: doingTasks.value,
+    done: doneTasks.value
+  }))
+
   async function getTaskById(id: string) {
     const task = await dbOps.getItemById<Task>('tasks', id)
     return task ? { ...task, labels: task.labels ?? [] } : null
@@ -94,7 +130,8 @@ export const useTasksStore = defineStore('tasks', () => {
       dueDate: payload.dueDate || undefined,
       completed: false,
       labels: [],
-      position: tasks.value.length
+      position: tasks.value.length,
+      progress: payload.progress ?? null
     }
 
     const result = await tryCatch(() => dbOps.addItem('tasks', newTask))
@@ -176,6 +213,51 @@ export const useTasksStore = defineStore('tasks', () => {
     }
   }
 
+  /**
+   * Moves a task to a different kanban column, updating its progress and completed fields.
+   * Moving to 'done' sets completed to true; any other column sets it to false.
+   *
+   * @param taskId - The ID of the task to move.
+   * @param newProgress - The target kanban column.
+   */
+  async function moveTaskToColumn(taskId: string, newProgress: Progress) {
+    const completed = newProgress === 'done'
+    await updateTask({ id: taskId, progress: newProgress, completed })
+  }
+
+  /**
+   * Migrates all tasks without a progress value to kanban states based on their completed field.
+   * Incomplete tasks go to 'pending', completed tasks go to 'done'.
+   * Idempotent: tasks that already have a progress value are skipped.
+   */
+  async function migrateTasksToKanban() {
+    for (const task of tasks.value) {
+      if (task.progress === null || task.progress === undefined) {
+        const progress: Progress = task.completed ? 'done' : 'pending'
+        await updateTask({ id: task.id, progress })
+      }
+    }
+  }
+
+  /**
+   * Updates the position of tasks within a single kanban column after drag-and-drop.
+   *
+   * @param columnTasks - The reordered array of tasks in the column.
+   */
+  async function updateKanbanColumnOrder(columnTasks: Task[]) {
+    const updatedTasks = columnTasks.map((task, index) => ({
+      ...task,
+      position: index,
+      updatedAt: Date.now()
+    }))
+    const result = await tryCatch(() =>
+      Promise.all(updatedTasks.map((task) => dbOps.updateItem('tasks', task)))
+    )
+    if (!result.ok) {
+      console.error('Failed to update kanban column order:', result.error)
+    }
+  }
+
   async function updateTaskOrder(items: Task[]) {
     const updatedTasks = items.map((task, index) => ({
       ...task,
@@ -197,12 +279,20 @@ export const useTasksStore = defineStore('tasks', () => {
     sortedPendingTasks,
     sortedCompletedTasks,
     filteredTasks,
+    kanbanColumns,
+    pendingKanbanTasks,
+    readyTasks,
+    doingTasks,
+    doneTasks,
     getTaskById,
     addNewTask,
     updateTask,
     removeTask,
     restoreTask,
     moveTasksToAnotherContext,
-    updateTaskOrder
+    updateTaskOrder,
+    moveTaskToColumn,
+    migrateTasksToKanban,
+    updateKanbanColumnOrder
   }
 })

@@ -6,6 +6,7 @@ const title = ref<string>('')
 const date = ref<number | undefined>()
 const priority = ref<Priority | null>(null)
 const tasksStore = useTasksStore()
+const contextsStore = useContextsStore()
 
 const titleInputRef = useTemplateRef('titleInputRef')
 
@@ -15,10 +16,12 @@ const emit = defineEmits<{
 
 async function handleCreateTask(): Promise<void> {
   if (title.value.trim()) {
+    const defaultProgress = contextsStore.currentTasksProgressMode === 'kanban' ? 'pending' : null
     await tasksStore.addNewTask({
       title: title.value,
       dueDate: date.value || undefined,
-      priority: priority.value || null
+      priority: priority.value || null,
+      progress: defaultProgress
     })
     title.value = ''
     date.value = undefined

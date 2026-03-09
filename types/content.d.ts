@@ -10,11 +10,16 @@ export type Base = {
 
 export type Priority = 'low' | 'medium' | 'high' | null
 
+export type Progress = 'pending' | 'ready' | 'doing' | 'done'
+
+export type TasksProgressMode = 'list' | 'kanban'
+
 export type Context = Omit<Base, 'contextSlot' | 'contextId'> & {
   slot: number
   name: string
   color: string
   position: number
+  tasksProgressMode?: TasksProgressMode
 }
 
 export type Label = Base & {
@@ -53,6 +58,7 @@ export type Task = Base & {
   labels?: string[]
   dueDate?: number
   position: number
+  progress?: Progress | null
 }
 
 export type Reference = Omit<Base, 'contextSlot'> & {

@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import type { Context } from '../../types/content'
+import type { Context, TasksProgressMode } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'
@@ -376,6 +376,27 @@ export const useContextsStore = defineStore('contexts', () => {
     localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
   }
 
+  /** The tasks progress mode of the current context ('list' or 'kanban'). Defaults to 'list'. */
+  const currentTasksProgressMode = computed<TasksProgressMode>(() =>
+    currentContext.value?.tasksProgressMode ?? 'list'
+  )
+
+  /**
+   * Sets the tasks progress mode of a context. When switching to kanban, migrates
+   * existing tasks so they get an initial progress value.
+   *
+   * @param contextId - The ID of the context to update.
+   * @param mode - The target mode ('list' or 'kanban').
+   */
+  async function setTasksProgressMode(contextId: string, mode: TasksProgressMode) {
+    await updateContext({ id: contextId, tasksProgressMode: mode })
+
+    if (mode === 'kanban') {
+      const tasksStore = useTasksStore()
+      await tasksStore.migrateTasksToKanban()
+    }
+  }
+
   /**
    * Updates the order of contexts.
    *
@@ -420,6 +441,8 @@ export const useContextsStore = defineStore('contexts', () => {
     restoreContext,
     deleteContextBySlot,
     setCurrentContext,
-    updateContextOrder
+    updateContextOrder,
+    currentTasksProgressMode,
+    setTasksProgressMode
   }
 })

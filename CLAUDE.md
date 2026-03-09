@@ -17,8 +17,6 @@ Minimind is a offline-first PWA that manages notes, tasks and lists. It comes wi
 
 ## Architecture
 
-[Claude maps out file structure and tries identifying architectural patterns]
-
 ## Code Style
 
 - Always use an error handling approach that makes errors understandable by the user.

@@ -49,6 +49,15 @@ tasks:
   no_pending_tasks: No hay tareas pendientes
   show_completed_tasks: Mostrar tareas completadas
   hide_completed_tasks: Ocultar tareas completadas
+  view_list: Vista de lista
+  view_kanban: Vista Kanban
+  kanban:
+    progress: Progreso
+    pending: Pendiente
+    ready: Listo
+    doing: En curso
+    done: Hecho
+    no_tasks_in_column: No hay tareas
 
 contexts:
   selector_title: Seleccionar contexto

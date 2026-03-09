@@ -204,6 +204,7 @@ export function useSync() {
       name: 'name',
       position: 'position',
       color: 'color',
+      tasksProgressMode: 'tasks_progress_mode',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     },
@@ -227,6 +228,7 @@ export function useSync() {
       completed: 'completed',
       dueDate: 'due_date',
       position: 'position',
+      progress: 'progress',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     },

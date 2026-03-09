@@ -15,6 +15,9 @@ definePageMeta({
 const { t } = useI18n()
 
 const tasksStore = useTasksStore()
+const contextsStore = useContextsStore()
+
+const isKanbanMode = computed(() => contextsStore.currentTasksProgressMode === 'kanban')
 
 const isShowingQuickTask = ref<boolean>(false)
 const isDragging = ref<boolean>(false)
@@ -91,6 +94,7 @@ function handleEndDrag() {
       <template #left>
         <SearchBar v-model="searchQuery" />
         <LabelFilterButton v-model="selectedLabels" />
+        <ViewModeToggle />
       </template>
       <template #right>
         <UButton
@@ -114,7 +118,9 @@ function handleEndDrag() {
       </div>
       <EmptyNotice v-else :title="$t('search_no_results')" />
     </div>
-    <!-- Pending tasks -->
+    <!-- Kanban view -->
+    <KanbanBoard v-else-if="isKanbanMode" />
+    <!-- List view -->
     <UTabs
       v-else
       :items="items"

@@ -28,7 +28,7 @@ const searchStore = useSearchStore()
 
 const lowlight = createLowlight(all)
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 lowlight.register('html', html)
 lowlight.register('js', js)
@@ -136,18 +136,6 @@ const textOptions = [
 ]
 
 const textValue = ref<string>('normal')
-
-const characters = computed(() => {
-  return new Intl.NumberFormat(locale.value).format(
-    editor.value?.storage.characterCount.characters() as number
-  )
-})
-
-const words = computed(() => {
-  return new Intl.NumberFormat(locale.value).format(
-    editor.value?.storage.characterCount.words() as number
-  )
-})
 
 watch(textValue, () => {
   textOptions.find((item) => item.value === textValue.value)?.onClick()
