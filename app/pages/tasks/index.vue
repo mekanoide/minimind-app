@@ -2,7 +2,7 @@
 import type { TabsItem } from '@nuxt/ui'
 import type { Task } from '../../../types/content'
 import { useTasksStore } from '../../stores/tasks'
-import draggable from 'vuedraggable'
+import { VueDraggable } from 'vue-draggable-plus'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -124,23 +124,22 @@ function handleEndDrag() {
     >
       <template #pending>
         <section>
-          <draggable
+          <VueDraggable
             v-if="pendingTasks.length > 0"
             v-model="pendingTasks"
             :animation="200"
             :delay="200"
             ghost-class="ghost"
             chosen-class="chosen"
-            item-key="id"
             @start="handleStartDrag"
             @end="handleEndDrag"
           >
-            <template #item="{ element: task, index }">
-              <div data-draggable>
-                <TaskPreview :task="task" :index="index" />
-              </div>
-            </template>
-          </draggable>
+            <TaskPreview
+              v-for="task in pendingTasks"
+              :key="task.id"
+              :task="task"
+            />
+          </VueDraggable>
           <EmptyNotice
             v-else
             class="mt-4"

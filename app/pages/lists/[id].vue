@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useListsStore } from '../../stores/lists'
 import type { List, ListItem } from '../../../types/content'
-import draggable from 'vuedraggable'
+import { VueDraggable } from 'vue-draggable-plus'
 
 definePageMeta({
   layout: 'headerless'
@@ -295,7 +295,7 @@ watchDebounced(
       <DocumentSearchBar v-else />
     </Transition>
     <div class="flex flex-col px-4 pb-4 mt-20">
-      <draggable
+      <VueDraggable
         v-if="list"
         v-model="listItems"
         class="flex-1 overflow-y-auto"
@@ -303,22 +303,20 @@ watchDebounced(
         :delay="200"
         ghost-class="ghost"
         chosen-class="chosen"
-        item-key="id"
         tag="ul"
       >
-        <template #item="{ element: listItem, index }">
-          <ListItem
-            :model-value="listItem"
-            :index="index"
-            :highlight-term="
-              searchStore.isOpen ? searchStore.searchTerm : undefined
-            "
-            :data-list-item-index="index"
-            @update:model-value="handleItemUpdate(listItem, index)"
-            @edit="handleEditItem(index)"
-          />
-        </template>
-      </draggable>
+        <ListItem
+          v-for="(listItem, index) in listItems"
+          :key="index"
+          :model-value="listItem"
+          :highlight-term="
+            searchStore.isOpen ? searchStore.searchTerm : undefined
+          "
+          :data-list-item-index="index"
+          @update:model-value="handleItemUpdate(listItem, index)"
+          @edit="handleEditItem(index)"
+        />
+      </VueDraggable>
       <NewListItem
         class="py-4 sticky bottom-0 z-0 dark:bg-neutral-900 bg-neutral-200"
         :disabled="listItems.length >= 999"

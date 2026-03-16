@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
 import type { Context } from '../../types/content'
-import draggable from 'vuedraggable'
+import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_CONTEXTS } from '../constants/contexts'
 
 const contextsStore = useContextsStore()
@@ -60,19 +60,21 @@ function handleAddNewContext() {
         </UButton>
       </li>
     </ul> -->
-    <draggable
+    <VueDraggable
       v-model="contexts"
       :animation="200"
       :delay="200"
       ghost-class="ghost"
       chosen-class="chosen"
       class="space-y-2"
-      item-key="id"
     >
-      <template #item="{ element: context }">
-        <ContextItem :context="context" @select="isOpen = false" />
-      </template>
-    </draggable>
+      <ContextItem
+        v-for="context in contexts"
+        :key="context.id"
+        :context="context"
+        @select="isOpen = false"
+      />
+    </VueDraggable>
     <footer class="flex justify-center">
       <UButton
         color="neutral"
