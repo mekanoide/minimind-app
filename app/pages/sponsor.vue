@@ -1,15 +1,13 @@
-<script lang="ts" setup></script>
+<script lang="ts" setup>
+definePageMeta({
+  layout: 'headerless'
+})
+</script>
 
 <template>
-  <div
-    class="space-y-4 mx-auto"
-    style="width: min(100%, 80ch)"
-  >
+  <div class="py-8 px-4 space-y-4 mx-auto" style="width: min(100%, 80ch)">
     <h1 class="font-bold text-3xl">{{ $t('support.title') }}</h1>
-    <p
-      v-for="(p, index) in $tm('support.description')"
-      :key="index"
-    >
+    <p v-for="(p, index) in $tm('support.description')" :key="index">
       {{ $rt(p) }}
     </p>
     <UButton

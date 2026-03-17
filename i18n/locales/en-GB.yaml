@@ -140,6 +140,7 @@ support:
   description:
     - I created Minimind as a small, ethical, European alternative to a bunch of note-taking and task management tools that I don't fully like. They are either too big and cumbersome (and in process of enshittification in many cases), or they belong to large corporations that I increasingly dislike dealing with.
     - If you like Minimind (or the idea!) and want to help me continue to evolve and improve it, you can leave a donation. I will be eternally grateful.
+  reminder: If you like Minimind, perhaps you could make a donation to help keep the project afloat.
   support_on_kofi: Support me on Ko-fi
 
 home: Home

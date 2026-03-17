@@ -67,6 +67,7 @@ useDynamicFavicon()
       :height="4" />
     <ContextSelector />
     <ConfirmationDialog />
+    <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition
