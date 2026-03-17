@@ -14,10 +14,9 @@ const contextsStore = useContextsStore()
 const { t } = useI18n()
 const searchStore = useSearchStore()
 
-const note = ref<Note | null>(null)
+const note = ref<Note>()
 const isInitialLoad = ref<boolean>(true)
 const isShowingMenu = ref<boolean>(false)
-const isShowingLabels = ref<boolean>(false)
 
 const menuItems = [
   {
@@ -161,17 +160,7 @@ watchDebounced(
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
           />
-          <ResponsivePopover v-model="isShowingLabels">
-            <UButton
-              variant="ghost"
-              icon="i-tabler-tag"
-              class="text-inherit"
-              :aria-label="$t('manage_labels')"
-            />
-            <template #content>
-              <LabelSelector v-if="note" v-model="note.labels" />
-            </template>
-          </ResponsivePopover>
+          <LabelSelectionButton v-if="note" v-model="note.labels" />
           <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
             <UButton
               variant="ghost"

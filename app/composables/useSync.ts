@@ -8,6 +8,7 @@ import type {
 import { db } from '../services/db'
 import type { Context } from '../../types/content'
 import { tryCatch } from '../utils/result'
+import { resolveUploadAction } from '../utils/syncDecisions'
 
 /** Delay before uploading local changes after the last edit (ms). */
 const DEBOUNCE_INTERVAL = 5000
@@ -399,61 +400,67 @@ export function useSync() {
       return 'error'
     }
 
-    if (localContext.deletedAt !== null) {
-      if (remoteContext) {
-        const { error } = await supabase
-          .from('contexts')
-          .delete()
-          .eq('slot', localContext.slot)
-
-        if (error) {
-          console.error(error)
-          return 'error'
-        }
-        return 'uploaded'
-      }
-      return 'skipped'
-    }
-
     // Never-synced local context should not overwrite existing remote data
     // (e.g. auto-created default context on a new device)
     if (localContext.syncedAt === null && remoteContext) {
       return 'skipped'
     }
 
-    if (!remoteContext) {
-      const remoteData = await transformToSupabase('contexts', localContext)
-      const { error } = await supabase
-        .from('contexts')
-        .insert(remoteData as never)
+    const remoteUpdatedAt = remoteContext
+      ? new Date(remoteContext.updated_at).getTime()
+      : null
 
-      if (error) {
-        console.error(error)
-        return 'error'
+    const action = resolveUploadAction(localContext, !!remoteContext, remoteUpdatedAt)
+
+    switch (action) {
+      case 'delete-remote': {
+        const { error } = await supabase
+          .from('contexts')
+          .delete()
+          .eq('slot', localContext.slot)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
+        return 'uploaded'
       }
-
-      await dbOps.markSynced('contexts', id)
-      return 'uploaded'
-    }
-
-    const remoteUpdatedAt = new Date(remoteContext.updated_at).getTime()
-
-    if (localContext.updatedAt > remoteUpdatedAt) {
-      const remoteData = await transformToSupabase('contexts', localContext)
-      const { error } = await supabase
-        .from('contexts')
-        .update(remoteData as never)
-        .eq('slot', localContext.slot)
-      if (error) {
-        console.error(error)
-        return 'error'
+      case 'delete-local': {
+        await dbOps.deleteItem('contexts', id)
+        return 'skipped'
       }
-      await dbOps.markSynced('contexts', id)
-      return 'uploaded'
+      case 'insert': {
+        const remoteData = await transformToSupabase('contexts', localContext)
+        const { error } = await supabase
+          .from('contexts')
+          .insert(remoteData as never)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
+        await dbOps.markSynced('contexts', id)
+        return 'uploaded'
+      }
+      case 'update': {
+        const remoteData = await transformToSupabase('contexts', localContext)
+        const { error } = await supabase
+          .from('contexts')
+          .update(remoteData as never)
+          .eq('slot', localContext.slot)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
+        await dbOps.markSynced('contexts', id)
+        return 'uploaded'
+      }
+      case 'mark-synced': {
+        await dbOps.markSynced('contexts', id)
+        return 'skipped'
+      }
+      case 'skip':
+      default:
+        return 'skipped'
     }
-
-    await dbOps.markSynced('contexts', id)
-    return 'skipped'
   }
 
   async function uploadItems(table: TableKey, ids: string[]) {
@@ -488,8 +495,14 @@ export function useSync() {
       return 'error'
     }
 
-    if (localItem.deletedAt !== null) {
-      if (remoteItem) {
+    const remoteUpdatedAt = remoteItem
+      ? new Date(remoteItem.updated_at).getTime()
+      : null
+
+    const action = resolveUploadAction(localItem, !!remoteItem, remoteUpdatedAt)
+
+    switch (action) {
+      case 'delete-remote': {
         const { error } = await supabase.from(table).delete().eq('id', id)
         if (error) {
           console.error(error)
@@ -497,40 +510,41 @@ export function useSync() {
         }
         return 'uploaded'
       }
-      return 'skipped'
-    }
-
-    if (!remoteItem) {
-      const remoteData = await transformToSupabase(table, localItem)
-      const { error } = await supabase.from(table).insert(remoteData as never)
-
-      if (error) {
-        console.error(error)
-        return 'error'
+      case 'delete-local': {
+        await dbOps.deleteItem(table, id)
+        return 'skipped'
       }
-
-      await dbOps.markSynced(table, id)
-      return 'uploaded'
-    }
-
-    const remoteUpdatedAt = new Date(remoteItem.updated_at).getTime()
-
-    if (localItem.updatedAt > remoteUpdatedAt) {
-      const remoteData = await transformToSupabase(table, localItem)
-      const { error } = await supabase
-        .from(table)
-        .update(remoteData as never)
-        .eq('id', id)
-      if (error) {
-        console.error(error)
-        return 'error'
+      case 'insert': {
+        const remoteData = await transformToSupabase(table, localItem)
+        const { error } = await supabase.from(table).insert(remoteData as never)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
+        await dbOps.markSynced(table, id)
+        return 'uploaded'
       }
-      await dbOps.markSynced(table, id)
-      return 'uploaded'
+      case 'update': {
+        const remoteData = await transformToSupabase(table, localItem)
+        const { error } = await supabase
+          .from(table)
+          .update(remoteData as never)
+          .eq('id', id)
+        if (error) {
+          console.error(error)
+          return 'error'
+        }
+        await dbOps.markSynced(table, id)
+        return 'uploaded'
+      }
+      case 'mark-synced': {
+        await dbOps.markSynced(table, id)
+        return 'skipped'
+      }
+      case 'skip':
+      default:
+        return 'skipped'
     }
-
-    await dbOps.markSynced(table, id)
-    return 'skipped'
   }
 
   async function downloadContexts() {
@@ -698,11 +712,12 @@ export function useSync() {
    * Queues all existing local items for upload.
    * Called before the first fullSync after login to ensure pre-existing
    * local content gets uploaded before the remote download can delete it.
+   * Includes soft-deleted items so that offline deletions are propagated.
    */
   async function queueAllLocalItems() {
     const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
     for (const table of tables) {
-      const items = await db[table].filter((item) => !item.deletedAt).toArray()
+      const items = await db[table].toArray()
       for (const item of items) {
         const existing = await dbOps.getChange(table, item.id)
         if (!existing) {
