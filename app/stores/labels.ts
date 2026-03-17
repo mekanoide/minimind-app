@@ -63,6 +63,8 @@ export const useLabelsStore = defineStore('labels', () => {
   async function addNewLabel(name: string): Promise<Label | null> {
     const normalizedName = name.trim().toLowerCase()
 
+    if (!normalizedName) return null
+
     const existingLabel = labels.value.find(
       (label: Label) => label.name.toLowerCase() === normalizedName
     )
@@ -73,7 +75,7 @@ export const useLabelsStore = defineStore('labels', () => {
     if (!contextsStore.currentContext) return null
 
     const newLabel: Partial<Label> = {
-      name: name,
+      name: normalizedName,
       contextSlot: contextsStore.currentContext.slot,
       contextId: contextsStore.currentContext.id
     }

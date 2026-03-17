@@ -9,23 +9,20 @@ const props = defineProps<{
 const labelsStore = useLabelsStore()
 
 const labels = computed(() => {
-  return props.labels.map((id) =>
-    labelsStore.labels.find((label: Label) => label.id === id)
-  )
+  return props.labels
+    .map((id) => labelsStore.labels.find((label: Label) => label.id === id))
+    .filter((label): label is Label => label !== undefined)
 })
 </script>
 
 <template>
-  <ul
-    v-if="labels && labels.length > 0"
-    class="flex gap-1"
-  >
+  <ul v-if="labels && labels.length > 0" class="flex gap-1">
     <li
       v-for="label in labels"
-      :key="label?.id"
-      class="text-sm border border-neutral-700 rounded-3xl px-2 py-1"
+      :key="label.id"
+      class="text-xs border border-neutral-900/20 dark:border-neutral-100/20 rounded-3xl px-2 py-1"
     >
-      <span class="text-neutral-500">#</span>{{ label?.name }}
+      {{ label.name }}
     </li>
   </ul>
 </template>
