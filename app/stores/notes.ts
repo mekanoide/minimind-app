@@ -1,76 +1,15 @@
 import { defineStore } from 'pinia'
 import type { Note } from '../../types/content'
 import type { SortByOption } from '../../types/sorting'
-import { useDatabase } from '../composables/useDatabase'
-import { useContextsStore } from '../stores/contexts'
-import { liveQuery } from 'dexie'
-import { tryCatch } from '../utils/result'
+import { useEntityStore } from '../composables/useEntityStore'
 
 export const useNotesStore = defineStore('notes', () => {
-  const dbOps = useDatabase()
-  const contextsStore = useContextsStore()
-
-  const notes = ref<Note[]>([])
-  const sortBy = ref<string>('modification')
-  const sortOrder = ref<string>('desc')
-
-  let subscription: { unsubscribe: () => void } | null = null
-
-  function subscribe(contextId: string) {
-    if (subscription) {
-      subscription.unsubscribe()
-    }
-
-    const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Note>('notes', contextId)
-    )
-
-    subscription = observable.subscribe((newNotes) => {
-      notes.value = newNotes
-    })
-  }
-
-  // Resubscribe to notes when the current context changes
-  watch(
-    () => contextsStore.currentContext?.id,
-    (contextId) => {
-      if (contextId !== undefined) {
-        subscribe(contextId)
-      }
-    },
-    { immediate: true }
-  )
-
-  /**
-   * Mapping of sort options to sorting functions.
-   */
-  const sortStrategies: { [key: string]: (a: Note, b: Note) => number } = {
-    modification: (a: Note, b: Note) => a.updatedAt - b.updatedAt,
-    creation: (a: Note, b: Note) => a.createdAt - b.createdAt,
-    title: (a: Note, b: Note) => b.title.localeCompare(a.title) as number
-  }
-
-  const favouriteNotes = computed(() => notes.value.filter((n) => n.favourite))
-
-  const regularNotes = computed(() => notes.value.filter((n) => !n.favourite))
-
-  const sortedFavouriteNotes = computed(() => {
-    const sorted = [...favouriteNotes.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
-  })
-
-  const sortedRegularNotes = computed(() => {
-    const sorted = [...regularNotes.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
-  })
-
   /**
    * Creates a preview of the given content string.
    * If the content is longer than previewLength, it will be truncated
    * and '...' will be appended to the end of the string.
    * @param {string | undefined} content - The string to create a preview of.
    * @returns {string} A preview of the content string.
-   * @private
    */
   function createPreview(content: string | undefined): string {
     if (!content) return ''
@@ -81,146 +20,139 @@ export const useNotesStore = defineStore('notes', () => {
     }`
   }
 
-  function subscribeToNotes(contextId: string) {
-    const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Note>('notes', contextId)
-    )
-
-    observable.subscribe((newNotes) => {
-      notes.value = newNotes
+  const {
+    items: notes,
+    sortBy,
+    sortOrder,
+    sortItems,
+    getById,
+    add,
+    update,
+    remove,
+    removeBulk,
+    restore,
+    restoreBulk,
+    moveToContext,
+    toggleFavourite,
+    toggleFavouriteBulk,
+    setSortBy: _setSortBy,
+    toggleSortOrder,
+    loadSortPreferences
+  } = useEntityStore<Note>({
+    table: 'notes',
+    sortPreferencePrefix: 'notes',
+    sortStrategies: {
+      title: (a: Note, b: Note) => b.title.localeCompare(a.title) as number
+    },
+    beforeUpdate: (updates) => ({
+      ...updates,
+      preview: createPreview(updates.content)
     })
-  }
+  })
 
+  const sortedFavouriteNotes = computed(() => {
+    return sortItems(notes.value.filter((n) => n.favourite))
+  })
+
+  const sortedRegularNotes = computed(() => {
+    return sortItems(notes.value.filter((n) => !n.favourite))
+  })
+
+  /**
+   * Retrieves a note by its ID.
+   * @param id - The note ID
+   * @returns The note or null if not found
+   */
   async function getNoteById(id: string): Promise<Note | null> {
-    const note = await dbOps.getItemById<Note>('notes', id)
-    return note ?? null
+    return getById(id)
   }
 
+  /**
+   * Adds a new note with the given title in the current context.
+   * @param newTitle - The title of the new note
+   * @returns The created note or null on failure
+   */
   async function addNewNote(newTitle: string): Promise<Note | null> {
-    if (!contextsStore.currentContext) return null
-
-    const newNote: Partial<Note> = {
-      title: newTitle,
-      labels: [],
-      contextSlot: contextsStore.currentContext.slot,
-      contextId: contextsStore.currentContext.id
-    }
-
-    const result = await tryCatch(() => dbOps.addItem('notes', newNote))
-    if (!result.ok) {
-      console.error('Failed to add note:', result.error)
-      return null
-    }
-    return result.value as Note
+    return add({ title: newTitle, labels: [] } as Partial<Note>)
   }
 
   /**
    * Updates a note in the database.
-   * @param id - The ID of the note to update.
    * @param updates - An object containing the fields to update.
    * @returns A promise that resolves when the note is updated.
    */
-  async function updateNote(
-    updates: Partial<Note & { id: string }>
-  ): Promise<void> {
-    if (!updates.id) return
-    const id = updates.id
-
-    const safeUpdates = {
-      ...updates,
-      preview: createPreview(updates.content)
-    }
-    const result = await tryCatch(() => dbOps.updateItem('notes', safeUpdates))
-    if (!result.ok) {
-      console.error('Failed to update note:', result.error)
-      return
-    }
-
-    const index = notes.value.findIndex((n) => n.id === id)
-    if (index !== -1 && notes.value[index] !== undefined) {
-      notes.value[index] = { ...notes.value[index], ...safeUpdates }
-    }
-    if (updates.deletedAt === null) {
-      notes.value.push(result.value as Note)
-    }
+  async function updateNote(updates: Partial<Note & { id: string }>): Promise<void> {
+    return update(updates)
   }
 
   /**
    * Removes a note from the database.
    * @param id - The ID of the note to remove.
-   * @returns A promise that resolves when the note is removed.
    */
-  async function removeNote(id: string) {
-    await updateNote({ id: id, deletedAt: Date.now() })
+  async function removeNote(id: string): Promise<void> {
+    return remove(id)
   }
 
-  async function removeNotesInBulk(ids: string[]) {
-    for (const id of ids) {
-      await removeNote(id)
-    }
+  /**
+   * Removes multiple notes.
+   * @param ids - Array of note IDs to remove.
+   */
+  async function removeNotesInBulk(ids: string[]): Promise<void> {
+    return removeBulk(ids)
   }
 
   /**
    * Restores a previously deleted note.
    * @param id - The ID of the note to restore.
-   * @returns A promise that resolves when the note is restored.
    */
-  async function restoreNote(id: string) {
-    await updateNote({ id: id, deletedAt: null })
+  async function restoreNote(id: string): Promise<void> {
+    return restore(id)
   }
 
-  async function restoreNotesInBulk(ids: string[]) {
-    for (const id of ids) {
-      await restoreNote(id)
-    }
+  /**
+   * Restores multiple previously deleted notes.
+   * @param ids - Array of note IDs to restore.
+   */
+  async function restoreNotesInBulk(ids: string[]): Promise<void> {
+    return restoreBulk(ids)
   }
 
+  /**
+   * Moves notes to a different context.
+   * @param ids - Array of note IDs to move.
+   * @param contextId - Target context ID.
+   * @param slot - Target context slot.
+   */
   async function moveNotesToAnotherContext(
     ids: string[],
     contextId: string,
     slot: number
-  ) {
-    for (const id of ids) {
-      await updateNote({ id, contextId, contextSlot: slot })
-    }
+  ): Promise<void> {
+    return moveToContext(ids, contextId, slot)
   }
 
   /**
-   * Sets the sort option for the notes Note.
-   * @param option - The sort option to set. Must be one of 'by_modification', 'by_creation', or 'by_title'.
-   * @returns A promise that resolves when the sort option is set.
+   * Sets the sort option for notes.
+   * @param option - The sort option to set.
    */
-  async function setSortBy(option: SortByOption) {
-    sortBy.value = option
-    await dbOps.setPreference('notes_sort_by', option)
+  async function setSortBy(option: SortByOption): Promise<void> {
+    return _setSortBy(option)
   }
 
-  async function toggleSortOrder() {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await dbOps.setPreference('notes_sort_order', sortOrder.value)
+  /**
+   * Toggles the favourite status of a note.
+   * @param id - The note ID.
+   */
+  async function toggleFavouriteNote(id: string): Promise<void> {
+    return toggleFavourite(id)
   }
 
-  async function loadSortPreferences() {
-    sortBy.value =
-      (await dbOps.getPreference('notes_sort_by')) ?? 'modification'
-    sortOrder.value = (await dbOps.getPreference('notes_sort_order')) ?? 'desc'
-  }
-
-  async function toggleFavouriteNote(id: string) {
-    await updateNote({
-      id: id,
-      favourite: !notes.value.find((n) => n.id === id)?.favourite
-    })
-  }
-
-  async function toggleFavouriteNotesInBulk(ids: string[]) {
-    const selectedNotes = notes.value.filter((n) => ids.includes(n.id))
-    const allFavourite = selectedNotes.every((n) => n.favourite)
-    const newValue = !allFavourite
-
-    for (const id of ids) {
-      await updateNote({ id, favourite: newValue })
-    }
+  /**
+   * Toggles the favourite status of multiple notes.
+   * @param ids - Array of note IDs.
+   */
+  async function toggleFavouriteNotesInBulk(ids: string[]): Promise<void> {
+    return toggleFavouriteBulk(ids)
   }
 
   return {
@@ -229,7 +161,6 @@ export const useNotesStore = defineStore('notes', () => {
     sortOrder,
     sortedFavouriteNotes,
     sortedRegularNotes,
-    subscribeToNotes,
     getNoteById,
     addNewNote,
     updateNote,

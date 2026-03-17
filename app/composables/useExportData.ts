@@ -26,63 +26,66 @@ function getUniqueFilename(
   return candidate
 }
 
-function noteToMarkdown(note: Note, labelMap: Map<string, string>): string {
-  const labels = (note.labels ?? [])
+/**
+ * Resolves label IDs to their display names.
+ * @param labelIds - Array of label IDs from the entity.
+ * @param labelMap - Map of label ID to label name.
+ */
+function resolveLabels(
+  labelIds: string[] | undefined,
+  labelMap: Map<string, string>
+): string[] {
+  return (labelIds ?? [])
     .map((id) => labelMap.get(id))
-    .filter(Boolean)
+    .filter((name): name is string => Boolean(name))
+}
 
-  const lines: string[] = []
-  lines.push(`# ${note.title}`)
-  lines.push('')
-
-  if (note.favourite || labels.length > 0) {
-    if (note.favourite) lines.push('> Favourite')
+/**
+ * Appends favourite/labels metadata block to the markdown lines.
+ * @param lines - The lines array to push into.
+ * @param favourite - Whether the entity is marked as favourite.
+ * @param labels - Resolved label names.
+ */
+function appendMetadataBlock(
+  lines: string[],
+  favourite: boolean,
+  labels: string[]
+): void {
+  if (favourite || labels.length > 0) {
+    if (favourite) lines.push('> Favourite')
     if (labels.length > 0) lines.push(`> Labels: ${labels.join(', ')}`)
     lines.push('')
   }
+}
 
+function noteToMarkdown(note: Note, labelMap: Map<string, string>): string {
+  const labels = resolveLabels(note.labels, labelMap)
+  const lines: string[] = [`# ${note.title}`, '']
+  appendMetadataBlock(lines, note.favourite, labels)
   lines.push(note.content)
-
   return lines.join('\n')
 }
 
 function listToMarkdown(list: List, labelMap: Map<string, string>): string {
-  const labels = (list.labels ?? [])
-    .map((id) => labelMap.get(id))
-    .filter(Boolean)
-
-  const lines: string[] = []
-  lines.push(`# ${list.title}`)
-  lines.push('')
-
-  if (list.favourite || labels.length > 0) {
-    if (list.favourite) lines.push('> Favourite')
-    if (labels.length > 0) lines.push(`> Labels: ${labels.join(', ')}`)
-    lines.push('')
-  }
+  const labels = resolveLabels(list.labels, labelMap)
+  const lines: string[] = [`# ${list.title}`, '']
+  appendMetadataBlock(lines, list.favourite, labels)
 
   const sortedItems = [...list.items].sort((a, b) => a.position - b.position)
   for (const item of sortedItems) {
     const checkbox = item.checked ? '[x]' : '[ ]'
     lines.push(`- ${checkbox} ${item.title}`)
-    if (item.description) {
-      lines.push(`  ${item.description}`)
-    }
-    if (item.url) {
-      lines.push(`  ${item.url}`)
-    }
+    if (item.description) lines.push(`  ${item.description}`)
+    if (item.url) lines.push(`  ${item.url}`)
   }
 
   return lines.join('\n')
 }
 
 function taskToMarkdown(task: Task, labelMap: Map<string, string>): string {
-  const labels = (task.labels ?? [])
-    .map((id) => labelMap.get(id))
-    .filter(Boolean)
+  const labels = resolveLabels(task.labels, labelMap)
 
-  const lines: string[] = []
-  lines.push('---')
+  const lines: string[] = ['---']
   lines.push(`completed: ${task.completed}`)
   if (task.priority) lines.push(`priority: ${task.priority}`)
   if (task.dueDate)
@@ -94,9 +97,7 @@ function taskToMarkdown(task: Task, labelMap: Map<string, string>): string {
   lines.push('')
   lines.push(`# ${task.title}`)
   lines.push('')
-  if (task.description) {
-    lines.push(task.description)
-  }
+  if (task.description) lines.push(task.description)
 
   return lines.join('\n')
 }
@@ -137,48 +138,28 @@ export function useExportData() {
       )
       const contextFolder = root.folder(contextFolderName)!
 
-      // Notes
-      const notes = await dbOps.getItemsByContext<Note>('notes', context.slot)
-      if (notes.length > 0) {
-        const notesFolder = contextFolder.folder('notes')!
-        const usedNames = new Set<string>()
-        for (const note of notes) {
-          const filename = getUniqueFilename(
-            sanitizeFilename(note.title),
-            usedNames,
-            '.md'
-          )
-          notesFolder.file(filename, noteToMarkdown(note, labelMap))
-        }
-      }
+      const exportConfigs = [
+        { table: 'notes' as const, folder: 'notes', toMarkdown: noteToMarkdown },
+        { table: 'lists' as const, folder: 'lists', toMarkdown: listToMarkdown },
+        { table: 'tasks' as const, folder: 'tasks', toMarkdown: taskToMarkdown }
+      ] as const
 
-      // Lists
-      const lists = await dbOps.getItemsByContext<List>('lists', context.slot)
-      if (lists.length > 0) {
-        const listsFolder = contextFolder.folder('lists')!
-        const usedNames = new Set<string>()
-        for (const list of lists) {
-          const filename = getUniqueFilename(
-            sanitizeFilename(list.title),
-            usedNames,
-            '.md'
-          )
-          listsFolder.file(filename, listToMarkdown(list, labelMap))
-        }
-      }
-
-      // Tasks
-      const tasks = await dbOps.getItemsByContext<Task>('tasks', context.slot)
-      if (tasks.length > 0) {
-        const tasksFolder = contextFolder.folder('tasks')!
-        const usedNames = new Set<string>()
-        for (const task of tasks) {
-          const filename = getUniqueFilename(
-            sanitizeFilename(task.title),
-            usedNames,
-            '.md'
-          )
-          tasksFolder.file(filename, taskToMarkdown(task, labelMap))
+      for (const { table, folder, toMarkdown } of exportConfigs) {
+        const items = await dbOps.getItemsByContext<Note & List & Task>(
+          table,
+          context.slot
+        )
+        if (items.length > 0) {
+          const subFolder = contextFolder.folder(folder)!
+          const usedNames = new Set<string>()
+          for (const item of items) {
+            const filename = getUniqueFilename(
+              sanitizeFilename(item.title),
+              usedNames,
+              '.md'
+            )
+            subFolder.file(filename, toMarkdown(item as never, labelMap))
+          }
         }
       }
     }

@@ -49,6 +49,7 @@ const emit = defineEmits<{
 }>()
 
 const cardRef = ref<HTMLElement | null>(null)
+let justLongPressed = false
 
 function handleManageLabels() {
   localLabels.value = [...(note.labels || [])]
@@ -90,9 +91,25 @@ function handleMoveToAnotherContext() {
   contextsStore.openContextSwitcherForMove('notes', [note.id])
 }
 
+/**
+ * Handles the long press event on the card, setting a flag to prevent the subsequent click.
+ * @param event - The pointer event from the long press interaction.
+ */
 function handleLongPress(event: PointerEvent) {
   event.preventDefault()
+  justLongPressed = true
   emit('long-press', event)
+}
+
+/**
+ * Handles the click event, ignoring it if a long press just occurred.
+ */
+function handleClick() {
+  if (justLongPressed) {
+    justLongPressed = false
+    return
+  }
+  emit('click')
 }
 
 onLongPress(cardRef, handleLongPress, {
@@ -114,7 +131,7 @@ const preview = computed(() => useMarkdown(note.preview))
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
-      @click="emit('click')">
+      @click="handleClick">
       <h3
         v-if="note.title"
         class="font-bold">

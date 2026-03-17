@@ -1,17 +1,11 @@
 import { defineStore } from 'pinia'
 import type { Priority, Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
-import { useContextsStore } from './contexts'
-import { liveQuery } from 'dexie'
+import { useEntityStore } from '../composables/useEntityStore'
 import { tryCatch } from '../utils/result'
 
 export const useTasksStore = defineStore('tasks', () => {
   const dbOps = useDatabase()
-  const contextsStore = useContextsStore()
-
-  const tasks = ref<Task[]>([])
-  const sortBy = ref<string>('user')
-  const sortOrder = ref<string>('asc')
 
   const priorityWeight: Record<Exclude<Priority, null>, number> = {
     high: 0,
@@ -19,164 +13,106 @@ export const useTasksStore = defineStore('tasks', () => {
     low: 2
   }
 
-  let subscription: { unsubscribe: () => void } | null = null
-
-  function subscribe(contextId: string) {
-    if (subscription) {
-      subscription.unsubscribe()
+  const {
+    items: tasks,
+    sortItems,
+    getById,
+    add,
+    update,
+    remove,
+    restore,
+    moveToContext
+  } = useEntityStore<Task>({
+    table: 'tasks',
+    defaultSortBy: 'user',
+    defaultSortOrder: 'asc',
+    sortStrategies: {
+      user: (a: Task, b: Task) => b.position - a.position,
+      priority: (a: Task, b: Task) => {
+        const weightA = a.priority ? priorityWeight[a.priority] : 999
+        const weightB = b.priority ? priorityWeight[b.priority] : 999
+        return weightA - weightB
+      },
+      title: (a: Task, b: Task) => b.title.localeCompare(a.title) as number
     }
-
-    const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Task>('tasks', contextId)
-    )
-
-    subscription = observable.subscribe((newTasks) => {
-      tasks.value = newTasks
-    })
-  }
-
-  // Resubscribe to tasks when the current context changes
-  watch(
-    () => contextsStore.currentContext?.id,
-    (contextId) => {
-      if (contextId !== undefined) {
-        subscribe(contextId)
-      }
-    },
-    { immediate: true }
-  )
-
-  /**
-   * Mapping of sort options to sorting functions.
-   */
-  const sortStrategies: { [key: string]: (a: Task, b: Task) => number } = {
-    user: (a: Task, b: Task) => b.position - a.position,
-    priority: (a: Task, b: Task) => {
-      const weightA = a.priority ? priorityWeight[a.priority] : 999
-      const weightB = b.priority ? priorityWeight[b.priority] : 999
-      return weightA - weightB
-    },
-    modification: (a: Task, b: Task) => a.updatedAt - b.updatedAt,
-    creation: (a: Task, b: Task) => a.createdAt - b.createdAt,
-    title: (a: Task, b: Task) => b.title.localeCompare(a.title) as number
-  }
-
-  const pendingTasks = computed(() => tasks.value.filter((n) => !n.completed))
-
-  const completedTasks = computed(() => tasks.value.filter((n) => n.completed))
+  })
 
   const sortedPendingTasks = computed(() => {
-    const sorted = [...pendingTasks.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+    return sortItems(tasks.value.filter((n) => !n.completed))
   })
 
   const sortedCompletedTasks = computed(() => {
-    const sorted = [...completedTasks.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+    return sortItems(tasks.value.filter((n) => n.completed))
   })
 
   const filteredTasks = computed(() => {
     return tasks.value
   })
 
+  /**
+   * Retrieves a task by its ID, ensuring labels array is initialized.
+   * @param id - The task ID
+   * @returns The task or null if not found
+   */
   async function getTaskById(id: string) {
-    const task = await dbOps.getItemById<Task>('tasks', id)
+    const task = await getById(id)
     return task ? { ...task, labels: task.labels ?? [] } : null
   }
 
+  /**
+   * Adds a new task with the given payload in the current context.
+   * @param payload - Partial task fields including title and optional dueDate
+   * @returns The created task or null on failure
+   */
   async function addNewTask(payload: Partial<Task>): Promise<Task | null> {
-    if (!contextsStore.currentContext) return null
-
-    const newTask: Partial<Task> = {
+    return add({
       title: payload.title,
-      contextSlot: contextsStore.currentContext.slot,
-      contextId: contextsStore.currentContext.id,
       dueDate: payload.dueDate || undefined,
       completed: false,
       labels: [],
       position: tasks.value.length
-    }
-
-    const result = await tryCatch(() => dbOps.addItem('tasks', newTask))
-    if (!result.ok) {
-      console.error('Failed to add task:', result.error)
-      return null
-    }
-    return result.value as Task
+    } as Partial<Task>)
   }
 
   /**
    * Updates a task in the store and database by its ID with the provided changes.
-   *
-   * @param id - The ID of the task to be updated.
-   * @param updates - An object containing the changes to be applied to the task.
-   *
-   * This function sets the error state to null, finds the task in the store,
-   * applies the updates, sets a new updatedAt timestamp, and updates the task
-   * in the database. It also refreshes the task in the store and updates the
-   * currentTask reference if it matches the updated task.
+   * @param task - An object containing the changes to be applied to the task.
    */
-
-  async function updateTask(task: Partial<Task & { id: string }>) {
-    if (!task.id) return
-    const id = task.id
-
-    const result = await tryCatch(() => dbOps.updateItem('tasks', task))
-    if (!result.ok) {
-      console.error('Failed to update task:', result.error)
-      return
-    }
-
-    const index = tasks.value.findIndex((c) => c.id === id)
-    if (index !== -1 && tasks.value[index] !== undefined) {
-      tasks.value[index] = { ...tasks.value[index], ...result.value }
-    }
+  async function updateTask(task: Partial<Task & { id: string }>): Promise<void> {
+    return update(task)
   }
 
   /**
    * Marks a task as deleted in the store and database by its ID.
-   *
    * @param id - The ID of the task to be deleted.
-   *
-   * This function sets the `deletedAt` property of the task to the current date
-   * and time, and updates the task in the database. It also removes the task
-   * from the store's task list.
    */
-  async function removeTask(id: string) {
-    await dbOps.updateItem('tasks', { id: id, deletedAt: Date.now() })
+  async function removeTask(id: string): Promise<void> {
+    return remove(id)
   }
 
   /**
    * Restores a task that was previously marked as deleted.
-   *
    * @param id - The ID of the task to be restored.
-   *
-   * This function sets the `deletedAt` property of the task to null, and
-   * updates the task in the database. It also adds the task back to the
-   * store's task list.
    */
-  async function restoreTask(id: string) {
-    await dbOps.updateItem('tasks', { id: id, deletedAt: null })
+  async function restoreTask(id: string): Promise<void> {
+    return restore(id)
+  }
+
+  /**
+   * Moves tasks to a different context.
+   * @param ids - Array of task IDs to move.
+   * @param contextId - Target context ID.
+   * @param slot - Target context slot.
+   */
+  async function moveTasksToAnotherContext(ids: string[], contextId: string, slot: number): Promise<void> {
+    return moveToContext(ids, contextId, slot)
   }
 
   /**
    * Updates the order of tasks in the store and database.
-   *
    * @param items - An array of Task objects representing the new order.
-   *
-   * This function maps through the provided tasks, updating their position
-   * based on their index in the array and setting a new updatedAt timestamp.
-   * It then updates these tasks in the database and refreshes the store's
-   * task list with the new order.
    */
-
-  async function moveTasksToAnotherContext(ids: string[], contextId: string, slot: number) {
-    for (const id of ids) {
-      await updateTask({ id, contextId, contextSlot: slot })
-    }
-  }
-
-  async function updateTaskOrder(items: Task[]) {
+  async function updateTaskOrder(items: Task[]): Promise<void> {
     const updatedTasks = items.map((task, index) => ({
       ...task,
       position: index,

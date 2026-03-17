@@ -1,162 +1,91 @@
 import { defineStore } from 'pinia'
-import { useDatabase } from '../composables/useDatabase'
 import type { Reference } from '../../types/content'
-import { liveQuery } from 'dexie'
+import { useEntityStore } from '../composables/useEntityStore'
 
 export const useReferencesStore = defineStore('references', () => {
-  const dbOps = useDatabase()
-
-  const contextsStore = useContextsStore()
-
-  const references = ref<Reference[]>([])
-  const sortBy = ref<string>('modification')
-  const sortOrder = ref<string>('desc')
-
-  let subscription: { unsubscribe: () => void } | null = null
-
-  function subscribe(slot: number) {
-    if (subscription) {
-      subscription.unsubscribe()
+  const {
+    items: references,
+    sortBy,
+    sortOrder,
+    sortedItems: sortedReferences,
+    getById,
+    add,
+    update,
+    remove,
+    removeBulk,
+    restore,
+    restoreBulk,
+    setSortBy,
+    toggleSortOrder,
+    loadSortPreferences
+  } = useEntityStore<Reference>({
+    table: 'references',
+    sortPreferencePrefix: 'references',
+    sortStrategies: {
+      title: (a: Reference, b: Reference) =>
+        b.name.localeCompare(a.name) as number
     }
-
-    const observable = liveQuery(() =>
-      dbOps.getItemsByContext<Reference>('references', slot)
-    )
-
-    subscription = observable.subscribe((newReferences) => {
-      references.value = newReferences
-    })
-  }
-
-  // Resubscribe to References when the current context changes
-  watch(
-    () => contextsStore.currentContext?.slot,
-    (slot) => {
-      if (slot !== undefined) {
-        subscribe(slot)
-      }
-    },
-    { immediate: true }
-  )
-
-  /**
-   * Mapping of sort options to sorting functions.
-   */
-  const sortStrategies: {
-    [key: string]: (a: Reference, b: Reference) => number
-  } = {
-    modification: (a: Reference, b: Reference) => a.updatedAt - b.updatedAt,
-    creation: (a: Reference, b: Reference) => a.createdAt - b.createdAt,
-    title: (a: Reference, b: Reference) =>
-      b.name.localeCompare(a.name) as number
-  }
-
-  /**
-   * Computes the sorted References based on the current sort order and strategy.
-   * @returns An array of sorted References.
-   */
-  const sortedReferences = computed(() => {
-    const sorted = [...references.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
   })
 
+  /**
+   * Retrieves a reference by its ID.
+   * @param id - The reference ID
+   * @returns The reference or null if not found
+   */
   async function getReferenceById(id: string): Promise<Reference | null> {
-    const reference = await dbOps.getItemById<Reference>('references', id)
-    return reference ?? null
+    return getById(id)
   }
 
   /**
-   * Adds a new Reference with the given title and the current context's ID.
-   * If there is no current context, this function returns null.
-   * @param title - The title of the new Reference.
-   * @returns A promise that resolves with the newly created Reference or null if there is no current context.
+   * Adds a new Reference with the given name.
+   * @param name - The name of the new Reference.
+   * @returns The created Reference or null on failure.
    */
   async function addNewReference(name: string): Promise<Reference | null> {
-    const newReference: Partial<Reference> = {
-      name
-    }
-
-    const createdReference = await dbOps.addItem('references', newReference)
-    if (!createdReference) {
-      return null
-    }
-    return createdReference as Reference
+    return add({ name } as Partial<Reference>)
   }
 
   /**
    * Updates a Reference in the database.
-   * @param id - The ID of the Reference to update.
    * @param updates - An object containing the fields to update.
    * @returns A promise that resolves when the Reference is updated.
    */
   async function updateReference(
     updates: Partial<Reference & { id: string }>
   ): Promise<void> {
-    if (!updates.id) return
-    const id = updates.id
-
-    const safeUpdates = {
-      ...updates
-    }
-    const updatedReference = await dbOps.updateItem('references', safeUpdates)
-
-    const index = references.value.findIndex((n: Reference) => n.id === id)
-    if (index !== -1 && references.value[index] !== undefined) {
-      references.value[index] = {
-        ...references.value[index],
-        ...safeUpdates
-      }
-    }
-    if (updates.deletedAt === null) {
-      references.value.push(updatedReference as Reference)
-    }
+    return update(updates)
   }
 
   /**
    * Removes a Reference from the database.
    * @param id - The ID of the Reference to remove.
-   * @returns A promise that resolves when the Reference is removed.
    */
-  async function removeReference(id: string) {
-    await updateReference({ id: id, deletedAt: Date.now() })
+  async function removeReference(id: string): Promise<void> {
+    return remove(id)
   }
 
-  async function removeReferencesInBulk(ids: string[]) {
-    for (const id of ids) {
-      await removeReference(id)
-    }
+  /**
+   * Removes multiple references.
+   * @param ids - Array of reference IDs to remove.
+   */
+  async function removeReferencesInBulk(ids: string[]): Promise<void> {
+    return removeBulk(ids)
   }
 
   /**
    * Restores a previously deleted Reference.
    * @param id - The ID of the Reference to restore.
-   * @returns A promise that resolves when the Reference is restored.
    */
-  async function restoreReference(id: string) {
-    await updateReference({ id: id, deletedAt: null })
+  async function restoreReference(id: string): Promise<void> {
+    return restore(id)
   }
 
-  async function restoreReferencesInBulk(ids: string[]) {
-    for (const id of ids) {
-      await restoreReference(id)
-    }
-  }
-
-  async function setSortBy(option: string) {
-    sortBy.value = option
-    await dbOps.setPreference('References_sort_by', option)
-  }
-
-  async function toggleSortOrder() {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await dbOps.setPreference('References_sort_order', sortOrder.value)
-  }
-
-  async function loadSortPreferences() {
-    sortBy.value =
-      (await dbOps.getPreference('References_sort_by')) ?? 'modification'
-    sortOrder.value =
-      (await dbOps.getPreference('References_sort_order')) ?? 'desc'
+  /**
+   * Restores multiple previously deleted references.
+   * @param ids - Array of reference IDs to restore.
+   */
+  async function restoreReferencesInBulk(ids: string[]): Promise<void> {
+    return restoreBulk(ids)
   }
 
   return {

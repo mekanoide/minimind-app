@@ -1,4 +1,5 @@
 import { WORDLIST } from '~/constants/bip39-wordlist'
+import { arrayBufferToBase64, arrayBufferToHex, bytesToBits } from '~/utils/crypto'
 
 /**
  * Composable for BIP39 seed phrase generation, validation, and credential derivation.
@@ -135,29 +136,6 @@ export function useSeed() {
     )
 
     return { email, password, encryptionKey }
-  }
-
-  // ==================== Helpers ====================
-
-  function bytesToBits(bytes: Uint8Array): string {
-    return Array.from(bytes)
-      .map((b) => b.toString(2).padStart(8, '0'))
-      .join('')
-  }
-
-  function arrayBufferToHex(buffer: ArrayBuffer): string {
-    return Array.from(new Uint8Array(buffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('')
-  }
-
-  function arrayBufferToBase64(buffer: ArrayBuffer): string {
-    const bytes = new Uint8Array(buffer)
-    let binary = ''
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i] ?? 0)
-    }
-    return btoa(binary)
   }
 
   return {

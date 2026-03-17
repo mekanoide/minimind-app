@@ -1,79 +1,50 @@
 import { defineStore } from 'pinia'
-import { useDatabase } from '../composables/useDatabase'
-import { useContextsStore } from '../stores/contexts'
 import type { List } from '../../types/content'
-import { liveQuery } from 'dexie'
-import { tryCatch } from '../utils/result'
+import { useEntityStore } from '../composables/useEntityStore'
 
 export const useListsStore = defineStore('lists', () => {
-  const dbOps = useDatabase()
-  const contextsStore = useContextsStore()
-
-  const lists = ref<List[]>([])
-  const sortBy = ref<string>('modification')
-  const sortOrder = ref<string>('desc')
-
-  let subscription: { unsubscribe: () => void } | null = null
-
-  function subscribe(contextId: string) {
-    if (subscription) {
-      subscription.unsubscribe()
+  const {
+    items: lists,
+    sortBy,
+    sortOrder,
+    sortItems,
+    sortedItems: sortedLists,
+    getById,
+    add,
+    update,
+    remove,
+    removeBulk,
+    restore,
+    restoreBulk,
+    moveToContext,
+    toggleFavourite,
+    toggleFavouriteBulk,
+    setSortBy,
+    toggleSortOrder,
+    loadSortPreferences
+  } = useEntityStore<List>({
+    table: 'lists',
+    sortPreferencePrefix: 'lists',
+    sortStrategies: {
+      title: (a: List, b: List) => b.title.localeCompare(a.title) as number
     }
-
-    const observable = liveQuery(() =>
-      dbOps.getItemsByContext<List>('lists', contextId)
-    )
-
-    subscription = observable.subscribe((newLists) => {
-      lists.value = newLists
-    })
-  }
-
-  // Resubscribe to lists when the current context changes
-  watch(
-    () => contextsStore.currentContext?.id,
-    (contextId) => {
-      if (contextId !== undefined) {
-        subscribe(contextId)
-      }
-    },
-    { immediate: true }
-  )
-
-  /**
-   * Mapping of sort options to sorting functions.
-   */
-  const sortStrategies: { [key: string]: (a: List, b: List) => number } = {
-    modification: (a: List, b: List) => a.updatedAt - b.updatedAt,
-    creation: (a: List, b: List) => a.createdAt - b.createdAt,
-    title: (a: List, b: List) => b.title.localeCompare(a.title) as number
-  }
-
-  const favouriteLists = computed(() => lists.value.filter((n) => n.favourite))
-
-  const regularLists = computed(() => lists.value.filter((n) => !n.favourite))
+  })
 
   const sortedFavouriteLists = computed(() => {
-    const sorted = [...favouriteLists.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+    return sortItems(lists.value.filter((n) => n.favourite))
   })
 
   const sortedRegularLists = computed(() => {
-    const sorted = [...regularLists.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
+    return sortItems(lists.value.filter((n) => !n.favourite))
   })
 
   /**
-   * Computes the sorted lists based on the current sort order and strategy.
-   * @returns An array of sorted lists.
+   * Retrieves a list by its ID, ensuring labels array is initialized.
+   * @param id - The list ID
+   * @returns The list or null if not found
    */
-  const sortedLists = computed(() => {
-    const sorted = [...lists.value].sort(sortStrategies[sortBy.value])
-    return sortOrder.value === 'desc' ? sorted.reverse() : sorted
-  })
-
   async function getListById(id: string): Promise<List | null> {
-    const list = await dbOps.getItemById<List>('lists', id)
+    const list = await getById(id)
     if (!list) return null
     list.labels = list.labels ?? []
     return list
@@ -81,127 +52,82 @@ export const useListsStore = defineStore('lists', () => {
 
   /**
    * Adds a new list with the given title and the current context's ID.
-   * If there is no current context, this function returns null.
    * @param title - The title of the new list.
-   * @returns A promise that resolves with the newly created list or null if there is no current context.
+   * @returns The created list or null on failure.
    */
   async function addNewList(title: string): Promise<List | null> {
-    if (!contextsStore.currentContext) return null
-
-    const newList: Partial<List> = {
-      title: title,
-      items: [],
-      labels: [],
-      contextSlot: contextsStore.currentContext.slot,
-      contextId: contextsStore.currentContext.id
-    }
-
-    const result = await tryCatch(() => dbOps.addItem('lists', newList))
-    if (!result.ok) {
-      console.error('Failed to add list:', result.error)
-      return null
-    }
-    return result.value as List
+    return add({ title, items: [], labels: [] } as Partial<List>)
   }
 
   /**
    * Updates a list in the database.
-   * @param id - The ID of the list to update.
    * @param updates - An object containing the fields to update.
    * @returns A promise that resolves when the list is updated.
    */
-  async function updateList(
-    updates: Partial<List & { id: string }>
-  ): Promise<void> {
-    if (!updates.id) return
-    const id = updates.id
-
-    const result = await tryCatch(() => dbOps.updateItem('lists', updates))
-    if (!result.ok) {
-      console.error('Failed to update list:', result.error)
-      return
-    }
-
-    const index = lists.value.findIndex((n: List) => n.id === id)
-    if (index !== -1 && lists.value[index] !== undefined) {
-      lists.value[index] = { ...lists.value[index], ...updates }
-    }
-    if (updates.deletedAt === null) {
-      lists.value.push(result.value as List)
-    }
+  async function updateList(updates: Partial<List & { id: string }>): Promise<void> {
+    return update(updates)
   }
 
   /**
    * Removes a list from the database.
    * @param id - The ID of the list to remove.
-   * @returns A promise that resolves when the list is removed.
    */
-  async function removeList(id: string) {
-    await updateList({ id: id, deletedAt: Date.now() })
+  async function removeList(id: string): Promise<void> {
+    return remove(id)
   }
 
-  async function removeListsInBulk(ids: string[]) {
-    for (const id of ids) {
-      await removeList(id)
-    }
+  /**
+   * Removes multiple lists.
+   * @param ids - Array of list IDs to remove.
+   */
+  async function removeListsInBulk(ids: string[]): Promise<void> {
+    return removeBulk(ids)
   }
 
   /**
    * Restores a previously deleted list.
    * @param id - The ID of the list to restore.
-   * @returns A promise that resolves when the list is restored.
    */
-  async function restoreList(id: string) {
-    await updateList({ id: id, deletedAt: null })
+  async function restoreList(id: string): Promise<void> {
+    return restore(id)
   }
 
-  async function restoreListsInBulk(ids: string[]) {
-    for (const id of ids) {
-      await restoreList(id)
-    }
+  /**
+   * Restores multiple previously deleted lists.
+   * @param ids - Array of list IDs to restore.
+   */
+  async function restoreListsInBulk(ids: string[]): Promise<void> {
+    return restoreBulk(ids)
   }
 
-  async function setSortBy(option: string) {
-    sortBy.value = option
-    await dbOps.setPreference('lists_sort_by', option)
-  }
-
-  async function toggleSortOrder() {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-    await dbOps.setPreference('lists_sort_order', sortOrder.value)
-  }
-
-  async function loadSortPreferences() {
-    sortBy.value =
-      (await dbOps.getPreference('lists_sort_by')) ?? 'modification'
-    sortOrder.value = (await dbOps.getPreference('lists_sort_order')) ?? 'desc'
-  }
-
-  async function toggleFavouriteList(id: string) {
-    await updateList({
-      id: id,
-      favourite: !lists.value.find((l) => l.id === id)?.favourite
-    })
-  }
-
+  /**
+   * Moves lists to a different context.
+   * @param ids - Array of list IDs to move.
+   * @param contextId - Target context ID.
+   * @param slot - Target context slot.
+   */
   async function moveListsToAnotherContext(
     ids: string[],
     contextId: string,
     slot: number
-  ) {
-    for (const id of ids) {
-      await updateList({ id, contextId, contextSlot: slot })
-    }
+  ): Promise<void> {
+    return moveToContext(ids, contextId, slot)
   }
 
-  async function toggleFavouriteListsInBulk(ids: string[]) {
-    const selectedLists = lists.value.filter((l) => ids.includes(l.id))
-    const allFavourite = selectedLists.every((l) => l.favourite)
-    const newValue = !allFavourite
+  /**
+   * Toggles the favourite status of a list.
+   * @param id - The list ID.
+   */
+  async function toggleFavouriteList(id: string): Promise<void> {
+    return toggleFavourite(id)
+  }
 
-    for (const id of ids) {
-      await updateList({ id, favourite: newValue })
-    }
+  /**
+   * Toggles the favourite status of multiple lists.
+   * @param ids - Array of list IDs.
+   */
+  async function toggleFavouriteListsInBulk(ids: string[]): Promise<void> {
+    return toggleFavouriteBulk(ids)
   }
 
   return {

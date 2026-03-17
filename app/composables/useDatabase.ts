@@ -111,10 +111,6 @@ export function useDatabase() {
     return updatedItem
   }
 
-  async function removeItem(key: TableKey, id: string): Promise<void> {
-    await db[key].delete(id)
-  }
-
   async function deleteItem(key: TableKey, id: string): Promise<void> {
     await db[key].delete(id)
   }
@@ -225,22 +221,25 @@ export function useDatabase() {
     return observable
   }
 
-  function subscribeToChanges(
-    onCreated: HookCallback,
-    onUpdated: HookCallback,
-    onDeleted: HookCallback
-  ) {
+  /**
+   * Subscribes to Dexie CRUD hooks on all syncable tables.
+   * The same callback is invoked for create, update and delete events.
+   * Update events that only touch `syncedAt` are silently ignored to
+   * prevent sync-loop feedback.
+   * @param onChange - Called with the table name and primary key on every relevant change.
+   */
+  function subscribeToChanges(onChange: HookCallback) {
     const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
 
     for (const table of tables) {
-      const createHandler = (primKey: string) => onCreated(table, primKey)
+      const createHandler = (primKey: string) => onChange(table, primKey)
       const updateHandler = (mods: object, primKey: string) => {
         // Skip sync-metadata-only updates (e.g. only syncedAt changed)
         const contentKeys = Object.keys(mods).filter((k) => k !== 'syncedAt')
         if (contentKeys.length === 0) return
-        onUpdated(table, primKey)
+        onChange(table, primKey)
       }
-      const deleteHandler = (primKey: string) => onDeleted(table, primKey)
+      const deleteHandler = (primKey: string) => onChange(table, primKey)
 
       db[table].hook('creating', createHandler)
       db[table].hook('updating', updateHandler)
@@ -272,7 +271,6 @@ export function useDatabase() {
     addItemWithId,
     updateInBulk,
     updateItem,
-    removeItem,
     deleteItem,
     deleteContext,
     clearLocalDatabase,
