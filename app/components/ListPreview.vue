@@ -8,7 +8,7 @@ const listsStore = useListsStore()
 const contextsStore = useContextsStore()
 
 const filteredContent = computed(() => {
-  return list.items.slice(0, 3)
+  return list.items.slice(0, 6)
 })
 
 const { list, selected } = defineProps<{
@@ -122,10 +122,7 @@ onLongPress(cardRef, handleLongPress, {
 </script>
 
 <template>
-  <UContextMenu
-    v-if="isDesktop"
-    :items="contextMenuItems"
-  >
+  <UContextMenu v-if="isDesktop" :items="contextMenuItems">
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
@@ -134,16 +131,10 @@ onLongPress(cardRef, handleLongPress, {
       @click="handleClick"
     >
       <!-- list card container -->
-      <h3
-        v-if="list.title"
-        class="font-bold"
-      >
+      <h3 v-if="list.title" class="font-bold">
         {{ list.title }}
       </h3>
-      <ul
-        v-if="list.items"
-        class="mt-2"
-      >
+      <ul v-if="list.items" class="mt-2">
         <li
           v-for="item in filteredContent"
           :key="item.position"
@@ -152,7 +143,11 @@ onLongPress(cardRef, handleLongPress, {
           {{ item.title }}
         </li>
       </ul>
-      <LabelList v-if="list.labels?.length > 0" :labels="list.labels" class="mt-2" />
+      <LabelList
+        v-if="list.labels?.length > 0"
+        :labels="list.labels"
+        class="mt-2"
+      />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
@@ -174,16 +169,10 @@ onLongPress(cardRef, handleLongPress, {
     @click="handleClick"
   >
     <!-- list card container -->
-    <h3
-      v-if="list.title"
-      class="font-bold"
-    >
+    <h3 v-if="list.title" class="font-bold">
       {{ list.title }}
     </h3>
-    <ul
-      v-if="list.items"
-      class="mt-2"
-    >
+    <ul v-if="list.items" class="mt-2">
       <li
         v-for="item in filteredContent"
         :key="item.position"
@@ -192,7 +181,11 @@ onLongPress(cardRef, handleLongPress, {
         {{ item.title }}
       </li>
     </ul>
-    <LabelList v-if="list.labels?.length > 0" :labels="list.labels" class="mt-2" />
+    <LabelList
+      v-if="list.labels?.length > 0"
+      :labels="list.labels"
+      class="mt-2"
+    />
     <footer class="mt-2">
       <span class="text-xs text-neutral-500">
         <NuxtTime
