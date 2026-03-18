@@ -7,6 +7,7 @@ import { CharacterCount, Placeholder } from '@tiptap/extensions'
 import { Markdown } from 'tiptap-markdown'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Typography from '@tiptap/extension-typography'
+import Link from '@tiptap/extension-link'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { all, createLowlight } from 'lowlight'
 import css from 'highlight.js/lib/languages/css'
@@ -75,6 +76,11 @@ const editor = useEditor({
     Markdown.configure({
       transformPastedText: true,
       transformCopiedText: true
+    }),
+    Link.configure({
+      openOnClick: true,
+      autolink: true,
+      defaultProtocol: 'https'
     }),
     TabExtension,
     SearchHighlight,
@@ -205,7 +211,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <!-- Editor -->
-    <EditorContent :editor="editor" class="pb-4" />
+    <EditorContent :editor="editor" />
     <ResponsiveBubbleMenu
       v-if="editor"
       :editor="editor"

@@ -242,6 +242,11 @@ editor:
   ordered_list: Ordered list
   check_list: Check list
   code_block: Code block
+  link: Link
+  link_text: Text
+  link_url: URL
+  link_apply: Apply
+  link_remove: Remove link
 
 priority:
   label: Priority

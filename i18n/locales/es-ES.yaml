@@ -242,6 +242,11 @@ editor:
   ordered_list: Listado numerado
   check_list: Listado de verificación
   code_block: Bloque de código
+  link: Enlace
+  link_text: Texto
+  link_url: URL
+  link_apply: Aplicar
+  link_remove: Eliminar enlace
 
 priority:
   label: Prioridad
