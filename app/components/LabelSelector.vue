@@ -45,22 +45,22 @@ async function handleCreateLabel() {
 </script>
 
 <template>
-  <div class="space-y-2 min-w-56">
+  <div class="min-w-56 grid gap-4">
     <UInput
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
       icon="i-tabler-search"
       size="xl"
-      class="w-full"
+      class="w-full col-1 row-2 md:row-1"
       autofocus
       variant="subtle"
       :maxlength="128"
     />
-    <div class="max-h-48 overflow-y-auto">
+    <div class="max-h-[50dvh] overflow-y-auto col-1 row-1 md:row-2">
       <UButton
         v-for="label in filteredLabels"
         :key="label.id"
-        class="w-full justify-between truncate max-w-64"
+        class="w-full justify-between truncate"
         :class="{ 'text-primary': model.includes(label.id) }"
         variant="ghost"
         color="neutral"
@@ -77,14 +77,13 @@ async function handleCreateLabel() {
         {{ t('no_labels') }}
       </p>
     </div>
-    <USeparator v-if="canCreateLabel" />
     <UButton
       v-if="canCreateLabel"
-      class="w-full"
+      class="w-full col-1 row-1 md:row-2"
       variant="ghost"
       color="neutral"
       icon="i-tabler-plus"
-      size="md"
+      size="xl"
       :label="t('labels_create', { name: searchQuery.trim() })"
       @click="handleCreateLabel"
     />

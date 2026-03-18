@@ -35,10 +35,10 @@ const searchResults = computed(() => {
   )
 })
 
-function filterByLabels<T extends { labels: string[] }>(items: T[]): T[] {
+function filterByLabels<T extends { labels?: string[] }>(items: T[]): T[] {
   if (!isFilteringByLabels.value) return items
   return items.filter((item) =>
-    item.labels.some((id) => selectedLabels.value.includes(id))
+    item.labels?.some((id) => selectedLabels.value.includes(id))
   )
 }
 
