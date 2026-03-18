@@ -50,20 +50,23 @@ async function handleCreateLabel() {
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
       icon="i-tabler-search"
-      size="md"
+      size="xl"
+      class="w-full"
       autofocus
       variant="subtle"
+      :maxlength="128"
     />
     <div class="max-h-48 overflow-y-auto">
       <UButton
         v-for="label in filteredLabels"
         :key="label.id"
-        class="w-full justify-between"
+        class="w-full justify-between truncate max-w-64"
         :class="{ 'text-primary': model.includes(label.id) }"
         variant="ghost"
         color="neutral"
-        size="md"
-        :label="`#${label.name}`"
+        size="xl"
+        :label="label.name"
+        :title="label.name"
         :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
         @click="toggleLabel(label.id)"
       />

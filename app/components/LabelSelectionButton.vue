@@ -5,20 +5,6 @@ const labelsStore = useLabelsStore()
 
 const model = defineModel<string[]>({ required: true })
 
-const hasActiveFilters = computed(() => model.value.length > 0)
-
-function toggleLabel(labelId: string) {
-  if (model.value.includes(labelId)) {
-    model.value = model.value.filter((id) => id !== labelId)
-  } else {
-    model.value = [...model.value, labelId]
-  }
-}
-
-function clearFilter() {
-  model.value = []
-}
-
 onMounted(() => {
   labelsStore.loadLabels()
 })

@@ -61,7 +61,7 @@ export const useLabelsStore = defineStore('labels', () => {
    * @returns {Promise<Label | null>} Created or existing label, null on error
    */
   async function addNewLabel(name: string): Promise<Label | null> {
-    const normalizedName = name.trim().toLowerCase()
+    const normalizedName = name.trim().toLowerCase().slice(0, 128)
 
     if (!normalizedName) return null
 
