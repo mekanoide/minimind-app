@@ -58,12 +58,30 @@ db.version(9).upgrade(async (tx) => {
   }
 })
 
+db.version(10).stores({
+  notes:
+    '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  lists:
+    '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  contexts: '++id, slot, deletedAt, syncedAt',
+  labels:
+    '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  tasks:
+    '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  entries:
+    '++id, contextSlot, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  references: '++id, name, deletedAt, syncedAt',
+  preferences: '++key',
+  changes: '++id, [table+itemId], timestamp'
+})
+
 await Promise.all([
   db.notes.count(),
   db.lists.count(),
   db.contexts.count(),
   db.labels.count(),
   db.tasks.count(),
+  db.entries.count(),
   db.changes.count(),
   db.preferences.count()
 ])

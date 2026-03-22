@@ -112,6 +112,10 @@ export type RemoteTask = RemoteBase & {
   due_date: string
 }
 
+export type RemoteEntry = RemoteBase & {
+  content: string | null
+}
+
 export type RemoteChangePayload = {
   table: string
   eventType: string
@@ -123,3 +127,4 @@ export type RemoteContent =
   | RemoteList
   | RemoteLabel
   | RemoteTask
+  | RemoteEntry

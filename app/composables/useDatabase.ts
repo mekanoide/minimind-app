@@ -125,15 +125,13 @@ export function useDatabase() {
 
     await db.transaction(
       'rw',
-      db.contexts,
-      db.notes,
-      db.lists,
-      db.tasks,
+      [db.contexts, db.notes, db.lists, db.tasks, db.entries],
       async () => {
         await Promise.all([
           db.notes.where('contextId').equals(context.id).delete(),
           db.lists.where('contextId').equals(context.id).delete(),
           db.tasks.where('contextId').equals(context.id).delete(),
+          db.entries.where('contextId').equals(context.id).delete(),
           db.contexts.delete(context.id)
         ])
       }
@@ -229,7 +227,7 @@ export function useDatabase() {
    * @param onChange - Called with the table name and primary key on every relevant change.
    */
   function subscribeToChanges(onChange: HookCallback) {
-    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
+    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
 
     for (const table of tables) {
       const createHandler = (primKey: string) => onChange(table, primKey)

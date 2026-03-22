@@ -330,6 +330,10 @@ export const useContextsStore = defineStore('contexts', () => {
       .where('contextId')
       .equals(id)
       .modify({ deletedAt: now, updatedAt: now })
+    await db.entries
+      .where('contextId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
 
     await updateContext({ id: id, deletedAt: Date.now() })
 

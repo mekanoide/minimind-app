@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import type { Context, Note, Task, List, Label } from '../../types/content'
+import type { Context, Note, Task, List, Label, JournalEntry } from '../../types/content'
 
 function sanitizeFilename(name: string): string {
   return (
@@ -102,6 +102,36 @@ function taskToMarkdown(task: Task, labelMap: Map<string, string>): string {
   return lines.join('\n')
 }
 
+/**
+ * Converts a journal entry to a markdown string with a timestamp header.
+ * @param entry - The journal entry to convert.
+ * @returns A markdown-formatted string.
+ */
+function entryToMarkdown(entry: JournalEntry): string {
+  const date = new Date(entry.createdAt)
+  const lines: string[] = [
+    `> ${date.toLocaleString()}`,
+    '',
+    entry.content
+  ]
+  return lines.join('\n')
+}
+
+/**
+ * Formats a timestamp as a filename-safe date-time string.
+ * @param timestamp - Unix timestamp in milliseconds.
+ * @returns A string like "2026-03-22 10-30".
+ */
+function formatDateTimeForFilename(timestamp: number): string {
+  const date = new Date(timestamp)
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const h = String(date.getHours()).padStart(2, '0')
+  const min = String(date.getMinutes()).padStart(2, '0')
+  return `${y}-${m}-${d} ${h}-${min}`
+}
+
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -160,6 +190,24 @@ export function useExportData() {
             )
             subFolder.file(filename, toMarkdown(item as never, labelMap))
           }
+        }
+      }
+
+      // Export journal entries
+      const entries = await dbOps.getItemsByContext<JournalEntry>(
+        'entries',
+        context.slot
+      )
+      if (entries.length > 0) {
+        const journalFolder = contextFolder.folder('journal')!
+        const usedNames = new Set<string>()
+        for (const entry of entries) {
+          const filename = getUniqueFilename(
+            formatDateTimeForFilename(entry.createdAt),
+            usedNames,
+            '.md'
+          )
+          journalFolder.file(filename, entryToMarkdown(entry))
         }
       }
     }

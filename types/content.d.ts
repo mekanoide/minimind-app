@@ -55,9 +55,13 @@ export type Task = Base & {
   position: number
 }
 
+export type JournalEntry = Base & {
+  content: string
+}
+
 export type Reference = Omit<Base, 'contextSlot'> & {
   name: string
   description: string
 }
 
-export type Content = Context | Label | List | Note | Task | Reference
+export type Content = Context | Label | List | Note | Task | JournalEntry | Reference

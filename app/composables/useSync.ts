@@ -22,7 +22,8 @@ const SENSITIVE_FIELDS: Record<TableKey, string[]> = {
   tasks: ['title', 'description'],
   lists: ['title', 'items'],
   contexts: ['name'],
-  labels: ['name']
+  labels: ['name'],
+  entries: ['content']
 }
 
 /**
@@ -105,7 +106,8 @@ export function useSync() {
         notes: new Set<string>(),
         tasks: new Set<string>(),
         lists: new Set<string>(),
-        labels: new Set<string>()
+        labels: new Set<string>(),
+        entries: new Set<string>()
       }
 
       for (const change of pendingChanges) {
@@ -147,7 +149,7 @@ export function useSync() {
       let totalDownloaded = 0
       let totalUpdated = 0
 
-      const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
+      const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
       for (const table of tables) {
         const result = await downloadEntities(table)
         totalDownloaded += result.downloaded
@@ -214,6 +216,14 @@ export function useSync() {
       contextSlot: 'context_slot',
       contextId: 'context_id',
       name: 'name',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at'
+    },
+    entries: {
+      id: 'id',
+      contextSlot: 'context_slot',
+      contextId: 'context_id',
+      content: 'content',
       createdAt: 'created_at',
       updatedAt: 'updated_at'
     }
@@ -571,7 +581,7 @@ export function useSync() {
    * Includes soft-deleted items so that offline deletions are propagated.
    */
   async function queueAllLocalItems() {
-    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels']
+    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
     for (const table of tables) {
       const items = await db[table].toArray()
       for (const item of items) {
@@ -643,6 +653,11 @@ export function useSync() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'labels' },
+        handleRemoteChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'entries' },
         handleRemoteChange
       )
       .subscribe()

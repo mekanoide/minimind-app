@@ -50,6 +50,14 @@ tasks:
   show_completed_tasks: Mostrar tareas completadas
   hide_completed_tasks: Ocultar tareas completadas
 
+journal:
+  title: Diario
+  add: Añadir entrada
+  deleted: Entrada eliminada
+  no_entries: No hay entradas aún
+  placeholder: Escribe algo...
+  yesterday: Ayer
+
 contexts:
   selector_title: Seleccionar contexto
   title: Contextos

@@ -16,13 +16,12 @@ const menuItems = [
     label: t('tasks.title'),
     icon: 'i-tabler-checkbox',
     to: '/tasks'
+  },
+  {
+    label: t('journal.title'),
+    icon: 'i-tabler-notebook',
+    to: '/journal'
   }
-  /*  {
-    label: t('links.title'),
-    icon: 'i-tabler-link',
-    value: 'links',
-    to: '/links'
-  } */
 ]
 </script>
 
