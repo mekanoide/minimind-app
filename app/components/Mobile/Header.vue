@@ -15,10 +15,7 @@ const contextsStore = useContextsStore()
   <PageHeader>
     <!-- Menu button -->
     <div class="col-start-1">
-      <USlideover
-        v-model:open="isSidebarMenuOpen"
-        side="left"
-      >
+      <USlideover v-model:open="isSidebarMenuOpen" side="left">
         <UButton
           :title="$t('open_menu')"
           variant="ghost"
@@ -37,7 +34,7 @@ const contextsStore = useContextsStore()
         class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
         color="primary"
         size="lg"
-        trailing-icon="i-tabler-chevron-down"
+        trailing-icon="i-tabler-replace"
         :label="contextsStore.currentContext?.name"
         @click="contextsStore.openContextSelector"
       />

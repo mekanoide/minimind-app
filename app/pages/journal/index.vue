@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
+import type { DateValue } from '@internationalized/date'
 import type { JournalEntry } from '../../../types/content'
 import { useEntriesStore } from '../../stores/entries'
 
@@ -7,13 +8,69 @@ definePageMeta({
   layout: false
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const entriesStore = useEntriesStore()
-const scrollContainer = useTemplateRef('scrollContainer')
 
 // --- Inline editing state ---
 const editingEntryId = ref<string | null>(null)
 const editingContent = ref('')
+const originalEntryContent = ref('')
+
+// --- Search ---
+const searchQuery = ref('')
+const isSearching = computed(() => searchQuery.value.length > 0)
+
+// --- Calendar filter ---
+const selectedDates = shallowRef<DateValue[] | undefined>([])
+const isFilteringByDate = computed(() => (selectedDates.value?.length ?? 0) > 0)
+
+/**
+ * Returns a set of date keys (YYYY-MM-DD) that have at least one entry.
+ * Used to disable days without entries in the calendar.
+ */
+const datesWithEntries = computed(() => {
+  const dates = new Set<string>()
+  for (const entry of entriesStore.sortedItems) {
+    dates.add(toDateKey(new Date(entry.createdAt)))
+  }
+  return dates
+})
+
+/**
+ * Checks whether a given CalendarDate has no entries (unavailable for selection).
+ * @param date - The calendar date to check
+ * @returns True if there are no entries on that date
+ */
+function hasDateEntries(date: {
+  year: number
+  month: number
+  day: number
+}): boolean {
+  return datesWithEntries.value.has(dateValueToKey(date))
+}
+
+/**
+ * Formatted label for the calendar filter button.
+ */
+/**
+ * Converts a DateValue to a YYYY-MM-DD string key.
+ * @param date - The date value to convert
+ * @returns A date key string
+ */
+function dateValueToKey(date: {
+  year: number
+  month: number
+  day: number
+}): string {
+  return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`
+}
+
+/**
+ * Clears the calendar date filter.
+ */
+function clearDateFilter(): void {
+  selectedDates.value = []
+}
 
 // --- Date grouping ---
 
@@ -24,37 +81,55 @@ type DateGroup = {
 }
 
 /**
- * Formats a date as a human-readable label.
- * Returns "Hoy"/"Today" for today, "Ayer"/"Yesterday" for yesterday,
- * and a locale-formatted date for older entries.
+ * Converts a Date to a YYYY-MM-DD string key.
+ * @param date - The date to convert
+ * @returns A date key string
+ */
+function toDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Formats a date as a short locale-formatted string.
  * @param date - The date to format
- * @returns A human-readable date label
+ * @returns A locale-formatted short date string
  */
 function formatDateLabel(date: Date): string {
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const entryDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const diffDays = Math.floor(
-    (today.getTime() - entryDay.getTime()) / (1000 * 60 * 60 * 24)
-  )
-
-  if (diffDays === 0) return t('today')
-  if (diffDays === 1) return t('journal.yesterday')
-
   return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'long'
+    dateStyle: 'short'
   }).format(date)
 }
 
 /**
- * Groups sorted entries by calendar day.
+ * Entries filtered by search query and/or calendar date.
+ */
+const filteredEntries = computed(() => {
+  let items = entriesStore.sortedItems
+
+  if (isFilteringByDate.value) {
+    const targetKeys = new Set((selectedDates.value ?? []).map(dateValueToKey))
+    items = items.filter((entry) =>
+      targetKeys.has(toDateKey(new Date(entry.createdAt)))
+    )
+  }
+
+  if (isSearching.value) {
+    const q = searchQuery.value.toLowerCase()
+    items = items.filter((entry) => entry.content?.toLowerCase().includes(q))
+  }
+
+  return items
+})
+
+/**
+ * Groups filtered entries by calendar day.
  */
 const groupedEntries = computed<DateGroup[]>(() => {
   const groups = new Map<string, JournalEntry[]>()
 
-  for (const entry of entriesStore.sortedItems) {
+  for (const entry of filteredEntries.value) {
     const date = new Date(entry.createdAt)
-    const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    const dateKey = toDateKey(date)
 
     if (!groups.has(dateKey)) {
       groups.set(dateKey, [])
@@ -78,6 +153,7 @@ const groupedEntries = computed<DateGroup[]>(() => {
 function startEditing(entry: JournalEntry): void {
   editingEntryId.value = entry.id
   editingContent.value = entry.content
+  originalEntryContent.value = entry.content
 }
 
 /**
@@ -101,6 +177,32 @@ watchDebounced(
   { debounce: 500 }
 )
 
+/**
+ * Saves the current content immediately and exits edit mode.
+ */
+async function handleSubmitEditing(): Promise<void> {
+  if (editingEntryId.value) {
+    await entriesStore.updateEntry({
+      id: editingEntryId.value,
+      content: editingContent.value
+    })
+  }
+  stopEditing()
+}
+
+/**
+ * Reverts the entry to its original content and exits edit mode.
+ */
+async function handleCancelEditing(): Promise<void> {
+  if (editingEntryId.value) {
+    await entriesStore.updateEntry({
+      id: editingEntryId.value,
+      content: originalEntryContent.value
+    })
+  }
+  stopEditing()
+}
+
 // --- Entry actions ---
 
 /**
@@ -109,9 +211,6 @@ watchDebounced(
  */
 async function handleAddEntry(content: string): Promise<void> {
   await entriesStore.addEntry(content)
-  nextTick(() => {
-    scrollToBottom()
-  })
 }
 
 /**
@@ -141,70 +240,82 @@ async function handleDeleteEntry(id: string): Promise<void> {
     ]
   })
 }
-
-/**
- * Scrolls the entry list to the bottom.
- */
-function scrollToBottom(): void {
-  const el = scrollContainer.value
-  if (el) {
-    el.scrollTop = el.scrollHeight
-  }
-}
-
-/**
- * Handles clicking outside an editing entry to stop editing.
- */
-function handleContainerClick(e: MouseEvent): void {
-  if (editingEntryId.value) {
-    const target = e.target as HTMLElement
-    if (!target.closest('[data-journal-entry]')) {
-      stopEditing()
-    }
-  }
-}
-
-onMounted(() => {
-  nextTick(() => {
-    scrollToBottom()
-  })
-})
 </script>
 
 <template>
   <NuxtLayout name="default">
-    <DashboardHeader :title="$t('journal.title')" />
+    <DashboardHeader :title="$t('journal.title')">
+      <template #left>
+        <SearchBar v-model="searchQuery" />
+        <UPopover>
+          <UButton
+            :color="isFilteringByDate ? 'primary' : 'neutral'"
+            variant="ghost"
+            icon="i-tabler-calendar"
+            size="xl"
+          />
+          <template #content>
+            <div class="p-2 space-y-2">
+              <UCalendar
+                v-model="selectedDates"
+                multiple
+                :locale="locale"
+                size="lg"
+              >
+                <template #day="{ day }">
+                  <UChip :show="hasDateEntries(day)" size="xs">
+                    {{ day.day }}
+                  </UChip>
+                </template>
+              </UCalendar>
+              <UButton
+                v-if="isFilteringByDate"
+                :label="$t('clear_label_filter')"
+                variant="ghost"
+                color="neutral"
+                block
+                @click="clearDateFilter"
+              />
+            </div>
+          </template>
+        </UPopover>
+      </template>
+    </DashboardHeader>
 
-    <div
-      ref="scrollContainer"
-      class="flex-1 overflow-y-auto"
-      @click="handleContainerClick"
-    >
+    <div class="space-y-4">
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"
         :title="$t('journal.no_entries')"
       />
 
+      <!-- No results -->
+      <EmptyNotice
+        v-else-if="filteredEntries.length === 0"
+        :title="$t('search_no_results')"
+      />
+
       <!-- Grouped entries -->
-      <div v-else class="space-y-2 pb-4">
-        <template
-          v-for="group in groupedEntries"
-          :key="group.dateKey"
-        >
-          <JournalDateSeparator :label="group.label" />
-          <JournalEntry
-            v-for="entry in group.entries"
-            :key="entry.id"
-            :entry="entry"
-            :is-editing="editingEntryId === entry.id"
-            :data-journal-entry="entry.id"
-            v-model:content="editingContent"
-            @click="startEditing(entry)"
-            @update:content="editingContent = $event"
-            @delete="handleDeleteEntry(entry.id)"
-          />
-        </template>
+      <div
+        v-for="group in groupedEntries"
+        v-else
+        :key="group.dateKey"
+        class="space-y-2"
+      >
+        <USeparator :label="group.label" />
+        <JournalEntry
+          v-for="entry in group.entries"
+          :key="entry.id"
+          v-model:content="editingContent"
+          :entry="entry"
+          :is-editing="editingEntryId === entry.id"
+          :data-journal-entry="entry.id"
+          @click="startEditing(entry)"
+          @update:content="editingContent = $event"
+          @submit="handleSubmitEditing"
+          @cancel="handleCancelEditing"
+          @delete="handleDeleteEntry(entry.id)"
+        />
       </div>
     </div>
 

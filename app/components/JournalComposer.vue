@@ -31,24 +31,18 @@ function handleKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <footer
-    class="sticky bottom-0 z-10 bg-(--ui-bg)/80 backdrop-blur-xl border-t border-(--ui-border) p-4"
+  <section
+    class="sticky bottom-0 z-10 bg-(--ui-bg)/80 backdrop-blur-xl border-t border-(--ui-border) py-4"
     @keydown="handleKeydown"
   >
-    <div class="flex gap-2 items-end">
-      <div ref="editor" class="flex-1 min-w-0">
-        <MarkdownEditor
-          v-model="content"
-          :placeholder="t('journal.placeholder')"
-        />
-      </div>
+    <MarkdownEditor v-model="content" :placeholder="t('journal.placeholder')" />
+    <footer>
       <UButton
-        icon="i-tabler-send-2"
-        size="md"
-        :aria-label="t('journal.add')"
+        size="xl"
+        :label="t('journal.add')"
         :disabled="!content.trim()"
         @click="handleSubmit"
       />
-    </div>
-  </footer>
+    </footer>
+  </section>
 </template>

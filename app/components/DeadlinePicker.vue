@@ -56,6 +56,7 @@ const formattedDate = computed(() => {
         v-model="calendarValue"
         :locale="locale"
         class="p-2"
+        size="xl"
       />
     </template>
   </UPopover>

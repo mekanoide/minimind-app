@@ -106,6 +106,19 @@ const editor = useEditor({
   }
 })
 
+/**
+ * Syncs external model changes (e.g. clearing after submit) into tiptap.
+ */
+watch(content, (newValue) => {
+  if (!editor.value) return
+  const currentMarkdown = (
+    editor.value.storage as CustomStorage
+  ).markdown.getMarkdown({})
+  if (newValue !== currentMarkdown) {
+    editor.value.commands.setContent(newValue || '')
+  }
+})
+
 const textOptions = [
   {
     label: t('editor.normal_text'),
@@ -217,17 +230,5 @@ onBeforeUnmount(() => {
       :editor="editor"
       :teleport-target="editorContainer"
     />
-    <!--     <footer
-      v-if="editor"
-      class="sticky bottom-2 px-4 py-2 text-sm text-neutral-500 bg-elevated/60 rounded-3xl backdrop-blur-xl"
-    >
-      <div class="flex items-center">
-        <span> {{ words }} {{ $t('editor.words') }} </span>
-        <span class="ml-6">
-          {{ characters }}
-          {{ $t('editor.characters') }}
-        </span>
-      </div>
-    </footer> -->
   </section>
 </template>

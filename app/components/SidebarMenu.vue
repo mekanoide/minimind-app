@@ -27,7 +27,7 @@ const handleSignout = () => {
         <span class="flex-1 text-left truncate">
           {{ contextsStore.currentContext?.name }}
         </span>
-        <UIcon name="i-tabler-chevron-down" size="24" class="ml-auto" />
+        <UIcon name="i-tabler-replace" size="24" class="ml-auto" />
       </UButton>
       <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />

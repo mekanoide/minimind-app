@@ -57,6 +57,7 @@ journal:
   no_entries: No hay entradas aún
   placeholder: Escribe algo...
   yesterday: Ayer
+  dates_selected: fechas seleccionadas
 
 contexts:
   selector_title: Seleccionar contexto
