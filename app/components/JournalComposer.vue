@@ -37,9 +37,9 @@ function handleKeydown(e: KeyboardEvent): void {
     <MarkdownEditor
       v-model="content"
       :placeholder="t('journal.placeholder')"
-      class="ml-20 py-2"
+      class="ml-16 md:ml-20 py-2"
     />
-    <footer class="ml-20">
+    <footer class="ml-16 md:ml-20">
       <UButton
         size="xl"
         :label="t('journal.add')"

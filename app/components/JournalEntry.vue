@@ -58,7 +58,7 @@ watch(content, (value) => {
 </script>
 
 <template>
-  <article class="flex gap-8 py-2 items-baseline group">
+  <article class="flex gap-4 md:gap-8 py-2 items-baseline group">
     <NuxtTime
       class="text-muted pt-1 shrink-0 w-12 tabular-nums"
       :datetime="new Date(entry.createdAt)"
