@@ -282,7 +282,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
       </template>
     </DashboardHeader>
 
-    <div class="space-y-4">
+    <div>
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"

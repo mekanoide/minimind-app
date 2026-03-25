@@ -58,6 +58,8 @@ journal:
   placeholder: Escribe algo...
   yesterday: Ayer
   dates_selected: fechas seleccionadas
+  finish_editing: Finalizar edición
+  delete_entry: Eliminar entrada
 
 contexts:
   selector_title: Seleccionar contexto

@@ -58,6 +58,8 @@ journal:
   placeholder: Write something...
   yesterday: Yesterday
   dates_selected: dates selected
+  finish_editing: Finish editing
+  delete_entry: Delete entry
 
 contexts:
   selector_title: Select context

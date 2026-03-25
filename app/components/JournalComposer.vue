@@ -5,7 +5,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const content = ref('')
-const editorRef = useTemplateRef('editor')
 
 /**
  * Handles submission of a new journal entry.
@@ -32,11 +31,15 @@ function handleKeydown(e: KeyboardEvent): void {
 
 <template>
   <section
-    class="sticky bottom-0 z-10 bg-(--ui-bg)/80 backdrop-blur-xl border-t border-(--ui-border) py-4"
+    class="sticky bottom-0 z-10 bg-(--ui-bg)/80 backdrop-blur-xl border-t border-muted py-4 mt-4"
     @keydown="handleKeydown"
   >
-    <MarkdownEditor v-model="content" :placeholder="t('journal.placeholder')" />
-    <footer>
+    <MarkdownEditor
+      v-model="content"
+      :placeholder="t('journal.placeholder')"
+      class="ml-20 py-2"
+    />
+    <footer class="ml-20">
       <UButton
         size="xl"
         :label="t('journal.add')"

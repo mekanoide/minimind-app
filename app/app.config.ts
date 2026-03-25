@@ -196,6 +196,15 @@ export default defineAppConfig({
         content:
           'rounded-3xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring-0'
       }
+    },
+    separator: {
+      variants: {
+        color: {
+          neutral: {
+            border: 'border-muted'
+          }
+        }
+      }
     }
   }
 })

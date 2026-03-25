@@ -70,7 +70,7 @@ watch(content, (value) => {
     <!-- Read mode -->
     <div v-if="!isEditing" class="flex-1">
       <div
-        class="tiptap ProseMirror prose min-h-8"
+        class="tiptap prose min-h-8"
         @click="emit('click')"
         v-html="renderMarkdown(entry.content || '')"
       />
@@ -83,13 +83,11 @@ watch(content, (value) => {
         class="min-h-8"
         :placeholder="$t('journal.placeholder')"
       />
-      <footer
-        class="flex gap-2 items-center justify-between border-b border-muted py-4"
-      >
+      <footer class="flex gap-2 items-center justify-between py-4">
         <div class="flex gap-2">
           <UButton
             color="primary"
-            :label="$t('finish_editing')"
+            :label="$t('journal.finish_editing')"
             @click="handleSubmitChanges"
           />
           <UButton
@@ -103,7 +101,7 @@ watch(content, (value) => {
           variant="ghost"
           color="neutral"
           icon="i-tabler-trash"
-          :aria-label="$t('delete')"
+          :aria-label="$t('journal.delete_entry')"
           @click="handleDeleteEntry"
         />
       </footer>
