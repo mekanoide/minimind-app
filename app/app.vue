@@ -62,25 +62,21 @@ useDynamicFavicon()
       <NuxtPage />
     </NuxtLayout>
     <NuxtRouteAnnouncer />
-    <NuxtLoadingIndicator
-      color="var(--ui-primary)"
-      :height="4" />
+    <NuxtLoadingIndicator color="var(--ui-primary)" :height="4" />
     <ContextSelector />
     <ConfirmationDialog />
     <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
-    <Transition
-      appear
-      name="slide-up">
+    <Transition appear name="slide-up">
       <div
         v-if="isSyncing"
-        class="fixed bottom-4 left-2 right-2 text-xs z-50 grid place-items-center pointer-events-none">
+        class="fixed bottom-4 left-2 right-2 text-xs z-50 grid place-items-center pointer-events-none"
+      >
         <div
-          class="p-2 mx-auto bg-default shadow-lg rounded-3xl flex items-center justify-center gap-2">
-          <UIcon
-            name="i-tabler-refresh"
-            class="animate-spin" />
+          class="p-2 mx-auto bg-default shadow-lg rounded-3xl flex items-center justify-center gap-2"
+        >
+          <UIcon name="i-mingcute-loading-line" class="animate-spin" />
           {{ $t('sync.syncing') }}
         </div>
       </div>

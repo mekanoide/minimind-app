@@ -9,7 +9,7 @@ const emit = defineEmits<(e: 'add') => void>()
 <template>
   <UButton
     class="px-6 z-20 rounded-3xl"
-    icon="i-tabler-plus"
+    icon="i-mingcute-add-line"
     color="primary"
     size="xl"
     :aria-label="props.label"

@@ -1,11 +1,15 @@
 <template>
   <button
     class="p-2 rounded-3xl hover:bg-gray-100 dark:hover:bg-gray-800"
-    @click="toggleColorMode"
     :aria-label="$t('toggleColorMode')"
+    @click="toggleColorMode"
   >
     <Icon
-      :name="colorMode.value === 'dark' ? 'i-tabler-sun' : 'i-tabler-moon'"
+      :name="
+        colorMode.value === 'dark'
+          ? 'i-mingcute-sun-line'
+          : 'i-mingcute-moon-line'
+      "
       class="w-5 h-5"
     />
   </button>

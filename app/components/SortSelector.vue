@@ -33,7 +33,7 @@ function handleToggleSortOrder() {
   <ResponsivePopover>
     <UButton
       :aria-label="$t('sort_order')"
-      icon="i-tabler-filter-2"
+      icon="i-mingcute-filter-2-line"
       variant="ghost"
       color="neutral"
       size="xl"
@@ -54,7 +54,7 @@ function handleToggleSortOrder() {
             variant="ghost"
             color="neutral"
             :trailing-icon="
-              model.by === sortingItem.value ? 'i-tabler-check' : ''
+              model.by === sortingItem.value ? 'i-mingcute-check-line' : ''
             "
             size="xl"
             :label="sortingItem.label"
@@ -77,7 +77,7 @@ function handleToggleSortOrder() {
             color="neutral"
             :label="orderItem.label"
             :trailing-icon="
-              model.order === orderItem.value ? 'i-tabler-check' : ''
+              model.order === orderItem.value ? 'i-mingcute-check-line' : ''
             "
             size="xl"
             @click="handleToggleSortOrder"

@@ -24,22 +24,22 @@ const itemToEdit = ref<ListItem | null>(null)
 const menuItems = [
   {
     label: list.value ? t('remove_from_favourites') : t('add_to_favourites'),
-    icon: 'i-tabler-star',
+    icon: 'i-mingcute-star-line',
     onClick: handleToggleFavourite
   },
   {
     label: t('lists.export'),
-    icon: 'i-tabler-download',
+    icon: 'i-mingcute-download-line',
     onClick: handleExport
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-left-from-arc',
+    icon: 'i-mingcute-forward-2-line',
     onClick: handleMoveToAnotherContext
   },
   {
     label: t('lists.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     onClick: handleDelete
   }
 ]
@@ -133,7 +133,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('lists.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -250,7 +250,7 @@ watchDebounced(
         <template #left>
           <UButton
             variant="ghost"
-            icon="i-tabler-arrow-left"
+            icon="i-mingcute-arrow-left-line"
             :aria-label="$t('back')"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             @click="handleBack"
@@ -266,7 +266,7 @@ watchDebounced(
         <template #right>
           <UButton
             variant="ghost"
-            icon="i-tabler-search"
+            icon="i-mingcute-search-line"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
@@ -274,7 +274,7 @@ watchDebounced(
           <ResponsivePopover v-model="isShowingLabels">
             <UButton
               variant="ghost"
-              icon="i-tabler-tag"
+              icon="i-mingcute-tag-line"
               class="text-inherit"
               :aria-label="$t('manage_labels')"
             />
@@ -285,7 +285,7 @@ watchDebounced(
           <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
             <UButton
               variant="ghost"
-              icon="i-tabler-dots-vertical"
+              icon="i-mingcute-more-2-line"
               class="text-inherit"
               :aria-label="$t('open_menu')"
             />
@@ -333,7 +333,7 @@ watchDebounced(
           type="button"
           variant="ghost"
           color="neutral"
-          icon="i-tabler-trash"
+          icon="i-mingcute-delete-line"
           @click="handleRemoveItem"
         />
         <UTextarea
@@ -351,7 +351,7 @@ watchDebounced(
           type="button"
           variant="ghost"
           color="neutral"
-          icon="i-tabler-check"
+          icon="i-mingcute-check-line"
           @click="handleFinishItemEdition"
         />
       </UForm>

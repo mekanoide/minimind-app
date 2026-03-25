@@ -124,7 +124,7 @@ async function handleDeleteSelection() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('lists.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -152,7 +152,9 @@ watch(isShowingSelectionLabels, async (showing) => {
     for (const id of selectedLists.value) {
       const list = listsStore.lists.find((l) => l.id === id)
       if (list) {
-        const mergedLabels = [...new Set([...list.labels, ...selectionLabels.value])]
+        const mergedLabels = [
+          ...new Set([...list.labels, ...selectionLabels.value])
+        ]
         await listsStore.updateList({ id, labels: mergedLabels })
       }
     }
@@ -190,7 +192,7 @@ onMounted(() => {
         <UButton
           v-if="isDesktop"
           :label="$t('lists.add')"
-          icon="i-tabler-list"
+          icon="i-mingcute-list-check-line"
           size="xl"
           class="px-6"
           @click="handleAddList"
@@ -258,7 +260,7 @@ onMounted(() => {
     <template #button>
       <AddButton
         v-if="!isDesktop"
-        icon="i-tabler-list"
+        icon="i-mingcute-list-check-line"
         :label="$t('lists.add')"
         @add="handleAddList"
       />

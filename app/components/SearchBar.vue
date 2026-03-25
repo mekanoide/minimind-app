@@ -23,7 +23,7 @@ function handleClose() {
     <UButton
       v-if="!isExpanded"
       :aria-label="t('search')"
-      icon="i-tabler-search"
+      icon="i-mingcute-search-line"
       variant="ghost"
       color="neutral"
       size="xl"
@@ -34,7 +34,7 @@ function handleClose() {
       ref="inputRef"
       v-model="model"
       :placeholder="t('search_placeholder')"
-      icon="i-tabler-search"
+      icon="i-mingcute-search-line"
       size="xl"
       autofocus
       class="w-full"
@@ -42,7 +42,7 @@ function handleClose() {
     >
       <template #trailing>
         <UButton
-          icon="i-tabler-x"
+          icon="i-mingcute-close-line"
           variant="link"
           color="neutral"
           :aria-label="$t('clear')"
@@ -51,12 +51,4 @@ function handleClose() {
       </template>
     </UInput>
   </Transition>
-  <!--
-      <UButton
-        icon="i-tabler-x"
-        variant="ghost"
-        color="neutral"
-        size="xl"
-        @click="handleClose"
-      /> -->
 </template>

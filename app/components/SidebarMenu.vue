@@ -27,7 +27,7 @@ const handleSignout = () => {
         <span class="flex-1 text-left truncate">
           {{ contextsStore.currentContext?.name }}
         </span>
-        <UIcon name="i-tabler-replace" size="24" class="ml-auto" />
+        <UIcon name="i-mingcute-down-line" size="24" class="ml-auto" />
       </UButton>
       <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />
@@ -41,7 +41,7 @@ const handleSignout = () => {
           class="w-full px-4 py-2 overflow-hidden"
           size="xl"
           color="neutral"
-          icon="i-tabler-logout"
+          icon="i-mingcute-exit-line"
           :label="$t('auth.logout')"
           @click="handleSignout()"
         />
@@ -53,7 +53,7 @@ const handleSignout = () => {
         color="primary"
         size="lg"
         to="/auth"
-        icon="i-tabler-refresh"
+        icon="i-mingcute-refresh-4-line"
         :label="$t('sync.sync_data')"
       />
       <InstallPwaButton size="xl" class="w-full" />

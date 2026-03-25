@@ -100,22 +100,11 @@ watch(content, (value) => {
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-tabler-trash"
+          icon="i-mingcute-delete-line"
           :aria-label="$t('journal.delete_entry')"
           @click="handleDeleteEntry"
         />
       </footer>
     </div>
-
-    <!-- Delete button -->
-    <!--     <UButton
-      variant="ghost"
-      color="neutral"
-      icon="i-tabler-trash"
-      size="xs"
-      class="opacity-0 group-hover:opacity-100 shrink-0 transition-opacity"
-      :aria-label="$t('delete')"
-      @click.stop="emit('delete')"
-    /> -->
   </article>
 </template>

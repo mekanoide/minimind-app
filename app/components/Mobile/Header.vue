@@ -20,7 +20,7 @@ const contextsStore = useContextsStore()
           :title="$t('open_menu')"
           variant="ghost"
           class="text-current"
-          icon="i-tabler-menu-2"
+          icon="i-mingcute-menu-line"
         />
         <template #content>
           <SidebarMenu />
@@ -34,7 +34,7 @@ const contextsStore = useContextsStore()
         class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
         color="primary"
         size="lg"
-        trailing-icon="i-tabler-replace"
+        trailing-icon="i-mingcute-down-line"
         :label="contextsStore.currentContext?.name"
         @click="contextsStore.openContextSelector"
       />

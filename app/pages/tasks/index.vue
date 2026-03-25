@@ -97,7 +97,7 @@ function handleEndDrag() {
           v-if="isDesktop"
           :label="$t('tasks.add')"
           size="xl"
-          icon="i-tabler-checkbox"
+          icon="i-mingcute-checkbox-line"
           class="px-6"
           @click="handleAddTask"
         />
@@ -176,7 +176,7 @@ function handleEndDrag() {
     <template #button>
       <AddButton
         v-if="!isDesktop"
-        icon="i-tabler-checkbox"
+        icon="i-mingcute-checkbox-line"
         :label="$t('tasks.add')"
         @add="handleAddTask"
       />

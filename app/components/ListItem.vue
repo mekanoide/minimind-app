@@ -25,7 +25,10 @@ const highlightedSegments = computed(() => {
     if (pos > lastIndex) {
       segments.push({ text: title.slice(lastIndex, pos), match: false })
     }
-    segments.push({ text: title.slice(pos, pos + highlightTerm.length), match: true })
+    segments.push({
+      text: title.slice(pos, pos + highlightTerm.length),
+      match: true
+    })
     lastIndex = pos + highlightTerm.length
     pos = titleLower.indexOf(termLower, lastIndex)
   }
@@ -44,21 +47,23 @@ const highlightedSegments = computed(() => {
       {{ numericOrder }}
     </span>
     <UIcon
-      name="i-tabler-grip-vertical"
+      name="i-mingcute-grip-vertical"
       size="16"
       class="text-neutral-700"
     /> -->
-    <UCheckbox
-      v-model="model.checked"
-      size="xl"
-    />
+    <UCheckbox v-model="model.checked" size="xl" />
     <button
       type="button"
       class="text-left py-2 flex-1 h-full border-b border-neutral-900/10 dark:border-neutral-100/10 group-last:border-none"
       @click="emit('edit')"
     >
       <template v-if="highlightTerm">
-        <span v-for="(segment, i) in highlightedSegments" :key="i"><mark v-if="segment.match" class="search-highlight">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></span>
+        <span v-for="(segment, i) in highlightedSegments" :key="i"
+          ><mark v-if="segment.match" class="search-highlight">{{
+            segment.text
+          }}</mark
+          ><template v-else>{{ segment.text }}</template></span
+        >
       </template>
       <template v-else>{{ model.title }}</template>
     </button>

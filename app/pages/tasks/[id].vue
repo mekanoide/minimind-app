@@ -20,17 +20,17 @@ const isInitialLoad = ref<boolean>(true)
 const menuItems = [
   {
     label: t('tasks.export'),
-    icon: 'i-tabler-download',
+    icon: 'i-mingcute-download-line',
     onClick: handleExport
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-left-from-arc',
+    icon: 'i-mingcute-forward-2-line',
     onClick: handleMoveToAnotherContext
   },
   {
     label: t('tasks.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     onClick: handleDelete
   }
 ]
@@ -64,7 +64,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('tasks.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -109,7 +109,7 @@ watchDebounced(
           <UButton
             color="neutral"
             variant="ghost"
-            icon="i-tabler-arrow-left"
+            icon="i-mingcute-arrow-left-line"
             :aria-label="$t('back')"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             @click="handleBack"
@@ -127,7 +127,7 @@ watchDebounced(
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler-search"
+            icon="i-mingcute-search-line"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
@@ -136,7 +136,7 @@ watchDebounced(
             <UButton
               variant="ghost"
               color="neutral"
-              icon="i-tabler-tag"
+              icon="i-mingcute-tag-line"
               class="text-inherit"
               :aria-label="$t('manage_labels')"
             />
@@ -149,7 +149,7 @@ watchDebounced(
               variant="ghost"
               color="neutral"
               class="text-inherit"
-              icon="i-tabler-dots-vertical"
+              icon="i-mingcute-more-2-line"
               :aria-label="$t('open_menu')"
             />
           </ResponsiveMenu>

@@ -40,7 +40,7 @@ async function handleCopySeed() {
   await navigator.clipboard.writeText(generatedSeed.value)
   toast.add({
     title: t('auth.seed_copied'),
-    icon: 'i-tabler-check'
+    icon: 'i-mingcute-check-line'
   })
 }
 
@@ -119,7 +119,7 @@ const tabs = [
             variant="solid"
             class="w-full"
             :label="$t('auth.generate_phrase')"
-            icon="i-tabler-key"
+            icon="i-mingcute-key-2-line"
             @click="handleGenerateSeed"
           />
           <footer class="flex justify-center gap-4">
@@ -146,7 +146,7 @@ const tabs = [
             <UButton
               variant="ghost"
               color="primary"
-              icon="i-tabler-copy"
+              icon="i-mingcute-copy-2-line"
               size="lg"
               :aria-label="$t('auth.copy')"
               @click="handleCopySeed"

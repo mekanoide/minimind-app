@@ -123,7 +123,7 @@ const textOptions = [
   {
     label: t('editor.normal_text'),
     value: 'normal',
-    icon: 'i-mingcute-text-fill',
+    icon: 'i-mingcute-text-line',
     onClick: () => {
       editor.value?.chain().focus().setParagraph().run()
     }
@@ -131,7 +131,7 @@ const textOptions = [
   {
     label: t('editor.headings.h1'),
     value: 'h1',
-    icon: 'i-mingcute-heading-1-fill',
+    icon: 'i-mingcute-heading-1-line',
     onClick: () => {
       editor.value?.chain().focus().toggleHeading({ level: 1 }).run()
     }
@@ -139,7 +139,7 @@ const textOptions = [
   {
     label: t('editor.headings.h2'),
     value: 'h2',
-    icon: 'i-mingcute-heading-2-fill',
+    icon: 'i-mingcute-heading-2-line',
     onClick: () => {
       editor.value?.chain().focus().toggleHeading({ level: 2 }).run()
     }
@@ -147,7 +147,7 @@ const textOptions = [
   {
     label: t('editor.headings.h3'),
     value: 'h3',
-    icon: 'i-mingcute-heading-3-fill',
+    icon: 'i-mingcute-heading-3-line',
     onClick: () => {
       editor.value?.chain().focus().toggleHeading({ level: 3 }).run()
     }

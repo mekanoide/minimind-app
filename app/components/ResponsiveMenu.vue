@@ -18,33 +18,11 @@ function handleClick(callback: () => void) {
 
 <template>
   <!-- Desktop: Dropdown -->
-  <UDropdownMenu
-    v-if="isDesktop"
-    :items="props.items"
-    size="xl"
-  >
-    <!--     <UButton
-      :icon="props.icon || 'i-tabler-dots-vertical'"
-      variant="ghost"
-      :ui="{ base: 'text-current hover:bg-white/20' }"
-      :title="$t('open_menu')"
-    /> -->
+  <UDropdownMenu v-if="isDesktop" :items="props.items" size="xl">
     <slot />
   </UDropdownMenu>
   <!-- Mobile: Drawer -->
-  <UDrawer
-    v-else
-    v-model:open="open"
-    :handle="false"
-    inset
-  >
-    <!--     <UButton
-      :icon="props.icon || 'i-tabler-dots-vertical'"
-      variant="ghost"
-      :ui="{ base: 'text-current hover:bg-white/20' }"
-      :title="$t('open_menu')"
-      @click="handleOpen"
-    /> -->
+  <UDrawer v-else v-model:open="open" :handle="false" inset>
     <slot />
     <template #body>
       <div class="grid gap-2">

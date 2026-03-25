@@ -42,7 +42,7 @@ onMounted(() => {
   <ResponsivePopover>
     <UButton
       :aria-label="t('filter_by_labels')"
-      icon="i-tabler-tag"
+      icon="i-mingcute-tag-line"
       variant="ghost"
       color="neutral"
       size="xl"
@@ -52,7 +52,7 @@ onMounted(() => {
         <UInput
           v-model="searchQuery"
           :placeholder="t('labels_placeholder')"
-          icon="i-tabler-search"
+          icon="i-mingcute-search-line"
           size="xl"
           class="w-full row-2 md:row-1"
           autofocus
@@ -72,7 +72,9 @@ onMounted(() => {
               }"
               variant="ghost"
               color="neutral"
-              :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
+              :trailing-icon="
+                model.includes(label.id) ? 'i-mingcute-check-line' : ''
+              "
               size="xl"
               :label="label.name"
               :title="label.name"
@@ -84,16 +86,6 @@ onMounted(() => {
           </p>
         </div>
         <EmptyNotice v-else :title="$t('no_labels')" />
-        <!--         <UButton
-          v-if="hasActiveFilters"
-          class="w-full"
-          variant="ghost"
-          color="neutral"
-          icon="i-tabler-x"
-          size="xl"
-          :label="t('clear_label_filter')"
-          @click="clearFilter"
-        /> -->
       </div>
     </template>
   </ResponsivePopover>

@@ -227,7 +227,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('journal.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -251,7 +251,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
           <UButton
             :color="isFilteringByDate ? 'primary' : 'neutral'"
             variant="ghost"
-            icon="i-tabler-calendar"
+            icon="i-mingcute-calendar-2-line"
             size="xl"
           />
           <template #content>

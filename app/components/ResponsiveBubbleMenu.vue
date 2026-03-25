@@ -28,7 +28,7 @@ const originalText = ref('')
 const isEditingLink = computed(() => editor.isActive('link'))
 
 /**
- * Opens the link dialog, pre-filling text and URL from the current selection.
+ * Opens the link dialog, pre-lineing text and URL from the current selection.
  * Saves the editor selection so it can be restored after the dialog closes.
  */
 function handleOpenLinkDialog(): void {
@@ -102,31 +102,31 @@ function handleRemoveLink(): void {
       :options="{ placement: 'bottom' }"
     >
       <ToolbarButton
-        icon="i-tabler-bold"
+        icon="i-mingcute-bold-line"
         :label="$t('editor.bold')"
         :active="editor.isActive('bold')"
         @click="editor.chain().focus().toggleBold().run()"
       />
       <ToolbarButton
-        icon="i-tabler-italic"
+        icon="i-mingcute-italic-line"
         :label="$t('editor.italic')"
         :active="editor.isActive('italic')"
         @click="editor.chain().focus().toggleItalic().run()"
       />
       <ToolbarButton
-        icon="i-tabler-underline"
+        icon="i-mingcute-underline-line"
         :label="$t('editor.underline')"
         :active="editor.isActive('underline')"
         @click="editor.chain().focus().toggleUnderline().run()"
       />
       <ToolbarButton
-        icon="i-tabler-strikethrough"
+        icon="i-mingcute-strikethrough-line"
         :label="$t('editor.strikethrough')"
         :active="editor.isActive('strike')"
         @click="editor.chain().focus().toggleStrike().run()"
       />
       <ToolbarButton
-        icon="i-tabler-link"
+        icon="i-mingcute-link-line"
         :label="$t('editor.link')"
         :active="editor.isActive('link')"
         @click="handleOpenLinkDialog"
@@ -136,25 +136,25 @@ function handleRemoveLink(): void {
         class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
       <ToolbarButton
-        icon="i-tabler-list"
+        icon="i-mingcute-list-check-line"
         :label="$t('editor.bullet_list')"
         :active="editor.isActive('bulletList')"
         @click="editor.chain().focus().toggleBulletList().run()"
       />
       <ToolbarButton
-        icon="i-tabler-list-numbers"
+        icon="i-mingcute-list-ordered-line"
         :label="$t('editor.ordered_list')"
         :active="editor.isActive('orderedList')"
         @click="editor.chain().focus().toggleOrderedList().run()"
       />
       <ToolbarButton
-        icon="i-tabler-list-check"
+        icon="i-mingcute-list-check-2-line"
         :label="$t('editor.check_list')"
         :active="editor.isActive('taskList')"
         @click="editor.chain().focus().toggleTaskList().run()"
       />
       <ToolbarButton
-        icon="i-tabler-code"
+        icon="i-mingcute-code-line"
         :label="$t('editor.code_block')"
         :active="editor.isActive('codeBlock')"
         @click="editor.chain().focus().toggleCodeBlock().run()"
@@ -164,25 +164,25 @@ function handleRemoveLink(): void {
         class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
       />
       <ToolbarButton
-        icon="i-mingcute-heading-1-fill"
+        icon="i-mingcute-heading-1-line"
         :label="$t('editor.headings.h1')"
         :active="editor.isActive('heading', { level: 1 })"
         @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
       />
       <ToolbarButton
-        icon="i-mingcute-heading-2-fill"
+        icon="i-mingcute-heading-2-line"
         :label="$t('editor.headings.h2')"
         :active="editor.isActive('heading', { level: 2 })"
         @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
       />
       <ToolbarButton
-        icon="i-mingcute-heading-3-fill"
+        icon="i-mingcute-heading-3-line"
         :label="$t('editor.headings.h3')"
         :active="editor.isActive('heading', { level: 3 })"
         @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
       />
       <ToolbarButton
-        icon="i-mingcute-text-fill"
+        icon="i-mingcute-text-line"
         :label="$t('editor.normal_text')"
         :active="editor.isActive('paragraph')"
         @click="editor.chain().focus().setParagraph().run()"
@@ -195,31 +195,31 @@ function handleRemoveLink(): void {
     @close="handleDeselectText"
   >
     <ToolbarButton
-      icon="i-tabler-bold"
+      icon="i-mingcute-bold-line"
       :label="$t('editor.bold')"
       :active="editor.isActive('bold')"
       @click="editor.chain().focus().toggleBold().run()"
     />
     <ToolbarButton
-      icon="i-tabler-italic"
+      icon="i-mingcute-italic-line"
       :label="$t('editor.italic')"
       :active="editor.isActive('italic')"
       @click="editor.chain().focus().toggleItalic().run()"
     />
     <ToolbarButton
-      icon="i-tabler-underline"
+      icon="i-mingcute-underline-line"
       :label="$t('editor.underline')"
       :active="editor.isActive('underline')"
       @click="editor.chain().focus().toggleUnderline().run()"
     />
     <ToolbarButton
-      icon="i-tabler-strikethrough"
+      icon="i-mingcute-strikethrough-line"
       :label="$t('editor.strikethrough')"
       :active="editor.isActive('strike')"
       @click="editor.chain().focus().toggleStrike().run()"
     />
     <ToolbarButton
-      icon="i-tabler-link"
+      icon="i-mingcute-link-line"
       :label="$t('editor.link')"
       :active="editor.isActive('link')"
       @click="handleOpenLinkDialog"
@@ -229,25 +229,25 @@ function handleRemoveLink(): void {
       class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
     />
     <ToolbarButton
-      icon="i-tabler-list"
+      icon="i-mingcute-list-check-line"
       :label="$t('editor.bullet_list')"
       :active="editor.isActive('bulletList')"
       @click="editor.chain().focus().toggleBulletList().run()"
     />
     <ToolbarButton
-      icon="i-tabler-list-numbers"
+      icon="i-mingcute-list-ordered-line"
       :label="$t('editor.ordered_list')"
       :active="editor.isActive('orderedList')"
       @click="editor.chain().focus().toggleOrderedList().run()"
     />
     <ToolbarButton
-      icon="i-tabler-list-check"
+      icon="i-mingcute-list-check-2-line"
       :label="$t('editor.check_list')"
       :active="editor.isActive('taskList')"
       @click="editor.chain().focus().toggleTaskList().run()"
     />
     <ToolbarButton
-      icon="i-tabler-code"
+      icon="i-mingcute-code"
       :label="$t('editor.code_block')"
       :active="editor.isActive('codeBlock')"
       @click="editor.chain().focus().toggleCodeBlock().run()"
@@ -257,25 +257,25 @@ function handleRemoveLink(): void {
       class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10"
     />
     <ToolbarButton
-      icon="i-mingcute-heading-1-fill"
+      icon="i-mingcute-heading-1-line"
       :label="$t('editor.headings.h1')"
       :active="editor.isActive('heading', { level: 1 })"
       @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
     />
     <ToolbarButton
-      icon="i-mingcute-heading-2-fill"
+      icon="i-mingcute-heading-2-line"
       :label="$t('editor.headings.h2')"
       :active="editor.isActive('heading', { level: 2 })"
       @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
     />
     <ToolbarButton
-      icon="i-mingcute-heading-3-fill"
+      icon="i-mingcute-heading-3-line"
       :label="$t('editor.headings.h3')"
       :active="editor.isActive('heading', { level: 3 })"
       @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
     />
     <ToolbarButton
-      icon="i-mingcute-text-fill"
+      icon="i-mingcute-text-line"
       :label="$t('editor.normal_text')"
       :active="editor.isActive('paragraph')"
       @click="editor.chain().focus().setParagraph().run()"

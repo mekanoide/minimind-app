@@ -21,22 +21,22 @@ const isShowingMenu = ref<boolean>(false)
 const menuItems = [
   {
     label: note.value ? t('remove_from_favourites') : t('add_to_favourites'),
-    icon: 'i-tabler-star',
+    icon: 'i-mingcute-star-line',
     onClick: handleToggleFavourite
   },
   {
     label: t('notes.save_md'),
-    icon: 'i-tabler-download',
+    icon: 'i-mingcute-download-line',
     onClick: handleExport
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-left-from-arc',
+    icon: 'i-mingcute-forward-2-line',
     onClick: handleMoveToAnotherContext
   },
   {
     label: t('notes.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     onClick: handleDelete
   }
 ]
@@ -100,7 +100,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -139,7 +139,7 @@ watchDebounced(
         <template #left>
           <UButton
             variant="ghost"
-            icon="i-tabler-arrow-left"
+            icon="i-mingcute-arrow-left-line"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             :aria-label="$t('back')"
             @click="handleBack"
@@ -155,7 +155,7 @@ watchDebounced(
         <template #right>
           <UButton
             variant="ghost"
-            icon="i-tabler-search"
+            icon="i-mingcute-search-line"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
@@ -164,7 +164,7 @@ watchDebounced(
           <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
             <UButton
               variant="ghost"
-              icon="i-tabler-dots-vertical"
+              icon="i-mingcute-more-2-line"
               class="text-inherit"
               :aria-label="$t('open_menu')"
             />

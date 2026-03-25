@@ -3,24 +3,24 @@ const { t } = useI18n()
 
 const menuItems = [
   {
+    label: t('journal.title'),
+    icon: 'i-mingcute-diary-line',
+    to: '/journal'
+  },
+  {
     label: t('notes.title'),
-    icon: 'i-tabler-edit',
+    icon: 'i-mingcute-sticker-line',
     to: '/notes'
   },
   {
     label: t('lists.title'),
-    icon: 'i-tabler-list',
+    icon: 'i-mingcute-list-check-line',
     to: '/lists'
   },
   {
     label: t('tasks.title'),
-    icon: 'i-tabler-checkbox',
+    icon: 'i-mingcute-checkbox-line',
     to: '/tasks'
-  },
-  {
-    label: t('journal.title'),
-    icon: 'i-tabler-notebook',
-    to: '/journal'
   }
 ]
 </script>
@@ -41,10 +41,7 @@ const menuItems = [
       :aria-label="item.label"
       class="flex items-center justify-center"
     >
-      <UIcon
-        :name="item.icon"
-        size="24"
-      />
+      <UIcon :name="item.icon" size="24" />
     </ULink>
   </nav>
 </template>

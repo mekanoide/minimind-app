@@ -7,7 +7,7 @@ const model = defineModel<Priority>()
 
 const items = [
   {
-    icon: 'i-tabler-flame',
+    icon: 'i-mingcute-fire-line',
     label: t('priority.high'),
     value: 'high',
     onClick: () => {
@@ -15,7 +15,7 @@ const items = [
     }
   },
   {
-    icon: 'i-tabler-dots',
+    icon: 'i-mingcute-more-1-line',
     label: t('priority.medium'),
     value: 'medium',
     onClick: () => {
@@ -23,7 +23,7 @@ const items = [
     }
   },
   {
-    icon: 'i-tabler-zzz',
+    icon: 'i-mingcute-sleep-line',
     label: t('priority.low'),
     value: 'low',
     onClick: () => {
@@ -31,6 +31,7 @@ const items = [
     }
   },
   {
+    icon: 'i-mingcute-forbid-circle-line',
     label: t('unset'),
     value: 'unset',
     onClick: () => {

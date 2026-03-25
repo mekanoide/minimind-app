@@ -15,15 +15,15 @@ const emit = defineEmits<{
 
 const menuItems = [
   {
-    label: 'Edit',
-    icon: 'i-tabler-pencil',
+    label: t('edit'),
+    icon: 'i-mingcute-pencil-line',
     onClick: () => {
       isEditingContext.value = true
     }
   },
   {
-    label: 'Delete',
-    icon: 'i-tabler-trash',
+    label: t('delete'),
+    icon: 'i-mingcute-delete-line',
     onClick: () => {
       handleDeleteContext()
     }
@@ -36,7 +36,7 @@ async function handleDeleteContext() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('contexts.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -67,10 +67,7 @@ function handleFinishEditingContext() {
       :context="context"
       @end="handleFinishEditingContext"
     />
-    <div
-      v-else
-      class="flex gap-2"
-    >
+    <div v-else class="flex gap-2">
       <UButton
         variant="solid"
         size="xl"
@@ -85,7 +82,7 @@ function handleFinishEditingContext() {
         </span>
         <UIcon
           v-if="context.id === contextsStore.currentContext?.id"
-          name="i-tabler-circle-check-filled"
+          name="i-mingcute-check-line"
           class="ml-auto"
           size="24"
         />
@@ -95,7 +92,7 @@ function handleFinishEditingContext() {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-tabler-dots-vertical"
+          icon="i-mingcute-more-2-line"
         />
       </ResponsiveMenu>
     </div>

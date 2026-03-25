@@ -46,8 +46,8 @@ const formattedDate = computed(() => {
       color="neutral"
       variant="outline"
       size="xl"
-      icon="i-tabler-calendar"
-      trailing-icon="i-tabler-chevron-down"
+      icon="i-mingcute-calendar-line"
+      trailing-icon="i-mingcute-down-line"
     >
       {{ formattedDate }}
     </UButton>

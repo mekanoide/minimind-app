@@ -14,7 +14,7 @@ onMounted(() => {
   <ResponsivePopover>
     <UButton
       :aria-label="t('filter_by_labels')"
-      icon="i-tabler-tag"
+      icon="i-mingcute-tag-line"
       variant="ghost"
       color="neutral"
       size="xl"

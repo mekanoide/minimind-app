@@ -10,10 +10,7 @@ const isOpen = computed({
 </script>
 
 <template>
-  <ResponsiveDialog
-    v-model="isOpen"
-    :title="confirmation?.title"
-  >
+  <ResponsiveDialog v-model="isOpen" :title="confirmation?.title">
     <p>{{ confirmation?.description }}</p>
     <footer class="flex gap-2 mt-6">
       <UButton
@@ -21,7 +18,7 @@ const isOpen = computed({
         color="neutral"
         variant="outline"
         size="lg"
-        icon="i-tabler-x"
+        icon="i-mingcute-close-line"
         @click="cancelConfirmation"
       />
       <UButton
@@ -29,7 +26,7 @@ const isOpen = computed({
         color="primary"
         variant="solid"
         size="lg"
-        icon="i-tabler-check"
+        icon="i-mingcute-check-line"
         @click="confirm"
       />
     </footer>

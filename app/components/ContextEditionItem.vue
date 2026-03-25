@@ -41,7 +41,8 @@ function handleStopEditing() {
         :style="{
           backgroundColor: `var(--color-context-${context.color})`
         }"
-        @click.stop />
+        @click.stop
+      />
       <template #content>
         <ContextColorPicker @select="handleSelectColor" />
       </template>
@@ -53,11 +54,13 @@ function handleStopEditing() {
       size="xl"
       :maxlength="32"
       @keydown.enter.stop="handleStopEditing"
-      @keydown.esc.stop="handleStopEditing" />
+      @keydown.esc.stop="handleStopEditing"
+    />
     <UButton
       variant="ghost"
       color="neutral"
-      icon="i-tabler-check"
-      @click="handleStopEditing" />
+      icon="i-mingcute-check-line"
+      @click="handleStopEditing"
+    />
   </li>
 </template>

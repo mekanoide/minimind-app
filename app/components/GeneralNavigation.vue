@@ -7,24 +7,24 @@ const emit = defineEmits<{
 
 const menuItems = [
   {
+    label: t('journal.title'),
+    icon: 'i-mingcute-diary-line',
+    to: '/journal'
+  },
+  {
     label: t('notes.title'),
-    icon: 'i-tabler-pencil',
+    icon: 'i-mingcute-sticker-line',
     to: '/notes'
   },
   {
     label: t('lists.title'),
-    icon: 'i-tabler-list',
+    icon: 'i-mingcute-list-check-line',
     to: '/lists'
   },
   {
     label: t('tasks.title'),
-    icon: 'i-tabler-checkbox',
+    icon: 'i-mingcute-checkbox-line',
     to: '/tasks'
-  },
-  {
-    label: t('journal.title'),
-    icon: 'i-tabler-notebook',
-    to: '/journal'
   }
 ]
 
@@ -56,7 +56,7 @@ function handleClose() {
       class="flex items-center gap-2 rounded-3xl p-2 font-bold transition-all duration-300"
       @click="handleClose"
     >
-      <UIcon name="i-tabler-settings" size="24" />
+      <UIcon name="i-mingcute-settings-3-line" size="24" />
       <span>{{ $t('settings.title') }}</span>
     </NuxtLink>
   </section>

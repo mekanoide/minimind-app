@@ -40,15 +40,11 @@ async function handleSelectContext(context: Context) {
     return
   }
 
-  await contextsStore.moveContentToContext(
-    pending.type,
-    pending.ids,
-    context
-  )
+  await contextsStore.moveContentToContext(pending.type, pending.ids, context)
 
   toast.add({
     title: t('moved_successfully'),
-    icon: 'i-tabler-check'
+    icon: 'i-mingcute-check-line'
   })
 
   contextsStore.clearPendingMove()
@@ -74,7 +70,7 @@ async function handleSelectContext(context: Context) {
           </span>
           <UIcon
             v-if="isCurrentContext(context)"
-            name="i-tabler-circle-check-filled"
+            name="i-mingcute-check-line"
             class="ml-auto"
             size="24"
           />

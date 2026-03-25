@@ -20,25 +20,25 @@ const localLabels = ref<string[]>([])
 const contextMenuItems = [
   {
     label: t('manage_labels'),
-    icon: 'i-tabler-tag',
+    icon: 'i-mingcute-tag-line',
     onClick: () => handleManageLabels()
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-right-to-arc',
+    icon: 'i-mingcute-forward-2-line',
     onClick: () => handleMoveToAnotherContext()
   },
   {
     label: note.favourite
       ? t('remove_from_favourites')
       : t('add_to_favourites'),
-    icon: note.favourite ? 'i-tabler-star-off' : 'i-tabler-star',
+    icon: note.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
     onClick: () => handleToggleFavourite()
   },
 
   {
     label: t('notes.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     onClick: () => handleDelete()
   }
 ]
@@ -72,7 +72,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -123,35 +123,31 @@ const preview = computed(() => useMarkdown(note.preview))
 </script>
 
 <template>
-  <UContextMenu
-    :disabled="!isDesktop"
-    :items="contextMenuItems">
+  <UContextMenu :disabled="!isDesktop" :items="contextMenuItems">
     <MasonryCard
       ref="cardRef"
       class="data-[selected='true']:ring-primary!"
       :data-selected="selected"
       @long-press="handleLongPress"
-      @click="handleClick">
-      <h3
-        v-if="note.title"
-        class="font-bold">
+      @click="handleClick"
+    >
+      <h3 v-if="note.title" class="font-bold">
         {{ note.title }}
       </h3>
-      <div
-        v-if="preview"
-        class="text-sm line-clamp-3 mt-2"
-        v-html="preview" />
+      <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
       <LabelList
         v-if="note.labels?.length > 0"
         :labels="note.labels"
-        class="mt-2" />
+        class="mt-2"
+      />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">
           <NuxtTime
             :locale="locale"
             :datetime="note.updatedAt"
             date-style="short"
-            time-style="short" />
+            time-style="short"
+          />
         </span>
       </footer>
     </MasonryCard>

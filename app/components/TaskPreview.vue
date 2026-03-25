@@ -26,24 +26,24 @@ const completed = computed({
 const contextMenuItems = [
   {
     label: t('manage_labels'),
-    icon: 'i-tabler-tag',
+    icon: 'i-mingcute-tag-line',
     onClick: () => handleManageLabels()
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-right-to-arc',
+    icon: 'i-mingcute-forward-2-line',
     onClick: () => handleMoveToAnotherContext()
   },
   {
     label: t('tasks.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     onClick: () => handleDelete()
   }
 ]
 
 const priorityIcon = computed(() => {
-  if (task.priority === 'high') return 'i-tabler-flame'
-  return 'i-tabler-zzz'
+  if (task.priority === 'high') return 'i-mingcute-fire-line'
+  return 'i-mingcute-sleep-line'
 })
 
 const priorityColor = computed(() => {
@@ -72,7 +72,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('tasks.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
@@ -122,7 +122,7 @@ function handleEditTask() {
           >
             <UIcon
               v-if="task.description"
-              name="i-tabler-align-left"
+              name="i-mingcute-align-left-line"
               class="text-neutral-500"
             />
             <DateTag v-if="task.dueDate" :date="task.dueDate" />

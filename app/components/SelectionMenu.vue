@@ -19,7 +19,7 @@ const itemsCount = computed(() => {
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-tabler-arrow-left"
+          icon="i-mingcute-arrow-left"
           size="xl"
           @click="emit('close')"
         />
@@ -32,7 +32,7 @@ const itemsCount = computed(() => {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-tabler-tag"
+          icon="i-mingcute-tag"
           :aria-label="$t('manage_labels')"
           @click="emit('labels')"
         />
@@ -42,7 +42,7 @@ const itemsCount = computed(() => {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-tabler-star"
+          icon="i-mingcute-star"
           :aria-label="$t('toggle_favourites')"
           @click="emit('fav')"
         />
@@ -51,7 +51,7 @@ const itemsCount = computed(() => {
         variant="ghost"
         color="neutral"
         size="xl"
-        icon="i-tabler-download"
+        icon="i-mingcute-download"
         :aria-label="$t('download_selected')"
         @click="emit('download')"
       /> -->
@@ -60,7 +60,7 @@ const itemsCount = computed(() => {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-tabler-arrow-right-to-arc"
+          icon="i-mingcute-arrow-right-to-arc"
           :aria-label="$t('move_to_another_context')"
           @click="emit('move')"
         />
@@ -70,7 +70,7 @@ const itemsCount = computed(() => {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-tabler-trash"
+          icon="i-mingcute-delete-line"
           :aria-label="$t('delete_selected')"
           @click="emit('delete')"
         />
