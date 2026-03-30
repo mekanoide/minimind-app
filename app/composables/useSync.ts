@@ -750,8 +750,10 @@ export function useSync() {
     if (newUser && !oldUser) {
       const keyReady = await waitForEncryptionKey(5000)
       if (!keyReady) {
+        // Expected when Supabase recovers a stale session (e.g. on the auth page)
+        // but the encryption key hasn't been set yet. Sync will start after
+        // the user fully authenticates.
         syncError.value = 'encryption_key_missing'
-        console.error('Sync blocked: encryption key not ready after login')
         return
       }
 

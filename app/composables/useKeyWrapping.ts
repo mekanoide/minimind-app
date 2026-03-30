@@ -126,10 +126,13 @@ export function useKeyWrapping() {
    * Checks whether a wrapped key exists on the server for the current user.
    */
   async function hasWrappedKeyOnServer(): Promise<boolean> {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('user_keys')
       .select('id')
       .maybeSingle()
+
+    // Table doesn't exist yet (migration not applied) — treat as no wrapped key
+    if (error) return false
 
     return data !== null
   }

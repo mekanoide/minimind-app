@@ -28,12 +28,10 @@ async function handleGenerateSeed() {
   hasSavedSeed.value = false
 }
 
-type Schema = typeof seedInput
+function validate(): FormError[] {
+  const errors: FormError[] = []
 
-function validate(state: Schema): FormError[] {
-  const errors = []
-
-  if (state.value.trim().split(/\s+/).length !== 12) {
+  if (seedInput.value.trim().split(/\s+/).length !== 12) {
     errors.push({ name: 'phrase', message: t('auth.invalid_seed') })
   }
   return errors
@@ -196,7 +194,7 @@ const tabs = [
             :validate="validate"
             @submit="handleAuthenticate(seedInput)"
           >
-            <FormField name="phrase">
+            <UFormField name="phrase">
               <UTextarea
                 v-model="seedInput"
                 :placeholder="$t('auth.enter_seed')"
@@ -207,7 +205,7 @@ const tabs = [
                 autoresize
                 @keydown.enter="handleAuthenticate(seedInput)"
               />
-            </FormField>
+            </UFormField>
             <UButton
               block
               size="xl"

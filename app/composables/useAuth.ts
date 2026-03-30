@@ -51,14 +51,22 @@ export function useAuth() {
 
     if (!signInError) {
       // Existing user — resolve encryption key
-      const realKey = await resolveExistingUserKey(
-        wrapperKey,
-        legacyKey,
-        hasWrappedKeyOnServer,
-        retrieveEncryptionKey,
-        migrateLegacyAccount
-      )
-      await storeKeyInSession(realKey)
+      try {
+        const realKey = await resolveExistingUserKey(
+          wrapperKey,
+          legacyKey,
+          hasWrappedKeyOnServer,
+          retrieveEncryptionKey,
+          migrateLegacyAccount
+        )
+        await storeKeyInSession(realKey)
+      } catch (e) {
+        // Migration or key unwrap failed — fall back to legacy key so the
+        // user can still log in. Migration will be retried on next login
+        // once the server-side `user_keys` table is available.
+        console.warn('Key resolution failed, using legacy key:', e)
+        await storeKeyInSession(legacyKey)
+      }
       return { isNewUser: false, error: null }
     }
 
@@ -80,8 +88,15 @@ export function useAuth() {
       }
 
       // New user: generate random key, wrap it, upload
-      const realKey = await setupNewAccountKey(wrapperKey)
-      await storeKeyInSession(realKey)
+      try {
+        const realKey = await setupNewAccountKey(wrapperKey)
+        await storeKeyInSession(realKey)
+      } catch (e) {
+        // Wrapped key upload failed (e.g. user_keys table missing) —
+        // fall back to legacy key so the account can still be created.
+        console.warn('Key setup failed, using legacy key:', e)
+        await storeKeyInSession(legacyKey)
+      }
       return { isNewUser: true, error: null }
     }
 
