@@ -9,6 +9,10 @@ const { t, locale, locales, setLocale } = useI18n()
 const { exportAllData } = useExportData()
 const version = useRuntimeConfig().public.appVersion
 
+// Dialog visibility state
+const showSeedRotation = ref(false)
+const showRecoverySetup = ref(false)
+
 async function handleDeleteData() {
   const confirmation = await openConfirmation({
     title: t('settings.clear_local_data_confirmation'),
@@ -79,6 +83,37 @@ async function handleDeleteAccount() {
     </section>
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
+
+      <!-- Security: Seed rotation -->
+      <h3 class="font-bold">{{ $t('settings.rotate_seed') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.rotate_seed_description') }}
+      </p>
+      <UButton
+        size="xl"
+        :label="$t('settings.rotate_seed')"
+        @click="showSeedRotation = true"
+      />
+
+      <!-- Recovery backup -->
+      <h3 class="font-bold">{{ $t('settings.recovery_backup') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.recovery_backup_description') }}
+      </p>
+      <UButton
+        size="xl"
+        :label="$t('settings.set_recovery_passphrase')"
+        @click="showRecoverySetup = true"
+      />
+
+      <!-- Active sessions -->
+      <h3 class="font-bold">{{ $t('settings.sessions') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.sessions_description') }}
+      </p>
+      <SessionList />
+
+      <!-- Delete account -->
       <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.delete_account_description') }}
@@ -91,5 +126,9 @@ async function handleDeleteAccount() {
     </section>
     <USeparator />
     <div class="text-xs">{{ $t('version') }} {{ version }}</div>
+
+    <!-- Dialogs -->
+    <SeedRotationDialog v-model="showSeedRotation" />
+    <RecoverySetupDialog v-model="showRecoverySetup" />
   </div>
 </template>

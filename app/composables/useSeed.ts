@@ -75,13 +75,17 @@ export function useSeed() {
   }
 
   /**
-   * Derives Supabase credentials and encryption key from a seed phrase using HKDF.
+   * Derives Supabase credentials, encryption key, and wrapper key from a seed phrase using HKDF.
    * Each derivation uses independent salt/info for cryptographic domain separation.
+   *
+   * The `encryptionKey` is the legacy key used only during migration of existing accounts.
+   * The `wrapperKey` is the AES-KW key used to wrap/unwrap the real encryption key.
    */
   async function deriveCredentials(seed: string): Promise<{
     email: string
     password: string
     encryptionKey: CryptoKey
+    wrapperKey: CryptoKey
   }> {
     const enc = new TextEncoder()
 
@@ -121,7 +125,7 @@ export function useSeed() {
     )
     const password = arrayBufferToBase64(passwordBits)
 
-    // Derive encryption key (AES-GCM 256-bit)
+    // Derive legacy encryption key (AES-GCM 256-bit) — used only for migration
     const encryptionKey = await crypto.subtle.deriveKey(
       {
         name: 'HKDF',
@@ -135,7 +139,21 @@ export function useSeed() {
       ['encrypt', 'decrypt']
     )
 
-    return { email, password, encryptionKey }
+    // Derive wrapper key (AES-KW 256-bit) — wraps/unwraps the real encryption key
+    const wrapperKey = await crypto.subtle.deriveKey(
+      {
+        name: 'HKDF',
+        hash: 'SHA-256',
+        salt: enc.encode('minimind-v2-wrapper'),
+        info: enc.encode('key-wrapping')
+      },
+      keyMaterial,
+      { name: 'AES-KW', length: 256 },
+      false,
+      ['wrapKey', 'unwrapKey']
+    )
+
+    return { email, password, encryptionKey, wrapperKey }
   }
 
   return {

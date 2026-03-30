@@ -68,7 +68,7 @@ watch(content, (value) => {
     />
 
     <!-- Read mode -->
-    <div v-if="!isEditing" class="flex-1">
+    <div v-if="!isEditing" class="flex-1 truncate">
       <div
         class="tiptap prose min-h-8"
         @click="emit('click')"
@@ -77,7 +77,7 @@ watch(content, (value) => {
     </div>
 
     <!-- Edit mode -->
-    <div v-else class="flex-1 min-w-0">
+    <div v-else class="flex-1 min-w-0 truncate">
       <MarkdownEditor
         v-model="content"
         class="min-h-8"

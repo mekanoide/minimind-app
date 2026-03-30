@@ -337,6 +337,36 @@ export function useSync() {
   }
 
   /**
+   * Resolves the remote `context_id` for a non-context entity.
+   * Local context UUIDs are device-specific; the remote DB uses a different
+   * `contexts.id`. This looks up the remote context by `context_slot` and
+   * replaces `context_id` in the payload so the FK constraint is satisfied.
+   *
+   * @returns `true` if the context was resolved (or not needed), `false` if
+   *          the parent context doesn't exist remotely yet.
+   */
+  async function resolveRemoteContextId(
+    remoteData: Record<string, unknown>
+  ): Promise<boolean> {
+    if (remoteData.context_slot === undefined || remoteData.context_slot === null) {
+      return true
+    }
+
+    const { data: remoteContext } = (await supabase
+      .from('contexts')
+      .select('id')
+      .eq('slot', remoteData.context_slot)
+      .maybeSingle()) as { data: { id: string } | null; error: Error | null }
+
+    if (!remoteContext) {
+      return false
+    }
+
+    remoteData.context_id = remoteContext.id
+    return true
+  }
+
+  /**
    * Uploads a batch of entities from a given table.
    * @param table - The table to upload from.
    * @param ids - The local IDs of the entities to upload.
@@ -418,6 +448,10 @@ export function useSync() {
       }
       case 'insert': {
         const remoteData = await transformToSupabase(table, localItem)
+        if (!isContext && !(await resolveRemoteContextId(remoteData))) {
+          console.error(`Skipping ${table}/${id}: parent context not found remotely`)
+          return 'error'
+        }
         const { error } = await supabase
           .from(table)
           .insert(remoteData as never)
@@ -430,6 +464,10 @@ export function useSync() {
       }
       case 'update': {
         const remoteData = await transformToSupabase(table, localItem)
+        if (!isContext && !(await resolveRemoteContextId(remoteData))) {
+          console.error(`Skipping ${table}/${id}: parent context not found remotely`)
+          return 'error'
+        }
         const { error } = await supabase
           .from(table)
           .update(remoteData as never)

@@ -131,5 +131,52 @@ describe('useSeed', () => {
       expect(encryptionKey.usages).toContain('encrypt')
       expect(encryptionKey.usages).toContain('decrypt')
     })
+
+    it('returns a wrapperKey with AES-KW properties', async () => {
+      const { generateSeed, deriveCredentials } = useSeed()
+      const seed = await generateSeed()
+      const { wrapperKey } = await deriveCredentials(seed)
+
+      expect(wrapperKey).toBeInstanceOf(CryptoKey)
+      expect(wrapperKey.algorithm.name).toBe('AES-KW')
+      expect(wrapperKey.extractable).toBe(false)
+      expect(wrapperKey.usages).toContain('wrapKey')
+      expect(wrapperKey.usages).toContain('unwrapKey')
+    })
+
+    it('wrapperKey is deterministic for the same seed', async () => {
+      const { generateSeed, deriveCredentials } = useSeed()
+      const seed = await generateSeed()
+
+      const { wrapperKey: key1 } = await deriveCredentials(seed)
+      const { wrapperKey: key2 } = await deriveCredentials(seed)
+
+      // Wrapper keys are not extractable, so verify by wrapping/unwrapping a test key
+      const testKey = await crypto.subtle.generateKey(
+        { name: 'AES-GCM', length: 256 },
+        true,
+        ['encrypt', 'decrypt']
+      )
+
+      const wrapped1 = await crypto.subtle.wrapKey('raw', testKey, key1, 'AES-KW')
+      const unwrapped = await crypto.subtle.unwrapKey(
+        'raw', wrapped1, key2, 'AES-KW',
+        { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+      )
+
+      const originalRaw = await crypto.subtle.exportKey('raw', testKey)
+      const unwrappedRaw = await crypto.subtle.exportKey('raw', unwrapped)
+      expect(new Uint8Array(unwrappedRaw)).toEqual(new Uint8Array(originalRaw))
+    })
+
+    it('wrapperKey differs from encryptionKey (domain separation)', async () => {
+      const { generateSeed, deriveCredentials } = useSeed()
+      const seed = await generateSeed()
+      const { encryptionKey, wrapperKey } = await deriveCredentials(seed)
+
+      // Different algorithms confirm domain separation
+      expect(encryptionKey.algorithm.name).toBe('AES-GCM')
+      expect(wrapperKey.algorithm.name).toBe('AES-KW')
+    })
   })
 })

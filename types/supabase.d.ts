@@ -116,6 +116,34 @@ export type RemoteEntry = RemoteBase & {
   content: string | null
 }
 
+export type RemoteUserKey = {
+  id: string
+  user_id: string
+  wrapped_key: string
+  algorithm: string
+  key_version: number
+  created_at: string
+  updated_at: string
+}
+
+export type RemoteRecoveryBackup = {
+  id: string
+  recovery_id: string
+  encrypted_seed: string
+  algorithm: string
+  created_at: string
+}
+
+export type RemoteUserSession = {
+  id: string
+  user_id: string
+  device_name: string
+  ua_hash: string
+  last_active: string
+  created_at: string
+  revoked_at: string | null
+}
+
 export type RemoteChangePayload = {
   table: string
   eventType: string

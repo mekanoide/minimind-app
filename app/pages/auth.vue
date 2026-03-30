@@ -20,6 +20,9 @@ const hasSavedSeed = ref(false)
 const seedInput = ref('')
 const isSeedValid = ref(false)
 
+// Recovery state
+const showRecovery = ref(false)
+
 async function handleGenerateSeed() {
   generatedSeed.value = await seed.generateSeed()
   hasSavedSeed.value = false
@@ -82,8 +85,24 @@ function getAuthErrorMessage(error: unknown): string {
   if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
     return t('auth.errors.network_error')
   }
+  if (errorMessage.includes('key_unwrap_failed')) {
+    return t('auth.errors.key_unwrap_failed')
+  }
+  if (errorMessage.includes('seed_mismatch')) {
+    return t('auth.errors.seed_mismatch')
+  }
 
   return t('auth.errors.unknown_error')
+}
+
+/**
+ * Handles a recovered seed from the RecoveryDialog.
+ * Auto-fills the login form and authenticates.
+ */
+function handleRecoveredSeed(recoveredSeed: string) {
+  seedInput.value = recoveredSeed
+  isSeedValid.value = true
+  handleAuthenticate(recoveredSeed)
 }
 
 const tabs = [
@@ -199,8 +218,21 @@ const tabs = [
               @click="handleAuthenticate(seedInput)"
             />
           </UForm>
+          <UButton
+            variant="link"
+            color="primary"
+            class="mt-4 w-full justify-center"
+            :label="$t('auth.recover')"
+            @click="showRecovery = true"
+          />
         </div>
       </template>
     </UTabs>
+
+    <!-- Recovery dialog -->
+    <RecoveryDialog
+      v-model="showRecovery"
+      @recovered="handleRecoveredSeed"
+    />
   </div>
 </template>

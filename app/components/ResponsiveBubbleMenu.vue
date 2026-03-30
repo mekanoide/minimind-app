@@ -247,7 +247,7 @@ function handleRemoveLink(): void {
       @click="editor.chain().focus().toggleTaskList().run()"
     />
     <ToolbarButton
-      icon="i-mingcute-code"
+      icon="i-mingcute-code-line"
       :label="$t('editor.code_block')"
       :active="editor.isActive('codeBlock')"
       @click="editor.chain().focus().toggleCodeBlock().run()"

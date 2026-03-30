@@ -1,14 +1,18 @@
 /**
- * Composable for anonymous authentication via seed phrase.
+ * Composable for anonymous authentication via seed phrase with key wrapping.
  *
  * Authentication flow:
  * 1. The user provides a 12-word BIP39 seed phrase.
  * 2. `useSeed.deriveCredentials` deterministically produces an anonymous email,
- *    a password, and an AES-GCM encryption key from the seed.
+ *    a password, a legacy encryption key, and an AES-KW wrapper key from the seed.
  * 3. The composable attempts to sign in with the derived credentials.
  *    If the account doesn't exist yet, it automatically signs up instead.
- * 4. The encryption key is stored locally (via `useEncryption`) so subsequent
- *    sync operations can encrypt/decrypt content without re-entering the seed.
+ * 4. For new accounts: a random encryption key is generated, wrapped with the
+ *    wrapper key, and stored on the server.
+ * 5. For existing accounts: the wrapped key is downloaded from the server and
+ *    unwrapped with the wrapper key.
+ * 6. For legacy accounts (no wrapped key): the account is transparently migrated
+ *    by re-encrypting all data with a new random key.
  *
  * No personal data (name, real email, etc.) is ever collected or transmitted.
  */
@@ -18,9 +22,8 @@ export function useAuth() {
 
   /**
    * Authenticates using a seed phrase.
-   * Derives credentials from the seed, attempts sign-in first, and falls back
-   * to sign-up if the account doesn't exist. On success, persists the derived
-   * encryption key in localStorage for use by the sync layer.
+   * Derives credentials and wrapper key from the seed, handles sign-in/sign-up,
+   * and sets up the encryption key via key wrapping (or legacy migration).
    *
    * @returns `isNewUser` indicates whether a new account was created.
    */
@@ -30,8 +33,15 @@ export function useAuth() {
   }> {
     const { deriveCredentials } = useSeed()
     const { storeKeyInSession } = useEncryption()
+    const {
+      setupNewAccountKey,
+      retrieveEncryptionKey,
+      migrateLegacyAccount,
+      hasWrappedKeyOnServer
+    } = useKeyWrapping()
 
-    const { email, password, encryptionKey } = await deriveCredentials(seed)
+    const { email, password, encryptionKey: legacyKey, wrapperKey } =
+      await deriveCredentials(seed)
 
     // Try sign-in first
     const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -40,7 +50,15 @@ export function useAuth() {
     })
 
     if (!signInError) {
-      await storeKeyInSession(encryptionKey)
+      // Existing user — resolve encryption key
+      const realKey = await resolveExistingUserKey(
+        wrapperKey,
+        legacyKey,
+        hasWrappedKeyOnServer,
+        retrieveEncryptionKey,
+        migrateLegacyAccount
+      )
+      await storeKeyInSession(realKey)
       return { isNewUser: false, error: null }
     }
 
@@ -61,7 +79,9 @@ export function useAuth() {
         return { isNewUser: false, error: signUpError }
       }
 
-      await storeKeyInSession(encryptionKey)
+      // New user: generate random key, wrap it, upload
+      const realKey = await setupNewAccountKey(wrapperKey)
+      await storeKeyInSession(realKey)
       return { isNewUser: true, error: null }
     }
 
@@ -70,13 +90,39 @@ export function useAuth() {
   }
 
   /**
-   * Signs out the current user and wipes the local encryption key.
+   * Resolves the encryption key for an existing user.
+   * Checks if a wrapped key exists on the server. If yes, unwraps it.
+   * If no, performs a legacy migration.
+   */
+  async function resolveExistingUserKey(
+    wrapperKey: CryptoKey,
+    legacyKey: CryptoKey,
+    hasWrappedKeyOnServer: () => Promise<boolean>,
+    retrieveEncryptionKey: (wk: CryptoKey) => Promise<CryptoKey | null>,
+    migrateLegacyAccount: (lk: CryptoKey, wk: CryptoKey) => Promise<CryptoKey>
+  ): Promise<CryptoKey> {
+    const hasWrapped = await hasWrappedKeyOnServer()
+
+    if (hasWrapped) {
+      const realKey = await retrieveEncryptionKey(wrapperKey)
+      if (!realKey) throw new Error('key_unwrap_failed')
+      return realKey
+    }
+
+    // Legacy account — migrate transparently
+    return migrateLegacyAccount(legacyKey, wrapperKey)
+  }
+
+  /**
+   * Signs out the current user and wipes all local key material.
    * Sync hooks and realtime subscriptions are cleaned up reactively by `useSync`
    * when it detects the user has been set to null.
    */
   async function signOut() {
     const { clearEncryptionKey } = useEncryption()
+    const { clearCachedWrappedKey } = useKeyWrapping()
     clearEncryptionKey()
+    clearCachedWrappedKey()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
@@ -101,7 +147,9 @@ export function useAuth() {
     if (error) throw error
 
     const { clearEncryptionKey } = useEncryption()
+    const { clearCachedWrappedKey } = useKeyWrapping()
     clearEncryptionKey()
+    clearCachedWrappedKey()
 
     await supabase.auth.signOut()
   }

@@ -96,6 +96,34 @@ settings:
   export_data: Export data
   export_data_description: Download all your data as a ZIP file with your notes, lists and tasks.
   color_mode: Color mode
+  security: Security
+  rotate_seed: Rotate seed phrase
+  rotate_seed_description: Generate a new seed phrase. Your data will remain unchanged, only your access credentials will be updated.
+  rotate_seed_verify_current: Enter your current seed phrase to verify your identity
+  rotate_seed_new: Your new seed phrase
+  rotate_seed_save_warning: Make sure to save the new phrase before continuing.
+  rotate_seed_progress: Rotating seed phrase...
+  rotate_seed_success: Seed phrase rotated successfully. Use the new phrase from now on.
+  rotate_seed_error: Failed to rotate seed phrase. Please try again.
+  recovery_backup: Recovery backup
+  recovery_backup_description: Set a recovery passphrase to recover your account if you lose your seed phrase.
+  set_recovery_passphrase: Set recovery passphrase
+  recovery_passphrase: Recovery passphrase
+  recovery_passphrase_confirm: Confirm passphrase
+  recovery_passphrase_placeholder: Enter a memorable passphrase...
+  recovery_passphrase_mismatch: Passphrases do not match
+  recovery_passphrase_too_short: Passphrase must be at least 8 characters
+  recovery_passphrase_set: Recovery passphrase set successfully
+  recovery_passphrase_error: Failed to set recovery passphrase
+  sessions: Active sessions
+  sessions_description: Devices where you are currently logged in.
+  current_session: Current
+  last_active: Last active
+  revoke_session: Revoke
+  revoke_session_confirmation: Revoke this session?
+  revoke_session_description: This device will be signed out and will need to re-authenticate.
+  revoke_session_success: Session revoked
+  no_sessions: No active sessions
 
 auth:
   login: Login
@@ -121,6 +149,16 @@ auth:
     too_many_requests: Too many attempts. Please try again later
     network_error: Connection error. Please check your internet
     unknown_error: An unexpected error occurred
+    key_unwrap_failed: Failed to decrypt your encryption key. Please check your seed phrase.
+    seed_mismatch: The seed phrase does not match the current account
+  recover: Recover account
+  recover_description: Lost your seed phrase? Enter the recovery passphrase you previously set.
+  recovery_passphrase: Recovery passphrase
+  recovery_passphrase_placeholder: Enter your recovery passphrase...
+  recovery_found: Seed phrase recovered! Save it somewhere safe and use it to log in.
+  recovery_not_found: No backup found for this passphrase. Please check and try again.
+  recovery_error: An error occurred during recovery
+  migrating: Upgrading security...
 
 sorting:
   sorted_by: Sorted by

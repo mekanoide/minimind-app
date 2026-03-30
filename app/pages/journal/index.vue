@@ -300,7 +300,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
         v-for="group in groupedEntries"
         v-else
         :key="group.dateKey"
-        class="space-y-2"
+        class="space-y-2 max-w-screen overflow-x-hidden"
       >
         <USeparator :label="group.label" />
         <JournalEntry

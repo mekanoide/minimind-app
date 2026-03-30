@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { toRaw } from 'vue'
 import type { Priority, Task } from '../../types/content'
 import { useDatabase } from '../composables/useDatabase'
 import { useEntityStore } from '../composables/useEntityStore'
@@ -114,7 +115,7 @@ export const useTasksStore = defineStore('tasks', () => {
    */
   async function updateTaskOrder(items: Task[]): Promise<void> {
     const updatedTasks = items.map((task, index) => ({
-      ...task,
+      ...toRaw(task),
       position: index,
       updatedAt: Date.now()
     }))
@@ -125,7 +126,8 @@ export const useTasksStore = defineStore('tasks', () => {
       console.error('Failed to update task order:', result.error)
       return
     }
-    tasks.value = [...updatedTasks]
+    const updatedMap = new Map(updatedTasks.map((t) => [t.id, t]))
+    tasks.value = tasks.value.map((task) => updatedMap.get(task.id) ?? task)
   }
 
   return {

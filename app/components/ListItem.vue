@@ -43,14 +43,6 @@ const highlightedSegments = computed(() => {
 
 <template>
   <li class="flex items-center gap-2 group">
-    <!--     <span class="text-neutral-400 dark:text-neutral-600 w-[3ch] text-right">
-      {{ numericOrder }}
-    </span>
-    <UIcon
-      name="i-mingcute-grip-vertical"
-      size="16"
-      class="text-neutral-700"
-    /> -->
     <UCheckbox v-model="model.checked" size="xl" />
     <button
       type="button"

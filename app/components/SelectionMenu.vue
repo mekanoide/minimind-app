@@ -19,7 +19,7 @@ const itemsCount = computed(() => {
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-mingcute-arrow-left"
+          icon="i-mingcute-arrow-left-line"
           size="xl"
           @click="emit('close')"
         />
@@ -60,7 +60,7 @@ const itemsCount = computed(() => {
           variant="ghost"
           color="neutral"
           size="xl"
-          icon="i-mingcute-arrow-right-to-arc"
+          icon="i-mingcute-forward-2-line"
           :aria-label="$t('move_to_another_context')"
           @click="emit('move')"
         />

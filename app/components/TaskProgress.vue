@@ -36,7 +36,7 @@ const iconStyle = computed(() => {
       v-if="isChecked === true"
       class="transition-all duration-400"
       :style="iconStyle"
-      name="i-mingcute-check"
+      name="i-mingcute-check-line"
       color="inverted"
       size="24"
     />

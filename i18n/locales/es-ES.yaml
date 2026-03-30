@@ -96,6 +96,34 @@ settings:
   export_data: Exportar datos
   export_data_description: Descarga todos tus datos como un archivo ZIP con tus notas, listas y tareas.
   color_mode: Modo de color
+  security: Seguridad
+  rotate_seed: Rotar frase semilla
+  rotate_seed_description: Genera una nueva frase semilla. Tus datos no cambiarán, solo se actualizarán tus credenciales de acceso.
+  rotate_seed_verify_current: Introduce tu frase semilla actual para verificar tu identidad
+  rotate_seed_new: Tu nueva frase semilla
+  rotate_seed_save_warning: Asegúrate de guardar la nueva frase antes de continuar.
+  rotate_seed_progress: Rotando frase semilla...
+  rotate_seed_success: Frase semilla rotada con éxito. Usa la nueva frase a partir de ahora.
+  rotate_seed_error: Error al rotar la frase semilla. Inténtalo de nuevo.
+  recovery_backup: Copia de recuperación
+  recovery_backup_description: Establece una frase de recuperación para recuperar tu cuenta si pierdes tu frase semilla.
+  set_recovery_passphrase: Establecer frase de recuperación
+  recovery_passphrase: Frase de recuperación
+  recovery_passphrase_confirm: Confirmar frase
+  recovery_passphrase_placeholder: Introduce una frase memorable...
+  recovery_passphrase_mismatch: Las frases no coinciden
+  recovery_passphrase_too_short: La frase debe tener al menos 8 caracteres
+  recovery_passphrase_set: Frase de recuperación establecida con éxito
+  recovery_passphrase_error: Error al establecer la frase de recuperación
+  sessions: Sesiones activas
+  sessions_description: Dispositivos donde has iniciado sesión.
+  current_session: Actual
+  last_active: Última actividad
+  revoke_session: Revocar
+  revoke_session_confirmation: ¿Revocar esta sesión?
+  revoke_session_description: Este dispositivo cerrará sesión y necesitará volver a autenticarse.
+  revoke_session_success: Sesión revocada
+  no_sessions: No hay sesiones activas
 
 auth:
   login: Entrar
@@ -103,7 +131,7 @@ auth:
   new_account: Nueva cuenta
   new_account_description: Crea una cuenta anónima para sincronizar tus datos en la nube. No necesitamos tu correo ni ningún dato personal, solo genera y guarda una frase.
   existing_account: Tengo una frase semilla
-  generate_seed: Generar frase semilla
+  generate_phrase: Generar frase semilla
   enter_seed: Introduce tus 12 palabras separadas por espacios...
   seed_warning: Escribe estas 12 palabras y guárdalas en un lugar seguro. Son tu ÚNICA forma de acceder a tus datos. No podemos recuperarlas por ti.
   seed_copied: Frase semilla copiada al portapapeles
@@ -121,6 +149,16 @@ auth:
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
     unknown_error: Ha ocurrido un error inesperado
+    key_unwrap_failed: No se pudo descifrar tu clave de cifrado. Verifica tu frase semilla.
+    seed_mismatch: La frase semilla no coincide con la cuenta actual
+  recover: Recuperar cuenta
+  recover_description: ¿Perdiste tu frase semilla? Introduce la frase de recuperación que estableciste previamente.
+  recovery_passphrase: Frase de recuperación
+  recovery_passphrase_placeholder: Introduce tu frase de recuperación...
+  recovery_found: ¡Frase semilla recuperada! Guárdala en un lugar seguro y úsala para iniciar sesión.
+  recovery_not_found: No se encontró copia de recuperación para esta frase. Comprueba e inténtalo de nuevo.
+  recovery_error: Se produjo un error durante la recuperación
+  migrating: Mejorando la seguridad...
 
 sorting:
   sorted_by: Ordenado por
