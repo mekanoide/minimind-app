@@ -76,7 +76,6 @@ export const useLabelsStore = defineStore('labels', () => {
 
     const newLabel: Partial<Label> = {
       name: normalizedName,
-      contextSlot: contextsStore.currentContext.slot,
       contextId: contextsStore.currentContext.id
     }
 

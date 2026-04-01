@@ -5,7 +5,6 @@ export type Database = {
         Row: {
           id: string
           user_id: string
-          slot: number
           name: string
           color: string
           position: number
@@ -15,7 +14,6 @@ export type Database = {
         }
         Insert: {
           id?: string
-          slot: number
           name: string
           color: string
           position: number
@@ -24,7 +22,6 @@ export type Database = {
         }
         Update: {
           id?: string
-          slot?: number
           name?: string
           color?: string
           position?: number
@@ -65,7 +62,6 @@ export type Database = {
 export type RemoteBase = {
   id: string
   user_id: string
-  context_slot: number
   context_id: string
   created_at: string
   updated_at: string
@@ -73,8 +69,7 @@ export type RemoteBase = {
   encrypted_data?: string | null
 }
 
-export type RemoteContext = Omit<RemoteBase, 'context_slot'> & {
-  slot: number
+export type RemoteContext = Omit<RemoteBase, 'context_id'> & {
   name: string | null
   color: string
   position: number

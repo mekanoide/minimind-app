@@ -35,11 +35,8 @@ export function useDatabase() {
     return db[key].get(id) as Promise<T | undefined>
   }
 
-  async function getContext<Context>(slot: number): Promise<Context | null> {
-    return db.contexts
-      .where('slot')
-      .equals(slot)
-      .first() as Promise<Context | null>
+  async function getContext<Context>(id: string): Promise<Context | null> {
+    return db.contexts.where('id').equals(id).first() as Promise<Context | null>
   }
 
   /**
@@ -115,11 +112,11 @@ export function useDatabase() {
     await db[key].delete(id)
   }
 
-  async function deleteContext(slot: number): Promise<void> {
-    const context = await db.contexts.where('slot').equals(slot).first()
+  async function deleteContext(id: string): Promise<void> {
+    const context = await db.contexts.where('id').equals(id).first()
 
     if (!context) {
-      console.warn(`Context with slot ${slot} not found`)
+      console.warn(`Context with id ${id} not found`)
       return
     }
 
@@ -227,7 +224,14 @@ export function useDatabase() {
    * @param onChange - Called with the table name and primary key on every relevant change.
    */
   function subscribeToChanges(onChange: HookCallback) {
-    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
+    const tables: TableKey[] = [
+      'contexts',
+      'notes',
+      'tasks',
+      'lists',
+      'labels',
+      'entries'
+    ]
 
     for (const table of tables) {
       const createHandler = (primKey: string) => onChange(table, primKey)

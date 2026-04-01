@@ -81,7 +81,9 @@ export const useNotesStore = defineStore('notes', () => {
    * @param updates - An object containing the fields to update.
    * @returns A promise that resolves when the note is updated.
    */
-  async function updateNote(updates: Partial<Note & { id: string }>): Promise<void> {
+  async function updateNote(
+    updates: Partial<Note & { id: string }>
+  ): Promise<void> {
     return update(updates)
   }
 
@@ -121,14 +123,12 @@ export const useNotesStore = defineStore('notes', () => {
    * Moves notes to a different context.
    * @param ids - Array of note IDs to move.
    * @param contextId - Target context ID.
-   * @param slot - Target context slot.
    */
   async function moveNotesToAnotherContext(
     ids: string[],
-    contextId: string,
-    slot: number
+    contextId: string
   ): Promise<void> {
-    return moveToContext(ids, contextId, slot)
+    return moveToContext(ids, contextId)
   }
 
   /**

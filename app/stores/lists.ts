@@ -64,7 +64,9 @@ export const useListsStore = defineStore('lists', () => {
    * @param updates - An object containing the fields to update.
    * @returns A promise that resolves when the list is updated.
    */
-  async function updateList(updates: Partial<List & { id: string }>): Promise<void> {
+  async function updateList(
+    updates: Partial<List & { id: string }>
+  ): Promise<void> {
     return update(updates)
   }
 
@@ -104,14 +106,12 @@ export const useListsStore = defineStore('lists', () => {
    * Moves lists to a different context.
    * @param ids - Array of list IDs to move.
    * @param contextId - Target context ID.
-   * @param slot - Target context slot.
    */
   async function moveListsToAnotherContext(
     ids: string[],
-    contextId: string,
-    slot: number
+    contextId: string
   ): Promise<void> {
-    return moveToContext(ids, contextId, slot)
+    return moveToContext(ids, contextId)
   }
 
   /**

@@ -75,6 +75,18 @@ db.version(10).stores({
   changes: '++id, [table+itemId], timestamp'
 })
 
+db.version(11).stores({
+  notes: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  lists: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  contexts: '++id, deletedAt, syncedAt',
+  labels: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  tasks: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  entries: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  references: '++id, name, deletedAt, syncedAt',
+  preferences: '++key',
+  changes: '++id, [table+itemId], timestamp'
+})
+
 await Promise.all([
   db.notes.count(),
   db.lists.count(),

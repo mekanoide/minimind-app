@@ -19,7 +19,7 @@ const isOpen = computed({
 })
 
 const isCurrentContext = (context: Context) =>
-  context.slot === contextsStore.currentContext?.slot
+  context.id === contextsStore.currentContext?.id
 
 async function handleSelectContext(context: Context) {
   const pending = contextsStore.pendingMove

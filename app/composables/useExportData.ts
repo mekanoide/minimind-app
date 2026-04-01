@@ -1,5 +1,12 @@
 import JSZip from 'jszip'
-import type { Context, Note, Task, List, Label, JournalEntry } from '../../types/content'
+import type {
+  Context,
+  Note,
+  Task,
+  List,
+  Label,
+  JournalEntry
+} from '../../types/content'
 
 function sanitizeFilename(name: string): string {
   return (
@@ -109,11 +116,7 @@ function taskToMarkdown(task: Task, labelMap: Map<string, string>): string {
  */
 function entryToMarkdown(entry: JournalEntry): string {
   const date = new Date(entry.createdAt)
-  const lines: string[] = [
-    `> ${date.toLocaleString()}`,
-    '',
-    entry.content
-  ]
+  const lines: string[] = [`> ${date.toLocaleString()}`, '', entry.content]
   return lines.join('\n')
 }
 
@@ -169,15 +172,23 @@ export function useExportData() {
       const contextFolder = root.folder(contextFolderName)!
 
       const exportConfigs = [
-        { table: 'notes' as const, folder: 'notes', toMarkdown: noteToMarkdown },
-        { table: 'lists' as const, folder: 'lists', toMarkdown: listToMarkdown },
+        {
+          table: 'notes' as const,
+          folder: 'notes',
+          toMarkdown: noteToMarkdown
+        },
+        {
+          table: 'lists' as const,
+          folder: 'lists',
+          toMarkdown: listToMarkdown
+        },
         { table: 'tasks' as const, folder: 'tasks', toMarkdown: taskToMarkdown }
       ] as const
 
       for (const { table, folder, toMarkdown } of exportConfigs) {
         const items = await dbOps.getItemsByContext<Note & List & Task>(
           table,
-          context.slot
+          context.id
         )
         if (items.length > 0) {
           const subFolder = contextFolder.folder(folder)!
@@ -196,7 +207,7 @@ export function useExportData() {
       // Export journal entries
       const entries = await dbOps.getItemsByContext<JournalEntry>(
         'entries',
-        context.slot
+        context.id
       )
       if (entries.length > 0) {
         const journalFolder = contextFolder.folder('journal')!

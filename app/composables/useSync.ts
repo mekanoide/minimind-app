@@ -2,7 +2,6 @@ import { useDebounceFn } from '@vueuse/core'
 import type { SyncableContent, TableKey } from '../../types/database'
 import type { RemoteChangePayload } from '../../types/supabase'
 import { db } from '../services/db'
-import type { Context } from '../../types/content'
 import { tryCatch } from '../utils/result'
 import { resolveUploadAction } from '../utils/syncDecisions'
 
@@ -10,6 +9,8 @@ import { resolveUploadAction } from '../utils/syncDecisions'
 const DEBOUNCE_INTERVAL = 5000
 /** Delay before processing batched realtime remote change notifications (ms). */
 const CHECK_REMOTE_INTERVAL = 30000
+/** Periodic fallback sync interval in case Realtime is unavailable (ms). */
+const PERIODIC_SYNC_INTERVAL = 60000
 
 /**
  * Fields that contain user-generated content and must be encrypted before upload.
@@ -99,8 +100,17 @@ export function useSync() {
       const pendingChanges = await dbOps.getChanges()
       if (pendingChanges.length === 0) return { uploaded: 0 }
 
-      const processedChangeIds = pendingChanges.map((c) => c.id)
+      // Map each change to its table+itemId so we can track which succeeded
+      const changesByKey = new Map<string, string[]>()
+      for (const change of pendingChanges) {
+        const key = `${change.table}:${change.itemId}`
+        const ids = changesByKey.get(key) ?? []
+        ids.push(change.id!)
+        changesByKey.set(key, ids)
+      }
 
+      // Order matters: contexts must be uploaded before content tables
+      // so that FK constraints (context_id → contexts.id) are satisfied.
       const tables = {
         contexts: new Set<string>(),
         notes: new Set<string>(),
@@ -115,16 +125,29 @@ export function useSync() {
       }
 
       let totalUploaded = 0
+      const succeededChangeIds: string[] = []
 
       for (const table of Object.keys(tables) as TableKey[]) {
         if (tables[table].size > 0) {
           const result = await uploadEntities(table, Array.from(tables[table]))
           totalUploaded += result.uploaded
+
+          // Only mark successfully processed changes for deletion
+          for (const id of tables[table]) {
+            const key = `${table}:${id}`
+            const status = result.statuses.get(id)
+            if (status !== 'error') {
+              const ids = changesByKey.get(key) ?? []
+              succeededChangeIds.push(...ids)
+            }
+          }
         }
       }
 
-      // Clear only the changes we processed (new ones queued during sync are preserved)
-      await dbOps.deleteChangesByIds(processedChangeIds)
+      // Clear only changes that succeeded (failed ones are preserved for retry)
+      if (succeededChangeIds.length > 0) {
+        await dbOps.deleteChangesByIds(succeededChangeIds)
+      }
       return { uploaded: totalUploaded }
     } finally {
       isSyncing.value = false
@@ -144,16 +167,29 @@ export function useSync() {
     isSyncingFromRemote.value = true
     isSyncing.value = true
     try {
+      console.log('Starting remote sync')
       if (!hasEncryptionKey()) throw new Error('encryption_key_missing')
 
       let totalDownloaded = 0
       let totalUpdated = 0
 
-      const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
+      // Order matters: contexts must be downloaded before content tables
+      // so that FK constraints (context_id → contexts.id) are satisfied.
+      const tables: TableKey[] = [
+        'contexts',
+        'notes',
+        'tasks',
+        'lists',
+        'labels',
+        'entries'
+      ]
       for (const table of tables) {
         const result = await downloadEntities(table)
         totalDownloaded += result.downloaded
         totalUpdated += result.updated
+        console.log(
+          `  ${table}: downloaded ${result.downloaded}, updated ${result.updated}`
+        )
       }
 
       return { downloaded: totalDownloaded, updated: totalUpdated }
@@ -172,7 +208,6 @@ export function useSync() {
   const fieldMapping = {
     contexts: {
       id: 'id',
-      slot: 'slot',
       name: 'name',
       position: 'position',
       color: 'color',
@@ -181,7 +216,6 @@ export function useSync() {
     },
     notes: {
       id: 'id',
-      contextSlot: 'context_slot',
       contextId: 'context_id',
       title: 'title',
       content: 'content',
@@ -192,7 +226,6 @@ export function useSync() {
     },
     tasks: {
       id: 'id',
-      contextSlot: 'context_slot',
       contextId: 'context_id',
       title: 'title',
       description: 'description',
@@ -204,7 +237,6 @@ export function useSync() {
     },
     lists: {
       id: 'id',
-      contextSlot: 'context_slot',
       contextId: 'context_id',
       title: 'title',
       items: 'items',
@@ -213,7 +245,6 @@ export function useSync() {
     },
     labels: {
       id: 'id',
-      contextSlot: 'context_slot',
       contextId: 'context_id',
       name: 'name',
       createdAt: 'created_at',
@@ -221,7 +252,6 @@ export function useSync() {
     },
     entries: {
       id: 'id',
-      contextSlot: 'context_slot',
       contextId: 'context_id',
       content: 'content',
       createdAt: 'created_at',
@@ -337,36 +367,6 @@ export function useSync() {
   }
 
   /**
-   * Resolves the remote `context_id` for a non-context entity.
-   * Local context UUIDs are device-specific; the remote DB uses a different
-   * `contexts.id`. This looks up the remote context by `context_slot` and
-   * replaces `context_id` in the payload so the FK constraint is satisfied.
-   *
-   * @returns `true` if the context was resolved (or not needed), `false` if
-   *          the parent context doesn't exist remotely yet.
-   */
-  async function resolveRemoteContextId(
-    remoteData: Record<string, unknown>
-  ): Promise<boolean> {
-    if (remoteData.context_slot === undefined || remoteData.context_slot === null) {
-      return true
-    }
-
-    const { data: remoteContext } = (await supabase
-      .from('contexts')
-      .select('id')
-      .eq('slot', remoteData.context_slot)
-      .maybeSingle()) as { data: { id: string } | null; error: Error | null }
-
-    if (!remoteContext) {
-      return false
-    }
-
-    remoteData.context_id = remoteContext.id
-    return true
-  }
-
-  /**
    * Uploads a batch of entities from a given table.
    * @param table - The table to upload from.
    * @param ids - The local IDs of the entities to upload.
@@ -376,25 +376,25 @@ export function useSync() {
       ids.map((id) => processEntityUpload(table, id))
     )
 
+    const statuses = new Map<string, 'uploaded' | 'skipped' | 'error'>()
+    ids.forEach((id, i) => statuses.set(id, results[i] ?? 'error'))
+
     return {
       uploaded: results.filter((r) => r === 'uploaded').length,
-      errors: results.filter((r) => r === 'error').length
+      errors: results.filter((r) => r === 'error').length,
+      statuses
     }
   }
 
   /**
-   * Processes the upload of a single entity (context or content item).
+   * Processes the upload of a single entity.
    *
    * Fetches the local entity by ID, compares with the remote version, and
    * decides whether to insert, update, delete, or skip based on timestamps
    * and sync state via {@link resolveUploadAction}.
    *
-   * Contexts are matched remotely by `slot`; all other tables by `id`.
-   * Never-synced contexts are skipped when a remote version already exists
-   * (e.g. auto-created default context on a new device).
-   *
    * @param table - The table the entity belongs to.
-   * @param id - The local ID of the entity.
+   * @param id - The ID of the entity (same UUID locally and remotely).
    */
   async function processEntityUpload(
     table: TableKey,
@@ -403,25 +403,18 @@ export function useSync() {
     const localItem = await dbOps.getItemById(table, id)
     if (!localItem) return 'skipped'
 
-    // Contexts use `slot` as remote identity; everything else uses `id`
-    const isContext = table === 'contexts'
-    const remoteKey = isContext ? 'slot' : 'id'
-    const remoteKeyValue = isContext ? (localItem as Context).slot : id
-
     const { data: remoteItem, error: fetchError } = (await supabase
       .from(table)
       .select('*')
-      .eq(remoteKey, remoteKeyValue)
-      .maybeSingle()) as { data: Record<string, unknown> | null; error: Error | null }
+      .eq('id', id)
+      .maybeSingle()) as {
+      data: Record<string, unknown> | null
+      error: Error | null
+    }
 
     if (fetchError) {
       console.error(fetchError)
       return 'error'
-    }
-
-    // Never-synced local context should not overwrite existing remote data
-    if (isContext && localItem.syncedAt === null && remoteItem) {
-      return 'skipped'
     }
 
     const remoteUpdatedAt = remoteItem
@@ -430,63 +423,49 @@ export function useSync() {
 
     const action = resolveUploadAction(localItem, !!remoteItem, remoteUpdatedAt)
 
-    switch (action) {
-      case 'delete-remote': {
-        const { error } = await supabase
-          .from(table)
-          .delete()
-          .eq(remoteKey, remoteKeyValue)
-        if (error) {
-          console.error(error)
-          return 'error'
-        }
-        return 'uploaded'
-      }
-      case 'delete-local': {
-        await dbOps.deleteItem(table, id)
-        return 'skipped'
-      }
-      case 'insert': {
-        const remoteData = await transformToSupabase(table, localItem)
-        if (!isContext && !(await resolveRemoteContextId(remoteData))) {
-          console.error(`Skipping ${table}/${id}: parent context not found remotely`)
-          return 'error'
-        }
-        const { error } = await supabase
-          .from(table)
-          .insert(remoteData as never)
-        if (error) {
-          console.error(error)
-          return 'error'
-        }
-        await dbOps.markSynced(table, id)
-        return 'uploaded'
-      }
-      case 'update': {
-        const remoteData = await transformToSupabase(table, localItem)
-        if (!isContext && !(await resolveRemoteContextId(remoteData))) {
-          console.error(`Skipping ${table}/${id}: parent context not found remotely`)
-          return 'error'
-        }
-        const { error } = await supabase
-          .from(table)
-          .update(remoteData as never)
-          .eq(remoteKey, remoteKeyValue)
-        if (error) {
-          console.error(error)
-          return 'error'
-        }
-        await dbOps.markSynced(table, id)
-        return 'uploaded'
-      }
-      case 'mark-synced': {
-        await dbOps.markSynced(table, id)
-        return 'skipped'
-      }
-      case 'skip':
-      default:
-        return 'skipped'
+    if (action === 'skip') return 'skipped'
+
+    if (action === 'mark-synced') {
+      await dbOps.markSynced(table, id)
+      return 'skipped'
     }
+
+    if (action === 'delete-local') {
+      await dbOps.deleteItem(table, id)
+      return 'skipped'
+    }
+
+    if (action === 'delete-remote') {
+      const { error } = await supabase.from(table).delete().eq('id', id)
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
+      return 'uploaded'
+    }
+
+    // 'insert' or 'update'
+    const remoteData = await transformToSupabase(table, localItem)
+
+    if (action === 'insert') {
+      const { error } = await supabase.from(table).insert(remoteData as never)
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
+    } else {
+      const { error } = await supabase
+        .from(table)
+        .update(remoteData as never)
+        .eq('id', id)
+      if (error) {
+        console.error(error)
+        return 'error'
+      }
+    }
+
+    await dbOps.markSynced(table, id)
+    return 'uploaded'
   }
 
   /**
@@ -495,16 +474,12 @@ export function useSync() {
    * `updated_at` overwrite local versions, and synced local entities that
    * no longer exist remotely are deleted locally.
    *
-   * Contexts are matched by `slot`; all other tables by `id`.
-   * For non-context tables, `contextId` is resolved locally from `contextSlot`.
+   * All tables are matched by `id` (same UUID locally and remotely).
    */
   async function downloadEntities(table: TableKey) {
     let downloaded = 0
     let updated = 0
     let deleted = 0
-
-    const isContext = table === 'contexts'
-    const remoteKey = isContext ? 'slot' : 'id'
 
     const { data: remoteEntities, error } = (await supabase
       .from(table)
@@ -515,32 +490,16 @@ export function useSync() {
       return { downloaded: 0, updated: 0, deleted: 0 }
     }
 
-    const remoteKeys = new Set(
-      remoteEntities?.map((e) => e[remoteKey]) ?? []
-    )
+    const remoteKeys = new Set(remoteEntities?.map((e) => e['id']) ?? [])
 
     // 1. Process remote entities (create or update)
     for (const remoteEntity of remoteEntities ?? []) {
-      const remoteKeyValue = remoteEntity[remoteKey]
-
-      const localItem = isContext
-        ? ((await dbOps.getContext(remoteKeyValue as number)) as SyncableContent | null)
-        : ((await dbOps.getItemById(table, remoteKeyValue as string)) as SyncableContent | null)
+      const remoteId = remoteEntity['id'] as string
+      const localItem = (await dbOps.getItemById(table, remoteId)) as
+        | SyncableContent
+        | undefined
 
       const transformed = await transformFromSupabase(table, remoteEntity)
-
-      // contextId is a local-only stable UUID — it never travels over the wire.
-      // Each device resolves its own contextId by looking up the local context
-      // that owns the contextSlot received from the remote item.
-      let extraFields: Record<string, unknown> = {}
-      if (!isContext) {
-        const itemSlot = (
-          transformed as SyncableContent & { contextSlot?: number }
-        ).contextSlot
-        const localContext =
-          itemSlot !== undefined ? await dbOps.getContext(itemSlot) : null
-        extraFields = { contextId: (localContext as Context | null)?.id ?? '' }
-      }
 
       const remoteUpdatedAt = new Date(
         remoteEntity.updated_at as string
@@ -549,20 +508,17 @@ export function useSync() {
       if (!localItem) {
         await dbOps.addItemWithId(table, {
           ...transformed,
-          ...(isContext ? { id: crypto.randomUUID() } : {}),
-          ...extraFields,
           deletedAt: null,
           syncedAt: Date.now()
         } as SyncableContent)
         downloaded++
       } else if (
         remoteUpdatedAt > localItem.updatedAt ||
-        (isContext && localItem.syncedAt === null)
+        localItem.syncedAt === null
       ) {
         await dbOps.syncUpdate(table, {
           ...transformed,
-          id: isContext ? localItem.id : (remoteEntity.id as string),
-          ...extraFields,
+          id: remoteId,
           syncedAt: Date.now()
         })
         updated++
@@ -575,10 +531,7 @@ export function useSync() {
       .toArray()
 
     for (const localItem of localItems) {
-      const localKey = isContext
-        ? (localItem as Context).slot
-        : localItem.id
-      if (!remoteKeys.has(localKey)) {
+      if (!remoteKeys.has(localItem.id)) {
         await dbOps.deleteItem(table, localItem.id)
         deleted++
       }
@@ -619,7 +572,14 @@ export function useSync() {
    * Includes soft-deleted items so that offline deletions are propagated.
    */
   async function queueAllLocalItems() {
-    const tables: TableKey[] = ['contexts', 'notes', 'tasks', 'lists', 'labels', 'entries']
+    const tables: TableKey[] = [
+      'contexts',
+      'notes',
+      'tasks',
+      'lists',
+      'labels',
+      'entries'
+    ]
     for (const table of tables) {
       const items = await db[table].toArray()
       for (const item of items) {
@@ -663,9 +623,12 @@ export function useSync() {
   // ====== Realtime ======
 
   let realtimeChannel: ReturnType<typeof supabase.channel> | null = null
+  let periodicSyncTimer: ReturnType<typeof setInterval> | null = null
 
   /** Subscribes to Supabase Realtime on all syncable tables. */
   function subscribeToRemoteChanges() {
+    unsubscribeFromRemoteChanges()
+
     realtimeChannel = supabase
       .channel('minimind-sync')
       .on(
@@ -698,13 +661,50 @@ export function useSync() {
         { event: '*', schema: 'public', table: 'entries' },
         handleRemoteChange
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn(
+            `Realtime subscription ${status}, falling back to periodic sync`
+          )
+          startPeriodicSync()
+        }
+        if (status === 'SUBSCRIBED') {
+          stopPeriodicSync()
+        }
+      })
+
+    // Always start periodic sync as a safety net
+    startPeriodicSync()
   }
 
   function unsubscribeFromRemoteChanges() {
+    stopPeriodicSync()
     if (realtimeChannel) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+  }
+
+  /**
+   * Starts a periodic fallback sync to catch remote changes when
+   * Realtime is unavailable or unreliable.
+   */
+  function startPeriodicSync() {
+    if (periodicSyncTimer) return
+    periodicSyncTimer = setInterval(async () => {
+      if (!hasEncryptionKey() || isSyncing.value) return
+      const result = await tryCatch(() => syncRemoteChanges())
+      if (!result.ok) {
+        console.warn('Periodic remote sync failed:', result.error.message)
+      }
+    }, PERIODIC_SYNC_INTERVAL)
+  }
+
+  /** Stops the periodic fallback sync. */
+  function stopPeriodicSync() {
+    if (periodicSyncTimer) {
+      clearInterval(periodicSyncTimer)
+      periodicSyncTimer = null
     }
   }
 
@@ -714,63 +714,67 @@ export function useSync() {
   }, CHECK_REMOTE_INTERVAL)
 
   function handleRemoteChange(_payload: RemoteChangePayload) {
+    console.log('Remote change:', _payload)
     debouncedRemoteSync()
-  }
-
-  // ==================== Encryption Key Readiness ====================
-
-  /**
-   * Waits for the encryption key to become available in session storage.
-   * Used to avoid race conditions between auth flow and sync watcher.
-   */
-  function waitForEncryptionKey(timeoutMs: number): Promise<boolean> {
-    return new Promise((resolve) => {
-      if (hasEncryptionKey()) return resolve(true)
-
-      const interval = 100
-      let elapsed = 0
-      const timer = setInterval(() => {
-        elapsed += interval
-        if (hasEncryptionKey()) {
-          clearInterval(timer)
-          return resolve(true)
-        }
-        if (elapsed >= timeoutMs) {
-          clearInterval(timer)
-          return resolve(false)
-        }
-      }, interval)
-    })
   }
 
   // ==================== Auth-reactive Sync Lifecycle ====================
 
-  // Reacts to auth state changes to start/stop the sync machinery.
-  watch(user, async (newUser, oldUser) => {
-    if (newUser && !oldUser) {
-      const keyReady = await waitForEncryptionKey(5000)
-      if (!keyReady) {
-        // Expected when Supabase recovers a stale session (e.g. on the auth page)
-        // but the encryption key hasn't been set yet. Sync will start after
-        // the user fully authenticates.
+  /** Whether the sync machinery (hooks + realtime) is currently active. */
+  let syncInitialized = false
+  /** Guard to prevent concurrent bootstrap attempts. */
+  let bootstrapping = false
+
+  /**
+   * Tears down all sync listeners (Dexie hooks, Realtime channel,
+   * periodic timer). Safe to call even if nothing is active.
+   */
+  function teardownSync() {
+    cleanupSyncHooks()
+    unsubscribeFromRemoteChanges()
+    syncInitialized = false
+  }
+
+  /**
+   * Bootstraps the full sync pipeline: queues local items, runs a full
+   * bidirectional sync, then starts listening for future changes.
+   */
+  async function bootstrapSync() {
+    if (bootstrapping) return
+    bootstrapping = true
+
+    try {
+      if (!hasEncryptionKey()) {
         syncError.value = 'encryption_key_missing'
         return
       }
+
+      // Always clean up before (re-)initializing to avoid duplicate listeners
+      teardownSync()
 
       await queueAllLocalItems()
       await performFullSync()
       setupSyncHooks()
       subscribeToRemoteChanges()
+      syncInitialized = true
+    } finally {
+      bootstrapping = false
     }
+  }
 
-    if (newUser && oldUser) {
-      setupSyncHooks()
-      subscribeToRemoteChanges()
+  // Reactively starts sync when both conditions are met (user logged in
+  // and encryption key available). The watchEffect re-runs whenever either
+  // dependency changes, so it naturally handles late key derivation.
+  watchEffect(async () => {
+    if (user.value && !syncInitialized && hasEncryptionKey()) {
+      await bootstrapSync()
     }
+  })
 
-    if (!newUser && oldUser) {
-      cleanupSyncHooks()
-      unsubscribeFromRemoteChanges()
+  // Teardown on logout: detects user going from truthy to null.
+  watch(user, (_newUser, oldUser) => {
+    if (!_newUser && oldUser) {
+      teardownSync()
     }
   })
 

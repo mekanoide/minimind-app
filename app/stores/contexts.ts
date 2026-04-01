@@ -59,17 +59,17 @@ export const useContextsStore = defineStore('contexts', () => {
 
     const moveActions: Record<
       ContentType,
-      (ids: string[], contextId: string, slot: number) => Promise<void>
+      (ids: string[], contextId: string) => Promise<void>
     > = {
-      notes: (ids, contextId, slot) =>
-        notesStore.moveNotesToAnotherContext(ids, contextId, slot),
-      tasks: (ids, contextId, slot) =>
-        tasksStore.moveTasksToAnotherContext(ids, contextId, slot),
-      lists: (ids, contextId, slot) =>
-        listsStore.moveListsToAnotherContext(ids, contextId, slot)
+      notes: (ids, contextId) =>
+        notesStore.moveNotesToAnotherContext(ids, contextId),
+      tasks: (ids, contextId) =>
+        tasksStore.moveTasksToAnotherContext(ids, contextId),
+      lists: (ids, contextId) =>
+        listsStore.moveListsToAnotherContext(ids, contextId)
     }
 
-    await moveActions[type](ids, targetContext.id, targetContext.slot)
+    await moveActions[type](ids, targetContext.id)
   }
 
   function clearPendingMove() {
@@ -85,25 +85,6 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   function getNextAvailableColor(): string {
     return (availableColors.value[0] as string) ?? CONTEXT_COLOR_NAMES[0]
-  }
-
-  /**
-   * Returns the next available numeric ID (1-6) or null if all slots are taken.
-   *
-   * @returns The next available ID (1-6) or null if no slots available.
-   */
-  function getNextAvailableSlot(): number | null {
-    const usedSlotsSet = new Set(
-      contexts.value.map((context: Context) => context.slot)
-    )
-
-    for (let slot = 1; slot <= MAX_CONTEXTS; slot++) {
-      if (!usedSlotsSet.has(slot)) {
-        return slot
-      }
-    }
-
-    return null // All slots are taken
   }
 
   /**
@@ -129,22 +110,17 @@ export const useContextsStore = defineStore('contexts', () => {
 
     // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
     if (contexts.value && contexts.value.length > 0) {
-      const lastContextSlot = Number(getLastcontextSlot())
+      const lastContextId = getLastcontextId()
 
-      const validLastSlot =
-        lastContextSlot >= 1 && lastContextSlot <= MAX_CONTEXTS
-          ? lastContextSlot
-          : null
-
-      const selectedcontextSlot = validLastSlot ?? contexts.value[0]?.slot
+      const selectedContextId = lastContextId ?? contexts.value[0]?.id
       currentContext.value = contexts.value.find(
-        (context: Context) => context.slot === selectedcontextSlot
+        (context: Context) => context.id === selectedContextId
       )
     } else {
       // 2. If there are no contexts, set default contexts and select the first one as current context
       contexts.value = await getDefaultContexts()
       currentContext.value = contexts.value[0]
-      storeLastcontextSlot(contexts.value[0]!)
+      storeLastcontextId(contexts.value[0]!)
       isInitialized.value = true
     }
   }
@@ -154,8 +130,8 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @param context The context to store as the last used context.
    */
-  function storeLastcontextSlot(context: Context) {
-    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
+  function storeLastcontextId(context: Context) {
+    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.id)
   }
 
   /**
@@ -163,9 +139,9 @@ export const useContextsStore = defineStore('contexts', () => {
    *
    * @returns The last used context ID, or null if it doesn't exist.
    */
-  function getLastcontextSlot(): number | null {
+  function getLastcontextId(): string | null {
     const lastSelectedContext = localStorage.getItem(LAST_SELECTED_CONTEXT_KEY)
-    return lastSelectedContext ? Number(lastSelectedContext) : null
+    return lastSelectedContext ?? null
   }
 
   function getNextAvailablePosition(): number {
@@ -187,13 +163,11 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   async function getDefaultContexts(): Promise<Context[]> {
     const defaultContexts: Array<{
-      slot: number
       position: number
       name: string
       color: string
     }> = [
       {
-        slot: 1,
         position: 1,
         name: t('contexts.defaults.life'),
         color: CONTEXT_COLOR_NAMES[0]!
@@ -233,16 +207,12 @@ export const useContextsStore = defineStore('contexts', () => {
    * Then, it adds the new context to the contexts array and to the database.
    */
   async function addNewContext(name: string): Promise<Context | null> {
-    if (
-      contexts.value.length >= MAX_CONTEXTS ||
-      getNextAvailableSlot() === null
-    ) {
+    if (contexts.value.length >= MAX_CONTEXTS) {
       console.warn('Max number of contexts reached')
       return null
     }
 
     const context = {
-      slot: getNextAvailableSlot(),
       position: getNextAvailablePosition(),
       name: name,
       color: getNextAvailableColor()
@@ -355,18 +325,6 @@ export const useContextsStore = defineStore('contexts', () => {
     await updateContext({ id: id, deletedAt: null })
   }
 
-  async function deleteContextBySlot(slot: number) {
-    if (contexts.value.length === 1) {
-      return
-    }
-
-    await dbOps.deleteContext(slot)
-
-    if (currentContext.value?.slot === slot) {
-      setCurrentContext(contexts.value[0] as Context)
-    }
-  }
-
   /**
    * Sets the current context to the given context.
    *
@@ -377,7 +335,7 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   async function setCurrentContext(context: Context) {
     currentContext.value = context
-    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.slot.toString())
+    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.id)
   }
 
   /**
@@ -422,7 +380,6 @@ export const useContextsStore = defineStore('contexts', () => {
     updateContext,
     removeContext,
     restoreContext,
-    deleteContextBySlot,
     setCurrentContext,
     updateContextOrder
   }

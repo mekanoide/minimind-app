@@ -31,7 +31,9 @@ export interface EntityStoreOptions<T extends EntityBase> {
   /** Additional sort strategies merged with the base ones (modification, creation) */
   sortStrategies?: Record<string, (a: T, b: T) => number>
   /** Hook called before persisting an update. Use to transform the payload (e.g. compute preview) */
-  beforeUpdate?: (updates: Partial<T & { id: string }>) => Partial<T & { id: string }>
+  beforeUpdate?: (
+    updates: Partial<T & { id: string }>
+  ) => Partial<T & { id: string }>
 }
 
 /**
@@ -40,7 +42,9 @@ export interface EntityStoreOptions<T extends EntityBase> {
  * @param options - Configuration for the entity store
  * @returns Reactive state, computed properties and CRUD functions
  */
-export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions<T>) {
+export function useEntityStore<T extends EntityBase>(
+  options: EntityStoreOptions<T>
+) {
   const dbOps = useDatabase()
   const contextsStore = useContextsStore()
   const tableKey = options.table as TableKey
@@ -48,7 +52,9 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
   // --- Reactive state ---
   const items = ref<T[]>([]) as Ref<T[]>
   const sortBy = ref<string>(options.defaultSortBy ?? 'modification')
-  const sortOrder = ref<SortOrder>((options.defaultSortOrder as SortOrder) ?? 'desc')
+  const sortOrder = ref<SortOrder>(
+    (options.defaultSortOrder as SortOrder) ?? 'desc'
+  )
 
   // --- Dexie live subscription ---
   let subscription: { unsubscribe: () => void } | null = null
@@ -129,12 +135,17 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
 
     const newItem = {
       ...fields,
-      contextSlot: contextsStore.currentContext.slot,
       contextId: contextsStore.currentContext.id
     }
 
     const result = await tryCatch(() =>
-      dbOps.addItem(tableKey, newItem as unknown as Omit<Content, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'>)
+      dbOps.addItem(
+        tableKey,
+        newItem as unknown as Omit<
+          Content,
+          'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'
+        >
+      )
     )
     if (!result.ok) {
       console.error(`Failed to add ${options.table}:`, result.error)
@@ -156,7 +167,10 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
       : updates
 
     const result = await tryCatch(() =>
-      dbOps.updateItem(tableKey, safeUpdates as Partial<Content & { id: string }>)
+      dbOps.updateItem(
+        tableKey,
+        safeUpdates as Partial<Content & { id: string }>
+      )
     )
     if (!result.ok) {
       console.error(`Failed to update ${options.table}:`, result.error)
@@ -212,11 +226,13 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
    * Moves items to a different context.
    * @param ids - Array of item IDs to move
    * @param contextId - Target context ID
-   * @param slot - Target context slot
    */
-  async function moveToContext(ids: string[], contextId: string, slot: number): Promise<void> {
+  async function moveToContext(
+    ids: string[],
+    contextId: string
+  ): Promise<void> {
     for (const id of ids) {
-      await update({ id, contextId, contextSlot: slot } as unknown as Partial<T & { id: string }>)
+      await update({ id, contextId } as unknown as Partial<T & { id: string }>)
     }
   }
 
@@ -230,7 +246,9 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
     const item = items.value.find((i) => i.id === id)
     if (!item) return
     const current = (item as T & { favourite?: boolean }).favourite
-    await update({ id, favourite: !current } as unknown as Partial<T & { id: string }>)
+    await update({ id, favourite: !current } as unknown as Partial<
+      T & { id: string }
+    >)
   }
 
   /**
@@ -244,7 +262,9 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
     )
     const newValue = !allFavourite
     for (const id of ids) {
-      await update({ id, favourite: newValue } as unknown as Partial<T & { id: string }>)
+      await update({ id, favourite: newValue } as unknown as Partial<
+        T & { id: string }
+      >)
     }
   }
 
@@ -257,7 +277,10 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
   async function setSortBy(option: string): Promise<void> {
     sortBy.value = option
     if (options.sortPreferencePrefix) {
-      await dbOps.setPreference(`${options.sortPreferencePrefix}_sort_by`, option)
+      await dbOps.setPreference(
+        `${options.sortPreferencePrefix}_sort_by`,
+        option
+      )
     }
   }
 
@@ -267,7 +290,10 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
   async function toggleSortOrder(): Promise<void> {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
     if (options.sortPreferencePrefix) {
-      await dbOps.setPreference(`${options.sortPreferencePrefix}_sort_order`, sortOrder.value)
+      await dbOps.setPreference(
+        `${options.sortPreferencePrefix}_sort_order`,
+        sortOrder.value
+      )
     }
   }
 
@@ -281,7 +307,9 @@ export function useEntityStore<T extends EntityBase>(options: EntityStoreOptions
       options.defaultSortBy ??
       'modification'
     sortOrder.value =
-      ((await dbOps.getPreference(`${options.sortPreferencePrefix}_sort_order`)) as SortOrder) ??
+      ((await dbOps.getPreference(
+        `${options.sortPreferencePrefix}_sort_order`
+      )) as SortOrder) ??
       options.defaultSortOrder ??
       'desc'
   }

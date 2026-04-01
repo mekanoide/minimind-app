@@ -79,7 +79,9 @@ export const useTasksStore = defineStore('tasks', () => {
    * Updates a task in the store and database by its ID with the provided changes.
    * @param task - An object containing the changes to be applied to the task.
    */
-  async function updateTask(task: Partial<Task & { id: string }>): Promise<void> {
+  async function updateTask(
+    task: Partial<Task & { id: string }>
+  ): Promise<void> {
     return update(task)
   }
 
@@ -103,10 +105,12 @@ export const useTasksStore = defineStore('tasks', () => {
    * Moves tasks to a different context.
    * @param ids - Array of task IDs to move.
    * @param contextId - Target context ID.
-   * @param slot - Target context slot.
    */
-  async function moveTasksToAnotherContext(ids: string[], contextId: string, slot: number): Promise<void> {
-    return moveToContext(ids, contextId, slot)
+  async function moveTasksToAnotherContext(
+    ids: string[],
+    contextId: string
+  ): Promise<void> {
+    return moveToContext(ids, contextId)
   }
 
   /**

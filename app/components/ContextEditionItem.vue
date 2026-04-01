@@ -7,7 +7,7 @@ const { context } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'open', contextSlot: string): void
+  (e: 'open', contextId: string): void
   (e: 'end'): void
 }>()
 

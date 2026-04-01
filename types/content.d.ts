@@ -1,6 +1,5 @@
 export type Base = {
   id: string
-  contextSlot: number
   contextId: string
   createdAt: number
   updatedAt: number
@@ -10,8 +9,7 @@ export type Base = {
 
 export type Priority = 'low' | 'medium' | 'high' | null
 
-export type Context = Omit<Base, 'contextSlot' | 'contextId'> & {
-  slot: number
+export type Context = Omit<Base, 'contextId'> & {
   name: string
   color: string
   position: number
@@ -59,9 +57,16 @@ export type JournalEntry = Base & {
   content: string
 }
 
-export type Reference = Omit<Base, 'contextSlot'> & {
+export type Reference = Omit<Base, 'contextId'> & {
   name: string
   description: string
 }
 
-export type Content = Context | Label | List | Note | Task | JournalEntry | Reference
+export type Content =
+  | Context
+  | Label
+  | List
+  | Note
+  | Task
+  | JournalEntry
+  | Reference
