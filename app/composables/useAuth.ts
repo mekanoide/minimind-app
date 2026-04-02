@@ -60,11 +60,12 @@ export function useAuth() {
           migrateLegacyAccount
         )
         await storeKeyInSession(realKey)
+        console.log('[auth] Encryption key resolved via key wrapping')
       } catch (e) {
         // Migration or key unwrap failed — fall back to legacy key so the
         // user can still log in. Migration will be retried on next login
         // once the server-side `user_keys` table is available.
-        console.warn('Key resolution failed, using legacy key:', e)
+        console.warn('[auth] Key resolution failed, using legacy key:', e)
         await storeKeyInSession(legacyKey)
       }
       return { isNewUser: false, error: null }
@@ -91,10 +92,11 @@ export function useAuth() {
       try {
         const realKey = await setupNewAccountKey(wrapperKey)
         await storeKeyInSession(realKey)
+        console.log('[auth] New account key generated and wrapped')
       } catch (e) {
         // Wrapped key upload failed (e.g. user_keys table missing) —
         // fall back to legacy key so the account can still be created.
-        console.warn('Key setup failed, using legacy key:', e)
+        console.warn('[auth] Key setup failed, using legacy key:', e)
         await storeKeyInSession(legacyKey)
       }
       return { isNewUser: true, error: null }
@@ -119,12 +121,14 @@ export function useAuth() {
     const hasWrapped = await hasWrappedKeyOnServer()
 
     if (hasWrapped) {
+      console.log('[auth] Wrapped key found on server, unwrapping')
       const realKey = await retrieveEncryptionKey(wrapperKey)
       if (!realKey) throw new Error('key_unwrap_failed')
       return realKey
     }
 
     // Legacy account — migrate transparently
+    console.log('[auth] No wrapped key on server, migrating legacy account')
     return migrateLegacyAccount(legacyKey, wrapperKey)
   }
 

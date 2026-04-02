@@ -64,6 +64,8 @@ export function useKeyWrapping() {
   /**
    * Retrieves and unwraps the encryption key for an existing account.
    * Checks local cache first, then falls back to the server.
+   * If the cached key fails to unwrap (e.g. stale from a previous session),
+   * the cache is cleared and the key is re-downloaded from the server.
    *
    * @param wrapperKey - The AES-KW key derived from the seed.
    * @returns The unwrapped encryption key, or null if not found.
@@ -72,15 +74,24 @@ export function useKeyWrapping() {
     wrapperKey: CryptoKey
   ): Promise<CryptoKey | null> {
     // Try local cache first (enables offline access after first login)
-    let wrappedBase64 = getCachedWrappedKey()
+    const cachedWrapped = getCachedWrappedKey()
 
-    if (!wrappedBase64) {
-      wrappedBase64 = await downloadWrappedKey()
-      if (!wrappedBase64) return null
-      cacheWrappedKey(wrappedBase64)
+    if (cachedWrapped) {
+      try {
+        return await unwrapKey(cachedWrapped, wrapperKey)
+      } catch {
+        // Cached wrapped key is stale or from a different seed — discard it
+        console.warn('[key-wrapping] Cached wrapped key invalid, fetching from server')
+        clearCachedWrappedKey()
+      }
     }
 
-    return unwrapKey(wrappedBase64, wrapperKey)
+    // Fetch from server
+    const serverWrapped = await downloadWrappedKey()
+    if (!serverWrapped) return null
+
+    cacheWrappedKey(serverWrapped)
+    return unwrapKey(serverWrapped, wrapperKey)
   }
 
   /**

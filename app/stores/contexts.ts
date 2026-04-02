@@ -105,24 +105,26 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A void promise that resolves when the contexts are initialized.
    */
   async function initializeContexts(): Promise<void> {
-    const loadedContexts = await dbOps.get<Context>('contexts')
-    contexts.value = loadedContexts.sort((a, b) => a.position - b.position)
+    // Only consider active (non-deleted) contexts. Soft-deleted contexts
+    // must not prevent the creation of defaults on a fresh device.
+    const activeContexts = await dbOps.getItems<Context>('contexts')
+    contexts.value = activeContexts.sort((a, b) => a.position - b.position)
 
-    // 1. Check if there are contexts in the database and select the last one used as current context, if not, select the first one
-    if (contexts.value && contexts.value.length > 0) {
+    if (contexts.value.length > 0) {
       const lastContextId = getLastcontextId()
-
       const selectedContextId = lastContextId ?? contexts.value[0]?.id
       currentContext.value = contexts.value.find(
         (context: Context) => context.id === selectedContextId
       )
     } else {
-      // 2. If there are no contexts, set default contexts and select the first one as current context
       contexts.value = await getDefaultContexts()
       currentContext.value = contexts.value[0]
-      storeLastcontextId(contexts.value[0]!)
-      isInitialized.value = true
+      if (contexts.value[0]) {
+        storeLastcontextId(contexts.value[0])
+      }
     }
+
+    isInitialized.value = true
   }
 
   /**

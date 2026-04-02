@@ -81,6 +81,7 @@ export function useSync() {
         updated: downloadResult.updated
       }
     } catch (e) {
+      console.error('[sync] Full sync failed:', e)
       syncError.value = e instanceof Error ? e.message : 'sync_failed'
       return { success: false, uploaded: 0, downloaded: 0, updated: 0 }
     }
@@ -172,6 +173,7 @@ export function useSync() {
 
       let totalDownloaded = 0
       let totalUpdated = 0
+      let totalDecryptionFailures = 0
 
       // Order matters: contexts must be downloaded before content tables
       // so that FK constraints (context_id → contexts.id) are satisfied.
@@ -187,9 +189,14 @@ export function useSync() {
         const result = await downloadEntities(table)
         totalDownloaded += result.downloaded
         totalUpdated += result.updated
+        totalDecryptionFailures += result.decryptionFailures
         console.log(
           `  ${table}: downloaded ${result.downloaded}, updated ${result.updated}`
         )
+      }
+
+      if (totalDecryptionFailures > 0) {
+        syncError.value = 'encryption_key_mismatch'
       }
 
       return { downloaded: totalDownloaded, updated: totalUpdated }
@@ -483,46 +490,71 @@ export function useSync() {
 
     const { data: remoteEntities, error } = (await supabase
       .from(table)
-      .select('*')) as { data: Record<string, unknown>[]; error: Error | null }
+      .select('*')) as { data: Record<string, unknown>[] | null; error: Error | null }
 
     if (error) {
-      console.error(`Error fetching ${table}:`, error)
-      return { downloaded: 0, updated: 0, deleted: 0 }
+      console.error(`[sync] Error fetching ${table}:`, error)
+      return { downloaded: 0, updated: 0, deleted: 0, decryptionFailures: 0 }
     }
 
-    const remoteKeys = new Set(remoteEntities?.map((e) => e['id']) ?? [])
+    if (!remoteEntities || remoteEntities.length === 0) {
+      console.log(`[sync] ${table}: no remote entities found`)
+      return { downloaded: 0, updated: 0, deleted: 0, decryptionFailures: 0 }
+    }
+
+    console.log(`[sync] ${table}: ${remoteEntities.length} remote entities`)
+
+    const remoteKeys = new Set(remoteEntities.map((e) => e['id']))
 
     // 1. Process remote entities (create or update)
-    for (const remoteEntity of remoteEntities ?? []) {
+    let decryptionFailures = 0
+
+    for (const remoteEntity of remoteEntities) {
       const remoteId = remoteEntity['id'] as string
-      const localItem = (await dbOps.getItemById(table, remoteId)) as
-        | SyncableContent
-        | undefined
 
-      const transformed = await transformFromSupabase(table, remoteEntity)
+      try {
+        const localItem = (await dbOps.getItemById(table, remoteId)) as
+          | SyncableContent
+          | undefined
 
-      const remoteUpdatedAt = new Date(
-        remoteEntity.updated_at as string
-      ).getTime()
+        const transformed = await transformFromSupabase(table, remoteEntity)
 
-      if (!localItem) {
-        await dbOps.addItemWithId(table, {
-          ...transformed,
-          deletedAt: null,
-          syncedAt: Date.now()
-        } as SyncableContent)
-        downloaded++
-      } else if (
-        remoteUpdatedAt > localItem.updatedAt ||
-        localItem.syncedAt === null
-      ) {
-        await dbOps.syncUpdate(table, {
-          ...transformed,
-          id: remoteId,
-          syncedAt: Date.now()
-        })
-        updated++
+        const remoteUpdatedAt = new Date(
+          remoteEntity.updated_at as string
+        ).getTime()
+
+        if (!localItem) {
+          await dbOps.addItemWithId(table, {
+            ...transformed,
+            deletedAt: null,
+            syncedAt: Date.now()
+          } as SyncableContent)
+          downloaded++
+        } else if (
+          remoteUpdatedAt > localItem.updatedAt ||
+          localItem.syncedAt === null
+        ) {
+          await dbOps.syncUpdate(table, {
+            ...transformed,
+            id: remoteId,
+            syncedAt: Date.now()
+          })
+          updated++
+        }
+      } catch (entityError) {
+        if (entityError instanceof DOMException && entityError.name === 'OperationError') {
+          decryptionFailures++
+        } else {
+          console.error(`[sync] Error processing ${table}/${remoteId}:`, entityError)
+        }
       }
+    }
+
+    if (decryptionFailures > 0) {
+      console.error(
+        `[sync] ${table}: ${decryptionFailures}/${remoteEntities.length} entities failed to decrypt. ` +
+        'This indicates an encryption key mismatch — try re-authenticating with your seed phrase.'
+      )
     }
 
     // 2. Delete synced local entities that no longer exist remotely
@@ -537,7 +569,7 @@ export function useSync() {
       }
     }
 
-    return { downloaded, updated, deleted }
+    return { downloaded, updated, deleted, decryptionFailures }
   }
 
   /**

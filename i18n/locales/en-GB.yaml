@@ -315,7 +315,7 @@ privacy:
     - 'Minimind works 100% offline by default. If you use it without cloud sync, no data ever leaves your device.'
     - 'If you enable cloud sync, an anonymous account is created using a seed phrase. The only identifier is a cryptographic hash — we never ask for your email, name, or any personal information.'
     - 'Your content (notes, tasks, lists) is end-to-end encrypted before leaving your device. We cannot read, process, or access it.'
-    - 'We store only the encrypted data, timestamps, and structural metadata (context slots, sort order) necessary for synchronisation.'
+    - 'We store only the encrypted data, timestamps, and structural metadata (context ids, sort order) necessary for synchronisation.'
     - 'We do not use cookies for tracking. The only cookies used are a language preference cookie and a session cookie for authentication, both strictly necessary for the application to function.'
   third_parties_title: Third parties
   third_parties:
