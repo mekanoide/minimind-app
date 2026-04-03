@@ -35,15 +35,12 @@ onMounted(() => {
       class="fixed inset-0 bg-neutral-200/20 dark:bg-neutral-900/20"
       @click.stop="emit('close')"
     />
-    <Transition
-      name="slide"
-      appear
-    >
+    <Transition name="slide" appear>
       <section
         ref="container"
         role="dialog"
         aria-modal="true"
-        class="shadow-lg rounded-3xl fixed! left-2 right-2 z-30 p-4 bg-neutral-200/80 dark:bg-neutral-800/80 backdrop-blur-xl"
+        class="shadow-lg rounded-3xl fixed! left-2 right-2 p-4 bg-neutral-200/80 dark:bg-neutral-800/80 backdrop-blur-xl"
         :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem) !important` }"
       >
         <slot @click.stop />

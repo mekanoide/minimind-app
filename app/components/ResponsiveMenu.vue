@@ -22,7 +22,7 @@ function handleClick(callback: () => void) {
     <slot />
   </UDropdownMenu>
   <!-- Mobile: Drawer -->
-  <UDrawer v-else v-model:open="open" :handle="false" inset>
+  <UDrawer v-else v-model:open="open" :handle="false" inset class="z-50">
     <slot />
     <template #body>
       <div class="grid gap-2">

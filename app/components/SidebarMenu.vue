@@ -23,11 +23,15 @@ const handleSignout = () => {
         size="lg"
         @click="contextsStore.openContextSelector"
       >
-        <div class="bg-primary rounded-full w-6 h-6" />
+        <UIcon
+          name="i-mingcute-classify-line"
+          size="24"
+          class="ml-auto text-primary"
+        />
+        <!--         <div class="bg-primary rounded-full w-6 h-6" /> -->
         <span class="flex-1 text-left truncate">
           {{ contextsStore.currentContext?.name }}
         </span>
-        <UIcon name="i-mingcute-down-line" size="24" class="ml-auto" />
       </UButton>
       <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />

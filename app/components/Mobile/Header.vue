@@ -33,9 +33,9 @@ const contextsStore = useContextsStore()
         variant="solid"
         class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
         color="primary"
-        size="lg"
-        trailing-icon="i-mingcute-down-line"
+        icon="i-mingcute-classify-line"
         :label="contextsStore.currentContext?.name"
+        size="lg"
         @click="contextsStore.openContextSelector"
       />
     </div>

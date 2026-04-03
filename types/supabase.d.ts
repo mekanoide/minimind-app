@@ -103,6 +103,7 @@ export type RemoteTask = RemoteBase & {
   title: string | null
   description: string | null
   completed: boolean
+  priority: 'low' | 'medium' | 'high' | null
   position: number
   due_date: string
 }

@@ -87,14 +87,14 @@ function handleFinishEditingContext() {
           size="24"
         />
       </UButton>
-      <ResponsiveMenu :items="menuItems">
+      <UDropdownMenu :items="menuItems" size="xl">
         <UButton
           variant="ghost"
           color="neutral"
           size="xl"
           icon="i-mingcute-more-2-line"
         />
-      </ResponsiveMenu>
+      </UDropdownMenu>
     </div>
   </section>
 </template>

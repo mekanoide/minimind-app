@@ -52,6 +52,7 @@ function handleStopEditing() {
       class="flex-1"
       type="text"
       size="xl"
+      autofocus
       :maxlength="32"
       @keydown.enter.stop="handleStopEditing"
       @keydown.esc.stop="handleStopEditing"

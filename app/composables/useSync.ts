@@ -244,6 +244,7 @@ export function useSync() {
       title: 'title',
       description: 'description',
       completed: 'completed',
+      priority: 'priority',
       dueDate: 'due_date',
       position: 'position',
       createdAt: 'created_at',
