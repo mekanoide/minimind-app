@@ -97,15 +97,14 @@ export function useKeyWrapping() {
   /**
    * Migrates a legacy account to the key wrapping system.
    *
-   * 1. Uses the legacy seed-derived key to decrypt all remote data.
-   * 2. Generates a new random encryption key.
+   * 1. Generates a new random encryption key.
+   * 2. Wraps and uploads the key **first** so it is never lost.
    * 3. Re-encrypts all remote data with the new key.
-   * 4. Batch-updates the server.
-   * 5. Wraps and uploads the new key.
    *
-   * The operation is atomic in the sense that server updates are batched:
-   * if the batch fails, no partial writes occur and migration retries on
-   * next login.
+   * The wrapped key is persisted before re-encryption starts so that,
+   * if re-encryption fails midway, the new key is still recoverable
+   * and a subsequent sync can fix the remaining items via the fallback
+   * decryption path.
    *
    * @param legacyKey - The seed-derived AES-GCM encryption key (old system).
    * @param wrapperKey - The AES-KW key derived from the seed.
@@ -122,13 +121,16 @@ export function useKeyWrapping() {
       ['encrypt', 'decrypt']
     )
 
-    // Re-encrypt all remote data
-    await reEncryptRemoteData(legacyKey, newKey)
-
-    // Wrap and upload the new key
+    // Persist the wrapped key BEFORE re-encrypting data so it is
+    // never lost even if re-encryption fails partway through.
     const wrappedBase64 = await wrapKey(newKey, wrapperKey)
     await uploadWrappedKey(wrappedBase64)
     cacheWrappedKey(wrappedBase64)
+
+    // Re-encrypt all remote data (failures here are recoverable
+    // because the sync fallback can decrypt with the legacy key
+    // and re-upload with the new key).
+    await reEncryptRemoteData(legacyKey, newKey)
 
     return newKey
   }

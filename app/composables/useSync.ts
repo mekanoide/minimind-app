@@ -50,7 +50,12 @@ export function useSync() {
   const user = useSupabaseUser()
   const supabase = useSupabaseClient()
   const dbOps = useDatabase()
-  const { encryptPayload, decryptPayload, hasEncryptionKey } = useEncryption()
+  const {
+    encryptPayload,
+    decryptPayloadWithFallback,
+    hasEncryptionKey,
+    getLegacyKey
+  } = useEncryption()
 
   // State
   const isSyncing = ref<boolean>(false)
@@ -72,8 +77,10 @@ export function useSync() {
   async function performFullSync() {
     syncError.value = null
     try {
-      const uploadResult = await syncLocalChanges()
+      // Download first so we know what exists remotely before deciding
+      // whether local-only items should be inserted or skipped.
       const downloadResult = await syncRemoteChanges()
+      const uploadResult = await syncLocalChanges()
       return {
         success: true,
         uploaded: uploadResult.uploaded,
@@ -320,40 +327,41 @@ export function useSync() {
    * Transforms a remote Supabase row back into a local item.
    * Decrypts `encrypted_data` if present, maps snake_case fields to camelCase,
    * and converts ISO date strings back to epoch timestamps.
+   *
+   * @returns The local item and whether it was decrypted with the legacy key.
    */
   async function transformFromSupabase(
     table: TableKey,
     remoteItem: Record<string, unknown>
-  ): Promise<SyncableContent> {
+  ): Promise<{ data: SyncableContent; wasMigrated: boolean }> {
     const mapping = fieldMapping[table]
     const sensitiveFields = SENSITIVE_FIELDS[table]
     const localItem: Record<string, unknown> = {}
 
-    // Decrypt sensitive fields if encrypted_data is present
     let decryptedSensitive: Record<string, unknown> = {}
+    let wasMigrated = false
+
     if (
       remoteItem['encrypted_data'] &&
       typeof remoteItem['encrypted_data'] === 'string'
     ) {
-      decryptedSensitive = await decryptPayload(
+      const result = await decryptPayloadWithFallback(
         remoteItem['encrypted_data'] as string
       )
+      decryptedSensitive = result.decrypted
+      wasMigrated = result.wasMigrated
     }
 
     for (const [localField, remoteField] of Object.entries(mapping)) {
       let value: unknown
-
       if (
         sensitiveFields.includes(localField) &&
         decryptedSensitive[remoteField] !== undefined
       ) {
-        // Use decrypted value
         value = decryptedSensitive[remoteField]
       } else {
-        // Use cleartext value (non-sensitive or legacy unencrypted data)
         value = remoteItem[remoteField]
       }
-
       if (isDateField(localField) && value !== null && value !== undefined) {
         localItem[localField] = new Date(value as string).getTime()
       } else {
@@ -361,7 +369,7 @@ export function useSync() {
       }
     }
 
-    return localItem as SyncableContent
+    return { data: localItem as SyncableContent, wasMigrated }
   }
 
   function isDateField(field: string): boolean {
@@ -490,7 +498,10 @@ export function useSync() {
 
     const { data: remoteEntities, error } = (await supabase
       .from(table)
-      .select('*')) as { data: Record<string, unknown>[] | null; error: Error | null }
+      .select('*')) as {
+      data: Record<string, unknown>[] | null
+      error: Error | null
+    }
 
     if (error) {
       console.error(`[sync] Error fetching ${table}:`, error)
@@ -517,7 +528,8 @@ export function useSync() {
           | SyncableContent
           | undefined
 
-        const transformed = await transformFromSupabase(table, remoteEntity)
+        const { data: transformed, wasMigrated } =
+          await transformFromSupabase(table, remoteEntity)
 
         const remoteUpdatedAt = new Date(
           remoteEntity.updated_at as string
@@ -541,11 +553,38 @@ export function useSync() {
           })
           updated++
         }
+
+        if (wasMigrated) {
+          // Item was decrypted with legacy key — re-queue so it gets
+          // re-uploaded encrypted with the current key.
+          await queueChange(table, remoteId)
+          debouncedSync()
+        }
       } catch (entityError) {
-        if (entityError instanceof DOMException && entityError.name === 'OperationError') {
+        const isDecryptionError =
+          entityError instanceof DOMException &&
+          entityError.name === 'OperationError'
+        const isKeyMissing =
+          entityError instanceof Error &&
+          entityError.message.includes('No legacy key available')
+
+        if (isDecryptionError || isKeyMissing) {
           decryptionFailures++
+
+          // If we have a good local copy, queue it for re-upload so it
+          // overwrites the corrupted remote data with a fresh encryption.
+          const localCopy = await dbOps.getItemById(table, remoteId)
+          if (localCopy) {
+            console.warn(
+              `[sync] ${table}/${remoteId}: remote decryption failed but local copy exists — queuing re-upload`
+            )
+            await queueChange(table, remoteId)
+          }
         } else {
-          console.error(`[sync] Error processing ${table}/${remoteId}:`, entityError)
+          console.error(
+            `[sync] Error processing ${table}/${remoteId}:`,
+            entityError
+          )
         }
       }
     }
@@ -553,20 +592,29 @@ export function useSync() {
     if (decryptionFailures > 0) {
       console.error(
         `[sync] ${table}: ${decryptionFailures}/${remoteEntities.length} entities failed to decrypt. ` +
-        'This indicates an encryption key mismatch — try re-authenticating with your seed phrase.'
+          'This indicates an encryption key mismatch — try re-authenticating with your seed phrase.'
       )
     }
 
-    // 2. Delete synced local entities that no longer exist remotely
-    const localItems = await db[table]
-      .filter((item) => !item.deletedAt && item.syncedAt !== null)
-      .toArray()
+    // 2. Delete synced local entities that no longer exist remotely.
+    //    Skip entirely when there were decryption failures — we can't
+    //    safely determine which local items are obsolete if some remote
+    //    items are unreadable.
+    if (decryptionFailures === 0) {
+      const localItems = await db[table]
+        .filter((item) => !item.deletedAt && item.syncedAt !== null)
+        .toArray()
 
-    for (const localItem of localItems) {
-      if (!remoteKeys.has(localItem.id)) {
-        await dbOps.deleteItem(table, localItem.id)
-        deleted++
+      for (const localItem of localItems) {
+        if (!remoteKeys.has(localItem.id)) {
+          await dbOps.deleteItem(table, localItem.id)
+          deleted++
+        }
       }
+    } else {
+      console.warn(
+        `[sync] ${table}: skipping local deletion because ${decryptionFailures} remote items could not be decrypted`
+      )
     }
 
     return { downloaded, updated, deleted, decryptionFailures }
@@ -602,8 +650,13 @@ export function useSync() {
    * Called before the first fullSync after login to ensure pre-existing
    * local content gets uploaded before the remote download can delete it.
    * Includes soft-deleted items so that offline deletions are propagated.
+   *
+   * When `resetSyncState` is true, clears `syncedAt` for every item so
+   * they are treated as never-synced. This prevents `resolveUploadAction`
+   * from returning `delete-local` for items that don't exist remotely
+   * under the current ID scheme (e.g. after a slot→ID migration).
    */
-  async function queueAllLocalItems() {
+  async function queueAllLocalItems(resetSyncState = false) {
     const tables: TableKey[] = [
       'contexts',
       'notes',
@@ -615,6 +668,9 @@ export function useSync() {
     for (const table of tables) {
       const items = await db[table].toArray()
       for (const item of items) {
+        if (resetSyncState && item.syncedAt !== null) {
+          await db[table].update(item.id, { syncedAt: null })
+        }
         const existing = await dbOps.getChange(table, item.id)
         if (!existing) {
           await dbOps.addChange({
@@ -784,7 +840,11 @@ export function useSync() {
       // Always clean up before (re-)initializing to avoid duplicate listeners
       teardownSync()
 
-      await queueAllLocalItems()
+      // If a legacy key is present, we're recovering from a key migration.
+      // Reset syncedAt so items are treated as new (prevents delete-local
+      // for items whose remote ID changed during the slot→ID migration).
+      const hasLegacyKey = (await getLegacyKey()) !== null
+      await queueAllLocalItems(hasLegacyKey)
       await performFullSync()
       setupSyncHooks()
       subscribeToRemoteChanges()

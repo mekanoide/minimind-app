@@ -32,7 +32,7 @@ export function useAuth() {
     error: unknown
   }> {
     const { deriveCredentials } = useSeed()
-    const { storeKeyInSession } = useEncryption()
+    const { storeKeyInSession, storeLegacyKey } = useEncryption()
     const {
       setupNewAccountKey,
       retrieveEncryptionKey,
@@ -42,6 +42,10 @@ export function useAuth() {
 
     const { email, password, encryptionKey: legacyKey, wrapperKey } =
       await deriveCredentials(seed)
+
+    // Persist legacy key so sync can use it as fallback for data
+    // still encrypted with the old seed-derived key (incomplete migration).
+    await storeLegacyKey(legacyKey)
 
     // Try sign-in first
     const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -138,9 +142,10 @@ export function useAuth() {
    * when it detects the user has been set to null.
    */
   async function signOut() {
-    const { clearEncryptionKey } = useEncryption()
+    const { clearEncryptionKey, clearLegacyKey } = useEncryption()
     const { clearCachedWrappedKey } = useKeyWrapping()
     clearEncryptionKey()
+    clearLegacyKey()
     clearCachedWrappedKey()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
@@ -165,9 +170,10 @@ export function useAuth() {
 
     if (error) throw error
 
-    const { clearEncryptionKey } = useEncryption()
+    const { clearEncryptionKey, clearLegacyKey } = useEncryption()
     const { clearCachedWrappedKey } = useKeyWrapping()
     clearEncryptionKey()
+    clearLegacyKey()
     clearCachedWrappedKey()
 
     await supabase.auth.signOut()

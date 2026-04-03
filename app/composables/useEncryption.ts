@@ -14,6 +14,7 @@ import { arrayBufferToBase64, base64ToArrayBuffer } from '~/utils/crypto'
  */
 export function useEncryption() {
   const STORAGE_KEY = 'minimind_encryption_key'
+  const LEGACY_KEY_STORAGE = 'minimind_legacy_encryption_key'
 
   /**
    * Exports the CryptoKey to raw bytes and persists it in localStorage
@@ -76,6 +77,65 @@ export function useEncryption() {
   }
 
   /**
+   * Stores the legacy seed-derived encryption key in localStorage
+   * so it can be used as fallback during sync when data was encrypted
+   * with the old key (incomplete migration).
+   */
+  async function storeLegacyKey(key: CryptoKey): Promise<void> {
+    const exported = await crypto.subtle.exportKey('raw', key)
+    localStorage.setItem(LEGACY_KEY_STORAGE, arrayBufferToBase64(exported))
+  }
+
+  /**
+   * Retrieves the legacy encryption key from localStorage.
+   */
+  async function getLegacyKey(): Promise<CryptoKey | null> {
+    const stored = localStorage.getItem(LEGACY_KEY_STORAGE)
+    if (!stored) return null
+
+    const buffer = base64ToArrayBuffer(stored)
+    return crypto.subtle.importKey('raw', buffer, 'AES-GCM', true, [
+      'encrypt',
+      'decrypt'
+    ])
+  }
+
+  /**
+   * Removes the legacy encryption key from storage.
+   */
+  function clearLegacyKey(): void {
+    localStorage.removeItem(LEGACY_KEY_STORAGE)
+  }
+
+  async function decryptPayloadWithFallback(
+    encrypted: string
+  ): Promise<{ decrypted: Record<string, unknown>; wasMigrated: boolean }> {
+    try {
+      const decrypted = await decryptPayload(encrypted)
+      return { decrypted, wasMigrated: false }
+    } catch (e) {
+      console.warn('Fallback: using legacy encryption key')
+      const oldKey = await getLegacyKey()
+      if (!oldKey) throw new Error('No legacy key available for migration — re-authenticate with your seed phrase')
+
+      // Descifrar manualmente con la clave antigua (mismo formato iv.ciphertext)
+      const dotIndex = encrypted.indexOf('.')
+      const ivBase64 = encrypted.substring(0, dotIndex)
+      const ciphertextBase64 = encrypted.substring(dotIndex + 1)
+      const iv = base64ToArrayBuffer(ivBase64)
+      const ciphertext = base64ToArrayBuffer(ciphertextBase64)
+
+      const decryptedBuffer = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: new Uint8Array(iv) },
+        oldKey,
+        ciphertext
+      )
+      const decrypted = JSON.parse(new TextDecoder().decode(decryptedBuffer))
+      return { decrypted, wasMigrated: true }
+    }
+  }
+
+  /**
    * Decrypts an encrypted payload string back into the original object.
    * @param encrypted String in "ivBase64.ciphertextBase64" format.
    */
@@ -109,7 +169,11 @@ export function useEncryption() {
     getKeyFromSession,
     hasEncryptionKey,
     clearEncryptionKey,
+    storeLegacyKey,
+    getLegacyKey,
+    clearLegacyKey,
     encryptPayload,
-    decryptPayload
+    decryptPayload,
+    decryptPayloadWithFallback
   }
 }
