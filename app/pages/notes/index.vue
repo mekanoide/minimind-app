@@ -124,6 +124,7 @@ async function handleDeleteSelection() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           await notesStore.restoreNotesInBulk(selectedNotes.value)
           toast.remove(toastInstance.id)

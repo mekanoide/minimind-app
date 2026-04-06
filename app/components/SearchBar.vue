@@ -26,7 +26,7 @@ function handleClose() {
       icon="i-mingcute-search-line"
       variant="ghost"
       color="neutral"
-      size="xl"
+      size="lg"
       @click="handleOpen"
     />
     <UInput
@@ -35,7 +35,7 @@ function handleClose() {
       v-model="model"
       :placeholder="t('search_placeholder')"
       icon="i-mingcute-search-line"
-      size="xl"
+      size="lg"
       autofocus
       class="w-full"
       :ui="{ trailing: 'pe-1' }"

@@ -254,9 +254,19 @@ html {
  * Transitions
  */
 
+.fade-enter-active,
+.fade-leave-active {
+  transition: all 200ms ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
 .pop-enter-active,
 .pop-leave-active {
-  transition: all 240ms ease;
+  transition: all 200ms ease;
 }
 
 .pop-enter-from,
@@ -267,7 +277,7 @@ html {
 
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: all 300ms ease;
+  transition: all 200ms ease;
 }
 
 .slide-up-enter-from,
@@ -280,7 +290,7 @@ html {
 .slide-left-leave-active,
 .slide-right-enter-active,
 .slide-right-leave-active {
-  transition: all 240ms ease;
+  transition: all 200ms ease;
 }
 .slide-left-enter-from {
   opacity: 0;

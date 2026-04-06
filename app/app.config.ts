@@ -45,6 +45,12 @@ export default defineAppConfig({
         root: 'rounded-3xl'
       }
     },
+    dropdownMenu: {
+      slots: {
+        content:
+          'rounded-3xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl ring-0'
+      }
+    },
     slideover: {
       slots: {
         overlay: 'bg-neutral-200/20 dark:bg-neutral-900/20',
@@ -76,7 +82,7 @@ export default defineAppConfig({
     drawer: {
       slots: {
         overlay: 'bg-neutral-200/40 dark:bg-neutral-900/40',
-        content: 'bg-elevated/60 backdrop-blur-xl ring-0',
+        content: 'bg-elevated/80 backdrop-blur-xl ring-0',
         container: 'rounded-3xl shadow-lg'
       },
       variants: {
@@ -94,14 +100,9 @@ export default defineAppConfig({
         }
       ]
     },
-    dropdownMenu: {
-      slots: {
-        content: 'rounded-3xl shadow-lg'
-      }
-    },
     contextMenu: {
       slots: {
-        content: 'rounded-3xl shadow-lg bg-elevated/60 backdrop-blur-xl p-2'
+        content: 'rounded-3xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2'
       }
     },
     input: {
@@ -181,7 +182,7 @@ export default defineAppConfig({
     },
     popover: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl'
+        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
       }
     },
     tabs: {
@@ -194,7 +195,7 @@ export default defineAppConfig({
     tooltip: {
       slots: {
         content:
-          'rounded-3xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring-0'
+          'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     },
     separator: {
@@ -204,6 +205,11 @@ export default defineAppConfig({
             border: 'border-muted'
           }
         }
+      }
+    },
+    toast: {
+      slots: {
+        root: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     }
   }

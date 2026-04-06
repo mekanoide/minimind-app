@@ -18,7 +18,7 @@ function handleClick(callback: () => void) {
 
 <template>
   <!-- Desktop: Dropdown -->
-  <UDropdownMenu v-if="isDesktop" :items="props.items" size="xl">
+  <UDropdownMenu v-if="isDesktop" :items="props.items" size="lg">
     <slot />
   </UDropdownMenu>
   <!-- Mobile: Drawer -->

@@ -50,7 +50,7 @@ async function handleCreateLabel() {
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
       icon="i-mingcute-search-line"
-      size="xl"
+      size="lg"
       class="w-full col-1 row-2 md:row-1"
       autofocus
       variant="subtle"
@@ -64,7 +64,7 @@ async function handleCreateLabel() {
         :class="{ 'text-primary': model.includes(label.id) }"
         variant="ghost"
         color="neutral"
-        size="xl"
+        size="lg"
         :label="label.name"
         :title="label.name"
         :trailing-icon="model.includes(label.id) ? 'i-mingcute-check-line' : ''"
@@ -83,7 +83,7 @@ async function handleCreateLabel() {
       variant="ghost"
       color="neutral"
       icon="i-mingcute-add-line"
-      size="xl"
+      size="lg"
       :label="t('labels_create', { name: searchQuery.trim() })"
       @click="handleCreateLabel"
     />

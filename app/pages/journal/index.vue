@@ -232,6 +232,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           await entriesStore.restoreEntry(id)
           toast.remove(toastInstance.id)

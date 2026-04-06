@@ -82,6 +82,7 @@ async function handleDelete() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           if (!list) return
           await listsStore.restoreList(list.id)

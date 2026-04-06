@@ -68,43 +68,55 @@ watch(content, (value) => {
     />
 
     <!-- Read mode -->
-    <div v-if="!isEditing" class="flex-1 truncate">
-      <div
-        class="tiptap prose min-h-8"
-        @click="emit('click')"
-        v-html="renderMarkdown(entry.content || '')"
-      />
-    </div>
-
-    <!-- Edit mode -->
-    <div v-else class="flex-1 min-w-0 truncate">
-      <MarkdownEditor
-        v-model="content"
-        class="min-h-8"
-        :placeholder="$t('journal.placeholder')"
-      />
-      <footer class="flex gap-2 items-center justify-between py-4">
-        <div class="flex gap-2">
-          <UButton
-            color="primary"
-            :label="$t('journal.finish_editing')"
-            @click="handleSubmitChanges"
-          />
+    <Transition name="fade" mode="out-in">
+      <div v-if="!isEditing" class="flex-1 truncate">
+        <div
+          class="tiptap prose min-h-8"
+          @click="emit('click')"
+          v-html="renderMarkdown(entry.content || '')"
+        />
+      </div>
+      <!-- Edit mode -->
+      <div v-else class="flex-1 min-w-0 truncate">
+        <MarkdownEditor
+          v-model="content"
+          class="min-h-4 border border-muted p-4 rounded-3xl"
+          :placeholder="$t('journal.placeholder')"
+        />
+        <footer class="flex gap-2 items-center justify-between mt-2">
+          <div class="flex gap-2">
+            <UButton
+              color="primary"
+              variant="solid"
+              :label="$t('save')"
+              @click="handleSubmitChanges"
+            />
+            <UButton
+              variant="outline"
+              color="neutral"
+              :label="$t('cancel')"
+              @click="handleCancelEdition"
+            />
+          </div>
           <UButton
             variant="outline"
             color="neutral"
-            :label="$t('cancel')"
-            @click="handleCancelEdition"
+            :label="$t('delete')"
+            @click="handleDeleteEntry"
           />
-        </div>
-        <UButton
-          variant="ghost"
-          color="neutral"
-          icon="i-mingcute-delete-line"
-          :aria-label="$t('journal.delete_entry')"
-          @click="handleDeleteEntry"
-        />
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </Transition>
   </article>
 </template>
+
+<style>
+.fade-enter-active,
+.fade-leave-active {
+  transition: all 240ms ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

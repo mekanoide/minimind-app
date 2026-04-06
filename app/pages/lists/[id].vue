@@ -15,11 +15,11 @@ const { t } = useI18n()
 const searchStore = useSearchStore()
 
 const list = ref<List | null>(null)
-const isShowingMenu = ref<boolean>(false)
 const isShowingLabels = ref<boolean>(false)
-const isEditingItem = ref<boolean>(false)
+const editingItemPosition = ref<number | null>(null)
+const editingTitle = ref('')
+const originalTitle = ref('')
 const isInitialLoad = ref<boolean>(true)
-const itemToEdit = ref<ListItem | null>(null)
 
 const menuItems = [
   {
@@ -116,10 +116,6 @@ function handleItemUpdate(updatedItem: ListItem, index: number) {
   }
 }
 
-function handleCloseItemEdition() {
-  isEditingItem.value = false
-}
-
 /**
  * Deletes a list and adds a toast notification that allows the user to undo the deletion.
  * @returns A promise that resolves when the list is deleted.
@@ -138,6 +134,7 @@ async function handleDelete() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           if (!list.value) return
           await listsStore.restoreList(list.value.id)
@@ -148,23 +145,36 @@ async function handleDelete() {
   })
 }
 
-function handleEditItem(index: number) {
-  if (!list.value) return
-  itemToEdit.value = list.value.items[index] as ListItem
-  isEditingItem.value = true
+/**
+ * Enters edit mode for a specific list item.
+ * @param item - The list item to edit
+ */
+function startEditingItem(item: ListItem): void {
+  editingItemPosition.value = item.position
+  editingTitle.value = item.title
+  originalTitle.value = item.title
 }
 
-function handleFinishItemEdition() {
-  isEditingItem.value = false
-  itemToEdit.value = null
+/**
+ * Exits edit mode for list items.
+ */
+function stopEditingItem(): void {
+  editingItemPosition.value = null
+  editingTitle.value = ''
+  originalTitle.value = ''
 }
 
-function handleRemoveItem() {
+/**
+ * Deletes the currently edited list item.
+ */
+function handleDeleteItem(index: number): void {
   if (!list.value) return
-  list.value.items.splice(itemToEdit.value!.position, 1)
-  list.value.items = updateListOrder(list.value.items)
-  isEditingItem.value = false
-  itemToEdit.value = null
+
+  if (index !== -1) {
+    list.value.items.splice(index, 1)
+    list.value.items = updateListOrder(list.value.items)
+  }
+  stopEditingItem()
 }
 
 function handleAddNewItem(item: Partial<ListItem>) {
@@ -251,6 +261,7 @@ watchDebounced(
           <UButton
             variant="ghost"
             icon="i-mingcute-arrow-left-line"
+            size="lg"
             :aria-label="$t('back')"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             @click="handleBack"
@@ -267,6 +278,7 @@ watchDebounced(
           <UButton
             variant="ghost"
             icon="i-mingcute-search-line"
+            size="lg"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
@@ -275,6 +287,7 @@ watchDebounced(
             <UButton
               variant="ghost"
               icon="i-mingcute-tag-line"
+              size="lg"
               class="text-inherit"
               :aria-label="$t('manage_labels')"
             />
@@ -282,21 +295,26 @@ watchDebounced(
               <LabelSelector v-if="list" v-model="list.labels" />
             </template>
           </ResponsivePopover>
-          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+          <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
               icon="i-mingcute-more-2-line"
+              size="lg"
               class="text-inherit"
               :aria-label="$t('open_menu')"
             />
-          </ResponsiveMenu>
+          </UDropdownMenu>
         </template>
       </DocumentHeader>
       <DocumentSearchBar v-else />
     </Transition>
-    <div class="flex flex-col px-4 pb-4 mt-20">
+    <!-- Content -->
+    <div
+      v-if="list"
+      class="z-10 max-w-3xl mx-auto px-4 mt-20 pb-2"
+      style="width: min(100%, 80ch)"
+    >
       <VueDraggable
-        v-if="list"
         v-model="listItems"
         class="flex-1 overflow-y-auto"
         :animation="200"
@@ -307,14 +325,18 @@ watchDebounced(
       >
         <ListItem
           v-for="(listItem, index) in listItems"
-          :key="index"
+          :key="listItem.position"
+          v-model:title="editingTitle"
           :model-value="listItem"
+          :is-editing="editingItemPosition === listItem.position"
           :highlight-term="
             searchStore.isOpen ? searchStore.searchTerm : undefined
           "
           :data-list-item-index="index"
           @update:model-value="handleItemUpdate(listItem, index)"
-          @edit="handleEditItem(index)"
+          @edit="startEditingItem(listItem)"
+          @finish="stopEditingItem"
+          @delete="handleDeleteItem(index)"
         />
       </VueDraggable>
       <NewListItem
@@ -323,39 +345,6 @@ watchDebounced(
         @add="handleAddNewItem"
       />
     </div>
-    <ResponsiveDialog
-      v-if="itemToEdit"
-      v-model="isEditingItem"
-      @close="handleCloseItemEdition"
-    >
-      <UForm class="flex gap-2" @submit="handleCloseItemEdition">
-        <UButton
-          type="button"
-          variant="ghost"
-          color="neutral"
-          icon="i-mingcute-delete-line"
-          @click="handleRemoveItem"
-        />
-        <UTextarea
-          v-model="itemToEdit.title"
-          variant="outline"
-          class="flex-1"
-          autofocus
-          autoresize
-          :rows="1"
-          size="xl"
-          :maxrows="3"
-          :placeholder="$t('lists.new_list_item_placeholder')"
-        />
-        <UButton
-          type="button"
-          variant="ghost"
-          color="neutral"
-          icon="i-mingcute-check-line"
-          @click="handleFinishItemEdition"
-        />
-      </UForm>
-    </ResponsiveDialog>
   </article>
 </template>
 

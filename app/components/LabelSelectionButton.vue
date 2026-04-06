@@ -17,7 +17,7 @@ onMounted(() => {
       icon="i-mingcute-tag-line"
       variant="ghost"
       color="neutral"
-      size="xl"
+      size="lg"
     />
     <template #content>
       <LabelSelector v-model="model" />

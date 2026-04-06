@@ -41,6 +41,7 @@ async function handleDeleteContext() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           await contextsStore.restoreContext(context.id)
           toast.remove(toastInstance.id)

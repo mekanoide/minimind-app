@@ -129,6 +129,7 @@ async function handleDeleteSelection() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           await listsStore.restoreListsInBulk(selectedLists.value)
           toast.remove(toastInstance.id)

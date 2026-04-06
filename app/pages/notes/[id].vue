@@ -16,7 +16,6 @@ const searchStore = useSearchStore()
 
 const note = ref<Note>()
 const isInitialLoad = ref<boolean>(true)
-const isShowingMenu = ref<boolean>(false)
 
 const menuItems = [
   {
@@ -105,6 +104,7 @@ async function handleDelete() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           if (!note.value) return
           await notesStore.restoreNote(note.value.id)
@@ -140,6 +140,7 @@ watchDebounced(
           <UButton
             variant="ghost"
             icon="i-mingcute-arrow-left-line"
+            size="lg"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             :aria-label="$t('back')"
             @click="handleBack"
@@ -156,19 +157,21 @@ watchDebounced(
           <UButton
             variant="ghost"
             icon="i-mingcute-search-line"
+            size="lg"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
           />
           <LabelSelectionButton v-if="note" v-model="note.labels" />
-          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+          <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
               icon="i-mingcute-more-2-line"
+              size="lg"
               class="text-inherit"
               :aria-label="$t('open_menu')"
             />
-          </ResponsiveMenu>
+          </UDropdownMenu>
         </template>
       </DocumentHeader>
       <DocumentSearchBar v-else />
@@ -176,14 +179,13 @@ watchDebounced(
     <!-- Content -->
     <div
       v-if="note"
-      class="z-10 max-w-3xl mx-auto px-4"
+      class="z-10 max-w-3xl mx-auto px-4 mt-24 pb-2"
       style="width: min(100%, 80ch)"
     >
       <MarkdownEditor
         v-if="note"
         v-model="note.content"
         autofocus
-        class="mt-24 pb-2"
         :placeholder="$t('content_markdown_placeholder')"
       />
     </div>

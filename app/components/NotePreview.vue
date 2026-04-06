@@ -77,6 +77,7 @@ async function handleDelete() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           if (!note) return
           await notesStore.restoreNote(note.id)

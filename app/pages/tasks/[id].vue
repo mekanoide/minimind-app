@@ -13,7 +13,6 @@ const contextsStore = useContextsStore()
 const { t } = useI18n()
 const searchStore = useSearchStore()
 const task = ref<Task | null>(null)
-const isShowingMenu = ref<boolean>(false)
 const isShowingLabels = ref<boolean>(false)
 const isInitialLoad = ref<boolean>(true)
 
@@ -69,6 +68,7 @@ async function handleDelete() {
     actions: [
       {
         label: t('undo'),
+        size: 'md',
         onClick: async () => {
           if (!task.value) return
           await tasksStore.restoreTask(task.value.id)
@@ -144,7 +144,7 @@ watchDebounced(
               <LabelSelector v-if="task && task.labels" v-model="task.labels" />
             </template>
           </ResponsivePopover>
-          <ResponsiveMenu v-model="isShowingMenu" :items="menuItems">
+          <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
               color="neutral"
@@ -152,7 +152,7 @@ watchDebounced(
               icon="i-mingcute-more-2-line"
               :aria-label="$t('open_menu')"
             />
-          </ResponsiveMenu>
+          </UDropdownMenu>
         </template>
       </DocumentHeader>
       <DocumentSearchBar v-else />

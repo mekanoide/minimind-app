@@ -5,6 +5,13 @@ const { t } = useI18n()
 
 const model = defineModel<SortConfig>({ required: true })
 
+interface DropdownItem {
+  label: string
+  value: string
+  checked?: boolean
+  type?: 'label' | 'separator'
+}
+
 const { options } = defineProps<{
   options: { label: string; value: string }[]
 }>()
@@ -13,6 +20,36 @@ const orderList = [
   { label: t('sorting.order_asc'), value: 'asc' },
   { label: t('sorting.order_desc'), value: 'desc' }
 ]
+
+const items = computed(() => [
+  {
+    label: t('sorting.sorted_by'),
+    type: 'label' as const
+  } as DropdownItem,
+  ...options.map(
+    (option) =>
+      ({
+        label: option.label,
+        value: option.value,
+        checked: model.value.by === option.value,
+        onClick: () => handleUpdateSortBy(option.value)
+      }) as DropdownItem
+  ),
+  { type: 'separator' as const } as DropdownItem,
+  {
+    label: t('sorting.order'),
+    type: 'label' as const
+  },
+  ...orderList.map(
+    (option) =>
+      ({
+        label: option.label,
+        value: option.value,
+        checked: model.value.order === option.value,
+        onClick: handleToggleSortOrder
+      }) as DropdownItem
+  )
+])
 
 function handleUpdateSortBy(newValue: string): void {
   model.value = {
@@ -30,60 +67,27 @@ function handleToggleSortOrder() {
 </script>
 
 <template>
-  <ResponsivePopover>
+  <UDropdownMenu :items="items" size="lg">
     <UButton
       :aria-label="$t('sort_order')"
       icon="i-mingcute-filter-2-line"
       variant="ghost"
       color="neutral"
-      size="xl"
+      size="lg"
     />
-    <template #content>
-      <div class="space-y-4">
-        <div>
-          <h3 class="font-bold text-neutral-500 mb-2">
-            {{ $t('sorting.sorted_by') }}
-          </h3>
-          <UButton
-            v-for="sortingItem in options"
-            :key="sortingItem.value"
-            class="w-full flex text-left justify-between items-center"
-            :class="{
-              'text-primary': model.by === sortingItem.value
-            }"
-            variant="ghost"
-            color="neutral"
-            :trailing-icon="
-              model.by === sortingItem.value ? 'i-mingcute-check-line' : ''
-            "
-            size="xl"
-            :label="sortingItem.label"
-            @click="handleUpdateSortBy(sortingItem.value)"
-          />
-        </div>
-        <USeparator />
-        <div>
-          <h3 class="font-bold text-neutral-500 mb-2">
-            {{ $t('sorting.order') }}
-          </h3>
-          <UButton
-            v-for="orderItem in orderList"
-            :key="orderItem.value"
-            class="w-full flex text-left justify-between items-center"
-            :class="{
-              'text-primary': model.order === orderItem.value
-            }"
-            variant="ghost"
-            color="neutral"
-            :label="orderItem.label"
-            :trailing-icon="
-              model.order === orderItem.value ? 'i-mingcute-check-line' : ''
-            "
-            size="xl"
-            @click="handleToggleSortOrder"
-          />
-        </div>
-      </div>
+    <template #item="{ item }">
+      <h3 v-if="item.type === 'label'" class="font-bold text-muted">
+        {{ item.label }}
+      </h3>
+      <UButton
+        v-else-if="item.type !== 'separator'"
+        variant="ghost"
+        class="w-full"
+        :color="item.checked ? 'primary' : 'neutral'"
+        size="lg"
+        :trailing-icon="item.checked ? 'i-mingcute-check-line' : ''"
+        :label="item.label"
+      />
     </template>
-  </ResponsivePopover>
+  </UDropdownMenu>
 </template>
