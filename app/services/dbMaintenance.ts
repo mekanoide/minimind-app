@@ -1,7 +1,7 @@
 import { db } from '../services/db'
 /* import type { MinimindDB } from '@@/types/database' */
 
-const TABLES = ['notes', 'tasks', 'lists', 'labels', 'contexts']
+const TABLES = ['notes', 'entries', 'tasks', 'lists', 'labels', 'contexts']
 const RETENTION_DAYS = 7
 
 export async function purgeAllObsoleteItems() {

@@ -50,11 +50,13 @@ function handleDeleteItem(): void {
       </button>
     </li>
     <li v-else class="flex gap-2 py-2">
-      <UInput
+      <UTextarea
         v-model="model.title"
         autofocus
         size="lg"
         class="flex-1"
+        :rows="1"
+        autoresize
         @keydown.enter="handleFinishEdition"
         @keydown.esc="handleFinishEdition"
         @blur="handleFinishEdition"

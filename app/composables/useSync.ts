@@ -466,6 +466,19 @@ export function useSync() {
     if (action === 'insert') {
       const { error } = await supabase.from(table).insert(remoteData as never)
       if (error) {
+        if (error.code === '23503') {
+          // FK constraint violation — parent context no longer exists remotely.
+          // Soft-delete the orphaned local item so it gets purged later.
+          console.warn(
+            `[sync] ${table}/${id}: parent context missing remotely — soft-deleting orphaned item`
+          )
+          await dbOps.syncUpdate(table, {
+            id,
+            deletedAt: Date.now(),
+            updatedAt: Date.now()
+          })
+          return 'uploaded'
+        }
         console.error(error)
         return 'error'
       }
@@ -475,6 +488,17 @@ export function useSync() {
         .update(remoteData as never)
         .eq('id', id)
       if (error) {
+        if (error.code === '23503') {
+          console.warn(
+            `[sync] ${table}/${id}: parent context missing remotely — soft-deleting orphaned item`
+          )
+          await dbOps.syncUpdate(table, {
+            id,
+            deletedAt: Date.now(),
+            updatedAt: Date.now()
+          })
+          return 'uploaded'
+        }
         console.error(error)
         return 'error'
       }
@@ -509,7 +533,7 @@ export function useSync() {
       return { downloaded: 0, updated: 0, deleted: 0, decryptionFailures: 0 }
     }
 
-    if (!remoteEntities || remoteEntities.length === 0) {
+    if (!remoteEntities) {
       console.log(`[sync] ${table}: no remote entities found`)
       return { downloaded: 0, updated: 0, deleted: 0, decryptionFailures: 0 }
     }
@@ -570,16 +594,34 @@ export function useSync() {
           entityError.message.includes('No legacy key available')
 
         if (isDecryptionError || isKeyMissing) {
-          decryptionFailures++
-
-          // If we have a good local copy, queue it for re-upload so it
-          // overwrites the corrupted remote data with a fresh encryption.
           const localCopy = await dbOps.getItemById(table, remoteId)
           if (localCopy) {
+            // Local copy exists — re-upload with the current encryption key
+            // so the remote data becomes readable again.
+            decryptionFailures++
             console.warn(
               `[sync] ${table}/${remoteId}: remote decryption failed but local copy exists — queuing re-upload`
             )
             await queueChange(table, remoteId)
+          } else {
+            // No local copy and undecryptable — orphaned item. Purge it from
+            // Supabase so it stops blocking reconciliation on every sync.
+            const { error: deleteError } = await supabase
+              .from(table)
+              .delete()
+              .eq('id', remoteId)
+            if (deleteError) {
+              console.error(
+                `[sync] ${table}/${remoteId}: failed to purge orphaned item`,
+                deleteError
+              )
+              decryptionFailures++
+            } else {
+              console.warn(
+                `[sync] ${table}/${remoteId}: purged orphaned item (undecryptable, no local copy)`
+              )
+              remoteKeys.delete(remoteId)
+            }
           }
         } else {
           console.error(
