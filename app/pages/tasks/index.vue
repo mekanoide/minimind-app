@@ -14,6 +14,7 @@ definePageMeta({
 
 const { t } = useI18n()
 
+const searchStore = useSearchStore()
 const tasksStore = useTasksStore()
 
 const isShowingQuickTask = ref<boolean>(false)
@@ -21,16 +22,7 @@ const isDragging = ref<boolean>(false)
 const selectedLabels = ref<string[]>([])
 const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
-const searchQuery = ref('')
-const isSearching = computed(() => searchQuery.value.length > 0)
-const searchResults = computed(() => {
-  const q = searchQuery.value.toLowerCase()
-  return tasksStore.tasks.filter(
-    (task) =>
-      task.title?.toLowerCase().includes(q) ||
-      task.description?.toLowerCase().includes(q)
-  )
-})
+const isSearching = computed(() => searchStore.searchTerm.length > 0)
 
 const items = [
   {
@@ -43,28 +35,50 @@ const items = [
   }
 ] satisfies TabsItem[]
 
-function filterByLabels(tasks: Task[]): Task[] {
-  if (!isFilteringByLabels.value) return tasks
-  return tasks.filter((task) =>
-    (task.labels ?? []).some((id) => selectedLabels.value.includes(id))
+/**
+ * Filters tasks based on current search query or label filters.
+ * Returns an object with pending, completed, and all tasks arrays.
+ */
+const filteredTasks = computed(() => {
+  // Search mode: filter all tasks by search term
+  if (isSearching.value) {
+    const q = searchStore.searchTerm.toLowerCase()
+    const results = tasksStore.tasks.filter(
+      (task) =>
+        task.title?.toLowerCase().includes(q) ||
+        task.description?.toLowerCase().includes(q)
+    )
+    return { pending: [], completed: [], all: results }
+  }
+
+  // Normal mode: filter by labels and split by completion status
+  const filterByLabels = (tasks: Task[]): Task[] => {
+    if (!isFilteringByLabels.value) return tasks
+    return tasks.filter((task) =>
+      (task.labels ?? []).some((id) => selectedLabels.value.includes(id))
+    )
+  }
+
+  const pending = filterByLabels(
+    [...tasksStore.tasks]
+      .filter((task) => task.completed === false)
+      .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0))
   )
-}
+
+  const completed = filterByLabels(
+    [...tasksStore.tasks].filter((task) => task.completed === true)
+  )
+
+  return { pending, completed, all: [...pending, ...completed] }
+})
 
 const pendingTasks = computed({
-  get: () =>
-    filterByLabels(
-      [...tasksStore.tasks]
-        .filter((task) => task.completed === false)
-        .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0))
-    ),
+  get: () => filteredTasks.value.pending,
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
 const completedTasks = computed({
-  get: () =>
-    filterByLabels(
-      [...tasksStore.tasks].filter((task) => task.completed === true)
-    ),
+  get: () => filteredTasks.value.completed,
   set: (value) => tasksStore.updateTaskOrder(value as Task[])
 })
 
@@ -83,13 +97,20 @@ function handleStartDrag() {
 function handleEndDrag() {
   isDragging.value = false
 }
+
+// Update search results count
+watch(
+  () => filteredTasks.value.all,
+  (results) => {
+    searchStore.totalMatches = results.length
+  }
+)
 </script>
 
 <template>
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('tasks.title')">
       <template #left>
-        <SearchBar v-model="searchQuery" />
         <LabelFilterButton v-model="selectedLabels" />
       </template>
       <template #right>
@@ -105,9 +126,9 @@ function handleEndDrag() {
     </DashboardHeader>
     <!-- Search results -->
     <div v-if="isSearching" class="space-y-4">
-      <div v-if="searchResults.length > 0">
+      <div v-if="filteredTasks.all.length > 0">
         <TaskPreview
-          v-for="task in searchResults"
+          v-for="task in filteredTasks.all"
           :key="task.id"
           :task="task"
         />

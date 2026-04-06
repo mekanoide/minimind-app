@@ -10,19 +10,17 @@ definePageMeta({
 
 const { t, locale } = useI18n()
 const entriesStore = useEntriesStore()
+const searchStore = useSearchStore()
 
 // --- Inline editing state ---
 const editingEntryId = ref<string | null>(null)
 const editingContent = ref('')
 const originalEntryContent = ref('')
 
-// --- Search ---
-const searchQuery = ref('')
-const isSearching = computed(() => searchQuery.value.length > 0)
-
-// --- Calendar filter ---
+// --- Filters ---
 const selectedDates = shallowRef<DateValue[] | undefined>([])
 const isFilteringByDate = computed(() => (selectedDates.value?.length ?? 0) > 0)
+const isSearching = computed(() => searchStore.searchTerm.length > 0)
 
 /**
  * Returns a set of date keys (YYYY-MM-DD) that have at least one entry.
@@ -102,10 +100,12 @@ function formatDateLabel(date: Date): string {
 
 /**
  * Entries filtered by search query and/or calendar date.
+ * Returns filtered items based on active filters.
  */
 const filteredEntries = computed(() => {
   let items = entriesStore.sortedItems
 
+  // Filter by calendar date
   if (isFilteringByDate.value) {
     const targetKeys = new Set((selectedDates.value ?? []).map(dateValueToKey))
     items = items.filter((entry) =>
@@ -113,8 +113,9 @@ const filteredEntries = computed(() => {
     )
   }
 
+  // Filter by search term
   if (isSearching.value) {
-    const q = searchQuery.value.toLowerCase()
+    const q = searchStore.searchTerm.toLowerCase()
     items = items.filter((entry) => entry.content?.toLowerCase().includes(q))
   }
 
@@ -176,6 +177,13 @@ watchDebounced(
   },
   { debounce: 500 }
 )
+
+// Update search results count
+watch(filteredEntries, (entries) => {
+  if (isSearching.value) {
+    searchStore.totalMatches = entries.length
+  }
+})
 
 /**
  * Saves the current content immediately and exits edit mode.
@@ -247,7 +255,6 @@ async function handleDeleteEntry(id: string): Promise<void> {
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('journal.title')">
       <template #left>
-        <SearchBar v-model="searchQuery" />
         <UPopover>
           <UButton
             :color="isFilteringByDate ? 'primary' : 'neutral'"

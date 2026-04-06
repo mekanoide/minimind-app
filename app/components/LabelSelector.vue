@@ -45,7 +45,7 @@ async function handleCreateLabel() {
 </script>
 
 <template>
-  <div class="min-w-56 grid gap-4">
+  <div class="min-w-56 grid gap-2">
     <UInput
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
@@ -80,7 +80,7 @@ async function handleCreateLabel() {
     <UButton
       v-if="canCreateLabel"
       class="w-full col-1 row-1 md:row-2"
-      variant="ghost"
+      variant="outline"
       color="neutral"
       icon="i-mingcute-add-line"
       size="lg"

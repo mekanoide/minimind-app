@@ -2,14 +2,36 @@
 const props = defineProps<{
   title: string
 }>()
+
+const emit = defineEmits<{
+  (e: 'search'): void
+}>()
+
+const storeSearch = useSearchStore()
 </script>
 
 <template>
-  <header class="flex items-center justify-between mb-6 relative">
-    <div class="flex gap-1 items-center">
-      <h1 class="text-2xl font-bold mr-8">{{ props.title }}</h1>
-      <slot name="left" />
-    </div>
-    <slot name="right" />
-  </header>
+  <div class="relative h-10 mb-8">
+    <Transition name="slide-up">
+      <header
+        v-if="!storeSearch.isOpen"
+        class="flex items-center justify-between relative"
+      >
+        <div class="flex gap-1 items-center">
+          <h1 class="text-2xl font-bold mr-8">{{ props.title }}</h1>
+          <UButton
+            variant="ghost"
+            icon="i-mingcute-search-line"
+            size="xl"
+            color="neutral"
+            :aria-label="$t('search')"
+            @click="storeSearch.open()"
+          />
+          <slot name="left" />
+        </div>
+        <slot name="right" />
+      </header>
+      <DashboardSearchBar v-else />
+    </Transition>
+  </div>
 </template>

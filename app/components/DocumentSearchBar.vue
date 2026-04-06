@@ -1,12 +1,5 @@
 <script setup lang="ts">
 const searchStore = useSearchStore()
-const inputRef = useTemplateRef('searchInput')
-
-onMounted(() => {
-  nextTick(() => {
-    inputRef.value?.focus()
-  })
-})
 
 function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Enter') {
@@ -26,7 +19,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <section
-    class="fixed left-0 right-0 top-2 z-50 bg-default/60 backdrop-blur-xl p-4 flex items-center gap-2 shadow-md"
+    class="fixed left-0 right-0 top-2 z-50 bg-default/80 backdrop-blur-xl p-4 flex items-center gap-2 shadow-md"
   >
     <UInput
       ref="searchInput"

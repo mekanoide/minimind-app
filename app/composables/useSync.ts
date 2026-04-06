@@ -597,11 +597,13 @@ export function useSync() {
           const localCopy = await dbOps.getItemById(table, remoteId)
           if (localCopy) {
             // Local copy exists — re-upload with the current encryption key
-            // so the remote data becomes readable again.
+            // so the remote data becomes readable again. Bump updatedAt so
+            // resolveUploadAction returns 'update' instead of 'mark-synced'.
             decryptionFailures++
             console.warn(
               `[sync] ${table}/${remoteId}: remote decryption failed but local copy exists — queuing re-upload`
             )
+            await dbOps.syncUpdate(table, { id: remoteId, updatedAt: Date.now() })
             await queueChange(table, remoteId)
           } else {
             // No local copy and undecryptable — orphaned item. Purge it from

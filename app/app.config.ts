@@ -182,7 +182,8 @@ export default defineAppConfig({
     },
     popover: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
+        content:
+          'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     },
     tabs: {

@@ -19,35 +19,44 @@ const { t } = useI18n()
 
 const notesStore = useNotesStore()
 const contextsStore = useContextsStore()
+const searchStore = useSearchStore()
 const selectedNotes = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
 const selectedLabels = ref<string[]>([])
 const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
-const searchQuery = ref('')
-const isSearching = computed(() => searchQuery.value.length > 0)
-const searchResults = computed(() => {
-  const q = searchQuery.value.toLowerCase()
-  return notesStore.notes.filter(
-    (note) =>
-      note.title?.toLowerCase().includes(q) ||
-      note.content?.toLowerCase().includes(q)
-  )
+const isSearching = computed(() => searchStore.searchTerm.length > 0)
+
+/**
+ * Filters notes based on current search query or label filters
+ * Returns an object with favourite and regular notes arrays
+ */
+const filteredNotes = computed(() => {
+  // Search mode: filter all notes by search term
+  if (isSearching.value) {
+    const q = searchStore.searchTerm.toLowerCase()
+    const results = notesStore.notes.filter(
+      (note) =>
+        note.title?.toLowerCase().includes(q) ||
+        note.content?.toLowerCase().includes(q)
+    )
+    return { favourite: [], regular: results, total: results }
+  }
+
+  // Normal mode: filter by labels
+  const filterByLabels = <T extends { labels?: string[] }>(items: T[]): T[] => {
+    if (!isFilteringByLabels.value) return items
+    return items.filter((item) =>
+      item.labels?.some((id) => selectedLabels.value.includes(id))
+    )
+  }
+
+  const favourite = filterByLabels(notesStore.sortedFavouriteNotes)
+  const regular = filterByLabels(notesStore.sortedRegularNotes)
+  const total = [...favourite, ...regular]
+
+  return { favourite, regular, total }
 })
-
-function filterByLabels<T extends { labels?: string[] }>(items: T[]): T[] {
-  if (!isFilteringByLabels.value) return items
-  return items.filter((item) =>
-    item.labels?.some((id) => selectedLabels.value.includes(id))
-  )
-}
-
-const filteredFavouriteNotes = computed(() =>
-  filterByLabels(notesStore.sortedFavouriteNotes)
-)
-const filteredRegularNotes = computed(() =>
-  filterByLabels(notesStore.sortedRegularNotes)
-)
 
 async function handleAddNote() {
   const newTitle = t('notes.new')
@@ -167,6 +176,14 @@ watch(isShowingSelectionLabels, async (showing) => {
   }
 })
 
+// Update search results count
+watch(
+  () => filteredNotes.value.total,
+  (results) => {
+    searchStore.totalMatches = results.length
+  }
+)
+
 onMounted(() => {
   notesStore.loadSortPreferences()
 })
@@ -176,7 +193,6 @@ onMounted(() => {
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('notes.title')">
       <template #left>
-        <SearchBar v-model="searchQuery" />
         <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
         <SortSelector
           v-if="!isSearching"
@@ -206,59 +222,64 @@ onMounted(() => {
         />
       </template>
     </DashboardHeader>
-    <!-- Search results -->
-    <div v-if="isSearching" class="space-y-4">
-      <CardContainer v-if="searchResults.length > 0">
-        <NotePreview
-          v-for="note in searchResults"
-          :key="note.id"
-          :note="note"
-          :selected="false"
-          @click="navigateTo(`/notes/${note.id}`)"
+    <!-- Notes List -->
+    <div class="space-y-4">
+      <!-- Search mode: show all results together -->
+      <template v-if="isSearching">
+        <CardContainer v-if="filteredNotes.total.length > 0">
+          <NotePreview
+            v-for="note in filteredNotes.total"
+            :key="note.id"
+            :note="note"
+            :selected="false"
+            @click="navigateTo(`/notes/${note.id}`)"
+          />
+        </CardContainer>
+        <EmptyNotice v-else :title="$t('search_no_results')" />
+      </template>
+
+      <!-- Normal mode: show favourite/regular separation -->
+      <template v-else>
+        <h2
+          v-if="filteredNotes.favourite.length > 0"
+          class="font-bold text-neutral-500"
+        >
+          {{ $t('notes.favourite_notes') }}
+        </h2>
+        <CardContainer v-if="filteredNotes.favourite.length > 0">
+          <NotePreview
+            v-for="note in filteredNotes.favourite"
+            :key="note.id"
+            :note="note"
+            :selected="selectedNotes.includes(note.id)"
+            @long-press="() => handleStartSelectionMode(note.id)"
+            @click="handlePreviewClick(note.id)"
+          />
+        </CardContainer>
+        <h2
+          v-if="
+            filteredNotes.favourite.length > 0 &&
+            filteredNotes.regular.length > 0
+          "
+          class="font-bold text-neutral-500"
+        >
+          {{ $t('notes.regular_notes') }}
+        </h2>
+        <CardContainer v-if="filteredNotes.regular.length > 0">
+          <NotePreview
+            v-for="note in filteredNotes.regular"
+            :key="note.id"
+            :note="note"
+            :selected="selectedNotes.includes(note.id)"
+            @long-press="() => handleStartSelectionMode(note.id)"
+            @click="handlePreviewClick(note.id)"
+          />
+        </CardContainer>
+        <EmptyNotice
+          v-if="notesStore.notes.length === 0"
+          :title="$t('notes.no_notes')"
         />
-      </CardContainer>
-      <EmptyNotice v-else :title="$t('search_no_results')" />
-    </div>
-    <!-- Notes -->
-    <div v-else class="space-y-4">
-      <h2
-        v-if="filteredFavouriteNotes.length > 0"
-        class="font-bold text-neutral-500"
-      >
-        {{ $t('notes.favourite_notes') }}
-      </h2>
-      <CardContainer v-if="filteredFavouriteNotes.length > 0">
-        <NotePreview
-          v-for="note in filteredFavouriteNotes"
-          :key="note.id"
-          :note="note"
-          :selected="selectedNotes.includes(note.id)"
-          @long-press="() => handleStartSelectionMode(note.id)"
-          @click="handlePreviewClick(note.id)"
-        />
-      </CardContainer>
-      <h2
-        v-if="
-          filteredFavouriteNotes.length > 0 && filteredRegularNotes.length > 0
-        "
-        class="font-bold text-neutral-500"
-      >
-        {{ $t('notes.regular_notes') }}
-      </h2>
-      <CardContainer v-if="filteredRegularNotes.length > 0">
-        <NotePreview
-          v-for="note in filteredRegularNotes"
-          :key="note.id"
-          :note="note"
-          :selected="selectedNotes.includes(note.id)"
-          @long-press="() => handleStartSelectionMode(note.id)"
-          @click="handlePreviewClick(note.id)"
-        />
-      </CardContainer>
-      <EmptyNotice
-        v-if="notesStore.notes.length === 0"
-        :title="$t('notes.no_notes')"
-      />
+      </template>
     </div>
     <ResponsiveDialog v-model="isShowingSelectionLabels">
       <LabelSelector v-model="selectionLabels" />

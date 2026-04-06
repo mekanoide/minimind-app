@@ -12,6 +12,7 @@ const isDesktop = breakpoints.greaterOrEqual('lg')
 
 const listsStore = useListsStore()
 const contextsStore = useContextsStore()
+const searchStore = useSearchStore()
 
 const { t } = useI18n()
 
@@ -20,30 +21,38 @@ const isSelectionMode = ref<boolean>(false)
 const selectedLabels = ref<string[]>([])
 const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
-const searchQuery = ref('')
-const isSearching = computed(() => searchQuery.value.length > 0)
-const searchResults = computed(() => {
-  const q = searchQuery.value.toLowerCase()
-  return listsStore.lists.filter(
-    (list) =>
-      list.title?.toLowerCase().includes(q) ||
-      list.items.some((item) => item.title?.toLowerCase().includes(q))
-  )
+const isSearching = computed(() => searchStore.searchTerm.length > 0)
+
+/**
+ * Filters lists based on current search query or label filters.
+ * Returns an object with favourite and regular lists arrays.
+ */
+const filteredLists = computed(() => {
+  // Search mode: filter all lists by search term
+  if (isSearching.value) {
+    const q = searchStore.searchTerm.toLowerCase()
+    const results = listsStore.lists.filter(
+      (list) =>
+        list.title?.toLowerCase().includes(q) ||
+        list.items.some((item) => item.title?.toLowerCase().includes(q))
+    )
+    return { favourite: [], regular: results, total: results }
+  }
+
+  // Normal mode: filter by labels
+  const filterByLabels = <T extends { labels?: string[] }>(items: T[]): T[] => {
+    if (!isFilteringByLabels.value) return items
+    return items.filter((item) =>
+      item.labels?.some((id) => selectedLabels.value.includes(id))
+    )
+  }
+
+  const favourite = filterByLabels(listsStore.sortedFavouriteLists)
+  const regular = filterByLabels(listsStore.sortedRegularLists)
+  const total = [...favourite, ...regular]
+
+  return { favourite, regular, total }
 })
-
-function filterByLabels<T extends { labels?: string[] }>(items: T[]): T[] {
-  if (!isFilteringByLabels.value) return items
-  return items.filter((item) =>
-    item.labels?.some((id) => selectedLabels.value.includes(id))
-  )
-}
-
-const filteredFavouriteLists = computed(() =>
-  filterByLabels(listsStore.sortedFavouriteLists)
-)
-const filteredRegularLists = computed(() =>
-  filterByLabels(listsStore.sortedRegularLists)
-)
 
 async function handleAddList() {
   const list = await listsStore.addNewList(t('lists.new_list'))
@@ -162,6 +171,14 @@ watch(isShowingSelectionLabels, async (showing) => {
   }
 })
 
+// Update search results count
+watch(
+  () => filteredLists.value.total,
+  (results) => {
+    searchStore.totalMatches = results.length
+  }
+)
+
 onMounted(() => {
   listsStore.loadSortPreferences()
 })
@@ -171,7 +188,6 @@ onMounted(() => {
   <NuxtLayout name="default">
     <DashboardHeader :title="$t('lists.title')">
       <template #left>
-        <SearchBar v-model="searchQuery" />
         <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
         <SortSelector
           v-if="!isSearching"
@@ -200,59 +216,64 @@ onMounted(() => {
         />
       </template>
     </DashboardHeader>
-    <!-- Search results -->
-    <div v-if="isSearching" class="space-y-4">
-      <CardContainer v-if="searchResults.length > 0">
-        <ListPreview
-          v-for="list in searchResults"
-          :key="list.id"
-          :list="list"
-          :selected="false"
-          @click="navigateTo(`/lists/${list.id}`)"
-        />
-      </CardContainer>
-      <EmptyNotice v-else :title="$t('search_no_results')" />
-    </div>
     <!-- Lists -->
-    <div v-else class="space-y-4">
-      <h2
-        v-if="filteredFavouriteLists.length > 0"
-        class="font-bold text-neutral-500"
-      >
-        {{ $t('lists.favourite_lists') }}
-      </h2>
-      <CardContainer v-if="filteredFavouriteLists.length > 0">
-        <ListPreview
-          v-for="list in filteredFavouriteLists"
-          :key="list.id"
-          :list="list"
-          :selected="selectedLists.includes(list.id)"
-          @long-press="() => handleStartSelectionMode(list.id)"
-          @click="handlePreviewClick(list.id)"
+    <div class="space-y-4">
+      <!-- Search mode: show all results together -->
+      <template v-if="isSearching">
+        <CardContainer v-if="filteredLists.total.length > 0">
+          <ListPreview
+            v-for="list in filteredLists.total"
+            :key="list.id"
+            :list="list"
+            :selected="false"
+            @click="navigateTo(`/lists/${list.id}`)"
+          />
+        </CardContainer>
+        <EmptyNotice v-else :title="$t('search_no_results')" />
+      </template>
+
+      <!-- Normal mode: show favourite/regular separation -->
+      <template v-else>
+        <h2
+          v-if="filteredLists.favourite.length > 0"
+          class="font-bold text-neutral-500"
+        >
+          {{ $t('lists.favourite_lists') }}
+        </h2>
+        <CardContainer v-if="filteredLists.favourite.length > 0">
+          <ListPreview
+            v-for="list in filteredLists.favourite"
+            :key="list.id"
+            :list="list"
+            :selected="selectedLists.includes(list.id)"
+            @long-press="() => handleStartSelectionMode(list.id)"
+            @click="handlePreviewClick(list.id)"
+          />
+        </CardContainer>
+        <h2
+          v-if="
+            filteredLists.favourite.length > 0 &&
+            filteredLists.regular.length > 0
+          "
+          class="font-bold text-neutral-500"
+        >
+          {{ $t('lists.regular_lists') }}
+        </h2>
+        <CardContainer v-if="filteredLists.regular.length > 0">
+          <ListPreview
+            v-for="list in filteredLists.regular"
+            :key="list.id"
+            :list="list"
+            :selected="selectedLists.includes(list.id)"
+            @long-press="() => handleStartSelectionMode(list.id)"
+            @click="handlePreviewClick(list.id)"
+          />
+        </CardContainer>
+        <EmptyNotice
+          v-if="listsStore.lists.length === 0"
+          :title="$t('lists.no_lists')"
         />
-      </CardContainer>
-      <h2
-        v-if="
-          filteredFavouriteLists.length > 0 && filteredRegularLists.length > 0
-        "
-        class="font-bold text-neutral-500"
-      >
-        {{ $t('lists.regular_lists') }}
-      </h2>
-      <CardContainer v-if="filteredRegularLists.length > 0">
-        <ListPreview
-          v-for="list in filteredRegularLists"
-          :key="list.id"
-          :list="list"
-          :selected="selectedLists.includes(list.id)"
-          @long-press="() => handleStartSelectionMode(list.id)"
-          @click="handlePreviewClick(list.id)"
-        />
-      </CardContainer>
-      <EmptyNotice
-        v-if="listsStore.lists.length === 0"
-        :title="$t('lists.no_lists')"
-      />
+      </template>
     </div>
 
     <ResponsiveDialog v-model="isShowingSelectionLabels">
