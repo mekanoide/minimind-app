@@ -290,7 +290,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
       </template>
     </DashboardHeader>
 
-    <div>
+    <div class="mx-auto" style="width: min(100%, 88ch)">
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"
@@ -308,7 +308,7 @@ async function handleDeleteEntry(id: string): Promise<void> {
         v-for="group in groupedEntries"
         v-else
         :key="group.dateKey"
-        class="space-y-2 max-w-screen overflow-x-hidden"
+        class="space-y-2 overflow-x-hidden"
       >
         <USeparator :label="group.label" />
         <JournalEntry
@@ -326,7 +326,10 @@ async function handleDeleteEntry(id: string): Promise<void> {
         />
       </div>
     </div>
-
-    <JournalComposer @submit="handleAddEntry" />
+    <JournalComposer
+      class="mx-auto"
+      style="width: min(100%, 88ch)"
+      @submit="handleAddEntry"
+    />
   </NuxtLayout>
 </template>

@@ -179,7 +179,7 @@ watchDebounced(
     <!-- Content -->
     <div
       v-if="note"
-      class="z-10 max-w-3xl mx-auto px-4 mt-24 pb-2"
+      class="z-10 mx-auto px-4 mt-24 pb-2"
       style="width: min(100%, 80ch)"
     >
       <MarkdownEditor
