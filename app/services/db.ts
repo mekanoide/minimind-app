@@ -2,6 +2,9 @@ import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
 
 const DB_NAME = 'minimind'
+const MAX_OPEN_RETRIES = 3
+const RETRY_DELAY_MS = 300
+
 export const db = new Dexie(DB_NAME) as MinimindDB
 
 db.version(7).stores({
@@ -87,13 +90,42 @@ db.version(11).stores({
   changes: '++id, [table+itemId], timestamp'
 })
 
-await Promise.all([
-  db.notes.count(),
-  db.lists.count(),
-  db.contexts.count(),
-  db.labels.count(),
-  db.tasks.count(),
-  db.entries.count(),
-  db.changes.count(),
-  db.preferences.count()
-])
+/**
+ * Opens the database with retry logic to handle Chrome's transient
+ * IndexedDB `UnknownError`. When the error occurs Dexie closes the DB
+ * internally, so each retry calls `db.open()` to get a fresh connection.
+ */
+async function openWithRetry(): Promise<void> {
+  for (let attempt = 1; attempt <= MAX_OPEN_RETRIES; attempt++) {
+    try {
+      if (!db.isOpen()) {
+        await db.open()
+      }
+      await Promise.all([
+        db.notes.count(),
+        db.lists.count(),
+        db.contexts.count(),
+        db.labels.count(),
+        db.tasks.count(),
+        db.entries.count(),
+        db.changes.count(),
+        db.preferences.count()
+      ])
+      return
+    } catch (error) {
+      console.warn(
+        `[minimind] DB open attempt ${attempt}/${MAX_OPEN_RETRIES} failed:`,
+        error
+      )
+      if (attempt < MAX_OPEN_RETRIES) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, RETRY_DELAY_MS * attempt)
+        )
+      } else {
+        throw error
+      }
+    }
+  }
+}
+
+await openWithRetry()

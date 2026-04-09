@@ -102,7 +102,8 @@ export default defineAppConfig({
     },
     contextMenu: {
       slots: {
-        content: 'rounded-3xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2'
+        content:
+          'rounded-3xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2 ring-0'
       }
     },
     input: {
