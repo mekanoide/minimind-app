@@ -341,3 +341,9 @@ terms:
     - The account you use to sync your data to the cloud is anonymous. We don't ask for your email, name, or any personal information. We have no access to data that identifies you, even if we wanted to.
     - We don't track, analyse, sell, or use your data in any way. Your information exists solely for you.
     - You can delete your account and all your data at any time from the application settings. No questions asked, no hoops to jump through.
+
+cookies:
+  description: We use non essential cookies to save your language and colour preferences. We don't us any cookies for analytics, advertise, tracking or any third-party cookies.
+  accept: Accept
+  decline: Decline
+  privacy_link: Privacy policy

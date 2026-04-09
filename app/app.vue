@@ -2,13 +2,52 @@
 import { useContextsStore } from './stores/contexts'
 import type { Locale } from '@nuxt/ui'
 
-const { locales, locale } = useI18n()
+const { locales, locale, setLocale } = useI18n()
 
 const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
 const { isSyncing } = useSync()
+
+const { hasAccepted, consentStatus } = useCookieConsent()
+const colorMode = useColorMode()
+
+const LOCALE_STORAGE_KEY = 'minimind_locale'
+
+function clearPreferences() {
+  localStorage.removeItem('nuxt-color-mode')
+  localStorage.removeItem(LOCALE_STORAGE_KEY)
+}
+
+// Restore saved locale on mount if consent was previously given
+onMounted(async () => {
+  if (hasAccepted.value) {
+    const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY)
+    if (savedLocale && savedLocale !== locale.value) {
+      await setLocale(savedLocale as 'en-GB' | 'es-ES')
+    }
+  }
+})
+
+// When consent is declined, clear all stored preferences
+watch(consentStatus, (status) => {
+  if (status === 'declined') clearPreferences()
+})
+
+// Persist color mode preference only when accepted
+watch(() => colorMode.preference, () => {
+  if (!hasAccepted.value) localStorage.removeItem('nuxt-color-mode')
+})
+
+// Persist locale preference only when accepted
+watch(locale, (newLocale) => {
+  if (hasAccepted.value) {
+    localStorage.setItem(LOCALE_STORAGE_KEY, newLocale)
+  } else {
+    localStorage.removeItem(LOCALE_STORAGE_KEY)
+  }
+})
 
 /**
  * Request persistent storage permission on app startup
@@ -68,6 +107,7 @@ useDynamicFavicon()
     <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
+    <CookieConsent />
     <Transition appear name="slide-up">
       <div
         v-if="isSyncing"

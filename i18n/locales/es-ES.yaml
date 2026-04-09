@@ -341,3 +341,9 @@ terms:
     - La cuenta que usas para sincronizar tus datos en la nube es anónima. No te pedimos correo electrónico, nombre ni ningún dato personal. No tenemos acceso a información que te identifique, ni aunque quisiéramos.
     - No rastreamos, analizamos, vendemos ni utilizamos tus datos de ninguna forma. Tu información existe únicamente para ti.
     - Puedes eliminar tu cuenta y todos tus datos en cualquier momento desde los ajustes de la aplicación. Sin preguntas, sin procesos complicados.
+
+cookies:
+  description: Usamos cookies no esenciales para guardar tus preferencias de color e idioma. No usamos cookies de seguimiento, métricas, publicidad ni de terceros.
+  accept: Aceptar
+  decline: Rechazar
+  privacy_link: Política de privacidad

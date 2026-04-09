@@ -259,8 +259,7 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     defaultLocale: 'en-GB',
     detectBrowserLanguage: {
-      useCookie: true,
-      cookieKey: 'i18n',
+      useCookie: false,
       alwaysRedirect: false,
       fallbackLocale: 'en-GB',
       redirectOn: 'root'
