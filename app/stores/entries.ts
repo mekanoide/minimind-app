@@ -14,7 +14,7 @@ export const useEntriesStore = defineStore('entries', () => {
   } = useEntityStore<JournalEntry>({
     table: 'entries',
     defaultSortBy: 'creation',
-    defaultSortOrder: 'asc'
+    defaultSortOrder: 'desc'
   })
 
   /**

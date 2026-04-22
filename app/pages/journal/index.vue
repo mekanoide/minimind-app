@@ -291,12 +291,17 @@ async function handleDeleteEntry(id: string): Promise<void> {
     </DashboardHeader>
 
     <div class="mx-auto" style="width: min(100%, 88ch)">
+      <JournalComposer
+        class="mx-auto"
+        style="width: min(100%, 88ch)"
+        @submit="handleAddEntry"
+      />
+
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"
         :title="$t('journal.no_entries')"
       />
-
       <!-- No results -->
       <EmptyNotice
         v-else-if="filteredEntries.length === 0"
@@ -326,10 +331,5 @@ async function handleDeleteEntry(id: string): Promise<void> {
         />
       </div>
     </div>
-    <JournalComposer
-      class="mx-auto"
-      style="width: min(100%, 88ch)"
-      @submit="handleAddEntry"
-    />
   </NuxtLayout>
 </template>
