@@ -157,8 +157,12 @@ export function useKeyWrapping() {
    * @param wrappedKeyBase64 - The base64-encoded wrapped key.
    */
   async function uploadWrappedKey(wrappedKeyBase64: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('No authenticated user')
+
     const { error } = await supabase.from('user_keys').upsert(
       {
+        user_id: user.id,
         wrapped_key: wrappedKeyBase64,
         algorithm: 'AES-KW',
         key_version: 1,

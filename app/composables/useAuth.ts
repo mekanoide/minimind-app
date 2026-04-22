@@ -40,8 +40,10 @@ export function useAuth() {
       hasWrappedKeyOnServer
     } = useKeyWrapping()
 
+    const normalizedSeed = seed.trim().toLowerCase().replace(/\s+/g, ' ')
+
     const { email, password, encryptionKey: legacyKey, wrapperKey } =
-      await deriveCredentials(seed)
+      await deriveCredentials(normalizedSeed)
 
     // Persist legacy key so sync can use it as fallback for data
     // still encrypted with the old seed-derived key (incomplete migration).

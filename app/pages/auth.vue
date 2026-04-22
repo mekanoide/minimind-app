@@ -54,6 +54,7 @@ watch(seedInput, async (value) => {
 })
 
 async function handleAuthenticate(seedPhrase: string) {
+  if (isLoading.value) return
   isLoading.value = true
   const { error } = await auth.authenticate(seedPhrase)
   isLoading.value = false
@@ -83,6 +84,9 @@ function getAuthErrorMessage(error: unknown): string {
   if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
     return t('auth.errors.network_error')
   }
+  if (errorMessage.includes('email not confirmed')) {
+    return t('auth.errors.email_not_confirmed')
+  }
   if (errorMessage.includes('key_unwrap_failed')) {
     return t('auth.errors.key_unwrap_failed')
   }
@@ -90,6 +94,7 @@ function getAuthErrorMessage(error: unknown): string {
     return t('auth.errors.seed_mismatch')
   }
 
+  console.error('[auth] Unhandled error:', error)
   return t('auth.errors.unknown_error')
 }
 
@@ -125,7 +130,7 @@ const tabs = [
         <h2 class="text-xl font-bold mt-8 mb-2">
           {{ $t('auth.new_account') }}
         </h2>
-
+        <!-- Generate seed -->
         <div v-if="!generatedSeed" class="space-y-8">
           <p>
             {{ $t('auth.new_account_description') }}
@@ -148,7 +153,7 @@ const tabs = [
             </ULink>
           </footer>
         </div>
-
+        <!-- Copy seed -->
         <div v-else class="space-y-8">
           <p>
             {{ $t('auth.seed_warning') }}
@@ -209,11 +214,11 @@ const tabs = [
             <UButton
               block
               size="xl"
+              type="submit"
               class="mt-8"
               :label="$t('auth.login')"
               :loading="isLoading"
               :disabled="!isSeedValid"
-              @click="handleAuthenticate(seedInput)"
             />
           </UForm>
           <UButton
@@ -228,9 +233,6 @@ const tabs = [
     </UTabs>
 
     <!-- Recovery dialog -->
-    <RecoveryDialog
-      v-model="showRecovery"
-      @recovered="handleRecoveredSeed"
-    />
+    <RecoveryDialog v-model="showRecovery" @recovered="handleRecoveredSeed" />
   </div>
 </template>

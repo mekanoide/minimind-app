@@ -150,6 +150,7 @@ auth:
     network_error: Error de conexión. Por favor, verifica tu internet
     unknown_error: Ha ocurrido un error inesperado
     key_unwrap_failed: No se pudo descifrar tu clave de cifrado. Verifica tu frase semilla.
+    email_not_confirmed: Tu cuenta no está verificada. Contacta con soporte.
     seed_mismatch: La frase semilla no coincide con la cuenta actual
   recover: Recuperar cuenta
   recover_description: ¿Perdiste tu frase semilla? Introduce la frase de recuperación que estableciste previamente.

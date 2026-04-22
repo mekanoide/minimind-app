@@ -150,6 +150,7 @@ auth:
     network_error: Connection error. Please check your internet
     unknown_error: An unexpected error occurred
     key_unwrap_failed: Failed to decrypt your encryption key. Please check your seed phrase.
+    email_not_confirmed: Your account is not verified. Please contact support.
     seed_mismatch: The seed phrase does not match the current account
   recover: Recover account
   recover_description: Lost your seed phrase? Enter the recovery passphrase you previously set.
