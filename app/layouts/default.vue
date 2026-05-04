@@ -10,12 +10,12 @@
     <!-- Mobile Menu at the bottom of the screen -->
     <div class="flex gap-2 lg:hidden fixed left-2 right-2 bottom-2 z-20">
       <MobileMenu class="flex-1" />
-      <slot name="button" />
     </div>
     <main
       class="lg:overflow-y-auto lg:ml-[var(--sidebar-width)] flex-1 lg:col-span-10 px-4 pt-8 pb-24 mt-16 lg:mt-0 lg:py-8 lg:px-12 bg-[var(--ui-bg)] rounded-t-4xl lg:rounded-l-4xl lg:rounded-tr-none"
     >
       <slot />
     </main>
+    <div class="fixed bottom-20 right-2"><slot name="button" /></div>
   </div>
 </template>
