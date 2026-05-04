@@ -53,10 +53,10 @@ watch(seedInput, async (value) => {
   }
 })
 
-async function handleAuthenticate(seedPhrase: string) {
+async function handleAuthenticate(seedPhrase: string, allowSignUp = true) {
   if (isLoading.value) return
   isLoading.value = true
-  const { error } = await auth.authenticate(seedPhrase)
+  const { error } = await auth.authenticate(seedPhrase, allowSignUp)
   isLoading.value = false
 
   if (error) {
@@ -78,6 +78,9 @@ function getAuthErrorMessage(error: unknown): string {
   const errorMessage =
     (error as { message?: string }).message?.toLowerCase() || ''
 
+  if (errorMessage.includes('invalid_phrase')) {
+    return t('auth.errors.invalid_phrase')
+  }
   if (errorMessage.includes('too many requests')) {
     return t('auth.errors.too_many_requests')
   }
@@ -197,7 +200,7 @@ const tabs = [
           <UForm
             autocomplete="off"
             :validate="validate"
-            @submit="handleAuthenticate(seedInput)"
+            @submit="handleAuthenticate(seedInput, false)"
           >
             <UFormField name="phrase">
               <UTextarea
@@ -208,7 +211,7 @@ const tabs = [
                 :maxrows="6"
                 class="w-full"
                 autoresize
-                @keydown.enter="handleAuthenticate(seedInput)"
+                @keydown.enter="handleAuthenticate(seedInput, false)"
               />
             </UFormField>
             <UButton

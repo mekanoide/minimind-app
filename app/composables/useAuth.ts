@@ -27,7 +27,10 @@ export function useAuth() {
    *
    * @returns `isNewUser` indicates whether a new account was created.
    */
-  async function authenticate(seed: string): Promise<{
+  async function authenticate(
+    seed: string,
+    allowSignUp = true
+  ): Promise<{
     isNewUser: boolean
     error: unknown
   }> {
@@ -77,7 +80,8 @@ export function useAuth() {
       return { isNewUser: false, error: null }
     }
 
-    // If invalid credentials, this is a new user → sign up
+    // If invalid credentials, treat as new user only when sign-up is allowed.
+    // When allowSignUp is false (login tab), a wrong phrase is an error.
     const errorMessage =
       (signInError as { message?: string }).message?.toLowerCase() || ''
 
@@ -85,6 +89,10 @@ export function useAuth() {
       errorMessage.includes('invalid login credentials') ||
       errorMessage.includes('invalid credentials')
     ) {
+      if (!allowSignUp) {
+        return { isNewUser: false, error: new Error('invalid_phrase') }
+      }
+
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password

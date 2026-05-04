@@ -146,6 +146,7 @@ auth:
   error: Error
   success: Correcto
   errors:
+    invalid_phrase: Frase no reconocida. Comprueba las 12 palabras e inténtalo de nuevo.
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
     unknown_error: Ha ocurrido un error inesperado
