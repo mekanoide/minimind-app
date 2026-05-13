@@ -191,37 +191,40 @@ onMounted(() => {
 
 <template>
   <NuxtLayout name="default">
-    <DashboardHeader :title="$t('notes.title')">
-      <template #left>
-        <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
-        <SortSelector
-          v-if="!isSearching"
-          v-model="sortConfig"
-          :options="sortOptions"
-        />
-        <Transition appear name="slide">
-          <SelectionMenu
-            v-if="isSelectionMode"
-            :items="selectedNotes"
-            @fav="handleFavSelection"
-            @labels="handleLabelsSelection"
-            @move="handleMoveSelection"
-            @close="handleStopSelectionMode"
-            @delete="handleDeleteSelection"
-          />
-        </Transition>
-      </template>
-      <template #right>
-        <UButton
-          v-if="isDesktop"
-          :label="$t('notes.add')"
-          size="xl"
-          icon="i-mingcute-sticker-line"
-          class="px-6"
-          @click="handleAddNote"
-        />
-      </template>
-    </DashboardHeader>
+    <template #subheader>
+      <DashboardHeader :title="$t('notes.title')">
+        <template #left>
+          <LabelFilterButton
+            v-if="!isSearching"
+            v-model="selectedLabels" />
+          <SortSelector
+            v-if="!isSearching"
+            v-model="sortConfig"
+            :options="sortOptions" />
+          <Transition
+            appear
+            name="slide">
+            <SelectionMenu
+              v-if="isSelectionMode"
+              :items="selectedNotes"
+              @fav="handleFavSelection"
+              @labels="handleLabelsSelection"
+              @move="handleMoveSelection"
+              @close="handleStopSelectionMode"
+              @delete="handleDeleteSelection" />
+          </Transition>
+        </template>
+        <template #right>
+          <UButton
+            v-if="isDesktop"
+            :label="$t('notes.add')"
+            size="xl"
+            icon="i-mingcute-sticker-line"
+            class="px-6"
+            @click="handleAddNote" />
+        </template>
+      </DashboardHeader>
+    </template>
     <!-- Notes List -->
     <div class="space-y-4">
       <!-- Search mode: show all results together -->
@@ -232,18 +235,18 @@ onMounted(() => {
             :key="note.id"
             :note="note"
             :selected="false"
-            @click="navigateTo(`/notes/${note.id}`)"
-          />
+            @click="navigateTo(`/notes/${note.id}`)" />
         </CardContainer>
-        <EmptyNotice v-else :title="$t('search_no_results')" />
+        <EmptyNotice
+          v-else
+          :title="$t('search_no_results')" />
       </template>
 
       <!-- Normal mode: show favourite/regular separation -->
       <template v-else>
         <h2
           v-if="filteredNotes.favourite.length > 0"
-          class="font-bold text-neutral-500"
-        >
+          class="font-bold text-neutral-500">
           {{ $t('notes.favourite_notes') }}
         </h2>
         <CardContainer v-if="filteredNotes.favourite.length > 0">
@@ -253,16 +256,14 @@ onMounted(() => {
             :note="note"
             :selected="selectedNotes.includes(note.id)"
             @long-press="() => handleStartSelectionMode(note.id)"
-            @click="handlePreviewClick(note.id)"
-          />
+            @click="handlePreviewClick(note.id)" />
         </CardContainer>
         <h2
           v-if="
             filteredNotes.favourite.length > 0 &&
             filteredNotes.regular.length > 0
           "
-          class="font-bold text-neutral-500"
-        >
+          class="font-bold text-neutral-500">
           {{ $t('notes.regular_notes') }}
         </h2>
         <CardContainer v-if="filteredNotes.regular.length > 0">
@@ -272,13 +273,11 @@ onMounted(() => {
             :note="note"
             :selected="selectedNotes.includes(note.id)"
             @long-press="() => handleStartSelectionMode(note.id)"
-            @click="handlePreviewClick(note.id)"
-          />
+            @click="handlePreviewClick(note.id)" />
         </CardContainer>
         <EmptyNotice
           v-if="notesStore.notes.length === 0"
-          :title="$t('notes.no_notes')"
-        />
+          :title="$t('notes.no_notes')" />
       </template>
     </div>
     <ResponsiveDialog v-model="isShowingSelectionLabels">
@@ -289,8 +288,7 @@ onMounted(() => {
         v-if="!isDesktop"
         icon="i-mingcute-sticker-line"
         :label="$t('notes.add')"
-        @add="handleAddNote"
-      />
+        @add="handleAddNote" />
     </template>
   </NuxtLayout>
 </template>

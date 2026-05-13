@@ -51,6 +51,11 @@ export function useRecovery() {
   /**
    * Recovers a seed phrase using a recovery passphrase.
    *
+   * Tries the current recovery ID (600K PBKDF2 iterations) first. If not found,
+   * falls back to the legacy ID (100K iterations) for accounts created before the
+   * iteration count was raised. On a successful legacy lookup the record is migrated
+   * to the new ID so subsequent recoveries use the stronger derivation.
+   *
    * @param passphrase - The recovery passphrase.
    * @returns The decrypted seed phrase, or null if not found or wrong passphrase.
    */
@@ -63,18 +68,52 @@ export function useRecovery() {
       .eq('recovery_id', recoveryId)
       .maybeSingle()
 
-    if (error) {
-      throw new Error(`Failed to fetch recovery backup: ${error.message}`)
+    if (error) throw new Error(`Failed to fetch recovery backup: ${error.message}`)
+
+    if (data) {
+      try {
+        return await decryptWithPassphrase(data.encrypted_seed, passphrase)
+      } catch {
+        return null
+      }
     }
 
-    if (!data) return null
+    // Not found with new ID — try legacy (100K iterations)
+    const legacyRecoveryId = await deriveRecoveryId(passphrase, 100_000)
 
+    const { data: legacyData, error: legacyError } = await supabase
+      .from('recovery_backups')
+      .select('encrypted_seed')
+      .eq('recovery_id', legacyRecoveryId)
+      .maybeSingle()
+
+    if (legacyError) throw new Error(`Failed to fetch recovery backup: ${legacyError.message}`)
+    if (!legacyData) return null
+
+    let seed: string
     try {
-      return await decryptWithPassphrase(data.encrypted_seed, passphrase)
+      seed = await decryptWithPassphrase(legacyData.encrypted_seed, passphrase)
     } catch {
-      // Decryption failure — wrong passphrase or corrupted data
       return null
     }
+
+    // Migrate: re-save under the new recovery ID (best-effort, don't fail if it errors)
+    try {
+      await supabase
+        .from('recovery_backups')
+        .upsert(
+          { recovery_id: recoveryId, encrypted_seed: legacyData.encrypted_seed, algorithm: 'PBKDF2-AES-GCM' },
+          { onConflict: 'recovery_id' }
+        )
+      await supabase
+        .from('recovery_backups')
+        .delete()
+        .eq('recovery_id', legacyRecoveryId)
+    } catch {
+      // Migration failed — old record still usable on next attempt
+    }
+
+    return seed
   }
 
   /**

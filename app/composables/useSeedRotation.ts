@@ -64,6 +64,14 @@ export function useSeedRotation() {
     // Wrap encryption key with the new wrapper key
     const newWrappedBase64 = await wrapKey(encryptionKey, newCreds.wrapperKey)
 
+    // Upload the new wrapped key BEFORE rotating credentials.
+    // If the RPC succeeds but this upload had failed, the user would be locked out:
+    // old seed no longer authenticates, new seed can't unwrap the old server key.
+    // Uploading first is safe: if the RPC then fails, credentials are unchanged and
+    // a retry will upsert the same wrapped key and attempt the RPC again.
+    await uploadWrappedKey(newWrappedBase64)
+    cacheWrappedKey(newWrappedBase64)
+
     // Update auth credentials server-side
     const { error: rpcError } = await supabase.rpc('rotate_credentials', {
       new_email: newCreds.email,
@@ -72,10 +80,6 @@ export function useSeedRotation() {
     if (rpcError) {
       throw new Error(`credential_rotation_failed: ${rpcError.message}`)
     }
-
-    // Upload the new wrapped key
-    await uploadWrappedKey(newWrappedBase64)
-    cacheWrappedKey(newWrappedBase64)
 
     // Re-authenticate with new credentials
     const { error: signInError } = await supabase.auth.signInWithPassword({

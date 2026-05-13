@@ -1,9 +1,4 @@
-import {
-  wrapKey,
-  unwrapKey,
-  arrayBufferToBase64,
-  base64ToArrayBuffer
-} from '~/utils/crypto'
+import { wrapKey, unwrapKey, encryptWithKey, decryptWithKey } from '~/utils/crypto'
 
 /** localStorage key for caching the wrapped key blob. */
 const WRAPPED_KEY_STORAGE = 'minimind_wrapped_key'
@@ -101,10 +96,10 @@ export function useKeyWrapping() {
    * 2. Wraps and uploads the key **first** so it is never lost.
    * 3. Re-encrypts all remote data with the new key.
    *
-   * The wrapped key is persisted before re-encryption starts so that,
-   * if re-encryption fails midway, the new key is still recoverable
-   * and a subsequent sync can fix the remaining items via the fallback
-   * decryption path.
+   * Uses INSERT (not upsert) so that if two devices attempt migration
+   * simultaneously, only one wins. The loser retrieves and uses the winner's
+   * key without re-encrypting, relying on the sync fallback to handle any
+   * remaining legacy-encrypted items.
    *
    * @param legacyKey - The seed-derived AES-GCM encryption key (old system).
    * @param wrapperKey - The AES-KW key derived from the seed.
@@ -114,17 +109,42 @@ export function useKeyWrapping() {
     legacyKey: CryptoKey,
     wrapperKey: CryptoKey
   ): Promise<CryptoKey> {
-    // Generate new random encryption key
     const newKey = await crypto.subtle.generateKey(
       { name: 'AES-GCM', length: 256 },
       true,
       ['encrypt', 'decrypt']
     )
 
-    // Persist the wrapped key BEFORE re-encrypting data so it is
-    // never lost even if re-encryption fails partway through.
     const wrappedBase64 = await wrapKey(newKey, wrapperKey)
-    await uploadWrappedKey(wrappedBase64)
+
+    // Use INSERT (not upsert) so concurrent migrations from two devices cannot
+    // overwrite each other's key. If another device already won the race and
+    // uploaded its key, we get a unique-constraint error (23505) and defer to
+    // that device's key. Both devices derive the same wrapperKey from the same
+    // seed, so we can always unwrap whatever key the winner uploaded.
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('No authenticated user')
+
+    const { error: insertError } = await supabase.from('user_keys').insert({
+      user_id: user.id,
+      wrapped_key: wrappedBase64,
+      algorithm: 'AES-KW',
+      key_version: 1,
+      updated_at: new Date().toISOString()
+    } as never)
+
+    if (insertError) {
+      if (insertError.code === '23505') {
+        // Lost the race — retrieve the winner's key and use it.
+        // The winner will handle re-encryption; any remaining legacy-encrypted
+        // items will be caught by the sync fallback decryption path.
+        const existingKey = await retrieveEncryptionKey(wrapperKey)
+        if (!existingKey) throw new Error('migration_race: key uploaded by other device but retrieval failed')
+        return existingKey
+      }
+      throw new Error(`Failed to upload wrapped key: ${insertError.message}`)
+    }
+
     cacheWrappedKey(wrappedBase64)
 
     // Re-encrypt all remote data (failures here are recoverable
@@ -151,8 +171,9 @@ export function useKeyWrapping() {
   }
 
   /**
-   * Uploads a wrapped key to the server. Uses upsert to handle
-   * concurrent migrations from multiple devices.
+   * Uploads a wrapped key to the server via upsert.
+   * Used for new accounts and seed rotation — contexts where overwriting is correct.
+   * Legacy migration uses INSERT directly to detect concurrent races.
    *
    * @param wrappedKeyBase64 - The base64-encoded wrapped key.
    */
@@ -261,58 +282,6 @@ export function useKeyWrapping() {
         }
       }
     }
-  }
-
-  /**
-   * Decrypts an `ivBase64.ciphertextBase64` payload with a specific key.
-   *
-   * @param encrypted - The encrypted payload string.
-   * @param key - The AES-GCM key to decrypt with.
-   * @returns The decrypted JSON object.
-   */
-  async function decryptWithKey(
-    encrypted: string,
-    key: CryptoKey
-  ): Promise<Record<string, unknown>> {
-    const dotIndex = encrypted.indexOf('.')
-    if (dotIndex === -1) throw new Error('Invalid encrypted data format')
-
-    const ivBase64 = encrypted.substring(0, dotIndex)
-    const ciphertextBase64 = encrypted.substring(dotIndex + 1)
-
-    const iv = base64ToArrayBuffer(ivBase64)
-    const ciphertext = base64ToArrayBuffer(ciphertextBase64)
-
-    const decrypted = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: new Uint8Array(iv) },
-      key,
-      ciphertext
-    )
-
-    return JSON.parse(new TextDecoder().decode(decrypted))
-  }
-
-  /**
-   * Encrypts a JSON object with a specific key into `ivBase64.ciphertextBase64` format.
-   *
-   * @param data - The object to encrypt.
-   * @param key - The AES-GCM key to encrypt with.
-   * @returns The encrypted payload string.
-   */
-  async function encryptWithKey(
-    data: Record<string, unknown>,
-    key: CryptoKey
-  ): Promise<string> {
-    const plaintext = new TextEncoder().encode(JSON.stringify(data))
-    const iv = crypto.getRandomValues(new Uint8Array(12))
-
-    const ciphertext = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      plaintext
-    )
-
-    return `${arrayBufferToBase64(iv.buffer)}.${arrayBufferToBase64(ciphertext)}`
   }
 
   return {

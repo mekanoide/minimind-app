@@ -4,11 +4,13 @@
  */
 
 /**
- * Converts an ArrayBuffer to a base64-encoded string.
- * @param buffer - The ArrayBuffer to encode.
+ * Converts an ArrayBuffer or ArrayBufferView to a base64-encoded string.
+ * @param buffer - The buffer to encode.
  */
-export function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer)
+export function arrayBufferToBase64(buffer: ArrayBufferLike | ArrayBufferView): string {
+  const bytes = ArrayBuffer.isView(buffer)
+    ? new Uint8Array(buffer.buffer as ArrayBuffer, buffer.byteOffset, buffer.byteLength)
+    : new Uint8Array(buffer as ArrayBuffer)
   let binary = ''
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i] ?? 0)
@@ -184,9 +186,13 @@ const RECOVERY_ID_SALT = 'minimind-recovery-id'
  * Uses PBKDF2 with a fixed salt to produce a hex string that serves
  * as a database lookup key. Without the passphrase, the ID is not guessable.
  * @param passphrase - The recovery passphrase.
+ * @param iterations - PBKDF2 iterations (default: 600,000). Pass 100,000 only for legacy migration lookups.
  * @returns 64-character hex string.
  */
-export async function deriveRecoveryId(passphrase: string): Promise<string> {
+export async function deriveRecoveryId(
+  passphrase: string,
+  iterations: number = PBKDF2_ITERATIONS
+): Promise<string> {
   const enc = new TextEncoder()
 
   const keyMaterial = await crypto.subtle.importKey(
@@ -201,7 +207,7 @@ export async function deriveRecoveryId(passphrase: string): Promise<string> {
     {
       name: 'PBKDF2',
       salt: enc.encode(RECOVERY_ID_SALT),
-      iterations: 100_000,
+      iterations,
       hash: 'SHA-256'
     },
     keyMaterial,
@@ -209,4 +215,41 @@ export async function deriveRecoveryId(passphrase: string): Promise<string> {
   )
 
   return arrayBufferToHex(bits)
+}
+
+/**
+ * Encrypts a JSON-serializable object with an AES-GCM key.
+ * Returns a payload in the format `ivBase64.ciphertextBase64`.
+ * @param data - The object to encrypt.
+ * @param key - The AES-GCM key to encrypt with.
+ */
+export async function encryptWithKey(
+  data: Record<string, unknown>,
+  key: CryptoKey
+): Promise<string> {
+  const plaintext = new TextEncoder().encode(JSON.stringify(data))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
+  return `${arrayBufferToBase64(iv)}.${arrayBufferToBase64(ciphertext)}`
+}
+
+/**
+ * Decrypts a `ivBase64.ciphertextBase64` payload with an AES-GCM key.
+ * @param encrypted - The encrypted payload string.
+ * @param key - The AES-GCM key to decrypt with.
+ */
+export async function decryptWithKey(
+  encrypted: string,
+  key: CryptoKey
+): Promise<Record<string, unknown>> {
+  const dotIndex = encrypted.indexOf('.')
+  if (dotIndex === -1) throw new Error('Invalid encrypted data format')
+  const iv = base64ToArrayBuffer(encrypted.substring(0, dotIndex))
+  const ciphertext = base64ToArrayBuffer(encrypted.substring(dotIndex + 1))
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(iv) },
+    key,
+    ciphertext
+  )
+  return JSON.parse(new TextDecoder().decode(decrypted))
 }

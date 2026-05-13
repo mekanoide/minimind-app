@@ -14,21 +14,22 @@ const contextsStore = useContextsStore()
 <template>
   <PageHeader>
     <!-- Menu button -->
-    <div class="col-start-1">
-      <USlideover v-model:open="isSidebarMenuOpen" side="left">
+    <template #left>
+      <USlideover
+        v-model:open="isSidebarMenuOpen"
+        side="left">
         <UButton
           :title="$t('open_menu')"
           variant="ghost"
           class="text-current"
-          icon="i-mingcute-menu-line"
-        />
+          icon="i-mingcute-menu-line" />
         <template #content>
           <SidebarMenu />
         </template>
       </USlideover>
-    </div>
+    </template>
     <!-- Title -->
-    <div class="col-start-2 grid items-center justify-center font-bold">
+    <template #center>
       <UButton
         variant="solid"
         class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
@@ -36,12 +37,11 @@ const contextsStore = useContextsStore()
         icon="i-mingcute-classify-line"
         :label="contextsStore.currentContext?.name"
         size="lg"
-        @click="contextsStore.openContextSelector"
-      />
-    </div>
+        @click="contextsStore.openContextSelector" />
+    </template>
     <!-- Sync status -->
-    <div class="col-start-3 flex justify-end">
+    <template #right>
       <MobileSyncButton :online="isOnline" />
-    </div>
+    </template>
   </PageHeader>
 </template>
