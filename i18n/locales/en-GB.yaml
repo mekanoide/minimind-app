@@ -62,18 +62,18 @@ journal:
   delete_entry: Delete entry
 
 contexts:
-  selector_title: Select context
-  title: Contexts
-  add: Add context
-  new: New context
-  list: Context list
-  delete: Delete context
-  deleted: Deleted context
-  edit: Edit contexts
-  no_contexts: No contexts
-  context_edition: Context edition
-  add_context: Add new context
-  new_context: New context
+  selector_title: Select space
+  title: Spaces
+  add: Add space
+  new: New space
+  list: Space list
+  delete: Delete space
+  deleted: Deleted space
+  edit: Edit spaces
+  no_contexts: No spaces
+  context_edition: Space edition
+  add_context: Add new space
+  new_context: New space
   pick_color: Pick a color
   finish_editing: Finish editing
   defaults:
@@ -219,7 +219,7 @@ url_label: URL
 url_placeholder: https://example.com...
 description_label: Description
 description_placeholder: Description...
-context_label: Context
+context_label: Space
 deadline_label: Deadline
 priority_label: Priority
 labels: Labels
@@ -231,7 +231,7 @@ no_labels: No labels
 manage_labels: Manage labels
 filter_by_labels: Filter by labels
 clear_label_filter: Clear filter
-move_to_another_context: Move to another context
+move_to_another_context: Move to another space
 move_confirmation_title: 'Move to {context}'
 move_confirmation_description: '{count} item(s) will be moved to {context}'
 moved_successfully: Moved successfully
@@ -317,7 +317,7 @@ privacy:
     - 'Minimind works 100% offline by default. If you use it without cloud sync, no data ever leaves your device.'
     - 'If you enable cloud sync, an anonymous account is created using a seed phrase. The only identifier is a cryptographic hash — we never ask for your email, name, or any personal information.'
     - 'Your content (notes, tasks, lists) is end-to-end encrypted before leaving your device. We cannot read, process, or access it.'
-    - 'We store only the encrypted data, timestamps, and structural metadata (context ids, sort order) necessary for synchronisation.'
+    - 'We store only the encrypted data, timestamps, and structural metadata (space ids, sort order) necessary for synchronisation.'
     - 'We do not use cookies for tracking. The only cookies used are a language preference cookie and a session cookie for authentication, both strictly necessary for the application to function.'
   third_parties_title: Third parties
   third_parties:

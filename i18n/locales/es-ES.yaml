@@ -62,18 +62,18 @@ journal:
   delete_entry: Eliminar entrada
 
 contexts:
-  selector_title: Seleccionar contexto
-  title: Contextos
-  add: Añadir contexto
-  new: Nuevo contexto
-  list: Lista de contextos
-  delete: Eliminar contexto
-  deleted: Contexto eliminado
-  edit: Editar contextos
-  no_contexts: No hay contextos
-  context_edition: Edición de contexto
-  add_context: Añadir nuevo contexto
-  new_context: Nuevo contexto
+  selector_title: Seleccionar espacio
+  title: Espacios
+  add: Añadir espacio
+  new: Nuevo espacio
+  list: Lista de espacios
+  delete: Eliminar espacio
+  deleted: Espacio eliminado
+  edit: Editar espacios
+  no_contexts: No hay espacios
+  context_edition: Edición de espacio
+  add_context: Añadir nuevo espacio
+  new_context: Nuevo espacio
   pick_color: Seleccionar color
   finish_editing: Finalizar edición
   defaults:
@@ -219,7 +219,7 @@ url_label: URL
 url_placeholder: https://ejemplo.es...
 description_label: Descripción
 description_placeholder: Descripción...
-context_label: Contexto
+context_label: Espacio
 deadline_label: Fecha de vencimiento
 priority_label: Prioridad
 labels: Etiquetas
@@ -231,7 +231,7 @@ no_labels: No hay etiquetas
 manage_labels: Gestionar etiquetas
 filter_by_labels: Filtrar por etiquetas
 clear_label_filter: Limpiar filtro
-move_to_another_context: Mover a otro contexto
+move_to_another_context: Mover a otro espacio
 move_confirmation_title: 'Mover a {context}'
 move_confirmation_description: 'Se moverán {count} elemento(s) a {context}'
 moved_successfully: Movido correctamente
@@ -317,7 +317,7 @@ privacy:
     - 'Minimind funciona 100% offline por defecto. Si lo usas sin sincronización en la nube, ningún dato sale de tu dispositivo.'
     - 'Si activas la sincronización en la nube, se crea una cuenta anónima mediante una frase semilla. El único identificador es un hash criptográfico — nunca te pedimos correo electrónico, nombre ni ningún dato personal.'
     - 'Tu contenido (notas, tareas, listas) se cifra de extremo a extremo antes de salir de tu dispositivo. No podemos leerlo, procesarlo ni acceder a él.'
-    - 'Solo almacenamos los datos cifrados, marcas de tiempo y metadatos estructurales (contextos, orden) necesarios para la sincronización.'
+    - 'Solo almacenamos los datos cifrados, marcas de tiempo y metadatos estructurales (espacios, orden) necesarios para la sincronización.'
     - 'No usamos cookies de seguimiento. Las únicas cookies que utilizamos son una cookie de preferencia de idioma y una cookie de sesión para la autenticación, ambas estrictamente necesarias para el funcionamiento de la aplicación.'
   third_parties_title: Terceros
   third_parties:

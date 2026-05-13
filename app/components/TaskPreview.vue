@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import type { Task } from '../../types/content'
-import { useTasksStore } from '../stores/tasks'
-import { UContextMenu } from '#components'
 
 const { t } = useI18n()
 const { isDesktop } = useDeviceType()
-
 const tasksStore = useTasksStore()
-const contextsStore = useContextsStore()
 
 const { task } = defineProps<{
   task: Task
 }>()
 
-const isShowingLabels = ref(false)
-const localLabels = ref<string[]>([])
+const { isShowingLabels, localLabels, handleManageLabels, handleDelete, handleMoveToAnotherContext } =
+  usePreviewItem({
+    entityType: 'tasks',
+    getId: () => task.id,
+    getLabels: () => task.labels,
+    deletedTitle: t('tasks.deleted'),
+    onLabelsUpdate: (labels) => tasksStore.updateTask({ ...toRaw(task), labels }),
+    onDelete: () => tasksStore.removeTask(task.id),
+    onRestore: () => tasksStore.restoreTask(task.id),
+  })
 
 const completed = computed({
   get: () => task.completed,
@@ -23,23 +27,23 @@ const completed = computed({
   }
 })
 
-const contextMenuItems = [
+const contextMenuItems = computed(() => [
   {
     label: t('manage_labels'),
     icon: 'i-mingcute-tag-line',
-    onClick: () => handleManageLabels()
+    onClick: handleManageLabels
   },
   {
     label: t('move_to_another_context'),
     icon: 'i-mingcute-forward-2-line',
-    onClick: () => handleMoveToAnotherContext()
+    onClick: handleMoveToAnotherContext
   },
   {
     label: t('tasks.delete'),
     icon: 'i-mingcute-delete-line',
-    onClick: () => handleDelete()
+    onClick: handleDelete
   }
-]
+])
 
 const priorityIcon = computed(() => {
   if (task.priority === 'high') return 'i-mingcute-fire-line'
@@ -51,53 +55,13 @@ const priorityColor = computed(() => {
   return 'text-neutral-500'
 })
 
-function handleManageLabels() {
-  localLabels.value = [...(task.labels || [])]
-  isShowingLabels.value = true
-}
-
-watch(isShowingLabels, (showing) => {
-  if (!showing) {
-    tasksStore.updateTask({ ...toRaw(task), labels: [...localLabels.value] })
-  }
-})
-
-function handleMoveToAnotherContext() {
-  contextsStore.openContextSwitcherForMove('tasks', [task.id])
-}
-
-async function handleDelete() {
-  await tasksStore.removeTask(task.id)
-
-  const toast = useToast()
-  const toastInstance = toast.add({
-    title: t('tasks.deleted'),
-    icon: 'i-mingcute-delete-line',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          if (!task) return
-          await tasksStore.restoreTask(task.id)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
-}
-
 function handleEditTask() {
   navigateTo(`/tasks/${task.id}`)
 }
 </script>
 
 <template>
-  <component
-    :is="isDesktop ? UContextMenu : 'div'"
-    v-bind="isDesktop ? { items: contextMenuItems } : {}"
-  >
+  <UContextMenu :disabled="!isDesktop" :items="contextMenuItems">
     <div
       class="flex items-start gap-4 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
     >
@@ -141,7 +105,7 @@ function handleEditTask() {
         </div>
       </div>
     </div>
-  </component>
+  </UContextMenu>
   <ResponsiveDialog v-model="isShowingLabels">
     <LabelSelector v-model="localLabels" />
   </ResponsiveDialog>
