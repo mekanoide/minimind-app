@@ -186,36 +186,38 @@ onMounted(() => {
 
 <template>
   <NuxtLayout name="default">
-    <DashboardHeader :title="$t('lists.title')">
-      <template #left>
-        <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
-        <SortSelector
-          v-if="!isSearching"
-          v-model="sortConfig"
-          :options="sortOptions"
-        />
-        <Transition appear name="slide">
-          <SelectionMenu
-            v-if="isSelectionMode"
-            :items="selectedLists"
-            @labels="handleLabelsSelection"
-            @move="handleMoveSelection"
-            @close="handleStopSelectionMode"
-            @delete="handleDeleteSelection"
+    <template #subheader>
+      <DashboardHeader :title="$t('lists.title')">
+        <template #left>
+          <LabelFilterButton v-if="!isSearching" v-model="selectedLabels" />
+          <SortSelector
+            v-if="!isSearching"
+            v-model="sortConfig"
+            :options="sortOptions"
           />
-        </Transition>
-      </template>
-      <template #right>
-        <UButton
-          v-if="isDesktop"
-          :label="$t('lists.add')"
-          icon="i-mingcute-list-check-line"
-          size="xl"
-          class="px-6"
-          @click="handleAddList"
-        />
-      </template>
-    </DashboardHeader>
+          <Transition appear name="slide">
+            <SelectionMenu
+              v-if="isSelectionMode"
+              :items="selectedLists"
+              @labels="handleLabelsSelection"
+              @move="handleMoveSelection"
+              @close="handleStopSelectionMode"
+              @delete="handleDeleteSelection"
+            />
+          </Transition>
+        </template>
+        <template #right>
+          <UButton
+            v-if="isDesktop"
+            :label="$t('lists.add')"
+            icon="i-mingcute-list-check-line"
+            size="xl"
+            class="px-6"
+            @click="handleAddList"
+          />
+        </template>
+      </DashboardHeader>
+    </template>
     <!-- Lists -->
     <div class="space-y-4">
       <!-- Search mode: show all results together -->

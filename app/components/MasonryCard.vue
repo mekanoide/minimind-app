@@ -12,7 +12,7 @@ onMounted(() => {
 <template>
   <div
     ref="cardRef"
-    class="block cursor-pointer ring ring-neutral-900/20 dark:ring-neutral-100/20 rounded-3xl hover:bg-elevated/10 transition-all duration-200 p-4 select-none"
+    class="block cursor-pointer border border-neutral-900/20 dark:border-neutral-100/20 rounded-3xl hover:bg-elevated/10 transition-all duration-200 p-4 select-none"
     :style="`grid-row-end: span ${Math.ceil(cardHeight / 24)}`"
   >
     <div class="overflow-hidden">

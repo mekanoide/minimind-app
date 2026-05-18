@@ -11,11 +11,11 @@ const storeSearch = useSearchStore()
 </script>
 
 <template>
-  <div class="relative h-10 mb-8">
+  <div class="relative h-16 my-2">
     <Transition name="slide-up">
       <header
         v-if="!storeSearch.isOpen"
-        class="flex items-center justify-between relative"
+        class="flex items-center justify-between relative h-full"
       >
         <div class="flex gap-1 items-center">
           <h1 class="text-2xl font-bold mr-8">{{ props.title }}</h1>

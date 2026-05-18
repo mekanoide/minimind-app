@@ -121,33 +121,33 @@ watch(
             size="xl"
             icon="i-mingcute-checkbox-line"
             class="px-6"
-            @click="handleAddTask" />
+            @click="handleAddTask"
+          />
         </template>
       </DashboardHeader>
     </template>
     <!-- Search results -->
-    <div
-      v-if="isSearching"
-      class="space-y-4">
+    <div v-if="isSearching" class="space-y-4">
       <div v-if="filteredTasks.all.length > 0">
         <TaskPreview
           v-for="task in filteredTasks.all"
           :key="task.id"
-          :task="task" />
+          :task="task"
+        />
       </div>
-      <EmptyNotice
-        v-else
-        :title="$t('search_no_results')" />
+      <EmptyNotice v-else :title="$t('search_no_results')" />
     </div>
     <!-- Pending tasks -->
     <UTabs
       v-else
       :items="items"
+      variant="link"
       size="xl"
       :ui="{ trigger: 'grow' }"
-      class="w-full">
+      class="w-full"
+    >
       <template #pending>
-        <section>
+        <section class="pb-36">
           <VueDraggable
             v-if="pendingTasks.length > 0"
             v-model="pendingTasks"
@@ -156,16 +156,19 @@ watch(
             ghost-class="ghost"
             chosen-class="chosen"
             @start="handleStartDrag"
-            @end="handleEndDrag">
+            @end="handleEndDrag"
+          >
             <TaskPreview
               v-for="task in pendingTasks"
               :key="task.id"
-              :task="task" />
+              :task="task"
+            />
           </VueDraggable>
           <EmptyNotice
             v-else
             class="mt-4"
-            :title="$t('tasks.no_pending_tasks')" />
+            :title="$t('tasks.no_pending_tasks')"
+          />
         </section>
       </template>
       <template #completed>
@@ -176,19 +179,22 @@ watch(
               :key="task.id"
               :task="task"
               :index="index"
-              @update="tasksStore.updateTask" />
+              @update="tasksStore.updateTask"
+            />
           </ul>
           <EmptyNotice
             v-else
             class="mt-4"
-            :title="$t('tasks.no_completed_tasks')" />
+            :title="$t('tasks.no_completed_tasks')"
+          />
         </section>
       </template>
     </UTabs>
     <!-- Quick task creation dialog -->
     <ResponsiveDialog
       v-model="isShowingQuickTask"
-      @close="handleCloseQuickTask">
+      @close="handleCloseQuickTask"
+    >
       <QuickTask @close="handleCloseQuickTask" />
     </ResponsiveDialog>
     <template #button>
@@ -196,7 +202,8 @@ watch(
         v-if="!isDesktop"
         icon="i-mingcute-checkbox-line"
         :label="$t('tasks.add')"
-        @add="handleAddTask" />
+        @add="handleAddTask"
+      />
     </template>
   </NuxtLayout>
 </template>

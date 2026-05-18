@@ -10,7 +10,7 @@ const tasksStore = useTasksStore()
 const titleInputRef = useTemplateRef('titleInputRef')
 
 const emit = defineEmits<{
-  (e: 'created' | 'close'): void
+  (e: 'close'): void
 }>()
 
 async function handleCreateTask(): Promise<void> {
@@ -24,7 +24,6 @@ async function handleCreateTask(): Promise<void> {
     date.value = undefined
     priority.value = null
   }
-  setTimeout(() => titleInputRef.value?.inputRef?.focus(), 300)
 }
 
 function handleCloseTask(): void {
@@ -35,7 +34,7 @@ function handleCloseTask(): void {
 
 <template>
   <section>
-    <UForm class="grid gap-4" @submit.prevent="handleCreateTask">
+    <UForm class="grid gap-4">
       <UInput
         ref="titleInputRef"
         v-model="title"
@@ -44,6 +43,7 @@ function handleCloseTask(): void {
         size="xl"
         :autofocus="true"
         :placeholder="$t('tasks.new_task_placeholder')"
+        @keydown.enter.prevent="handleCreateTask"
       />
       <div class="flex gap-2 items-center">
         <DeadlinePicker v-model="date" @click.stop />
@@ -55,9 +55,10 @@ function handleCloseTask(): void {
         <UButton
           color="primary"
           size="xl"
-          type="submit"
+          type="button"
           :disabled="!title"
-          @click.stop
+          @mousedown.prevent
+          @click.stop="handleCreateTask"
         >
           {{ $t('tasks.add') }}
         </UButton>

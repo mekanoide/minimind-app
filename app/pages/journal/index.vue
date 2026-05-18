@@ -253,50 +253,46 @@ async function handleDeleteEntry(id: string): Promise<void> {
 
 <template>
   <NuxtLayout name="default">
-    <DashboardHeader :title="$t('journal.title')">
-      <template #left>
-        <UPopover>
-          <UButton
-            :color="isFilteringByDate ? 'primary' : 'neutral'"
-            variant="ghost"
-            icon="i-mingcute-calendar-2-line"
-            size="xl"
-          />
-          <template #content>
-            <div class="p-2 space-y-2">
-              <UCalendar
-                v-model="selectedDates"
-                multiple
-                :locale="locale"
-                size="lg"
-              >
-                <template #day="{ day }">
-                  <UChip :show="hasDateEntries(day)" size="xs">
-                    {{ day.day }}
-                  </UChip>
-                </template>
-              </UCalendar>
-              <UButton
-                v-if="isFilteringByDate"
-                :label="$t('clear_label_filter')"
-                variant="ghost"
-                color="neutral"
-                block
-                @click="clearDateFilter"
-              />
-            </div>
-          </template>
-        </UPopover>
-      </template>
-    </DashboardHeader>
+    <template #subheader>
+      <DashboardHeader :title="$t('journal.title')">
+        <template #left>
+          <UPopover>
+            <UButton
+              :color="isFilteringByDate ? 'primary' : 'neutral'"
+              variant="ghost"
+              icon="i-mingcute-calendar-2-line"
+              size="xl"
+            />
+            <template #content>
+              <div class="p-2 space-y-2">
+                <UCalendar
+                  v-model="selectedDates"
+                  multiple
+                  :locale="locale"
+                  size="lg"
+                >
+                  <template #day="{ day }">
+                    <UChip :show="hasDateEntries(day)" size="xs">
+                      {{ day.day }}
+                    </UChip>
+                  </template>
+                </UCalendar>
+                <UButton
+                  v-if="isFilteringByDate"
+                  :label="$t('clear_label_filter')"
+                  variant="ghost"
+                  color="neutral"
+                  block
+                  @click="clearDateFilter"
+                />
+              </div>
+            </template>
+          </UPopover>
+        </template>
+      </DashboardHeader>
+    </template>
 
     <div class="mx-auto" style="width: min(100%, 88ch)">
-      <JournalComposer
-        class="mx-auto"
-        style="width: min(100%, 88ch)"
-        @submit="handleAddEntry"
-      />
-
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"
@@ -330,6 +326,11 @@ async function handleDeleteEntry(id: string): Promise<void> {
           @delete="handleDeleteEntry(entry.id)"
         />
       </div>
+      <JournalComposer
+        class="mx-auto"
+        style="width: min(100%, 88ch)"
+        @submit="handleAddEntry"
+      />
     </div>
   </NuxtLayout>
 </template>

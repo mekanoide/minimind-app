@@ -12,7 +12,9 @@ const handleSignout = () => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 h-full">
+  <section
+    class="flex flex-col gap-4 h-full bg-elevated/60 content-between rounded-3xl p-4"
+  >
     <!-- Top -->
     <div class="flex-1">
       <UButton

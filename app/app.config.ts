@@ -187,13 +187,6 @@ export default defineAppConfig({
           'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     },
-    tabs: {
-      slots: {
-        root: 'rounded-3xl!',
-        list: 'bg-elevated rounded-3xl!',
-        indicator: 'rounded-3xl!'
-      }
-    },
     tooltip: {
       slots: {
         content:
