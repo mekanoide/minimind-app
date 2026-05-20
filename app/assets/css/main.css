@@ -80,7 +80,7 @@
 
 html {
   font-family: var(--font-mono);
-  scroll-behavior: smooth;
+  scroll-behavior: initial;
   scrollbar-gutter: stable;
 }
 

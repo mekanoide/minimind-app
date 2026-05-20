@@ -3,10 +3,8 @@ import type { TabsItem } from '@nuxt/ui'
 import type { Task } from '../../../types/content'
 import { useTasksStore } from '../../stores/tasks'
 import { VueDraggable } from 'vue-draggable-plus'
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
-const breakpoints = useBreakpoints(breakpointsTailwind)
-const isDesktop = breakpoints.greaterOrEqual('lg')
+const { isDesktop } = useDeviceType()
 
 definePageMeta({
   layout: false

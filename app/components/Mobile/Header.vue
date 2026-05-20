@@ -58,10 +58,8 @@ watch(directions, (newValue) => {
     <MobileSyncButton :online="isOnline" />
   </header>
   <div
-    class="sticky px-4 mb-2 z-30 transition-all duration-200 rounded-3xl backdrop-blur-3xl"
-    :class="
-      isShowingHeader ? 'top-16 bg-default/60' : 'top-2 mx-2 bg-elevated/60'
-    "
+    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/60"
+    :class="isShowingHeader ? 'top-16' : 'top-0 shadow-lg'"
   >
     <slot name="subheader" />
   </div>

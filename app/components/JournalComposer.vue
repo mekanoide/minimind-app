@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const emit = defineEmits<{
   (e: 'submit', content: string): void
+  (e: 'close'): void
 }>()
 
 const { t } = useI18n()
@@ -30,19 +31,22 @@ function handleKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <section
-    class="sticky top-0 z-10 bg-(--ui-bg)/80 backdrop-blur-xl py-4 mt-4"
-    @keydown="handleKeydown">
-    <MarkdownEditor
-      v-model="content"
-      :placeholder="t('journal.placeholder')"
-      class="py-2" />
-    <footer class="">
+  <section @keydown="handleKeydown">
+    <MarkdownEditor v-model="content" :placeholder="t('journal.placeholder')" />
+    <footer class="flex gap-2">
       <UButton
         size="xl"
         :label="t('journal.add')"
         :disabled="!content.trim()"
-        @click="handleSubmit" />
+        @click="handleSubmit"
+      />
+      <UButton
+        size="xl"
+        variant="outline"
+        color="neutral"
+        :label="t('cancel')"
+        @click="emit('close')"
+      />
     </footer>
   </section>
 </template>

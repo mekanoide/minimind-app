@@ -2,11 +2,6 @@
 const props = defineProps<{
   title: string
 }>()
-
-const emit = defineEmits<{
-  (e: 'search'): void
-}>()
-
 const storeSearch = useSearchStore()
 </script>
 

@@ -15,16 +15,21 @@ const emit = defineEmits<{
   (e: 'click'): void
 }>()
 
-const { isShowingLabels, localLabels, handleManageLabels, handleDelete, handleMoveToAnotherContext } =
-  usePreviewItem({
-    entityType: 'lists',
-    getId: () => list.id,
-    getLabels: () => list.labels,
-    deletedTitle: t('lists.deleted'),
-    onLabelsUpdate: (labels) => listsStore.updateList({ id: list.id, labels }),
-    onDelete: () => listsStore.removeList(list.id),
-    onRestore: () => listsStore.restoreList(list.id),
-  })
+const {
+  isShowingLabels,
+  localLabels,
+  handleManageLabels,
+  handleDelete,
+  handleMoveToAnotherContext
+} = usePreviewItem({
+  entityType: 'lists',
+  getId: () => list.id,
+  getLabels: () => list.labels,
+  deletedTitle: t('lists.deleted'),
+  onLabelsUpdate: (labels) => listsStore.updateList({ id: list.id, labels }),
+  onDelete: () => listsStore.removeList(list.id),
+  onRestore: () => listsStore.restoreList(list.id)
+})
 
 const { cardRef, handleLongPress, handleClick } = useCardLongPress(emit)
 
@@ -40,7 +45,9 @@ const contextMenuItems = computed(() => [
     onClick: handleMoveToAnotherContext
   },
   {
-    label: list.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
+    label: list.favourite
+      ? t('remove_from_favourites')
+      : t('add_to_favourites'),
     icon: list.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
     onClick: () => listsStore.toggleFavouriteList(list.id)
   },
@@ -70,7 +77,7 @@ const filteredContent = computed(() => list.items.slice(0, 6))
         <li
           v-for="item in filteredContent"
           :key="item.position"
-          class="border-b-1 border-neutral-900/10 dark:border-neutral-100/10 py-1 last:border-b-0 text-sm"
+          class="border-b border-neutral-900/10 dark:border-neutral-100/10 py-1 last:border-b-0 text-sm"
         >
           {{ item.title }}
         </li>

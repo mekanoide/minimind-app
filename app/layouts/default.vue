@@ -12,12 +12,14 @@ const { isDesktop } = useDeviceType()
       <slot />
     </main>
     <MobileMenu />
-    <div class="fixed bottom-20 right-2"><slot name="button" /></div>
+    <div class="fixed bottom-22 right-4"><slot name="button" /></div>
   </div>
 
   <!-- Desktop Layout  -->
   <div v-else class="flex min-h-screen">
-    <div class="fixed top-2 left-2 bottom-2 w-(--sidebar-width)">
+    <div
+      class="fixed top-2 left-2 bottom-2 w-(--sidebar-width) bg-elevated/60 rounded-3xl p-2"
+    >
       <SidebarMenu />
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
@@ -29,6 +31,6 @@ const { isDesktop } = useDeviceType()
         <slot />
       </main>
     </div>
-    <div class="fixed bottom-20 right-2"><slot name="button" /></div>
+    <div><slot name="button" /></div>
   </div>
 </template>
