@@ -24,7 +24,9 @@ const storeSearch = useSearchStore()
           />
           <slot name="left" />
         </div>
-        <slot name="right" />
+        <div class="flex items-center justify-end gap-2">
+          <slot name="right" />
+        </div>
       </header>
       <DashboardSearchBar v-else />
     </Transition>

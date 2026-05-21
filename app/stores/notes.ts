@@ -76,6 +76,13 @@ export const useNotesStore = defineStore('notes', () => {
     return add({ title: newTitle, labels: [] } as Partial<Note>)
   }
 
+  async function importNote(
+    title: string,
+    content: string
+  ): Promise<Note | null> {
+    return add({ title, content, labels: [] } as Partial<Note>)
+  }
+
   /**
    * Updates a note in the database.
    * @param updates - An object containing the fields to update.
@@ -163,6 +170,7 @@ export const useNotesStore = defineStore('notes', () => {
     sortedRegularNotes,
     getNoteById,
     addNewNote,
+    importNote,
     updateNote,
     removeNote,
     moveNotesToAnotherContext,

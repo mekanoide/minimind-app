@@ -8,9 +8,13 @@ notes:
   new_note_placeholder: New note...
   no_notes: No notes
   export: Export note
+  import: Import
   favourite_notes: Favourite notes
   regular_notes: Rest of the notes
   save_md: Save as .md (Markdown)
+  import_too_large: File is too large. Maximum size is 4 MB.
+  import_invalid_type: Only .md and .txt files are supported.
+  import_error: Could not read the file.
 
 lists:
   title: Lists
