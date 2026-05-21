@@ -35,6 +35,13 @@ const { cardRef, handleLongPress, handleClick } = useCardLongPress(emit)
 
 const contextMenuItems = computed(() => [
   {
+    label: list.favourite
+      ? t('remove_from_favourites')
+      : t('add_to_favourites'),
+    icon: list.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
+    onClick: () => listsStore.toggleFavouriteList(list.id)
+  },
+  {
     label: t('manage_labels'),
     icon: 'i-mingcute-tag-line',
     onClick: handleManageLabels
@@ -43,13 +50,6 @@ const contextMenuItems = computed(() => [
     label: t('move_to_another_context'),
     icon: 'i-mingcute-forward-2-line',
     onClick: handleMoveToAnotherContext
-  },
-  {
-    label: list.favourite
-      ? t('remove_from_favourites')
-      : t('add_to_favourites'),
-    icon: list.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
-    onClick: () => listsStore.toggleFavouriteList(list.id)
   },
   {
     label: t('lists.delete'),

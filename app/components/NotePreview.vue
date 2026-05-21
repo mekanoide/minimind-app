@@ -15,20 +15,32 @@ const emit = defineEmits<{
   (e: 'click'): void
 }>()
 
-const { isShowingLabels, localLabels, handleManageLabels, handleDelete, handleMoveToAnotherContext } =
-  usePreviewItem({
-    entityType: 'notes',
-    getId: () => note.id,
-    getLabels: () => note.labels,
-    deletedTitle: t('notes.deleted'),
-    onLabelsUpdate: (labels) => notesStore.updateNote({ id: note.id, labels }),
-    onDelete: () => notesStore.removeNote(note.id),
-    onRestore: () => notesStore.restoreNote(note.id),
-  })
+const {
+  isShowingLabels,
+  localLabels,
+  handleManageLabels,
+  handleDelete,
+  handleMoveToAnotherContext
+} = usePreviewItem({
+  entityType: 'notes',
+  getId: () => note.id,
+  getLabels: () => note.labels,
+  deletedTitle: t('notes.deleted'),
+  onLabelsUpdate: (labels) => notesStore.updateNote({ id: note.id, labels }),
+  onDelete: () => notesStore.removeNote(note.id),
+  onRestore: () => notesStore.restoreNote(note.id)
+})
 
 const { cardRef, handleLongPress, handleClick } = useCardLongPress(emit)
 
 const contextMenuItems = computed(() => [
+  {
+    label: note.favourite
+      ? t('remove_from_favourites')
+      : t('add_to_favourites'),
+    icon: note.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
+    onClick: () => notesStore.toggleFavouriteNote(note.id)
+  },
   {
     label: t('manage_labels'),
     icon: 'i-mingcute-tag-line',
@@ -38,11 +50,6 @@ const contextMenuItems = computed(() => [
     label: t('move_to_another_context'),
     icon: 'i-mingcute-forward-2-line',
     onClick: handleMoveToAnotherContext
-  },
-  {
-    label: note.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
-    icon: note.favourite ? 'i-mingcute-star-line' : 'i-mingcute-star-fill',
-    onClick: () => notesStore.toggleFavouriteNote(note.id)
   },
   {
     label: t('notes.delete'),

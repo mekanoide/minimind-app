@@ -24,7 +24,7 @@ const menuItems = [
     onClick: handleToggleFavourite
   },
   {
-    label: t('notes.save_md'),
+    label: t('notes.export'),
     icon: 'i-mingcute-download-line',
     onClick: handleExport
   },
