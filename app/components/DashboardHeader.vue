@@ -13,7 +13,7 @@ const storeSearch = useSearchStore()
         class="flex items-center justify-between relative h-full"
       >
         <div class="flex gap-1 items-center">
-          <h1 class="text-2xl font-bold mr-8">{{ props.title }}</h1>
+          <h1 class="text-2xl font-bold mr-4">{{ props.title }}</h1>
           <UButton
             variant="ghost"
             icon="i-mingcute-search-line"

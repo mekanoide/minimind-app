@@ -215,13 +215,15 @@ onMounted(() => {
         </template>
         <template #right>
           <UButton
-            :label="$t('notes.import')"
+            :aria-label="$t('notes.import')"
             size="xl"
-            variant="outline"
+            :variant="isDesktop ? 'outline' : 'ghost'"
             color="neutral"
             icon="i-mingcute-upload-line"
             @click="importNote.openFilePicker()"
-          />
+          >
+            <span class="hidden md:inline">{{ $t('notes.import') }}</span>
+          </UButton>
           <UButton
             v-if="isDesktop"
             :label="$t('notes.add')"

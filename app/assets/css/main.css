@@ -81,7 +81,6 @@
 html {
   font-family: var(--font-mono);
   scroll-behavior: initial;
-  scrollbar-gutter: stable;
 }
 
 :is(.tiptap) {
