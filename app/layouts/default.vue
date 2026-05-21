@@ -24,7 +24,7 @@ const { isDesktop } = useDeviceType()
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
     <div class="flex-1 ml-(--sidebar-width) pl-4 flex flex-col">
-      <div class="sticky top-0 px-6 z-30 bg-default">
+      <div class="sticky top-0 px-6 z-30 bg-default/60 backdrop-blur-xl">
         <slot name="subheader" />
       </div>
       <main class="px-6 bg-default">
