@@ -8,7 +8,7 @@ const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 
-const { isSyncing } = useSync()
+const { isSyncing, isBootstrapping } = useSync()
 
 const { hasAccepted, consentStatus } = useCookieConsent()
 const colorMode = useColorMode()
@@ -107,6 +107,22 @@ useDynamicFavicon()
     <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
+    <Transition name="fade">
+      <div
+        v-if="isBootstrapping && !currentContext"
+        class="fixed z-50 inset-0 bg-default/80 backdrop-blur-xl grid place-items-center"
+      >
+        <div class="text-center">
+          <UIcon
+            name="i-mingcute-loading-line"
+            class="animate-spin text-4xl mb-4 mx-auto text-primary"
+          />
+          <p class="text-lg font-medium">
+            {{ $t('sync.syncing_data') }}
+          </p>
+        </div>
+      </div>
+    </Transition>
     <CookieConsent />
     <Transition appear name="slide-up">
       <div

@@ -277,6 +277,7 @@ document_search:
 sync:
   sync: Sincronizar
   syncing: Sincronizando
+  syncing_data: Sincronizando datos...
   offline: Desconectado
   sync_data: Sincronizar datos
   sync_with_cloud: Sincronizar con la nube

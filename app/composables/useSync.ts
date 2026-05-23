@@ -1,6 +1,8 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { SyncableContent, TableKey } from '../../types/database'
 import type { RemoteChangePayload } from '../../types/supabase'
+import type { Context } from '../../types/content'
+import { useContextsStore } from '../stores/contexts'
 import { db } from '../services/db'
 import { tryCatch } from '../utils/result'
 import { resolveUploadAction } from '../utils/syncDecisions'
@@ -61,6 +63,7 @@ export function useSync() {
   const isSyncing = ref<boolean>(false)
   const syncError = ref<string | null>(null)
   const isSyncingFromRemote = ref<boolean>(false)
+  const isBootstrapping = ref<boolean>(false)
 
   /**
    * Performs a full sync between the local IndexedDB and the Supabase database.
@@ -855,8 +858,6 @@ export function useSync() {
 
   /** Whether the sync machinery (hooks + realtime) is currently active. */
   let syncInitialized = false
-  /** Guard to prevent concurrent bootstrap attempts. */
-  let bootstrapping = false
 
   /**
    * Tears down all sync listeners (Dexie hooks, Realtime channel,
@@ -873,8 +874,8 @@ export function useSync() {
    * bidirectional sync, then starts listening for future changes.
    */
   async function bootstrapSync() {
-    if (bootstrapping) return
-    bootstrapping = true
+    if (isBootstrapping.value) return
+    isBootstrapping.value = true
 
     try {
       if (!hasEncryptionKey()) {
@@ -891,20 +892,44 @@ export function useSync() {
       const hasLegacyKey = (await getLegacyKey()) !== null
       await queueAllLocalItems(hasLegacyKey)
       await performFullSync()
+
+      const contextsStore = useContextsStore()
+      const existingContexts = await dbOps.getItems<Context>('contexts')
+      if (existingContexts.length === 0) {
+        const { t } = useI18n()
+        const defaultCtx = await contextsStore.addNewContext(
+          t('contexts.defaults.life')
+        )
+        if (defaultCtx) {
+          await contextsStore.setCurrentContext(defaultCtx)
+        }
+      } else if (!contextsStore.currentContext && existingContexts[0]) {
+        await contextsStore.setCurrentContext(existingContexts[0])
+      }
+
       setupSyncHooks()
       subscribeToRemoteChanges()
       syncInitialized = true
     } finally {
-      bootstrapping = false
+      isBootstrapping.value = false
     }
   }
 
-  // Reactively starts sync when both conditions are met (user logged in
-  // and encryption key available). The watchEffect re-runs whenever either
-  // dependency changes, so it naturally handles late key derivation.
-  watchEffect(async () => {
-    if (user.value && !syncInitialized && hasEncryptionKey()) {
-      await bootstrapSync()
+  // Start sync when the user logs in. Because the encryption key may be
+  // stored slightly after the auth state updates (race condition between
+  // the Supabase auth listener and storeKeyInSession), schedule a retry
+  // if the key isn't ready yet — hasEncryptionKey is not reactive.
+  watch(user, async (newUser) => {
+    if (newUser && !syncInitialized) {
+      if (hasEncryptionKey()) {
+        await bootstrapSync()
+      } else {
+        setTimeout(async () => {
+          if (!syncInitialized && hasEncryptionKey()) {
+            await bootstrapSync()
+          }
+        }, 1000)
+      }
     }
   })
 
@@ -917,6 +942,7 @@ export function useSync() {
 
   return {
     isSyncing,
-    syncError
+    syncError,
+    isBootstrapping
   }
 }

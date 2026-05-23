@@ -15,7 +15,7 @@
   --color-context-11: oklch(0.6 0.2 318); /* #fb75bb */
   --color-context-12: oklch(0.64 0.16 348); /* #f5ba26 */
 
-  --ui-primary: var(--color-context-rose);
+  --ui-primary: var(--color-context-01);
   --ui-bg: var(--ui-color-neutral-200);
   --ui-text: var(--ui-color-neutral-900);
 

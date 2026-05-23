@@ -45,7 +45,7 @@ export const useLabelsStore = defineStore('labels', () => {
   async function loadLabels(): Promise<void> {
     labels.value = []
 
-    if (!contextsStore.currentContext) throw Error('No current context')
+    if (!contextsStore.currentContext) return
 
     const loadedLabels = await dbOps.getItemsByContext<Label>(
       'labels',

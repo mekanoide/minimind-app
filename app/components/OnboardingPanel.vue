@@ -1,15 +1,22 @@
 <script lang="ts" setup>
 import { useAppStore } from '../stores/app'
+import { useContextsStore } from '../stores/contexts'
 
 const appStore = useAppStore()
+const contextsStore = useContextsStore()
+const { t } = useI18n()
 
 function handleLogin() {
   appStore.finishOnboarding()
   navigateTo('/auth')
 }
 
-function handleFinishOnboarding() {
+async function handleFinishOnboarding() {
   appStore.finishOnboarding()
+  const ctx = await contextsStore.addNewContext(t('contexts.defaults.life'))
+  if (ctx) {
+    await contextsStore.setCurrentContext(ctx)
+  }
 }
 </script>
 

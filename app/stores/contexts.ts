@@ -10,9 +10,6 @@ const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
 export const useContextsStore = defineStore('contexts', () => {
   const dbOps = useDatabase()
 
-  const nuxtApp = useNuxtApp()
-  const { t } = nuxtApp.$i18n
-
   type ContentType = 'notes' | 'tasks' | 'lists'
 
   const contexts = ref<Context[]>([])
@@ -117,11 +114,7 @@ export const useContextsStore = defineStore('contexts', () => {
         (context: Context) => context.id === selectedContextId
       )
     } else {
-      contexts.value = await getDefaultContexts()
-      currentContext.value = contexts.value[0]
-      if (contexts.value[0]) {
-        storeLastcontextId(contexts.value[0])
-      }
+      currentContext.value = undefined
     }
 
     isInitialized.value = true
@@ -148,46 +141,6 @@ export const useContextsStore = defineStore('contexts', () => {
 
   function getNextAvailablePosition(): number {
     return contexts.value.length
-  }
-
-  /**
-   * Gets the default contexts and creates them in the database if they don't
-   * exist.
-   *
-   * The default contexts are:
-   * - Personal
-   * - Work
-   *
-   * If the contexts don't exist in the database, it creates them and assigns
-   * them a random id and the first two colors of the `DEFAULT_COLORS` array.
-   *
-   * @returns A promise that resolves with an array of Context objects.
-   */
-  async function getDefaultContexts(): Promise<Context[]> {
-    const defaultContexts: Array<{
-      position: number
-      name: string
-      color: string
-    }> = [
-      {
-        position: 1,
-        name: t('contexts.defaults.life'),
-        color: CONTEXT_COLOR_NAMES[0]!
-      }
-    ]
-
-    const result = await tryCatch(() =>
-      Promise.all(
-        defaultContexts.map((context) =>
-          dbOps.addItem('contexts', context as Context)
-        )
-      )
-    )
-    if (!result.ok) {
-      console.error('Failed to create default contexts:', result.error)
-      return []
-    }
-    return result.value as Context[]
   }
 
   /**
