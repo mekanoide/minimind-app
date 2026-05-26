@@ -145,7 +145,7 @@ watch(
       class="w-full"
     >
       <template #pending>
-        <section class="pb-36">
+        <section>
           <VueDraggable
             v-if="pendingTasks.length > 0"
             v-model="pendingTasks"

@@ -5,7 +5,7 @@ import type { Storage } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
 import { Markdown } from 'tiptap-markdown'
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
+import { CustomCodeBlock } from '../utils/editor/extensions/CustomCodeBlock'
 import Typography from '@tiptap/extension-typography'
 import Link from '@tiptap/extension-link'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
@@ -17,6 +17,26 @@ import html from 'highlight.js/lib/languages/xml'
 import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
+import markdownit from 'markdown-it'
+import { DOMParser } from '@tiptap/pm/model'
+
+const mdParser = markdownit({
+  html: true,
+  linkify: true,
+  breaks: false,
+})
+
+const withoutNewLine = (renderer: any) => (...args: any[]) => {
+  const rendered = renderer(...args)
+  if (rendered === '\n') return rendered
+  if (rendered[rendered.length - 1] === '\n') return rendered.slice(0, -1)
+  return rendered
+}
+mdParser.renderer.rules.hardbreak = withoutNewLine(mdParser.renderer.rules.hardbreak)
+mdParser.renderer.rules.softbreak = withoutNewLine(mdParser.renderer.rules.softbreak)
+mdParser.renderer.rules.fence = withoutNewLine(mdParser.renderer.rules.fence)
+mdParser.renderer.rules.code_block = withoutNewLine(mdParser.renderer.rules.code_block)
+mdParser.renderer.renderToken = withoutNewLine(mdParser.renderer.renderToken.bind(mdParser.renderer))
 
 const { placeholder } = defineProps<{
   placeholder?: string
@@ -68,7 +88,7 @@ const editor = useEditor({
     Placeholder.configure({
       placeholder
     }),
-    CodeBlockLowlight.configure({
+    CustomCodeBlock.configure({
       lowlight,
       enableTabIndentation: true,
       tabSize: 2
@@ -95,6 +115,31 @@ const editor = useEditor({
     attributes: {
       spellcheck: 'false',
       class: 'prose h-full focus:outline-none'
+    },
+    handlePaste: (view, event, slice) => {
+      if (!event.clipboardData) return false
+      if (event.shiftKey) return false
+      const vscode = event.clipboardData.getData('vscode-editor-data')
+      if (!vscode) return false
+
+      const text = event.clipboardData.getData('text/plain')
+      if (!text) return false
+
+      const renderedHTML = mdParser.render(text)
+      const dom = document.createElement('div')
+      dom.innerHTML = renderedHTML
+      const parsedSlice = DOMParser.fromSchema(view.state.schema).parseSlice(dom, {
+        preserveWhitespace: true,
+      })
+
+      view.dispatch(
+        view.state.tr
+          .replaceSelection(parsedSlice)
+          .scrollIntoView()
+          .setMeta('paste', true)
+          .setMeta('uiEvent', 'paste')
+      )
+      return true
     }
   },
   onCreate: ({ editor }) => {

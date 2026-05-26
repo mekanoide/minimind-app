@@ -16,18 +16,18 @@ const { isDesktop } = useDeviceType()
   </div>
 
   <!-- Desktop Layout  -->
-  <div v-else class="flex min-h-screen">
+  <div v-else class="min-h-screen">
     <div
       class="fixed top-2 left-2 bottom-2 w-(--sidebar-width) bg-elevated/60 rounded-3xl p-2"
     >
       <SidebarMenu />
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
-    <div class="flex-1 ml-(--sidebar-width) pl-4 flex flex-col">
+    <div class="ml-(--sidebar-width) pl-4 flex flex-col">
       <div class="sticky top-0 px-6 z-30 bg-default/60 backdrop-blur-xl">
         <slot name="subheader" />
       </div>
-      <main class="px-6 bg-default">
+      <main class="p-6 bg-default">
         <slot />
       </main>
     </div>
