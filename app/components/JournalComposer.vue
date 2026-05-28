@@ -18,6 +18,10 @@ function handleSubmit(): void {
   content.value = ''
 }
 
+function handleCancel(): void {
+  content.value = ''
+}
+
 /**
  * Handles keyboard shortcuts for submission.
  * Ctrl+Enter or Cmd+Enter submits the entry.
@@ -32,8 +36,12 @@ function handleKeydown(e: KeyboardEvent): void {
 
 <template>
   <section @keydown="handleKeydown">
-    <MarkdownEditor v-model="content" :placeholder="t('journal.placeholder')" />
-    <footer class="flex gap-2">
+    <MarkdownEditor
+      v-model="content"
+      :placeholder="t('journal.placeholder')"
+      autofocus
+    />
+    <footer v-if="content && content.trim()" class="flex gap-2">
       <UButton
         size="xl"
         :label="t('journal.add')"
@@ -45,7 +53,7 @@ function handleKeydown(e: KeyboardEvent): void {
         variant="outline"
         color="neutral"
         :label="t('cancel')"
-        @click="emit('close')"
+        @click="handleCancel"
       />
     </footer>
   </section>
