@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import type { Storage } from '@tiptap/core'
-/* import { CustomMarkdown } from '@/utils/editor/extensions/CustomMarkdown' */
 import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
 import { Markdown } from 'tiptap-markdown'
@@ -20,42 +19,51 @@ import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import markdownit from 'markdown-it'
 import { DOMParser } from '@tiptap/pm/model'
 
-const mdParser = markdownit({
-  html: true,
-  linkify: true,
-  breaks: false,
-})
+const props = withDefaults(
+  defineProps<{
+    placeholder?: string
+  }>(),
+  {
+    placeholder: ''
+  }
+)
 
-const withoutNewLine = (renderer: any) => (...args: any[]) => {
-  const rendered = renderer(...args)
-  if (rendered === '\n') return rendered
-  if (rendered[rendered.length - 1] === '\n') return rendered.slice(0, -1)
-  return rendered
-}
-mdParser.renderer.rules.hardbreak = withoutNewLine(mdParser.renderer.rules.hardbreak)
-mdParser.renderer.rules.softbreak = withoutNewLine(mdParser.renderer.rules.softbreak)
-mdParser.renderer.rules.fence = withoutNewLine(mdParser.renderer.rules.fence)
-mdParser.renderer.rules.code_block = withoutNewLine(mdParser.renderer.rules.code_block)
-mdParser.renderer.renderToken = withoutNewLine(mdParser.renderer.renderToken.bind(mdParser.renderer))
-
-const { placeholder } = defineProps<{
-  placeholder?: string
-}>()
-
-const editorContainer = useTemplateRef('editorContainer')
 const content = defineModel<string>()
-const isContentLoaded = ref<boolean>(false)
+const editorContainer = useTemplateRef('editorContainer')
 const searchStore = useSearchStore()
 
 const lowlight = createLowlight(all)
-
-const { t, locale } = useI18n()
 
 lowlight.register('html', html)
 lowlight.register('js', js)
 lowlight.register('ts', ts)
 lowlight.register('css', css)
 lowlight.register('python', python)
+
+const mdParser = markdownit({ html: true, linkify: true, breaks: false })
+
+const withoutNewLine =
+  (renderer: any) =>
+  (...args: any[]) => {
+    const rendered = renderer(...args)
+    if (rendered === '\n') return rendered
+    if (rendered[rendered.length - 1] === '\n') return rendered.slice(0, -1)
+    return rendered
+  }
+
+mdParser.renderer.rules.hardbreak = withoutNewLine(
+  mdParser.renderer.rules.hardbreak
+)
+mdParser.renderer.rules.softbreak = withoutNewLine(
+  mdParser.renderer.rules.softbreak
+)
+mdParser.renderer.rules.fence = withoutNewLine(mdParser.renderer.rules.fence)
+mdParser.renderer.rules.code_block = withoutNewLine(
+  mdParser.renderer.rules.code_block
+)
+mdParser.renderer.renderToken = withoutNewLine(
+  mdParser.renderer.renderToken.bind(mdParser.renderer)
+)
 
 interface Markdown {
   getMarkdown: (options?: {
@@ -81,13 +89,9 @@ const editor = useEditor({
   extensions: [
     StarterKit.configure({
       codeBlock: false,
-      undoRedo: {
-        depth: 100
-      }
+      undoRedo: { depth: 100 }
     }),
-    Placeholder.configure({
-      placeholder
-    }),
+    Placeholder.configure({ placeholder: props.placeholder }),
     CustomCodeBlock.configure({
       lowlight,
       enableTabIndentation: true,
@@ -107,16 +111,14 @@ const editor = useEditor({
     CharacterCount,
     Typography,
     TaskList,
-    TaskItem.configure({
-      nested: true
-    })
+    TaskItem.configure({ nested: true })
   ],
   editorProps: {
     attributes: {
       spellcheck: 'false',
       class: 'prose h-full focus:outline-none'
     },
-    handlePaste: (view, event, slice) => {
+    handlePaste: (view, event) => {
       if (!event.clipboardData) return false
       if (event.shiftKey) return false
       const vscode = event.clipboardData.getData('vscode-editor-data')
@@ -128,9 +130,10 @@ const editor = useEditor({
       const renderedHTML = mdParser.render(text)
       const dom = document.createElement('div')
       dom.innerHTML = renderedHTML
-      const parsedSlice = DOMParser.fromSchema(view.state.schema).parseSlice(dom, {
-        preserveWhitespace: true,
-      })
+      const parsedSlice = DOMParser.fromSchema(view.state.schema).parseSlice(
+        dom,
+        { preserveWhitespace: true }
+      )
 
       view.dispatch(
         view.state.tr
@@ -151,9 +154,6 @@ const editor = useEditor({
   }
 })
 
-/**
- * Syncs external model changes (e.g. clearing after submit) into tiptap.
- */
 watch(content, (newValue) => {
   if (!editor.value) return
   const currentMarkdown = (
@@ -164,60 +164,6 @@ watch(content, (newValue) => {
   }
 })
 
-const textOptions = [
-  {
-    label: t('editor.normal_text'),
-    value: 'normal',
-    icon: 'i-mingcute-text-line',
-    onClick: () => {
-      editor.value?.chain().focus().setParagraph().run()
-    }
-  },
-  {
-    label: t('editor.headings.h1'),
-    value: 'h1',
-    icon: 'i-mingcute-heading-1-line',
-    onClick: () => {
-      editor.value?.chain().focus().toggleHeading({ level: 1 }).run()
-    }
-  },
-  {
-    label: t('editor.headings.h2'),
-    value: 'h2',
-    icon: 'i-mingcute-heading-2-line',
-    onClick: () => {
-      editor.value?.chain().focus().toggleHeading({ level: 2 }).run()
-    }
-  },
-  {
-    label: t('editor.headings.h3'),
-    value: 'h3',
-    icon: 'i-mingcute-heading-3-line',
-    onClick: () => {
-      editor.value?.chain().focus().toggleHeading({ level: 3 }).run()
-    }
-  }
-]
-
-const textValue = ref<string>('normal')
-
-const characters = computed(() => {
-  return new Intl.NumberFormat(locale.value).format(
-    editor.value?.storage.characterCount.characters() as number
-  )
-})
-
-const words = computed(() => {
-  return new Intl.NumberFormat(locale.value).format(
-    editor.value?.storage.characterCount.words() as number
-  )
-})
-
-watch(textValue, () => {
-  textOptions.find((item) => item.value === textValue.value)?.onClick()
-})
-
-// Search
 watch(
   () => searchStore.searchTerm,
   (term) => {
@@ -253,9 +199,6 @@ function handleSearchKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
-  nextTick(() => {
-    isContentLoaded.value = true
-  })
   document.addEventListener('keydown', handleSearchKeydown)
 })
 
@@ -268,7 +211,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="editorContainer">
-    <!-- Editor -->
     <EditorContent :editor="editor" />
     <ResponsiveBubbleMenu
       v-if="editor"

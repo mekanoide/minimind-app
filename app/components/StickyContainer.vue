@@ -3,6 +3,10 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+const { dismissible } = defineProps<{
+  dismissible?: boolean
+}>()
+
 const toolbarBottom = ref(0)
 const container = useTemplateRef<HTMLElement>('container')
 
@@ -33,7 +37,7 @@ onMounted(() => {
   <Teleport to="body">
     <div
       class="fixed inset-0 bg-neutral-200/20 dark:bg-neutral-900/20"
-      @click.stop="emit('close')"
+      @click.stop="dismissible && emit('close')"
     />
     <Transition name="slide" appear>
       <section

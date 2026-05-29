@@ -20,6 +20,7 @@ function handleSubmit(): void {
 
 function handleCancel(): void {
   content.value = ''
+  emit('close')
 }
 
 /**
@@ -41,7 +42,7 @@ function handleKeydown(e: KeyboardEvent): void {
       :placeholder="t('journal.placeholder')"
       autofocus
     />
-    <footer v-if="content && content.trim()" class="flex gap-2">
+    <footer class="flex gap-2">
       <UButton
         size="xl"
         :label="t('journal.add')"

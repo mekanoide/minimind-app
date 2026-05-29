@@ -8,6 +8,8 @@ definePageMeta({
   layout: false
 })
 
+const { isDesktop } = useDeviceType()
+
 const { t, locale } = useI18n()
 const entriesStore = useEntriesStore()
 const searchStore = useSearchStore()
@@ -16,6 +18,7 @@ const searchStore = useSearchStore()
 const editingEntryId = ref<string | null>(null)
 const editingContent = ref('')
 const originalEntryContent = ref('')
+const isShowingComposer = ref<boolean>(false)
 
 // --- Filters ---
 const selectedDates = shallowRef<DateValue[] | undefined>([])
@@ -213,12 +216,21 @@ async function handleCancelEditing(): Promise<void> {
 
 // --- Entry actions ---
 
+function handleAddEntry(): void {
+  isShowingComposer.value = true
+}
+
+function handleCloseComposer(): void {
+  isShowingComposer.value = false
+}
+
 /**
  * Creates a new journal entry and scrolls to bottom.
  * @param content - The markdown content for the new entry
  */
 async function handleSubmitEntry(content: string): Promise<void> {
   await entriesStore.addEntry(content)
+  isShowingComposer.value = false
 }
 
 /**
@@ -289,14 +301,20 @@ async function handleDeleteEntry(id: string): Promise<void> {
             </template>
           </UPopover>
         </template>
+        <template #right>
+          <UButton
+            v-if="isDesktop"
+            icon="i-mingcute-diary-line"
+            size="xl"
+            class="px-6"
+            :label="$t('journal.add')"
+            @click="handleAddEntry"
+          />
+        </template>
       </DashboardHeader>
     </template>
 
-    <div class="mx-auto space-y-4" style="width: min(100%, 88ch)">
-      <JournalComposer
-        @submit="handleSubmitEntry"
-        @close="handleCloseComposer"
-      />
+    <div class="mx-auto" style="width: min(100%, 88ch)">
       <!-- Empty state -->
       <EmptyNotice
         v-if="entriesStore.entries.length === 0"
@@ -331,11 +349,23 @@ async function handleDeleteEntry(id: string): Promise<void> {
       </div>
     </div>
     <!-- New entry composer -->
-    <!--     <ResponsiveDialog v-model="isShowingComposer" @close="handleCloseComposer">
+    <ResponsiveDialog
+      v-model="isShowingComposer"
+      :dismissible="false"
+      @close="handleCloseComposer"
+    >
       <JournalComposer
         @submit="handleSubmitEntry"
         @close="handleCloseComposer"
       />
-    </ResponsiveDialog> -->
+    </ResponsiveDialog>
+    <template #button>
+      <AddButton
+        v-if="!isDesktop"
+        icon="i-mingcute-diary-line"
+        :label="$t('journal.add')"
+        @add="handleAddEntry"
+      />
+    </template>
   </NuxtLayout>
 </template>
