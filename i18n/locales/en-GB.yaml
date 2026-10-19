@@ -128,6 +128,22 @@ settings:
   revoke_session_description: This device will be signed out and will need to re-authenticate.
   revoke_session_success: Session revoked
   no_sessions: No active sessions
+  convert_account: Convert to email account
+  convert_account_description: Your account still uses the old seed authentication. Convert it to sign in with your email and a six-word passphrase.
+  convert_account_cta: Convert account
+  convert_email_description: Enter the email address you want to use to sign in. We will send you a confirmation link.
+  convert_email_request: Send confirmation
+  convert_email_sent: We sent a confirmation link to {email}. Open it and then come back here.
+  convert_email_check: I have confirmed my email
+  convert_email_change: Use another email
+  convert_email_not_confirmed: We could not confirm your email yet. Open the link in your inbox and try again.
+  convert_email_taken: That email is already used by another account.
+  convert_email_error: We could not request the email change. Please try again.
+  convert_passphrase_description: These six words will unlock your data on a new device. Keep them safe; we cannot recover them.
+  convert_finish: Finish conversion
+  convert_done: Your account now signs in with email and a one-time code.
+  convert_continue_locally: Log out and continue locally
+  convert_finalize_error: We could not finish the conversion. Please try again.
 
 auth:
   login: Sign in

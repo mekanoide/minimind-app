@@ -128,6 +128,22 @@ settings:
   revoke_session_description: Este dispositivo cerrará sesión y necesitará volver a autenticarse.
   revoke_session_success: Sesión revocada
   no_sessions: No hay sesiones activas
+  convert_account: Convertir a cuenta de correo
+  convert_account_description: Tu cuenta todavía usa la autenticación antigua con frase semilla. Conviértela para acceder con tu correo y una frase de recuperación de seis palabras.
+  convert_account_cta: Convertir cuenta
+  convert_email_description: Introduce el correo con el que quieres acceder. Te enviaremos un enlace de confirmación.
+  convert_email_request: Enviar confirmación
+  convert_email_sent: Hemos enviado un enlace de confirmación a {email}. Ábrelo y vuelve aquí.
+  convert_email_check: He confirmado mi correo
+  convert_email_change: Usar otro correo
+  convert_email_not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
+  convert_email_taken: Ese correo ya lo usa otra cuenta.
+  convert_email_error: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
+  convert_passphrase_description: Estas seis palabras desbloquearán tus datos en un dispositivo nuevo. Guárdalas; no podemos recuperarlas.
+  convert_finish: Terminar conversión
+  convert_done: Tu cuenta ya accede con correo y un código de un solo uso.
+  convert_continue_locally: Cerrar sesión y continuar en local
+  convert_finalize_error: No hemos podido terminar la conversión. Inténtalo de nuevo.
 
 auth:
   login: Entrar
