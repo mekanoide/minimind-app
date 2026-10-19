@@ -1,3 +1,17 @@
+import type { AccountSupabaseClient } from '~/services/account'
+import {
+  requestEmailOtp,
+  verifyEmailOtp,
+  isSeedAccount as checkSeedAccount,
+  setupAccountKey,
+  unlockAccount as unlockAccountService,
+  rewrapDekForConversion,
+  requestAccountEmailChange,
+  isEmailChangeConfirmed,
+  finalizeAccountConversion
+} from '~/services/account'
+import { clearPassphraseKey } from '~/utils/passphrase-cache'
+
 /**
  * Composable for anonymous authentication via seed phrase with key wrapping.
  *
@@ -18,6 +32,7 @@
  */
 export function useAuth() {
   const supabase = useSupabaseClient()
+  const accountClient = supabase as unknown as AccountSupabaseClient
   const user = useSupabaseUser()
 
   /**
@@ -146,6 +161,93 @@ export function useAuth() {
     return migrateLegacyAccount(legacyKey, wrapperKey)
   }
 
+  async function requireUserId(): Promise<string> {
+    const { data } = await supabase.auth.getUser()
+    const id = data?.user?.id
+    if (!id) throw new Error('No authenticated user')
+    return id
+  }
+
+  /**
+   * Sends the email OTP. `shouldCreateUser` distinguishes sign-up from
+   * sign-in so a mistyped address does not silently create an empty account.
+   */
+  async function requestOtp(email: string, shouldCreateUser = true) {
+    return requestEmailOtp(accountClient, email, shouldCreateUser)
+  }
+
+  /**
+   * Verifies the emailed OTP and creates the session. The caller must then
+   * set up the account key (new user) or unlock it (returning user).
+   */
+  async function verifyOtp(email: string, token: string) {
+    return verifyEmailOtp(accountClient, email, token)
+  }
+
+  /**
+   * Whether the signed-in account still uses the seed auth model and must be
+   * converted before the seed path can be removed.
+   */
+  async function isSeedAccount() {
+    return checkSeedAccount(accountClient)
+  }
+
+  /**
+   * Creates the DEK for a freshly authenticated account and stores it
+   * passphrase-wrapped on the server. Returns the passphrase-wrapped DEK.
+   */
+  async function setupNewAccount(passphrase: string) {
+    const { storeKeyInSession } = useEncryption()
+    const dek = await setupAccountKey(
+      accountClient,
+      await requireUserId(),
+      passphrase
+    )
+    await storeKeyInSession(dek)
+    return dek
+  }
+
+  /**
+   * Unlocks the account DEK with the passphrase or the cached device key.
+   */
+  async function unlockAccount(passphrase?: string) {
+    const { storeKeyInSession } = useEncryption()
+    const dek = await unlockAccountService(accountClient, passphrase)
+    await storeKeyInSession(dek)
+    return dek
+  }
+
+  /**
+   * Conversion step 1: ask Supabase to change the derived anonymous email to
+   * the real one. The change is confirmed by email.
+   */
+  async function requestEmailChange(email: string) {
+    return requestAccountEmailChange(accountClient, email)
+  }
+
+  async function isEmailConfirmed(email: string) {
+    return isEmailChangeConfirmed(accountClient, email)
+  }
+
+  /**
+   * Conversion step 2: re-wrap the DEK currently in the session under the new
+   * passphrase and clear the derived password so the account becomes
+   * OTP-only. Content is not re-encrypted.
+   */
+  async function finalizeConversion(passphrase: string) {
+    const { getKeyFromSession } = useEncryption()
+    const dek = await getKeyFromSession()
+    if (!dek) throw new Error('Encryption key not available')
+
+    await rewrapDekForConversion(
+      accountClient,
+      await requireUserId(),
+      dek,
+      passphrase
+    )
+    return finalizeAccountConversion(accountClient)
+  }
+
   /**
    * Signs out the current user and wipes all local key material.
    * Sync hooks and realtime subscriptions are cleaned up reactively by `useSync`
@@ -157,6 +259,7 @@ export function useAuth() {
     clearEncryptionKey()
     clearLegacyKey()
     clearCachedWrappedKey()
+    await clearPassphraseKey()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
@@ -185,6 +288,7 @@ export function useAuth() {
     clearEncryptionKey()
     clearLegacyKey()
     clearCachedWrappedKey()
+    await clearPassphraseKey()
 
     await supabase.auth.signOut()
   }
@@ -192,6 +296,14 @@ export function useAuth() {
   return {
     user,
     authenticate,
+    requestOtp,
+    verifyOtp,
+    isSeedAccount,
+    setupNewAccount,
+    unlockAccount,
+    requestEmailChange,
+    isEmailConfirmed,
+    finalizeConversion,
     signOut,
     deleteAccount
   }
