@@ -245,7 +245,16 @@ export function useAuth() {
       dek,
       passphrase
     )
-    return finalizeAccountConversion(accountClient)
+    const result = await finalizeAccountConversion(accountClient)
+
+    if (!result.error) {
+      const { clearLegacyKey } = useEncryption()
+      const { clearCachedWrappedKey } = useKeyWrapping()
+      clearLegacyKey()
+      clearCachedWrappedKey()
+    }
+
+    return result
   }
 
   /**
