@@ -178,6 +178,94 @@ export async function decryptWithPassphrase(
   return new TextDecoder().decode(plainBuffer)
 }
 
+/** Byte length of the random salt used to derive a passphrase wrapping key. */
+const PASSPHRASE_SALT_BYTES = 16
+
+/**
+ * Derives the AES-KW key that wraps the Data Encryption Key from a passphrase.
+ * @param passphrase - The app-generated six-word passphrase.
+ * @param salt - Per-account random salt stored alongside the wrapped key.
+ */
+export async function derivePassphraseKey(
+  passphrase: string,
+  salt: BufferSource
+): Promise<CryptoKey> {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  )
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-KW', length: 256 },
+    false,
+    ['wrapKey', 'unwrapKey']
+  )
+}
+
+/**
+ * Wraps the Data Encryption Key with a key derived from the passphrase.
+ * Returns a payload in the format `saltBase64.wrappedKeyBase64`.
+ */
+export async function wrapDekWithPassphrase(
+  dek: CryptoKey,
+  passphrase: string
+): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(PASSPHRASE_SALT_BYTES))
+  const wrappingKey = await derivePassphraseKey(passphrase, salt)
+  const wrapped = await crypto.subtle.wrapKey('raw', dek, wrappingKey, 'AES-KW')
+  return `${arrayBufferToBase64(salt)}.${arrayBufferToBase64(wrapped)}`
+}
+
+/**
+ * Recovers the Data Encryption Key from a passphrase-wrapped payload.
+ */
+export async function unwrapDekWithPassphrase(
+  wrapped: string,
+  passphrase: string
+): Promise<CryptoKey> {
+  const { saltB64 } = splitWrappedKey(wrapped)
+  const wrappingKey = await derivePassphraseKey(
+    passphrase,
+    base64ToArrayBuffer(saltB64)
+  )
+  return unwrapDekWithWrappingKey(wrapped, wrappingKey)
+}
+
+/**
+ * Recovers the Data Encryption Key with an already-derived wrapping key
+ * (e.g. the one cached on the device), avoiding a second PBKDF2 derivation.
+ */
+export async function unwrapDekWithWrappingKey(
+  wrapped: string,
+  wrappingKey: CryptoKey
+): Promise<CryptoKey> {
+  const { wrappedKeyB64 } = splitWrappedKey(wrapped)
+  return crypto.subtle.unwrapKey(
+    'raw',
+    base64ToArrayBuffer(wrappedKeyB64),
+    wrappingKey,
+    'AES-KW',
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt', 'decrypt']
+  )
+}
+
+function splitWrappedKey(wrapped: string): {
+  saltB64: string
+  wrappedKeyB64: string
+} {
+  const parts = wrapped.split('.')
+  if (parts.length !== 2) {
+    throw new Error('Invalid passphrase-wrapped key format')
+  }
+  return { saltB64: parts[0]!, wrappedKeyB64: parts[1]! }
+}
+
 /** Fixed salt for recovery ID derivation — must never change. */
 const RECOVERY_ID_SALT = 'minimind-recovery-id'
 
