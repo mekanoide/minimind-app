@@ -145,8 +145,14 @@ export async function isSeedAccount(
   const email = data?.user?.email ?? ''
   if (email.endsWith(SEED_EMAIL_SUFFIX)) return true
 
-  const row = await fetchUserKey(client)
-  return row !== null && row.key_version < OTP_KEY_VERSION
+  try {
+    const row = await fetchUserKey(client)
+    return row !== null && row.key_version < OTP_KEY_VERSION
+  } catch {
+    // The key table may be unavailable during a partial rollout; not a seed
+    // account is the safe default (the prompt simply does not open).
+    return false
+  }
 }
 
 /**

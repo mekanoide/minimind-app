@@ -17,7 +17,12 @@ export function useConversionPrompt() {
   const auth = useAuth()
 
   async function refresh(): Promise<boolean> {
-    needsConversion.value = user.value ? await auth.isSeedAccount() : false
+    try {
+      needsConversion.value = user.value ? await auth.isSeedAccount() : false
+    } catch (error) {
+      console.error('[account-conversion] Could not check account type:', error)
+      needsConversion.value = false
+    }
     return needsConversion.value
   }
 
