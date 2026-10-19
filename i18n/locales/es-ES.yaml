@@ -131,9 +131,29 @@ settings:
 
 auth:
   login: Entrar
-  login_description: Si ya tienes cuenta, accede con tu frase guardada.
-  new_account: Nueva cuenta
-  new_account_description: Crea una cuenta anónima para sincronizar tus datos en la nube. No necesitamos tu correo ni ningún dato personal, solo genera y guarda una frase.
+  login_description: Accede con tu correo electrónico. Te enviaremos un código de un solo uso.
+  new_account: Crear cuenta
+  new_account_description: Crea una cuenta con tu correo electrónico. Te enviaremos un código de un solo uso para acceder.
+  email: Correo electrónico
+  email_placeholder: "tu{'@'}ejemplo.com"
+  send_code: Enviar código
+  code: Código de verificación
+  code_placeholder: Código de 6 dígitos
+  code_sent: Hemos enviado un código a {email}.
+  verify: Verificar
+  use_other_email: Usar otro correo
+  passphrase_title: Guarda tu frase de recuperación
+  passphrase_description: Escribe estas seis palabras y guárdalas en un lugar seguro. Las necesitarás para desbloquear tus datos en un dispositivo nuevo. No podemos recuperarlas por ti.
+  passphrase_label: Frase de recuperación
+  passphrase_placeholder: Introduce tus seis palabras separadas por espacios...
+  passphrase_copied: Frase de recuperación copiada al portapapeles
+  saved_passphrase_checkbox: He guardado mi frase de recuperación
+  unlock_title: Desbloquea tus datos
+  unlock_description: Este dispositivo todavía no tiene tu clave. Introduce tus seis palabras para desbloquear tus datos.
+  unlock: Desbloquear
+  legacy_seed_toggle: ¿Usas una cuenta antigua con frase semilla?
+  legacy_seed_description: Accede con tus 12 palabras para convertirla en una cuenta de correo.
+  conversion_required: Esta cuenta todavía usa la autenticación antigua con frase semilla. Accede con tu frase semilla para convertirla.
   existing_account: Tengo una frase semilla
   generate_phrase: Generar frase semilla
   enter_seed: Introduce tus 12 palabras separadas por espacios...
@@ -150,6 +170,12 @@ auth:
   error: Error
   success: Correcto
   errors:
+    invalid_email: Introduce una dirección de correo válida.
+    invalid_code: El código no es válido o ha caducado.
+    code_required: Introduce el código que te hemos enviado.
+    passphrase_required: Introduce tu frase de recuperación para desbloquear este dispositivo.
+    invalid_passphrase: Esa frase de recuperación no es válida. Comprueba las seis palabras.
+    wrong_passphrase: Esa frase de recuperación no desbloquea esta cuenta.
     invalid_phrase: Frase no reconocida. Comprueba las 12 palabras e inténtalo de nuevo.
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet

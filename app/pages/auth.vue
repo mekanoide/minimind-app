@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
+import {
+  generatePassphrase,
+  validatePassphrase
+} from '~/utils/passphrase'
 
 definePageMeta({
   layout: 'headerless'
@@ -10,232 +14,456 @@ const auth = useAuth()
 const seed = useSeed()
 const toast = useToast()
 
+type Mode = 'signin' | 'create'
+type Step = 'email' | 'code' | 'unlock' | 'passphrase'
+
+const mode = ref<Mode>('signin')
+const step = ref<Step>('email')
 const isLoading = ref(false)
 
-// New account state
-const generatedSeed = ref('')
-const hasSavedSeed = ref(false)
+const email = ref('')
+const code = ref('')
+const passphraseInput = ref('')
+const generatedPassphrase = ref('')
+const hasSavedPassphrase = ref(false)
 
-// Existing account state
+// Legacy seed sign-in (unconverted accounts).
 const seedInput = ref('')
 const isSeedValid = ref(false)
-
-// Recovery state
 const showRecovery = ref(false)
+const showLegacySeed = ref(false)
 
-async function handleGenerateSeed() {
-  generatedSeed.value = await seed.generateSeed()
-  hasSavedSeed.value = false
+const tabs = computed(() => [
+  { label: t('auth.login'), value: 'signin', slot: 'signin' },
+  { label: t('auth.new_account'), value: 'create', slot: 'create' }
+])
+
+function resetFlow() {
+  step.value = 'email'
+  code.value = ''
+  passphraseInput.value = ''
+  generatedPassphrase.value = ''
+  hasSavedPassphrase.value = false
 }
 
-function validate(): FormError[] {
-  const errors: FormError[] = []
+watch(mode, resetFlow)
 
-  if (seedInput.value.trim().split(/\s+/).length !== 12) {
-    errors.push({ name: 'phrase', message: t('auth.invalid_seed') })
+watch(seedInput, async (value) => {
+  const wordCount = value.trim().split(/\s+/).length
+  isSeedValid.value =
+    wordCount === 12 ? await seed.validateSeed(value) : false
+})
+
+function validateEmail(): FormError[] {
+  const errors: FormError[] = []
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+    errors.push({ name: 'email', message: t('auth.errors.invalid_email') })
   }
   return errors
 }
 
-async function handleCopySeed() {
-  await navigator.clipboard.writeText(generatedSeed.value)
-  toast.add({
-    title: t('auth.seed_copied'),
-    icon: 'i-mingcute-check-line'
-  })
-}
-
-watch(seedInput, async (value) => {
-  if (value.trim().split(/\s+/).length === 12) {
-    isSeedValid.value = await seed.validateSeed(value)
-  } else {
-    isSeedValid.value = false
-  }
-})
-
-async function handleAuthenticate(seedPhrase: string, allowSignUp = true) {
+async function handleSendCode() {
   if (isLoading.value) return
+  if (validateEmail().length > 0) return
+
   isLoading.value = true
-  const { error } = await auth.authenticate(seedPhrase, allowSignUp)
+  const { error } = await auth.requestOtp(
+    email.value.trim(),
+    mode.value === 'create'
+  )
   isLoading.value = false
 
   if (error) {
+    showError(error)
+    return
+  }
+  step.value = 'code'
+}
+
+async function handleVerifyCode() {
+  if (isLoading.value) return
+  if (code.value.trim().length === 0) {
     toast.add({
       title: t('auth.error'),
-      description: getAuthErrorMessage(error),
+      description: t('auth.errors.code_required'),
       color: 'error',
-      icon: 'i-heroicons-exclamation-circle'
+      icon: 'i-mingcute-warning-line'
     })
     return
   }
 
+  isLoading.value = true
+  const { error } = await auth.verifyOtp(email.value.trim(), code.value.trim())
+
+  if (error) {
+    isLoading.value = false
+    showError(error)
+    return
+  }
+
+  await resolveAfterVerification()
+  isLoading.value = false
+}
+
+async function resolveAfterVerification() {
+  const result = await tryUnlock()
+
+  if (result === 'unlocked') {
+    navigateTo('/')
+    return
+  }
+  if (result === 'passphrase_required') {
+    step.value = 'unlock'
+    return
+  }
+  if (result === 'conversion_required') {
+    showMessage(t('auth.conversion_required'))
+    return
+  }
+
+  // No wrapped key yet: this is a brand-new account.
+  generatedPassphrase.value = await generatePassphrase()
+  hasSavedPassphrase.value = false
+  step.value = 'passphrase'
+}
+
+async function tryUnlock(): Promise<
+  'unlocked' | 'passphrase_required' | 'conversion_required' | 'error'
+> {
+  try {
+    await auth.unlockAccount()
+    return 'unlocked'
+  } catch (e) {
+    const message = (e as { message?: string }).message ?? ''
+    if (message.includes('passphrase_required')) return 'passphrase_required'
+    if (message.includes('seed_account_requires_conversion')) {
+      return 'conversion_required'
+    }
+    if (message.includes('No wrapped key')) return 'error'
+    showError(message)
+    return 'error'
+  }
+}
+
+async function handleUnlock() {
+  if (isLoading.value) return
+  if (!(await validatePassphrase(passphraseInput.value))) {
+    showMessage(t('auth.errors.invalid_passphrase'))
+    return
+  }
+
+  isLoading.value = true
+  try {
+    await auth.unlockAccount(passphraseInput.value.trim().toLowerCase())
+    navigateTo('/')
+  } catch {
+    showMessage(t('auth.errors.wrong_passphrase'))
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function handleSetupPassphrase() {
+  if (isLoading.value || !hasSavedPassphrase.value) return
+
+  isLoading.value = true
+  try {
+    await auth.setupNewAccount(generatedPassphrase.value)
+    navigateTo('/')
+  } catch (e) {
+    showError((e as { message?: string }).message ?? '')
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function handleCopyPassphrase() {
+  await navigator.clipboard.writeText(generatedPassphrase.value)
+  toast.add({
+    title: t('auth.passphrase_copied'),
+    icon: 'i-mingcute-check-line'
+  })
+}
+
+async function handleSeedLogin() {
+  if (isLoading.value || !isSeedValid.value) return
+
+  isLoading.value = true
+  const { error } = await auth.authenticate(seedInput.value, false)
+  isLoading.value = false
+
+  if (error) {
+    showError(error)
+    return
+  }
   navigateTo('/')
 }
 
-function getAuthErrorMessage(error: unknown): string {
-  if (!error) return t('auth.errors.unknown_error')
-
-  const errorMessage =
-    (error as { message?: string }).message?.toLowerCase() || ''
-
-  if (errorMessage.includes('invalid_phrase')) {
-    return t('auth.errors.invalid_phrase')
-  }
-  if (errorMessage.includes('too many requests')) {
-    return t('auth.errors.too_many_requests')
-  }
-  if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-    return t('auth.errors.network_error')
-  }
-  if (errorMessage.includes('email not confirmed')) {
-    return t('auth.errors.email_not_confirmed')
-  }
-  if (errorMessage.includes('key_unwrap_failed')) {
-    return t('auth.errors.key_unwrap_failed')
-  }
-  if (errorMessage.includes('seed_mismatch')) {
-    return t('auth.errors.seed_mismatch')
-  }
-
-  console.error('[auth] Unhandled error:', error)
-  return t('auth.errors.unknown_error')
-}
-
-/**
- * Handles a recovered seed from the RecoveryDialog.
- * Auto-fills the login form and authenticates.
- */
 function handleRecoveredSeed(recoveredSeed: string) {
   seedInput.value = recoveredSeed
   isSeedValid.value = true
-  handleAuthenticate(recoveredSeed)
+  handleSeedLogin()
 }
 
-const tabs = [
-  {
-    slot: 'existing' as const,
-    label: t('auth.login')
-  },
-  {
-    slot: 'new' as const,
-    label: t('auth.new_account')
+function showMessage(description: string) {
+  toast.add({
+    title: t('auth.error'),
+    description,
+    color: 'error',
+    icon: 'i-mingcute-warning-line'
+  })
+}
+
+function showError(error: unknown) {
+  const message =
+    typeof error === 'string'
+      ? error.toLowerCase()
+      : ((error as { message?: string }).message?.toLowerCase() ?? '')
+
+  if (message.includes('rate') || message.includes('too many')) {
+    showMessage(t('auth.errors.too_many_requests'))
+  } else if (message.includes('expired') || message.includes('invalid')) {
+    showMessage(t('auth.errors.invalid_code'))
+  } else if (message.includes('network') || message.includes('fetch')) {
+    showMessage(t('auth.errors.network_error'))
+  } else if (message.includes('passphrase_required')) {
+    showMessage(t('auth.errors.passphrase_required'))
+  } else {
+    console.error('[auth] Unhandled error:', error)
+    showMessage(t('auth.errors.unknown_error'))
   }
-]
+}
 </script>
 
 <template>
-  <div class="px-4 py-8 w-full max-w-lg mx-auto">
+  <main class="px-4 py-8 w-full max-w-lg mx-auto">
     <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
     </NuxtLink>
-    <UTabs :items="tabs" size="xl" variant="pill">
-      <template #new>
-        <h2 class="text-xl font-bold mt-8 mb-2">
-          {{ $t('auth.new_account') }}
-        </h2>
-        <!-- Generate seed -->
-        <div v-if="!generatedSeed" class="space-y-8">
-          <p>
-            {{ $t('auth.new_account_description') }}
-          </p>
-          <UButton
-            size="xl"
-            color="primary"
-            variant="solid"
-            class="w-full"
-            :label="$t('auth.generate_phrase')"
-            icon="i-mingcute-key-2-line"
-            @click="handleGenerateSeed"
-          />
-          <footer class="flex justify-center gap-4">
-            <ULink to="/terms" target="_blank" class="text-primary underline">
-              {{ $t('terms.link') }}
-            </ULink>
-            <ULink to="/privacy" target="_blank" class="text-primary underline">
-              {{ $t('privacy.link') }}
-            </ULink>
-          </footer>
-        </div>
-        <!-- Copy seed -->
-        <div v-else class="space-y-8">
-          <p>
-            {{ $t('auth.seed_warning') }}
-          </p>
-          <div
-            class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl"
-          >
-            <div class="text-xl font-bold text-primary">
-              {{ generatedSeed }}
-            </div>
 
-            <UButton
-              variant="ghost"
-              color="primary"
-              icon="i-mingcute-copy-2-line"
-              size="lg"
-              :aria-label="$t('auth.copy')"
-              @click="handleCopySeed"
-            />
-          </div>
-          <label class="flex gap-2 items-center">
-            <UCheckbox v-model="hasSavedSeed" size="xl" />
-            {{ $t('auth.saved_seed_checkbox') }}
-          </label>
-          <UButton
-            block
-            size="xl"
-            :label="$t('auth.continue')"
-            :loading="isLoading"
-            :disabled="!hasSavedSeed"
-            @click="handleAuthenticate(generatedSeed)"
-          />
-        </div>
-      </template>
-      <template #existing>
-        <h2 class="text-xl font-bold mt-8 mb-2">
-          {{ $t('auth.login') }}
-        </h2>
-        <div class="space-y-8">
-          <p>{{ $t('auth.login_description') }}</p>
-          <UForm
-            autocomplete="off"
-            :validate="validate"
-            @submit="handleAuthenticate(seedInput, false)"
-          >
-            <UFormField name="phrase">
-              <UTextarea
-                v-model="seedInput"
-                :placeholder="$t('auth.enter_seed')"
+    <UTabs v-model="mode" :items="tabs" size="xl" variant="pill">
+      <template #signin>
+        <section class="space-y-8 mt-8">
+          <h1 class="text-xl font-bold">{{ $t('auth.login') }}</h1>
+
+          <form v-if="step === 'email'" class="space-y-6" @submit.prevent="handleSendCode">
+            <p>{{ $t('auth.login_description') }}</p>
+            <UFormField name="email" :label="$t('auth.email')">
+              <UInput
+                v-model="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
                 size="xl"
-                :rows="3"
-                :maxrows="6"
                 class="w-full"
-                autoresize
-                @keydown.enter="handleAuthenticate(seedInput, false)"
+                :placeholder="$t('auth.email_placeholder')"
               />
             </UFormField>
             <UButton
               block
               size="xl"
               type="submit"
-              class="mt-8"
-              :label="$t('auth.login')"
+              :label="$t('auth.send_code')"
               :loading="isLoading"
-              :disabled="!isSeedValid"
             />
-          </UForm>
-          <UButton
-            variant="link"
-            color="primary"
-            class="mt-4 w-full justify-center"
-            :label="$t('auth.recover')"
-            @click="showRecovery = true"
-          />
-        </div>
+          </form>
+
+          <form v-else-if="step === 'code'" class="space-y-6" @submit.prevent="handleVerifyCode">
+            <p>{{ $t('auth.code_sent', { email }) }}</p>
+            <UFormField name="code" :label="$t('auth.code')">
+              <UInput
+                v-model="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                size="xl"
+                class="w-full"
+                :placeholder="$t('auth.code_placeholder')"
+              />
+            </UFormField>
+            <UButton
+              block
+              size="xl"
+              type="submit"
+              :label="$t('auth.verify')"
+              :loading="isLoading"
+            />
+            <UButton
+              variant="link"
+              color="primary"
+              class="w-full justify-center"
+              :label="$t('auth.use_other_email')"
+              @click="resetFlow"
+            />
+          </form>
+
+          <form v-else-if="step === 'unlock'" class="space-y-6" @submit.prevent="handleUnlock">
+            <h2 class="text-lg font-bold">{{ $t('auth.unlock_title') }}</h2>
+            <p>{{ $t('auth.unlock_description') }}</p>
+            <UFormField name="passphrase" :label="$t('auth.passphrase_label')">
+              <UTextarea
+                v-model="passphraseInput"
+                size="xl"
+                :rows="2"
+                class="w-full"
+                autoresize
+                :placeholder="$t('auth.passphrase_placeholder')"
+              />
+            </UFormField>
+            <UButton
+              block
+              size="xl"
+              type="submit"
+              :label="$t('auth.unlock')"
+              :loading="isLoading"
+            />
+          </form>
+        </section>
+      </template>
+
+      <template #create>
+        <section class="space-y-8 mt-8">
+          <h1 class="text-xl font-bold">{{ $t('auth.new_account') }}</h1>
+
+          <form v-if="step === 'email'" class="space-y-6" @submit.prevent="handleSendCode">
+            <p>{{ $t('auth.new_account_description') }}</p>
+            <UFormField name="email" :label="$t('auth.email')">
+              <UInput
+                v-model="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                size="xl"
+                class="w-full"
+                :placeholder="$t('auth.email_placeholder')"
+              />
+            </UFormField>
+            <UButton
+              block
+              size="xl"
+              type="submit"
+              :label="$t('auth.send_code')"
+              :loading="isLoading"
+            />
+            <footer class="flex justify-center gap-4">
+              <ULink to="/terms" target="_blank" class="text-primary underline">
+                {{ $t('terms.link') }}
+              </ULink>
+              <ULink to="/privacy" target="_blank" class="text-primary underline">
+                {{ $t('privacy.link') }}
+              </ULink>
+            </footer>
+          </form>
+
+          <form v-else-if="step === 'code'" class="space-y-6" @submit.prevent="handleVerifyCode">
+            <p>{{ $t('auth.code_sent', { email }) }}</p>
+            <UFormField name="code" :label="$t('auth.code')">
+              <UInput
+                v-model="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                size="xl"
+                class="w-full"
+                :placeholder="$t('auth.code_placeholder')"
+              />
+            </UFormField>
+            <UButton
+              block
+              size="xl"
+              type="submit"
+              :label="$t('auth.verify')"
+              :loading="isLoading"
+            />
+            <UButton
+              variant="link"
+              color="primary"
+              class="w-full justify-center"
+              :label="$t('auth.use_other_email')"
+              @click="resetFlow"
+            />
+          </form>
+
+          <form
+            v-else-if="step === 'passphrase'"
+            class="space-y-6"
+            @submit.prevent="handleSetupPassphrase"
+          >
+            <h2 class="text-lg font-bold">{{ $t('auth.passphrase_title') }}</h2>
+            <p>{{ $t('auth.passphrase_description') }}</p>
+            <div
+              class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl"
+            >
+              <p class="text-xl font-bold text-primary">
+                {{ generatedPassphrase }}
+              </p>
+              <UButton
+                variant="ghost"
+                color="primary"
+                icon="i-mingcute-copy-2-line"
+                size="lg"
+                :aria-label="$t('auth.copy')"
+                @click="handleCopyPassphrase"
+              />
+            </div>
+            <label class="flex gap-2 items-center">
+              <UCheckbox v-model="hasSavedPassphrase" size="xl" />
+              {{ $t('auth.saved_passphrase_checkbox') }}
+            </label>
+            <UButton
+              block
+              size="xl"
+              type="submit"
+              :label="$t('auth.continue')"
+              :loading="isLoading"
+              :disabled="!hasSavedPassphrase"
+            />
+          </form>
+        </section>
       </template>
     </UTabs>
 
-    <!-- Recovery dialog -->
+    <section class="mt-12 border-t pt-6 border-default">
+      <UButton
+        variant="link"
+        color="neutral"
+        class="w-full justify-center"
+        :label="$t('auth.legacy_seed_toggle')"
+        @click="showLegacySeed = !showLegacySeed"
+      />
+      <form
+        v-if="showLegacySeed"
+        class="space-y-6 mt-4"
+        @submit.prevent="handleSeedLogin"
+      >
+        <p class="text-sm">{{ $t('auth.legacy_seed_description') }}</p>
+        <UFormField name="seed">
+          <UTextarea
+            v-model="seedInput"
+            :placeholder="$t('auth.enter_seed')"
+            size="xl"
+            :rows="3"
+            :maxrows="6"
+            class="w-full"
+            autoresize
+          />
+        </UFormField>
+        <UButton
+          block
+          size="xl"
+          type="submit"
+          :label="$t('auth.login')"
+          :loading="isLoading"
+          :disabled="!isSeedValid"
+        />
+        <UButton
+          variant="link"
+          color="primary"
+          class="w-full justify-center"
+          :label="$t('auth.recover')"
+          @click="showRecovery = true"
+        />
+      </form>
+    </section>
+
     <RecoveryDialog v-model="showRecovery" @recovered="handleRecoveredSeed" />
-  </div>
+  </main>
 </template>
