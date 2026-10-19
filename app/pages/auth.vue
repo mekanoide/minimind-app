@@ -64,7 +64,10 @@ function validateEmail(): FormError[] {
 
 async function handleSendCode() {
   if (isLoading.value) return
-  if (validateEmail().length > 0) return
+  if (validateEmail().length > 0) {
+    showMessage(t('auth.errors.invalid_email'))
+    return
+  }
 
   isLoading.value = true
   const { error } = await auth.requestOtp(
@@ -246,7 +249,7 @@ function showError(error: unknown) {
         <section class="space-y-8 mt-8">
           <h1 class="text-xl font-bold">{{ $t('auth.login') }}</h1>
 
-          <form v-if="step === 'email'" class="space-y-6" @submit.prevent="handleSendCode">
+          <form v-if="step === 'email'" class="space-y-6" novalidate @submit.prevent="handleSendCode">
             <p>{{ $t('auth.login_description') }}</p>
             <UFormField name="email" :label="$t('auth.email')">
               <UInput
@@ -324,7 +327,7 @@ function showError(error: unknown) {
         <section class="space-y-8 mt-8">
           <h1 class="text-xl font-bold">{{ $t('auth.new_account') }}</h1>
 
-          <form v-if="step === 'email'" class="space-y-6" @submit.prevent="handleSendCode">
+          <form v-if="step === 'email'" class="space-y-6" novalidate @submit.prevent="handleSendCode">
             <p>{{ $t('auth.new_account_description') }}</p>
             <UFormField name="email" :label="$t('auth.email')">
               <UInput

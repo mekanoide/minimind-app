@@ -124,7 +124,7 @@ async function handleContinueLocally() {
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('settings.convert_email_description') }}
         </p>
-        <form class="space-y-4" @submit.prevent="handleRequestEmailChange">
+        <form class="space-y-4" novalidate @submit.prevent="handleRequestEmailChange">
           <UFormField name="email" :label="$t('auth.email')">
             <UInput
               v-model="email"
