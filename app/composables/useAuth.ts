@@ -258,9 +258,12 @@ export function useAuth() {
   }
 
   /**
-   * Signs out the current user and wipes all local key material.
-   * Sync hooks and realtime subscriptions are cleaned up reactively by `useSync`
-   * when it detects the user has been set to null.
+   * Signs out the current user and clears the session DEK and legacy seed
+   * material. The device passphrase key is intentionally kept in IndexedDB so
+   * the user does not have to re-enter the passphrase on every login; it is
+   * only requested on a new device or after storage is cleared (ADR-0007).
+   * Sync hooks and realtime subscriptions are cleaned up reactively by
+   * `useSync` when it detects the user has been set to null.
    */
   async function signOut() {
     const { clearEncryptionKey, clearLegacyKey } = useEncryption()
@@ -268,7 +271,6 @@ export function useAuth() {
     clearEncryptionKey()
     clearLegacyKey()
     clearCachedWrappedKey()
-    await clearPassphraseKey()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }
