@@ -6,16 +6,14 @@ import { test, expect } from '@playwright/test'
  * address) — only the client-side flow is tested.
  */
 
-const VALID_SEED =
-  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
-
-test.describe('Sign in tab', () => {
+test.describe('Auth page', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/auth')
-    await page.getByRole('tab', { name: 'Sign in' }).click()
   })
 
-  test('shows the email field and the send-code button', async ({ page }) => {
+  test('shows a single email field and the send-code button', async ({
+    page
+  }) => {
     await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Send code' })).toBeVisible()
   })
@@ -31,52 +29,14 @@ test.describe('Sign in tab', () => {
     await expect(page.getByPlaceholder('6-digit code')).toBeHidden()
   })
 
-  test('enables the legacy seed login with a valid 12-word seed', async ({
-    page
-  }) => {
+  test('offers migrating an old seed account', async ({ page }) => {
     await page
-      .getByRole('button', { name: 'Using an older seed account?' })
+      .getByRole('button', { name: 'Migrate an old account' })
       .click()
 
-    const textarea = page.getByPlaceholder(
-      'Enter your 12 words separated by spaces...'
-    )
-    const button = page.getByRole('button', { name: 'Sign in' }).last()
-
-    await expect(button).toBeDisabled()
-
-    await textarea.fill(VALID_SEED)
-    await expect(button).toBeEnabled()
-  })
-
-  test('keeps the legacy seed login disabled with an incomplete seed', async ({
-    page
-  }) => {
-    await page
-      .getByRole('button', { name: 'Using an older seed account?' })
-      .click()
-
-    await page
-      .getByPlaceholder('Enter your 12 words separated by spaces...')
-      .fill('word1 word2 word3 word4 word5')
-
-    await expect(page.getByRole('button', { name: 'Sign in' }).last()).toBeDisabled()
-  })
-})
-
-test.describe('Create account tab', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/auth')
-    await page.getByRole('tab', { name: 'Create account' }).click()
-  })
-
-  test('shows the email field and the send-code button', async ({ page }) => {
-    await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Send code' })).toBeVisible()
-  })
-
-  test('has links to /terms and /privacy', async ({ page }) => {
-    await expect(page.getByRole('link', { name: /terms/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: /privacy/i })).toBeVisible()
+    await expect(page).toHaveURL('/migrate')
+    await expect(
+      page.getByRole('heading', { name: 'Migrate your old account' })
+    ).toBeVisible()
   })
 })
