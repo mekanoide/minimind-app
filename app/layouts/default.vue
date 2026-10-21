@@ -1,14 +1,14 @@
 <script setup lang="ts">
 const { isDesktop } = useDeviceType()
 const user = useSupabaseUser()
-const { maybePrompt } = useConversionPrompt()
+const { maybeRedirect } = useSeedMigration()
 
 onMounted(() => {
-  maybePrompt()
+  maybeRedirect()
 })
 
 watch(user, () => {
-  maybePrompt()
+  maybeRedirect()
 })
 </script>
 
@@ -44,7 +44,5 @@ watch(user, () => {
       </div>
       <div><slot name="button" /></div>
     </div>
-
-    <AccountConversionDialog />
   </div>
 </template>

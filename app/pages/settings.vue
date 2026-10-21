@@ -4,15 +4,15 @@ const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 const { deleteAccount } = useAuth()
 const {
-  needsConversion,
-  refresh: refreshConversion,
-  open: openAccountConversion
-} = useConversionPrompt()
+  needsMigration,
+  refresh: refreshMigration,
+  open: openMigration
+} = useSeedMigration()
 
 const { t, locale, locales, setLocale } = useI18n()
 
 onMounted(() => {
-  refreshConversion()
+  refreshMigration()
 })
 
 const { exportAllData } = useExportData()
@@ -93,7 +93,7 @@ async function handleDeleteAccount() {
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
-      <template v-if="needsConversion">
+      <template v-if="needsMigration">
         <!-- Convert a legacy seed account to email + OTP -->
         <h3 class="font-bold">{{ $t('settings.convert_account') }}</h3>
         <p class="text-neutral-700 dark:text-neutral-400">
@@ -102,7 +102,7 @@ async function handleDeleteAccount() {
         <UButton
           size="xl"
           :label="$t('settings.convert_account_cta')"
-          @click="openAccountConversion"
+          @click="openMigration"
         />
 
         <!-- Security: Seed rotation (legacy accounts only) -->

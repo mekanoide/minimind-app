@@ -147,7 +147,9 @@ settings:
 
 auth:
   login: Entrar
-  login_description: Accede con tu correo electrónico. Te enviaremos un código de un solo uso.
+  login_description: Introduce tu correo. Si todavía no tienes cuenta, la crearemos automáticamente. Te enviaremos un código de un solo uso.
+  migrate_hint: ¿Tenías una cuenta antigua con frase semilla?
+  migrate_old_account: Migrar una cuenta antigua
   new_account: Crear cuenta
   new_account_description: Crea una cuenta con tu correo electrónico. Te enviaremos un código de un solo uso para acceder.
   email: Correo electrónico
@@ -208,6 +210,40 @@ auth:
   recovery_error: Se produjo un error durante la recuperación
   migrating: Mejorando la seguridad...
 
+migration:
+  title: Migra tu cuenta antigua
+  description: Pasa tu cuenta con frase semilla a acceso por correo. Tus datos y tu clave de cifrado se conservan; solo cambia la forma de entrar.
+  steps_label: Pasos de la migración
+  step_seed: Semilla
+  step_email: Correo
+  step_confirm: Confirmar
+  step_passphrase: Passphrase
+  seed_description: Introduce la frase semilla de 12 palabras de tu cuenta antigua para identificarla. No se borra nada.
+  seed_label: Frase semilla
+  seed_placeholder: Introduce tus 12 palabras separadas por espacios...
+  seed_continue: Continuar con esta cuenta
+  email_description: Introduce el correo con el que quieres acceder a partir de ahora. Te enviaremos un enlace de confirmación.
+  email_continue: Enviar confirmación
+  email_change: Usar otro correo
+  confirm_description: Hemos enviado un enlace de confirmación a {email}. Ábrelo, vuelve aquí y confirma.
+  confirm_check: He confirmado mi correo
+  passphrase_description: Guarda estas seis palabras. Desbloquearán tus datos en un dispositivo nuevo. No podemos recuperarlas por ti.
+  finish: Terminar migración
+  done_title: Cuenta migrada
+  done_description: Ya puedes acceder con tu correo y un código de un solo uso.
+  not_needed_title: No hace falta migrar
+  not_needed_description: Esta cuenta ya accede con correo electrónico.
+  go_to_app: Ir a Minimind
+  continue_later: Continuar luego
+  continue_locally: Cerrar sesión y continuar en local
+  errors:
+    already_converted: Esta cuenta ya está migrada. Accede con tu correo.
+    email_taken: Ese correo ya lo usa otra cuenta.
+    email_change_failed: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
+    not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
+    finalize_failed: No hemos podido terminar la migración. Inténtalo de nuevo.
+    seed_failed: No hemos podido acceder con esa frase semilla. Comprueba las 12 palabras.
+
 sorting:
   sorted_by: Ordenado por
   by_priority: Prioridad
@@ -228,6 +264,7 @@ onboarding:
     - Tus datos son solo tuyos.
   start_offline: Usar offline
   start_cloud: Sincronizar datos
+  migrate_old_account: Migrar una cuenta antigua
 
 support:
   support_us: Apoya Minimind

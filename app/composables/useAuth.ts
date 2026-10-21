@@ -169,11 +169,11 @@ export function useAuth() {
   }
 
   /**
-   * Sends the email OTP. `shouldCreateUser` distinguishes sign-up from
-   * sign-in so a mistyped address does not silently create an empty account.
+   * Sends the email OTP. Supabase creates the account if it does not exist,
+   * so a single form covers both sign-in and sign-up.
    */
-  async function requestOtp(email: string, shouldCreateUser = true) {
-    return requestEmailOtp(accountClient, email, shouldCreateUser)
+  async function requestOtp(email: string) {
+    return requestEmailOtp(accountClient, email, true)
   }
 
   /**

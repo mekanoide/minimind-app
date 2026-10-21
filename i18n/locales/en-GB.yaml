@@ -147,7 +147,9 @@ settings:
 
 auth:
   login: Sign in
-  login_description: Sign in with your email. We will send you a one-time code.
+  login_description: Enter your email. If you don't have an account yet, we'll create one automatically. We will send you a one-time code.
+  migrate_hint: Had an old account with a seed phrase?
+  migrate_old_account: Migrate an old account
   new_account: Create account
   new_account_description: Create an account with your email. We will send you a one-time code to sign in.
   email: Email
@@ -208,6 +210,40 @@ auth:
   recovery_error: An error occurred during recovery
   migrating: Upgrading security...
 
+migration:
+  title: Migrate your old account
+  description: Move your seed-phrase account to email login. Your data and encryption key are kept; only the way you sign in changes.
+  steps_label: Migration steps
+  step_seed: Seed
+  step_email: Email
+  step_confirm: Confirm
+  step_passphrase: Passphrase
+  seed_description: Enter the 12-word seed phrase of your old account to identify it. Nothing is deleted.
+  seed_label: Seed phrase
+  seed_placeholder: Enter your 12 words separated by spaces...
+  seed_continue: Continue with this account
+  email_description: Enter the email address you want to use to sign in from now on. We will send you a confirmation link.
+  email_continue: Send confirmation
+  email_change: Use another email
+  confirm_description: We sent a confirmation link to {email}. Open it, then come back and confirm.
+  confirm_check: I have confirmed my email
+  passphrase_description: Save these six words. They will unlock your data on a new device. We cannot recover them for you.
+  finish: Finish migration
+  done_title: Account migrated
+  done_description: You can now sign in with your email and a one-time code.
+  not_needed_title: No migration needed
+  not_needed_description: This account already signs in with email.
+  go_to_app: Go to Minimind
+  continue_later: Continue later
+  continue_locally: Log out and continue locally
+  errors:
+    already_converted: This account has already been migrated. Sign in with your email.
+    email_taken: That email is already used by another account.
+    email_change_failed: We could not request the email change. Please try again.
+    not_confirmed: We could not confirm your email yet. Open the link in your inbox and try again.
+    finalize_failed: We could not finish the migration. Please try again.
+    seed_failed: We could not sign in with that seed phrase. Check all 12 words.
+
 sorting:
   sorted_by: Sorted by
   by_priority: Priority
@@ -228,6 +264,7 @@ onboarding:
     - Your data is only yours.
   start_offline: Use offline
   start_cloud: Sync data
+  migrate_old_account: Migrate an old account
 
 support:
   support_us: Support us!
