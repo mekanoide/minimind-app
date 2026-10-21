@@ -34,8 +34,13 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
       this.authCalls.push(`verify:${input.email}:${input.token}`)
       return { data: {}, error: null }
     },
-    updateUser: async (input: { email: string }) => {
-      this.authCalls.push(`update:${input.email}`)
+    updateUser: async (
+      input: { email: string },
+      options?: { emailRedirectTo?: string }
+    ) => {
+      this.authCalls.push(
+        `update:${input.email}${options?.emailRedirectTo ? `:${options.emailRedirectTo}` : ''}`
+      )
       return { data: {}, error: null }
     },
     getUser: async () => ({ data: { user: this.currentUser } }),

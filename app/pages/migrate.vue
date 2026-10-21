@@ -118,10 +118,14 @@ async function handleRequestEmailChange() {
   }
 
   isLoading.value = true
-  const { error } = await auth.requestEmailChange(email.value.trim())
+  const { error } = await auth.requestEmailChange(
+    email.value.trim(),
+    `${window.location.origin}/migrate`
+  )
   isLoading.value = false
 
   if (error) {
+    console.error('[migration] email change failed:', error)
     errorMessage.value = /already|registered|exists/i.test(error)
       ? t('migration.errors.email_taken')
       : t('migration.errors.email_change_failed')

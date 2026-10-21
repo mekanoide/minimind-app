@@ -221,8 +221,8 @@ export function useAuth() {
    * Conversion step 1: ask Supabase to change the derived anonymous email to
    * the real one. The change is confirmed by email.
    */
-  async function requestEmailChange(email: string) {
-    return requestAccountEmailChange(accountClient, email)
+  async function requestEmailChange(email: string, redirectTo?: string) {
+    return requestAccountEmailChange(accountClient, email, redirectTo)
   }
 
   async function isEmailConfirmed(email: string) {

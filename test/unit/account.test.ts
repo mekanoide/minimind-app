@@ -200,6 +200,18 @@ describe('seed conversion', () => {
     expect(fake.authCalls).toEqual(['update:real@example.com'])
   })
 
+  it('passes the post-confirmation redirect to the auth client', async () => {
+    const fake = new FakeAccountSupabase()
+    await requestAccountEmailChange(
+      fake,
+      'real@example.com',
+      'https://app.example.com/migrate'
+    )
+    expect(fake.authCalls).toEqual([
+      'update:real@example.com:https://app.example.com/migrate'
+    ])
+  })
+
   it('detects a confirmed email change', async () => {
     const fake = new FakeAccountSupabase()
 

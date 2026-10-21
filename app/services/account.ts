@@ -62,7 +62,10 @@ export type AccountSupabaseClient = {
       token: string
       type: 'email'
     }) => Promise<AccountResult>
-    updateUser: (input: { email: string }) => Promise<AccountResult>
+    updateUser: (
+      input: { email: string },
+      options?: { emailRedirectTo?: string }
+    ) => Promise<AccountResult>
     getUser: () => Promise<{
       data: {
         user: { email?: string; email_confirmed_at?: string | null } | null
@@ -216,9 +219,13 @@ export async function rewrapDekForConversion(
  */
 export async function requestAccountEmailChange(
   client: AccountSupabaseClient,
-  email: string
+  email: string,
+  redirectTo?: string
 ): Promise<{ error: string | null }> {
-  const { error } = await client.auth.updateUser({ email })
+  const { error } = await client.auth.updateUser(
+    { email },
+    redirectTo ? { emailRedirectTo: redirectTo } : undefined
+  )
   return { error: errorMessage(error) }
 }
 
