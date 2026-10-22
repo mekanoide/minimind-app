@@ -1,124 +1,42 @@
 import { test, expect } from '@playwright/test'
 
 /**
- * Tests for the authentication flow.
- * The login is never completed (Supabase is not called) — only the UI is tested.
- *
- * New Playwright concepts compared to public-pages.spec.ts:
- * - page.fill()         → type text into an input
- * - page.click()        → click an element
- * - toBeDisabled()      → assertion for disabled state
- * - toBeEnabled()       → assertion for enabled state
- * - toBeChecked()       → assertion for checkboxes
- * - locator.waitFor()   → wait for an element to appear
+ * Tests for the authentication UI.
+ * OTP delivery is never completed (Supabase is not called with a valid
+ * address) — only the client-side flow is tested.
  */
 
-test.describe('Tab: Login (existing account)', () => {
+test.describe('Auth page', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/auth')
-    // The Login tab is active by default, but we make it explicit
-    await page.getByRole('tab', { name: 'Login' }).click()
   })
 
-  test('Login button is disabled when the field is empty', async ({ page }) => {
-    const button = page.getByRole('button', { name: 'Login' })
-
-    // toBeDisabled() checks the disabled attribute
-    await expect(button).toBeDisabled()
-  })
-
-  test('Login button stays disabled with an incomplete seed', async ({
+  test('shows a single email field and the send-code button', async ({
     page
   }) => {
-    const textarea = page.getByPlaceholder(
-      'Enter your 12 words separated by spaces...'
-    )
-    const button = page.getByRole('button', { name: 'Login' })
-
-    // Only 5 words — a valid seed requires exactly 12
-    await textarea.fill('word1 word2 word3 word4 word5')
-
-    await expect(button).toBeDisabled()
+    await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send code' })).toBeVisible()
   })
 
-  test('Login button enables with a valid 12-word seed', async ({ page }) => {
-    const textarea = page.getByPlaceholder(
-      'Enter your 12 words separated by spaces...'
-    )
-    const button = page.getByRole('button', { name: 'Login' })
+  test('rejects an invalid email without advancing to the code step', async ({
+    page
+  }) => {
+    await page.getByPlaceholder('you@example.com').fill('not-an-email')
+    await page.getByRole('button', { name: 'Send code' }).click()
 
-    // Valid 12-word BIP39 seed (abandon is the first word in the standard wordlist)
-    const validSeed =
-      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
-
-    await textarea.fill(validSeed)
-
-    // toBeEnabled() is the counterpart of toBeDisabled()
-    await expect(button).toBeEnabled()
-  })
-})
-
-test.describe('Tab: New account', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/auth')
-    await page.getByRole('tab', { name: 'New account' }).click()
+    // The client-side validation keeps the user on the email step.
+    await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
+    await expect(page.getByPlaceholder('6-digit code')).toBeHidden()
   })
 
-  test('shows the generate seed phrase button', async ({ page }) => {
+  test('offers migrating an old seed account', async ({ page }) => {
+    await page
+      .getByRole('button', { name: 'Migrate an old account' })
+      .click()
+
+    await expect(page).toHaveURL('/migrate')
     await expect(
-      page.getByRole('button', { name: 'Generate keyphrase' })
+      page.getByRole('heading', { name: 'Migrate your old account' })
     ).toBeVisible()
-  })
-
-  test('generating a seed reveals the 12 words and Continue button', async ({
-    page
-  }) => {
-    await page.getByRole('button', { name: 'Generate keyphrase' }).click()
-
-    // Wait for the checkbox — it appears once the seed has been generated
-    const checkbox = page.getByRole('checkbox', {
-      name: /saved my seed phrase/i
-    })
-    await expect(checkbox).toBeVisible()
-
-    // The Continue button also appears after generation
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
-  })
-
-  test('Continue button is disabled until the checkbox is checked', async ({
-    page
-  }) => {
-    await page.getByRole('button', { name: 'Generate keyphrase' }).click()
-
-    const continueButton = page.getByRole('button', { name: 'Continue' })
-    const checkbox = page.getByRole('checkbox', {
-      name: /saved my seed phrase/i
-    })
-
-    // Without the checkbox, the button is disabled
-    await expect(continueButton).toBeDisabled()
-
-    // Check the checkbox
-    await checkbox.click()
-    await expect(checkbox).toBeChecked()
-
-    // Now the button becomes enabled
-    await expect(continueButton).toBeEnabled()
-  })
-
-  test('each generated seed completes the flow successfully', async ({
-    page
-  }) => {
-    // Generate the first seed
-    await page.getByRole('button', { name: 'Generate keyphrase' }).click()
-    await page.getByRole('button', { name: 'Continue' }).waitFor()
-
-    // Navigate back and generate a second seed
-    await page.goto('/auth')
-    await page.getByRole('tab', { name: 'New account' }).click()
-    await page.getByRole('button', { name: 'Generate keyphrase' }).click()
-    await page.getByRole('button', { name: 'Continue' }).waitFor()
-
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
   })
 })

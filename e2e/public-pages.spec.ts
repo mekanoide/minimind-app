@@ -22,29 +22,18 @@ test.describe('Auth page', () => {
     await expect(page.getByRole('link', { name: /back/i })).toBeVisible()
   })
 
-  test('shows both authentication tabs', async ({ page }) => {
-    // getByRole('tab') locates elements with role="tab"
-    await expect(page.getByRole('tab', { name: 'Login' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'New account' })).toBeVisible()
-  })
-
-  test('the Login tab is active by default', async ({ page }) => {
-    // The Login tab is first in the tabs array → it should be active
-    const loginTab = page.getByRole('tab', { name: 'Login' })
-    await expect(loginTab).toHaveAttribute('aria-selected', 'true')
-  })
-
-  test('shows the seed phrase textarea', async ({ page }) => {
+  test('shows a single email field', async ({ page }) => {
     // getByPlaceholder locates an element by its placeholder attribute
+    await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
+  })
+
+  test('offers migrating an old account', async ({ page }) => {
     await expect(
-      page.getByPlaceholder('Enter your 12 words separated by spaces...')
+      page.getByRole('button', { name: 'Migrate an old account' })
     ).toBeVisible()
   })
 
   test('has links to /terms and /privacy', async ({ page }) => {
-    // Navigate to the "New account" tab where the links live
-    await page.getByRole('tab', { name: 'New account' }).click()
-
     await expect(page.getByRole('link', { name: /terms/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /privacy/i })).toBeVisible()
   })

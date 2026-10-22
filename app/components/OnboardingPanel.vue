@@ -11,6 +11,11 @@ function handleLogin() {
   navigateTo('/auth')
 }
 
+function handleMigrate() {
+  appStore.finishOnboarding()
+  navigateTo('/migrate')
+}
+
 async function handleFinishOnboarding() {
   appStore.finishOnboarding()
   const ctx = await contextsStore.addNewContext(t('contexts.defaults.life'))
@@ -59,6 +64,15 @@ async function handleFinishOnboarding() {
           />
         </div>
       </div>
+
+      <UButton
+        variant="link"
+        color="neutral"
+        class="mt-8 w-full justify-center"
+        :label="$t('onboarding.migrate_old_account')"
+        icon="i-mingcute-arrow-right-line"
+        @click="handleMigrate"
+      />
     </div>
     <footer><InstallPwaButton size="xl" /></footer>
   </section>

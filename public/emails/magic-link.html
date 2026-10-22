@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="{{ .Lang }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>{{ .Title }}</title>
+  </head>
+  <body style="font-family: sans-serif; color: #242424">
+    <h1>Your Minimind code</h1>
+    <p>Enter this code in the app to sign in:</p>
+    <p style="text-align: center; margin: 1.5em 0">
+      <span
+        style="
+          display: inline-block;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 2.5em;
+          font-weight: 700;
+          letter-spacing: 0.3em;
+          line-height: 1.2;
+          color: #242424;
+          background-color: #f4f4f5;
+          border-radius: 0.75em;
+          padding: 0.6em 1em;
+        "
+      >{{ .Token }}</span>
+    </p>
+    <p style="font-size: 0.875em; color: #6b7280">
+      This code expires shortly. If you didn't request it, you can ignore this
+      email.
+    </p>
+  </body>
+</html>

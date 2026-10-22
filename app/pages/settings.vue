@@ -3,8 +3,17 @@ const dbOps = useDatabase()
 const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 const { deleteAccount } = useAuth()
+const {
+  needsMigration,
+  refresh: refreshMigration,
+  open: openMigration
+} = useSeedMigration()
 
 const { t, locale, locales, setLocale } = useI18n()
+
+onMounted(() => {
+  refreshMigration()
+})
 
 const { exportAllData } = useExportData()
 const version = useRuntimeConfig().public.appVersion
@@ -84,27 +93,40 @@ async function handleDeleteAccount() {
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
-      <!-- Security: Seed rotation -->
-      <h3 class="font-bold">{{ $t('settings.rotate_seed') }}</h3>
-      <p class="text-neutral-700 dark:text-neutral-400">
-        {{ $t('settings.rotate_seed_description') }}
-      </p>
-      <UButton
-        size="xl"
-        :label="$t('settings.rotate_seed')"
-        @click="showSeedRotation = true"
-      />
+      <template v-if="needsMigration">
+        <!-- Convert a legacy seed account to email + OTP -->
+        <h3 class="font-bold">{{ $t('settings.convert_account') }}</h3>
+        <p class="text-neutral-700 dark:text-neutral-400">
+          {{ $t('settings.convert_account_description') }}
+        </p>
+        <UButton
+          size="xl"
+          :label="$t('settings.convert_account_cta')"
+          @click="openMigration"
+        />
 
-      <!-- Recovery backup -->
-      <h3 class="font-bold">{{ $t('settings.recovery_backup') }}</h3>
-      <p class="text-neutral-700 dark:text-neutral-400">
-        {{ $t('settings.recovery_backup_description') }}
-      </p>
-      <UButton
-        size="xl"
-        :label="$t('settings.set_recovery_passphrase')"
-        @click="showRecoverySetup = true"
-      />
+        <!-- Security: Seed rotation (legacy accounts only) -->
+        <h3 class="font-bold">{{ $t('settings.rotate_seed') }}</h3>
+        <p class="text-neutral-700 dark:text-neutral-400">
+          {{ $t('settings.rotate_seed_description') }}
+        </p>
+        <UButton
+          size="xl"
+          :label="$t('settings.rotate_seed')"
+          @click="showSeedRotation = true"
+        />
+
+        <!-- Recovery backup (legacy accounts only) -->
+        <h3 class="font-bold">{{ $t('settings.recovery_backup') }}</h3>
+        <p class="text-neutral-700 dark:text-neutral-400">
+          {{ $t('settings.recovery_backup_description') }}
+        </p>
+        <UButton
+          size="xl"
+          :label="$t('settings.set_recovery_passphrase')"
+          @click="showRecoverySetup = true"
+        />
+      </template>
 
       <!-- Active sessions -->
       <h3 class="font-bold">{{ $t('settings.sessions') }}</h3>
