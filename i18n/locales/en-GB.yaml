@@ -147,7 +147,7 @@ settings:
 
 auth:
   login: Sign in
-  login_description: Enter your email. If you don't have an account yet, we'll create one automatically. We will send you a one-time code.
+  login_description: Enter your email and we'll send you a code to sign in. We only use your email to authenticate you, promise.
   migrate_hint: Had an old account with a seed phrase?
   migrate_old_account: Migrate an old account
   new_account: Create account

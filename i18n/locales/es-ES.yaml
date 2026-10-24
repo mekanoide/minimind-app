@@ -147,7 +147,7 @@ settings:
 
 auth:
   login: Entrar
-  login_description: Introduce tu correo. Si todavía no tienes cuenta, la crearemos automáticamente. Te enviaremos un código de un solo uso.
+  login_description: Introduce tu correo y te enviaremos un código para acceder. Solo usamos tu correo para autenticarte, prometido.
   migrate_hint: ¿Tenías una cuenta antigua con frase semilla?
   migrate_old_account: Migrar una cuenta antigua
   new_account: Crear cuenta
