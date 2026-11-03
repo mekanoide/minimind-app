@@ -88,6 +88,7 @@ begin
 end;
 $$;
 
+drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
@@ -128,6 +129,23 @@ alter table public.document_updates enable row level security;
 alter table public.document_snapshots enable row level security;
 alter table public.invitations enable row level security;
 alter table public.join_requests enable row level security;
+
+-- `profiles` may come from the discarded v6 schema (with an "anyone reads"
+-- policy). Replace every old policy before installing the owner-only set.
+do $$
+declare
+  p record;
+begin
+  for p in
+    select polname
+    from pg_policy
+    where polrelid = 'public.profiles'::regclass
+  loop
+    execute format('drop policy %I on public.profiles', p.polname);
+  end loop;
+end;
+$$;
+revoke all on public.profiles from anon;
 
 create policy profiles_select_own on public.profiles
   for select using (user_id = auth.uid());
@@ -198,6 +216,7 @@ create policy join_requests_select_own_or_owner on public.join_requests
 -- Safe member projection (never user_id, public_key or fingerprint)
 -- ---------------------------------------------------------------------------
 
+drop view if exists public.space_members;
 create view public.space_members with (security_invoker = false) as
 select
   m.id as membership_id,

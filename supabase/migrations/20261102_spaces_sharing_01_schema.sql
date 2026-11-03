@@ -6,12 +6,43 @@
 -- and content tables are untouched; ticket 08 decides how existing data moves
 -- into these tables.
 
-create table public.profiles (
+-- Staging may still hold the discarded v6 schema. Fail early with an
+-- actionable message instead of a confusing "already exists" or a missing
+-- column later. `profiles` is compatible and is reused below.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'spaces'
+      and column_name = 'encrypted_data'
+  ) or exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'memberships'
+      and column_name = 'wrapped_dek'
+  ) or exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'documents'
+      and column_name = 'encrypted_data'
+  ) then
+    raise exception 'legacy v6 tables found in public; drop spaces, memberships, documents and labels before applying this migration';
+  end if;
+end;
+$$;
+
+create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   public_key text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists created_at timestamptz not null default now();
+alter table public.profiles
+  add column if not exists updated_at timestamptz not null default now();
 
 create table public.user_identity_keys (
   user_id uuid primary key references auth.users(id) on delete cascade,
