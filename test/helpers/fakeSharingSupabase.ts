@@ -1,0 +1,67 @@
+import type {
+  SharingQueryBuilder,
+  SharingResult,
+  SharingSupabaseClient
+} from '../../app/services/sharing'
+
+/**
+ * Minimal fake of the Supabase surface used by the sharing service.
+ * RPC results are queued per function; table rows are keyed by their conflict
+ * column so upserts and `eq`/`maybeSingle` behave like the real client.
+ */
+export class FakeSharingSupabase implements SharingSupabaseClient {
+  tables = new Map<string, Map<string, Record<string, unknown>>>()
+  rpcCalls: Array<{ fn: string; args?: Record<string, unknown> }> = []
+  rpcResults = new Map<string, unknown>()
+  rpcError: string | null = null
+
+  rpc = async (
+    fn: string,
+    args?: Record<string, unknown>
+  ): Promise<SharingResult<unknown>> => {
+    this.rpcCalls.push({ fn, args })
+    if (this.rpcError) {
+      return { data: null, error: { message: this.rpcError } }
+    }
+    return { data: this.rpcResults.get(fn) ?? null, error: null }
+  }
+
+  from(table: string): SharingQueryBuilder {
+    if (!this.tables.has(table)) {
+      this.tables.set(table, new Map())
+    }
+    const rows = this.tables.get(table)!
+    let filter: { column: string; value: unknown } | null = null
+
+    const matches = (row: Record<string, unknown>): boolean =>
+      filter === null ? true : row[filter.column] === filter.value
+
+    const builder: SharingQueryBuilder = {
+      select: () => builder,
+      eq: (column, value) => {
+        filter = { column, value }
+        return builder
+      },
+      upsert: (input, options) => {
+        for (const row of Array.isArray(input) ? input : [input]) {
+          const record = row as Record<string, unknown>
+          const key = String(
+            record[options?.onConflict ?? 'id'] ?? JSON.stringify(record)
+          )
+          rows.set(key, record)
+        }
+        return builder
+      },
+      maybeSingle: async () => {
+        const values = [...rows.values()].filter(matches)
+        return { data: values[0] ?? null, error: null }
+      },
+      then: (resolve) => {
+        const values = [...rows.values()].filter(matches)
+        return Promise.resolve(resolve({ data: values, error: null }))
+      }
+    }
+
+    return builder
+  }
+}
