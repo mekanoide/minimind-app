@@ -91,13 +91,17 @@ create table public.document_updates (
   document_id uuid not null references public.documents(id) on delete cascade,
   server_seq bigint not null,
   space_id uuid not null references public.spaces(id) on delete cascade,
+  -- The author's membership, not their user id: it scopes client sequences
+  -- without exposing account ids, and the rows survive the membership's
+  -- deletion because the log is the source of truth.
+  membership_id uuid not null,
   client_id uuid not null,
   client_seq bigint not null,
   encrypted_update text not null,
   dek_epoch integer not null check (dek_epoch > 0),
   created_at timestamptz not null default now(),
   primary key (document_id, server_seq),
-  unique (document_id, client_id, client_seq)
+  unique (document_id, membership_id, client_id, client_seq)
 );
 
 create index document_updates_space_idx

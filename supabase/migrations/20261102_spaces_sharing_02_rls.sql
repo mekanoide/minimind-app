@@ -45,7 +45,8 @@ set search_path = ''
 as $$
   select s.dek_epoch
   from public.spaces s
-  where s.id = p_space_id;
+  where s.id = p_space_id
+    and public.is_space_member(p_space_id);
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -63,7 +64,7 @@ begin
 end;
 $$;
 
-create or replace function public.enforce_document_immutability()
+create or replace function public.enforce_content_immutability()
 returns trigger
 language plpgsql
 security definer
@@ -104,13 +105,13 @@ create trigger documents_set_updated_at
   for each row execute function public.set_updated_at();
 create trigger documents_immutable
   before insert or update on public.documents
-  for each row execute function public.enforce_document_immutability();
+  for each row execute function public.enforce_content_immutability();
 create trigger labels_set_updated_at
   before update on public.labels
   for each row execute function public.set_updated_at();
 create trigger labels_immutable
   before insert or update on public.labels
-  for each row execute function public.enforce_document_immutability();
+  for each row execute function public.enforce_content_immutability();
 
 -- ---------------------------------------------------------------------------
 -- RLS
@@ -197,7 +198,7 @@ create policy join_requests_select_own_or_owner on public.join_requests
 -- Safe member projection (never user_id, public_key or fingerprint)
 -- ---------------------------------------------------------------------------
 
-create view public.space_members as
+create view public.space_members with (security_invoker = false) as
 select
   m.id as membership_id,
   m.space_id,
@@ -211,17 +212,17 @@ where public.is_space_member(m.space_id);
 -- Grants
 -- ---------------------------------------------------------------------------
 
-grant select, insert, update, delete on public.profiles to authenticated;
-grant select, insert, update, delete on public.user_identity_keys to authenticated;
-grant select, insert, update, delete on public.spaces to authenticated;
-grant select, insert, update, delete on public.memberships to authenticated;
-grant select, insert, update, delete on public.membership_keys to authenticated;
-grant select, insert, update, delete on public.documents to authenticated;
-grant select, insert, update, delete on public.labels to authenticated;
-grant select, insert, update, delete on public.document_updates to authenticated;
-grant select, insert, update, delete on public.document_snapshots to authenticated;
-grant select, insert, update, delete on public.invitations to authenticated;
-grant select, insert, update, delete on public.join_requests to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update on public.user_identity_keys to authenticated;
+grant select on public.spaces to authenticated;
+grant select on public.memberships to authenticated;
+grant select on public.membership_keys to authenticated;
+grant select, insert, update on public.documents to authenticated;
+grant select, insert, update on public.labels to authenticated;
+grant select on public.document_updates to authenticated;
+grant select on public.document_snapshots to authenticated;
+grant select on public.invitations to authenticated;
+grant select on public.join_requests to authenticated;
 grant select on public.space_members to authenticated;
 
 revoke all on function public.is_space_member(uuid) from public;
@@ -260,7 +261,7 @@ grant execute on function public.space_dek_epoch(uuid) to authenticated;
 -- drop trigger if exists spaces_set_updated_at on public.spaces;
 -- drop trigger if exists user_identity_keys_set_updated_at on public.user_identity_keys;
 -- drop trigger if exists profiles_set_updated_at on public.profiles;
--- drop function if exists public.enforce_document_immutability();
+-- drop function if exists public.enforce_content_immutability();
 -- drop function if exists public.set_updated_at();
 -- drop function if exists public.space_dek_epoch(uuid);
 -- drop function if exists public.is_space_owner(uuid);

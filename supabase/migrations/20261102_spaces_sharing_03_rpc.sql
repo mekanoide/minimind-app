@@ -96,7 +96,7 @@ begin
   end if;
 
   update public.spaces
-  set encrypted_metadata = p_encrypted_metadata, updated_at = now()
+  set encrypted_metadata = p_encrypted_metadata
   where id = p_space_id;
 end;
 $$;
@@ -142,7 +142,7 @@ begin
 
   begin
     update public.memberships
-    set alias = v_alias, updated_at = now()
+    set alias = v_alias
     where id = p_membership_id and user_id = v_user;
     if not found then
       raise exception 'not_found' using errcode = 'P0001';
@@ -191,6 +191,7 @@ $$;
 -- ---------------------------------------------------------------------------
 
 create or replace function public.create_invitation(
+  p_invitation_id uuid,
   p_space_id uuid,
   p_envelope text,
   p_dek_epoch integer,
@@ -210,7 +211,8 @@ begin
   if v_user is null then
     raise exception 'not_authenticated' using errcode = 'P0001';
   end if;
-  if p_envelope is null
+  if p_invitation_id is null
+    or p_envelope is null
     or char_length(p_envelope) < 1
     or p_max_uses is null
     or p_max_uses < 1
@@ -233,9 +235,9 @@ begin
   end if;
 
   insert into public.invitations (
-    space_id, created_by, envelope, dek_epoch, max_uses, expires_at
+    id, space_id, created_by, envelope, dek_epoch, max_uses, expires_at
   ) values (
-    p_space_id, v_user, p_envelope, p_dek_epoch, p_max_uses, p_expires_at
+    p_invitation_id, p_space_id, v_user, p_envelope, p_dek_epoch, p_max_uses, p_expires_at
   )
   returning id into v_id;
 
@@ -612,6 +614,57 @@ $$;
 -- Revocation and rotation
 -- ---------------------------------------------------------------------------
 
+create or replace function public.assert_wraps_cover(
+  p_space_id uuid,
+  p_wraps jsonb,
+  p_exclude_membership_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if p_wraps is null or jsonb_typeof(p_wraps) <> 'array' then
+    raise exception 'invalid_wraps' using errcode = 'P0001';
+  end if;
+
+  select count(*) into v_count
+  from public.memberships m
+  where m.space_id = p_space_id
+    and (p_exclude_membership_id is null or m.id <> p_exclude_membership_id);
+  if jsonb_array_length(p_wraps) <> v_count then
+    raise exception 'invalid_wraps' using errcode = 'P0001';
+  end if;
+  if exists (
+    select 1
+    from public.memberships m
+    where m.space_id = p_space_id
+      and (p_exclude_membership_id is null or m.id <> p_exclude_membership_id)
+      and not exists (
+        select 1 from jsonb_array_elements(p_wraps) w
+        where (w->>'membership_id')::uuid = m.id
+      )
+  ) then
+    raise exception 'invalid_wraps' using errcode = 'P0001';
+  end if;
+  if exists (
+    select 1
+    from jsonb_array_elements(p_wraps) w
+    where not exists (
+      select 1 from public.memberships m
+      where m.space_id = p_space_id
+        and (p_exclude_membership_id is null or m.id <> p_exclude_membership_id)
+        and m.id = (w->>'membership_id')::uuid
+    )
+  ) then
+    raise exception 'invalid_wraps' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
 create or replace function public.remove_member(
   p_membership_id uuid,
   p_expected_epoch integer,
@@ -627,7 +680,6 @@ declare
   v_m public.memberships%ROWTYPE;
   v_space public.spaces%ROWTYPE;
   v_new_epoch integer;
-  v_count integer;
 begin
   if v_user is null then
     raise exception 'not_authenticated' using errcode = 'P0001';
@@ -647,7 +699,7 @@ begin
   if not found then
     raise exception 'space_not_found' using errcode = 'P0001';
   end if;
-  select * into v_m
+  perform 1
   from public.memberships
   where id = p_membership_id
   for update;
@@ -664,45 +716,18 @@ begin
     raise exception 'stale_epoch' using errcode = 'P0001';
   end if;
 
-  select count(*) into v_count
-  from public.memberships
-  where space_id = v_m.space_id and id <> p_membership_id;
-  if jsonb_array_length(p_wraps) <> v_count then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
-  if exists (
-    select 1
-    from public.memberships m
-    where m.space_id = v_m.space_id
-      and m.id <> p_membership_id
-      and not exists (
-        select 1 from jsonb_array_elements(p_wraps) w
-        where (w->>'user_id')::uuid = m.user_id
-      )
-  ) then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
-  if exists (
-    select 1
-    from jsonb_array_elements(p_wraps) w
-    where not exists (
-      select 1 from public.memberships m
-      where m.space_id = v_m.space_id
-        and m.id <> p_membership_id
-        and m.user_id = (w->>'user_id')::uuid
-    )
-  ) then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
+  perform public.assert_wraps_cover(v_m.space_id, p_wraps, p_membership_id);
 
   v_new_epoch := v_space.dek_epoch + 1;
 
   insert into public.membership_keys (space_id, user_id, dek_epoch, wrapped_dek)
-  select v_m.space_id, (w->>'user_id')::uuid, v_new_epoch, w->>'wrapped_dek'
-  from jsonb_array_elements(p_wraps) w;
+  select v_m.space_id, m.user_id, v_new_epoch, w->>'wrapped_dek'
+  from jsonb_array_elements(p_wraps) w
+  join public.memberships m on m.id = (w->>'membership_id')::uuid
+  where m.space_id = v_m.space_id;
 
   update public.spaces
-  set dek_epoch = v_new_epoch, updated_at = now()
+  set dek_epoch = v_new_epoch
   where id = v_m.space_id;
 
   delete from public.memberships where id = p_membership_id;
@@ -760,7 +785,6 @@ declare
   v_user uuid := auth.uid();
   v_space public.spaces%ROWTYPE;
   v_new_epoch integer;
-  v_count integer;
 begin
   if v_user is null then
     raise exception 'not_authenticated' using errcode = 'P0001';
@@ -783,42 +807,18 @@ begin
     raise exception 'stale_epoch' using errcode = 'P0001';
   end if;
 
-  select count(*) into v_count
-  from public.memberships
-  where space_id = p_space_id;
-  if jsonb_array_length(p_wraps) <> v_count then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
-  if exists (
-    select 1
-    from public.memberships m
-    where m.space_id = p_space_id
-      and not exists (
-        select 1 from jsonb_array_elements(p_wraps) w
-        where (w->>'user_id')::uuid = m.user_id
-      )
-  ) then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
-  if exists (
-    select 1
-    from jsonb_array_elements(p_wraps) w
-    where not exists (
-      select 1 from public.memberships m
-      where m.space_id = p_space_id and m.user_id = (w->>'user_id')::uuid
-    )
-  ) then
-    raise exception 'invalid_wraps' using errcode = 'P0001';
-  end if;
+  perform public.assert_wraps_cover(p_space_id, p_wraps, null);
 
   v_new_epoch := v_space.dek_epoch + 1;
 
   insert into public.membership_keys (space_id, user_id, dek_epoch, wrapped_dek)
-  select p_space_id, (w->>'user_id')::uuid, v_new_epoch, w->>'wrapped_dek'
-  from jsonb_array_elements(p_wraps) w;
+  select p_space_id, m.user_id, v_new_epoch, w->>'wrapped_dek'
+  from jsonb_array_elements(p_wraps) w
+  join public.memberships m on m.id = (w->>'membership_id')::uuid
+  where m.space_id = p_space_id;
 
   update public.spaces
-  set dek_epoch = v_new_epoch, updated_at = now()
+  set dek_epoch = v_new_epoch
   where id = p_space_id;
 
   update public.invitations
@@ -847,6 +847,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_space uuid;
+  v_membership uuid;
   v_epoch integer;
   v_next bigint;
   v_update jsonb;
@@ -871,7 +872,10 @@ begin
   if not found then
     raise exception 'document_not_found' using errcode = 'P0001';
   end if;
-  if not public.is_space_member(v_space) then
+  select m.id into v_membership
+  from public.memberships m
+  where m.space_id = v_space and m.user_id = v_user;
+  if not found then
     raise exception 'not_member' using errcode = 'P0001';
   end if;
 
@@ -909,6 +913,7 @@ begin
     select u.server_seq into v_existing
     from public.document_updates u
     where u.document_id = p_document_id
+      and u.membership_id = v_membership
       and u.client_id = v_client
       and u.client_seq = v_client_seq;
 
@@ -923,10 +928,10 @@ begin
 
     v_next := v_next + 1;
     insert into public.document_updates (
-      document_id, server_seq, space_id, client_id, client_seq,
+      document_id, server_seq, space_id, membership_id, client_id, client_seq,
       encrypted_update, dek_epoch
     ) values (
-      p_document_id, v_next, v_space, v_client, v_client_seq,
+      p_document_id, v_next, v_space, v_membership, v_client, v_client_seq,
       v_encrypted, v_update_epoch
     );
 
@@ -957,6 +962,7 @@ declare
   v_space uuid;
   v_epoch integer;
   v_current bigint;
+  v_max bigint;
 begin
   if v_user is null then
     raise exception 'not_authenticated' using errcode = 'P0001';
@@ -987,8 +993,14 @@ begin
   select coalesce(max(sequence), 0) into v_current
   from public.document_snapshots
   where document_id = p_document_id;
+  select coalesce(max(server_seq), 0) into v_max
+  from public.document_updates
+  where document_id = p_document_id;
   if p_covered_seq < v_current then
     raise exception 'stale_snapshot' using errcode = 'P0001';
+  end if;
+  if p_covered_seq > greatest(v_current, v_max) then
+    raise exception 'invalid_snapshot' using errcode = 'P0001';
   end if;
 
   insert into public.document_snapshots (
@@ -997,8 +1009,7 @@ begin
     p_document_id, v_space, p_encrypted_snapshot, p_covered_seq, p_dek_epoch
   )
   on conflict (document_id) do update
-  set space_id = excluded.space_id,
-      encrypted_snapshot = excluded.encrypted_snapshot,
+  set encrypted_snapshot = excluded.encrypted_snapshot,
       sequence = excluded.sequence,
       dek_epoch = excluded.dek_epoch,
       updated_at = now();
@@ -1018,9 +1029,10 @@ declare
   v_user uuid := auth.uid();
 begin
   if v_user is null then
-    raise exception 'not_authenticated' using errcode = 'P0001';
-  end if;
-  if not public.is_space_member(p_space_id) then
+    if coalesce(auth.role(), '') <> 'service_role' then
+      raise exception 'not_authenticated' using errcode = 'P0001';
+    end if;
+  elsif not public.is_space_member(p_space_id) then
     raise exception 'not_member' using errcode = 'P0001';
   end if;
 
@@ -1036,6 +1048,31 @@ begin
 end;
 $$;
 
+create or replace function public.expire_invitations()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  update public.invitations
+  set status = 'expired'
+  where status = 'active' and expires_at <= now();
+  get diagnostics v_count = row_count;
+
+  update public.join_requests jr
+  set status = 'expired', resolved_at = now()
+  from public.invitations i
+  where jr.invitation_id = i.id
+    and i.status = 'expired'
+    and jr.status in ('pending', 'approved');
+
+  return v_count;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
@@ -1045,7 +1082,7 @@ revoke all on function public.update_space_metadata(uuid, text, integer) from pu
 revoke all on function public.delete_space(uuid) from public;
 revoke all on function public.update_alias(uuid, text) from public;
 revoke all on function public.list_space_members_with_keys(uuid) from public;
-revoke all on function public.create_invitation(uuid, text, integer, integer, timestamptz) from public;
+revoke all on function public.create_invitation(uuid, uuid, text, integer, integer, timestamptz) from public;
 revoke all on function public.revoke_invitation(uuid) from public;
 revoke all on function public.request_join(uuid, text, text) from public;
 revoke all on function public.set_join_alias(uuid, text) from public;
@@ -1053,19 +1090,21 @@ revoke all on function public.approve_join_request(uuid) from public;
 revoke all on function public.reject_join_request(uuid) from public;
 revoke all on function public.get_join_envelope(uuid) from public;
 revoke all on function public.complete_join(uuid, text) from public;
+revoke all on function public.assert_wraps_cover(uuid, jsonb, uuid) from public;
 revoke all on function public.remove_member(uuid, integer, jsonb) from public;
 revoke all on function public.leave_space(uuid) from public;
 revoke all on function public.rotate_space_key(uuid, integer, jsonb) from public;
 revoke all on function public.append_document_updates(uuid, jsonb) from public;
 revoke all on function public.compact_document(uuid, bigint, text, integer) from public;
 revoke all on function public.purge_deleted_documents(uuid) from public;
+revoke all on function public.expire_invitations() from public;
 
 grant execute on function public.create_space(text, text, text, text) to authenticated;
 grant execute on function public.update_space_metadata(uuid, text, integer) to authenticated;
 grant execute on function public.delete_space(uuid) to authenticated;
 grant execute on function public.update_alias(uuid, text) to authenticated;
 grant execute on function public.list_space_members_with_keys(uuid) to authenticated;
-grant execute on function public.create_invitation(uuid, text, integer, integer, timestamptz) to authenticated;
+grant execute on function public.create_invitation(uuid, uuid, text, integer, integer, timestamptz) to authenticated;
 grant execute on function public.revoke_invitation(uuid) to authenticated;
 grant execute on function public.request_join(uuid, text, text) to authenticated;
 grant execute on function public.set_join_alias(uuid, text) to authenticated;
@@ -1078,14 +1117,17 @@ grant execute on function public.leave_space(uuid) to authenticated;
 grant execute on function public.rotate_space_key(uuid, integer, jsonb) to authenticated;
 grant execute on function public.append_document_updates(uuid, jsonb) to authenticated;
 grant execute on function public.compact_document(uuid, bigint, text, integer) to authenticated;
-grant execute on function public.purge_deleted_documents(uuid) to authenticated;
+grant execute on function public.purge_deleted_documents(uuid) to authenticated, service_role;
+grant execute on function public.expire_invitations() to service_role;
 
 -- down:
+-- drop function if exists public.expire_invitations();
 -- drop function if exists public.purge_deleted_documents(uuid);
 -- drop function if exists public.compact_document(uuid, bigint, text, integer);
 -- drop function if exists public.append_document_updates(uuid, jsonb);
 -- drop function if exists public.rotate_space_key(uuid, integer, jsonb);
 -- drop function if exists public.leave_space(uuid);
+-- drop function if exists public.assert_wraps_cover(uuid, jsonb, uuid);
 -- drop function if exists public.remove_member(uuid, integer, jsonb);
 -- drop function if exists public.complete_join(uuid, text);
 -- drop function if exists public.get_join_envelope(uuid);
@@ -1094,7 +1136,7 @@ grant execute on function public.purge_deleted_documents(uuid) to authenticated;
 -- drop function if exists public.set_join_alias(uuid, text);
 -- drop function if exists public.request_join(uuid, text, text);
 -- drop function if exists public.revoke_invitation(uuid);
--- drop function if exists public.create_invitation(uuid, text, integer, integer, timestamptz);
+-- drop function if exists public.create_invitation(uuid, uuid, text, integer, integer, timestamptz);
 -- drop function if exists public.list_space_members_with_keys(uuid);
 -- drop function if exists public.update_alias(uuid, text);
 -- drop function if exists public.delete_space(uuid);
