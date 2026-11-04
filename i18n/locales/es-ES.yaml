@@ -528,3 +528,5 @@ join:
   check_status: Comprobar estado
   finish: Completar la unión
   space_fallback: este espacio
+
+share: Compartir

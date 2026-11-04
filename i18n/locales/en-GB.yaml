@@ -528,3 +528,5 @@ join:
   check_status: Check status
   finish: Finish joining
   space_fallback: this Space
+
+share: Share

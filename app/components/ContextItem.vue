@@ -11,6 +11,7 @@ const { context } = defineProps<{
 
 const emit = defineEmits<{
   (e: 'select'): void
+  (e: 'share'): void
 }>()
 
 const menuItems = [
@@ -19,6 +20,13 @@ const menuItems = [
     icon: 'i-mingcute-pencil-line',
     onClick: () => {
       isEditingContext.value = true
+    }
+  },
+  {
+    label: t('share'),
+    icon: 'i-mingcute-share-2-line',
+    onClick: () => {
+      emit('share')
     }
   },
   {
