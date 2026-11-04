@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { derivePassphraseKey } from '../../app/utils/crypto'
+import { WORDLIST } from '../../app/constants/bip39-wordlist'
 import {
   exportPublicKey,
   fingerprintHash,
   fingerprintWords,
-  generateIdentityKeypair,
   generateInvitationToken,
   generateSpaceDek,
+  generateX25519Keypair,
   importPublicKey,
   openEnvelope,
   sealEnvelope,
@@ -15,45 +15,22 @@ import {
   wrapDekForRecipient,
   wrapPrivateKeyWithWrappingKey
 } from '../../app/utils/sharing-crypto'
-
-const PASSPHRASE = 'abandon ability able about above absent'
-
-async function makeWrappingKey(): Promise<CryptoKey> {
-  return derivePassphraseKey(
-    PASSPHRASE,
-    crypto.getRandomValues(new Uint8Array(16))
-  )
-}
-
-async function encryptText(dek: CryptoKey, text: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    dek,
-    new TextEncoder().encode(text)
-  )
-  return { iv, ciphertext }
-}
-
-async function decryptText(
-  dek: CryptoKey,
-  iv: Uint8Array,
-  ciphertext: ArrayBuffer
-): Promise<string> {
-  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, dek, ciphertext)
-  return new TextDecoder().decode(plaintext)
-}
+import {
+  decryptText,
+  encryptText,
+  makeWrappingKey
+} from '../helpers/sharingTestCrypto'
 
 describe('identity keys', () => {
   it('exports and imports the public key', async () => {
-    const pair = await generateIdentityKeypair()
+    const pair = await generateX25519Keypair()
     const base64 = await exportPublicKey(pair.publicKey)
     expect(base64.length).toBeGreaterThan(40)
     expect((await importPublicKey(base64)).type).toBe('public')
   })
 
   it('wraps and unwraps the private key', async () => {
-    const pair = await generateIdentityKeypair()
+    const pair = await generateX25519Keypair()
     const key = await makeWrappingKey()
     const wrapped = await wrapPrivateKeyWithWrappingKey(pair.privateKey, key)
     expect((await unwrapPrivateKeyWithWrappingKey(wrapped, key)).type).toBe(
@@ -62,7 +39,7 @@ describe('identity keys', () => {
   })
 
   it('rejects the wrong wrapping key', async () => {
-    const pair = await generateIdentityKeypair()
+    const pair = await generateX25519Keypair()
     const wrapped = await wrapPrivateKeyWithWrappingKey(
       pair.privateKey,
       await makeWrappingKey()
@@ -75,7 +52,7 @@ describe('identity keys', () => {
 
 describe('Space DEK', () => {
   it('wraps to a recipient and round-trips content', async () => {
-    const recipient = await generateIdentityKeypair()
+    const recipient = await generateX25519Keypair()
     const publicKey = await exportPublicKey(recipient.publicKey)
     const dek = await generateSpaceDek()
     const wrapped = await wrapDekForRecipient(dek, publicKey)
@@ -84,15 +61,16 @@ describe('Space DEK', () => {
     expect(await decryptText(unwrapped, iv, ciphertext)).toBe('secret')
   })
 
-  it('fails with the wrong private key', async () => {
-    const recipient = await generateIdentityKeypair()
-    const other = await generateIdentityKeypair()
+  it('fails with the wrong private key or malformed payload', async () => {
+    const recipient = await generateX25519Keypair()
+    const other = await generateX25519Keypair()
     const dek = await generateSpaceDek()
     const wrapped = await wrapDekForRecipient(
       dek,
       await exportPublicKey(recipient.publicKey)
     )
     await expect(unwrapDekForRecipient(wrapped, other.privateKey)).rejects.toThrow()
+    await expect(unwrapDekForRecipient('bad', recipient.privateKey)).rejects.toThrow()
   })
 })
 
@@ -120,6 +98,22 @@ describe('envelope', () => {
     ).rejects.toThrow()
   })
 
+  it('binds the token to the invitation id deterministically', async () => {
+    const rawDek = new Uint8Array(32).fill(1)
+    const dek = await crypto.subtle.importKey('raw', rawDek, 'AES-GCM', true, [
+      'encrypt',
+      'decrypt'
+    ])
+    const invitationId = '00000000-0000-0000-0000-000000000001'
+    const first = await sealEnvelope(dek, 'token-123', invitationId)
+    const second = await sealEnvelope(dek, 'token-123', invitationId)
+    expect(first).toBe(second)
+    expect(await sealEnvelope(dek, 'token-124', invitationId)).not.toBe(first)
+    expect(await sealEnvelope(dek, 'token-123', crypto.randomUUID())).not.toBe(
+      first
+    )
+  })
+
   it('generates URL-safe tokens', () => {
     expect(generateInvitationToken()).toMatch(/^[A-Za-z0-9_-]+$/)
   })
@@ -127,7 +121,7 @@ describe('envelope', () => {
 
 describe('fingerprint', () => {
   it('hashes the base64 public key and renders four words', async () => {
-    const pair = await generateIdentityKeypair()
+    const pair = await generateX25519Keypair()
     const publicKey = await exportPublicKey(pair.publicKey)
     const hash = await fingerprintHash(publicKey)
     expect(hash).toMatch(/^[0-9a-f]{64}$/)
@@ -136,12 +130,23 @@ describe('fingerprint', () => {
     expect(words.every((word) => word.length > 0)).toBe(true)
   })
 
-  it('renders the zero hash deterministically', () => {
+  it('renders the zero and all-ones hashes deterministically', () => {
     expect(fingerprintWords('00'.repeat(32))).toEqual([
       'abandon',
       'abandon',
       'abandon',
       'abandon'
     ])
+    const lastWord = WORDLIST[2047]
+    expect(fingerprintWords('ff'.repeat(32))).toEqual([
+      lastWord,
+      lastWord,
+      lastWord,
+      lastWord
+    ])
+  })
+
+  it('rejects malformed hashes', () => {
+    expect(() => fingerprintWords('abc')).toThrow('invalid_fingerprint')
   })
 })

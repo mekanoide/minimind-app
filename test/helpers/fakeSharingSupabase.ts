@@ -6,14 +6,16 @@ import type {
 
 /**
  * Minimal fake of the Supabase surface used by the sharing service.
- * RPC results are queued per function; table rows are keyed by their conflict
- * column so upserts and `eq`/`maybeSingle` behave like the real client.
+ * RPC results are configured per function; table rows are keyed by their
+ * conflict column so upserts and `eq`/`maybeSingle` behave like the real
+ * client.
  */
 export class FakeSharingSupabase implements SharingSupabaseClient {
   tables = new Map<string, Map<string, Record<string, unknown>>>()
   rpcCalls: Array<{ fn: string; args?: Record<string, unknown> }> = []
   rpcResults = new Map<string, unknown>()
   rpcError: string | null = null
+  currentUserId = 'user-1'
 
   rpc = async (
     fn: string,
@@ -23,6 +25,21 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
     if (this.rpcError) {
       return { data: null, error: { message: this.rpcError } }
     }
+    if (fn === 'upsert_sharing_identity') {
+      const identity = args as {
+        p_public_key: string
+        p_wrapped_private_key: string
+      }
+      this.putRow('profiles', {
+        user_id: this.currentUserId,
+        public_key: identity.p_public_key
+      })
+      this.putRow('user_identity_keys', {
+        user_id: this.currentUserId,
+        wrapped_private_key: identity.p_wrapped_private_key
+      })
+      return { data: null, error: null }
+    }
     return { data: this.rpcResults.get(fn) ?? null, error: null }
   }
 
@@ -31,15 +48,15 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
       this.tables.set(table, new Map())
     }
     const rows = this.tables.get(table)!
-    let filter: { column: string; value: unknown } | null = null
+    const filters: Array<{ column: string; value: unknown }> = []
 
     const matches = (row: Record<string, unknown>): boolean =>
-      filter === null ? true : row[filter.column] === filter.value
+      filters.every((filter) => row[filter.column] === filter.value)
 
     const builder: SharingQueryBuilder = {
       select: () => builder,
       eq: (column, value) => {
-        filter = { column, value }
+        filters.push({ column, value })
         return builder
       },
       upsert: (input, options) => {
@@ -63,5 +80,14 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
     }
 
     return builder
+  }
+
+  private putRow(table: string, row: Record<string, unknown>): void {
+    if (!this.tables.has(table)) {
+      this.tables.set(table, new Map())
+    }
+    const rows = this.tables.get(table)!
+    const key = String(row.user_id ?? row.id ?? JSON.stringify(row))
+    rows.set(key, row)
   }
 }

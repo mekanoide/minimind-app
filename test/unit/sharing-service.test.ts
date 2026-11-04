@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { derivePassphraseKey } from '../../app/utils/crypto'
 import {
   exportPublicKey,
-  generateIdentityKeypair,
   generateSpaceDek,
-  unwrapDekForRecipient
+  generateX25519Keypair,
+  unwrapDekForRecipient,
+  wrapDekForRecipient
 } from '../../app/utils/sharing-crypto'
 import {
   buildJoinLink,
@@ -13,42 +13,30 @@ import {
   createSharingIdentity,
   createSpace,
   createSpaceWithDek,
+  defaultInvitationExpiry,
+  ensureSharingIdentity,
+  getSpaceEpoch,
+  leaveSpace,
+  listInvitations,
+  listMembershipKeys,
+  listPendingJoinRequests,
+  listSpaceMembers,
   loadSharingIdentity,
+  loadSpaceKeyring,
   openJoinEnvelope,
   parseJoinLink,
   removeMember,
   requestJoin,
+  SHARE_LINK_MAX_USES,
+  SHARE_LINK_TTL_DAYS,
   unlockSharingIdentity
 } from '../../app/services/sharing'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
-
-const PASSPHRASE = 'abandon ability able about above absent'
-
-async function makeWrappingKey(): Promise<CryptoKey> {
-  return derivePassphraseKey(
-    PASSPHRASE,
-    crypto.getRandomValues(new Uint8Array(16))
-  )
-}
-
-async function encryptText(dek: CryptoKey, text: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    dek,
-    new TextEncoder().encode(text)
-  )
-  return { iv, ciphertext }
-}
-
-async function decryptText(
-  dek: CryptoKey,
-  iv: Uint8Array,
-  ciphertext: ArrayBuffer
-): Promise<string> {
-  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, dek, ciphertext)
-  return new TextDecoder().decode(plaintext)
-}
+import {
+  decryptText,
+  encryptText,
+  makeWrappingKey
+} from '../helpers/sharingTestCrypto'
 
 describe('createSpace', () => {
   it('calls create_space with the owner key material', async () => {
@@ -77,7 +65,7 @@ describe('createSpace', () => {
   it('wraps a fresh DEK when using the helper', async () => {
     const fake = new FakeSharingSupabase()
     fake.rpcResults.set('create_space', 'space-2')
-    const owner = await generateIdentityKeypair()
+    const owner = await generateX25519Keypair()
     const publicKey = await exportPublicKey(owner.publicKey)
 
     const result = await createSpaceWithDek(fake, {
@@ -99,9 +87,9 @@ describe('createSpace', () => {
 })
 
 describe('invitations and joins', () => {
-  it('creates, opens and completes a join', async () => {
+  it('creates a link with the fixed defaults, opens it and completes the join', async () => {
     const fake = new FakeSharingSupabase()
-    const invitee = await generateIdentityKeypair()
+    const invitee = await generateX25519Keypair()
     const inviteePublic = await exportPublicKey(invitee.publicKey)
     const dek = await generateSpaceDek()
     fake.rpcResults.set('create_invitation', 'ignored')
@@ -109,15 +97,18 @@ describe('invitations and joins', () => {
     const invitation = await createInvitation(fake, {
       spaceId: 'space-1',
       dek,
-      dekEpoch: 1,
-      maxUses: 5,
-      expiresAt: new Date(Date.now() + 86_400_000).toISOString()
+      dekEpoch: 1
     })
 
     expect(invitation.invitationId).toBeTruthy()
     expect(invitation.token).toMatch(/^[A-Za-z0-9_-]+$/)
     const createArgs = fake.rpcCalls[0]!.args as Record<string, unknown>
     expect(createArgs.p_invitation_id).toBe(invitation.invitationId)
+    expect(createArgs.p_max_uses).toBe(SHARE_LINK_MAX_USES)
+    expect(
+      Date.parse(String(createArgs.p_expires_at))
+    ).toBeGreaterThan(Date.now())
+    expect(JSON.stringify(fake.rpcCalls)).not.toContain(invitation.token)
 
     fake.rpcResults.set('get_join_envelope', [
       { envelope: createArgs.p_envelope, dek_epoch: 1 }
@@ -164,15 +155,100 @@ describe('invitations and joins', () => {
   })
 })
 
+describe('reads for the sharing UI', () => {
+  it('reads members, pending requests, invitations and the current epoch', async () => {
+    const fake = new FakeSharingSupabase()
+    await fake.from('space_members').upsert(
+      {
+        membership_id: 'm-1',
+        space_id: 'space-1',
+        alias: 'blue fox',
+        role: 'owner',
+        joined_at: '2026-11-01'
+      },
+      { onConflict: 'membership_id' }
+    )
+    await fake.from('join_requests').upsert(
+      {
+        id: 'jr-1',
+        invitation_id: 'inv-1',
+        space_id: 'space-1',
+        alias: 'green owl',
+        fingerprint_hash: 'abc',
+        status: 'pending',
+        created_at: '2026-11-01'
+      },
+      { onConflict: 'id' }
+    )
+    await fake.from('invitations').upsert(
+      {
+        id: 'inv-1',
+        space_id: 'space-1',
+        status: 'active',
+        max_uses: 5,
+        uses: 0,
+        expires_at: '2026-11-10',
+        created_at: '2026-11-01',
+        revoked_at: null
+      },
+      { onConflict: 'id' }
+    )
+    await fake.from('spaces').upsert(
+      { id: 'space-1', dek_epoch: 3 },
+      { onConflict: 'id' }
+    )
+
+    expect(await listSpaceMembers(fake, 'space-1')).toHaveLength(1)
+    expect(await listPendingJoinRequests(fake, 'space-1')).toHaveLength(1)
+    expect(await listInvitations(fake, 'space-1')).toHaveLength(1)
+    expect(await getSpaceEpoch(fake, 'space-1')).toBe(3)
+  })
+
+  it('loads the per-Space keyring and unwraps each epoch', async () => {
+    const fake = new FakeSharingSupabase()
+    const recipient = await generateX25519Keypair()
+    const epochOne = await generateSpaceDek()
+    const epochTwo = await generateSpaceDek()
+    const publicKey = await exportPublicKey(recipient.publicKey)
+    await fake.from('membership_keys').upsert(
+      {
+        space_id: 'space-1',
+        user_id: 'user-1',
+        dek_epoch: 1,
+        wrapped_dek: await wrapDekForRecipient(epochOne, publicKey),
+        algorithm: 'ECDH-HKDF-AES-KW'
+      },
+      { onConflict: 'dek_epoch' }
+    )
+    await fake.from('membership_keys').upsert(
+      {
+        space_id: 'space-1',
+        user_id: 'user-1',
+        dek_epoch: 2,
+        wrapped_dek: await wrapDekForRecipient(epochTwo, publicKey),
+        algorithm: 'ECDH-HKDF-AES-KW'
+      },
+      { onConflict: 'dek_epoch' }
+    )
+
+    expect(await listMembershipKeys(fake)).toHaveLength(2)
+    const keyring = await loadSpaceKeyring(fake, 'space-1', recipient.privateKey)
+    expect([...keyring.keys()].sort()).toEqual([1, 2])
+    const secret = await encryptText(epochTwo, 'x')
+    expect(await decryptText(keyring.get(2)!, secret.iv, secret.ciphertext)).toBe(
+      'x'
+    )
+  })
+})
+
 describe('revocation', () => {
   it('wraps the new DEK to each remaining membership', async () => {
     const fake = new FakeSharingSupabase()
-    const first = await generateIdentityKeypair()
-    const second = await generateIdentityKeypair()
+    const first = await generateX25519Keypair()
+    const second = await generateX25519Keypair()
     const newDek = await generateSpaceDek()
 
     await removeMember(fake, {
-      spaceId: 'space-1',
       membershipId: 'removed',
       expectedEpoch: 1,
       newDek,
@@ -203,14 +279,24 @@ describe('revocation', () => {
     const secret = await encryptText(newDek, 'x')
     expect(await decryptText(unwrapped, secret.iv, secret.ciphertext)).toBe('x')
   })
+
+  it('leaves a Space', async () => {
+    const fake = new FakeSharingSupabase()
+    await leaveSpace(fake, 'membership-1')
+    expect(fake.rpcCalls[0]).toEqual({
+      fn: 'leave_space',
+      args: { p_membership_id: 'membership-1' }
+    })
+  })
 })
 
 describe('identity storage', () => {
-  it('creates, loads and unlocks the identity', async () => {
+  it('creates, loads and unlocks the identity atomically', async () => {
     const fake = new FakeSharingSupabase()
     const key = await makeWrappingKey()
 
-    const created = await createSharingIdentity(fake, 'user-1', key)
+    const created = await createSharingIdentity(fake, key)
+    expect(fake.rpcCalls[0]!.fn).toBe('upsert_sharing_identity')
     const stored = await loadSharingIdentity(fake, 'user-1')
     expect(stored.publicKey).toBe(created.publicKey)
     expect(stored.wrappedPrivateKey).toBeTruthy()
@@ -218,10 +304,31 @@ describe('identity storage', () => {
     const unlocked = await unlockSharingIdentity(fake, 'user-1', key)
     expect(unlocked.publicKey).toBe(created.publicKey)
     expect(unlocked.privateKey.type).toBe('private')
+    expect(unlocked.privateKey.extractable).toBe(false)
+
+    const ensured = await ensureSharingIdentity(fake, 'user-1', key)
+    expect(ensured.publicKey).toBe(created.publicKey)
+  })
+
+  it('rejects a partial identity and a wrong passphrase key', async () => {
+    const partial = new FakeSharingSupabase()
+    await partial.from('profiles').upsert(
+      { user_id: 'user-1', public_key: 'public-key' },
+      { onConflict: 'user_id' }
+    )
+    await expect(
+      ensureSharingIdentity(partial, 'user-1', await makeWrappingKey())
+    ).rejects.toThrow('identity_incomplete')
+
+    const fake = new FakeSharingSupabase()
+    await createSharingIdentity(fake, await makeWrappingKey())
+    await expect(
+      unlockSharingIdentity(fake, 'user-1', await makeWrappingKey())
+    ).rejects.toThrow('identity_unwrap_failed')
   })
 })
 
-describe('join links', () => {
+describe('join links and defaults', () => {
   it('builds and parses a link', () => {
     const link = buildJoinLink('https://app.test', {
       invitationId: 'inv-1',
@@ -233,5 +340,12 @@ describe('join links', () => {
       token: 'tok-1'
     })
     expect(parseJoinLink('bad')).toBeNull()
+  })
+
+  it('defaults the link expiry to seven days', () => {
+    const now = Date.parse('2026-11-04T00:00:00.000Z')
+    expect(Date.parse(defaultInvitationExpiry(now))).toBe(
+      now + SHARE_LINK_TTL_DAYS * 86_400_000
+    )
   })
 })

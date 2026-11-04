@@ -1,7 +1,7 @@
 import {
   exportPublicKey,
-  generateIdentityKeypair,
   generateInvitationToken,
+  generateX25519Keypair,
   generateSpaceDek,
   openEnvelope,
   sealEnvelope,
@@ -94,9 +94,46 @@ export type DekRecipient = {
   publicKey: string
 }
 
+export type MembershipKey = {
+  space_id: string
+  user_id: string
+  dek_epoch: number
+  wrapped_dek: string
+  algorithm: string
+}
+
+export type JoinRequestRow = {
+  id: string
+  invitation_id: string
+  space_id: string
+  alias: string
+  fingerprint_hash: string
+  status: string
+  created_at: string
+}
+
+export type InvitationRow = {
+  id: string
+  space_id: string
+  status: string
+  max_uses: number
+  uses: number
+  expires_at: string
+  created_at: string
+  revoked_at: string | null
+}
+
 export type Invitation = {
   invitationId: string
   token: string
+}
+
+/** Fixed share-link defaults (ticket 04, amended by ticket 10). */
+export const SHARE_LINK_MAX_USES = 5
+export const SHARE_LINK_TTL_DAYS = 7
+
+export function defaultInvitationExpiry(now = Date.now()): string {
+  return new Date(now + SHARE_LINK_TTL_DAYS * 86_400_000).toISOString()
 }
 
 export type JoinEnvelope = {
@@ -115,12 +152,11 @@ export type CreateInvitationInput = {
   spaceId: string
   dek: CryptoKey
   dekEpoch: number
-  maxUses: number
-  expiresAt: string
+  maxUses?: number
+  expiresAt?: string
 }
 
 export type RemoveMemberInput = {
-  spaceId: string
   membershipId: string
   expectedEpoch: number
   newDek: CryptoKey
@@ -172,44 +208,65 @@ export async function loadSharingIdentity(
 }
 
 /** Upserts the public key and the wrapped private key for an account. */
+/** Publishes both identity halves through the atomic RPC. */
 export async function saveSharingIdentity(
   client: SharingSupabaseClient,
-  userId: string,
   publicKey: string,
   wrappedPrivateKey: string
 ): Promise<void> {
   unwrap(
-    await client
-      .from('profiles')
-      .upsert({ user_id: userId, public_key: publicKey }, { onConflict: 'user_id' })
-  )
-  unwrap(
-    await client.from('user_identity_keys').upsert(
-      {
-        user_id: userId,
-        wrapped_private_key: wrappedPrivateKey,
-        algorithm: 'X25519-PBKDF2-AES-KW',
-        key_version: 1
-      },
-      { onConflict: 'user_id' }
-    )
+    await client.rpc('upsert_sharing_identity', {
+      p_public_key: publicKey,
+      p_wrapped_private_key: wrappedPrivateKey
+    })
   )
 }
 
 /** Creates the X25519 identity and stores it wrapped with the passphrase key. */
 export async function createSharingIdentity(
   client: SharingSupabaseClient,
-  userId: string,
   wrappingKey: CryptoKey
 ): Promise<SharingIdentity> {
-  const pair = await generateIdentityKeypair()
-  const publicKey = await exportPublicKey(pair.publicKey)
-  const wrappedPrivateKey = await wrapPrivateKeyWithWrappingKey(
-    pair.privateKey,
+  let publicKey: string
+  let wrappedPrivateKey: string
+  try {
+    const pair = await generateX25519Keypair()
+    publicKey = await exportPublicKey(pair.publicKey)
+    wrappedPrivateKey = await wrapPrivateKeyWithWrappingKey(
+      pair.privateKey,
+      wrappingKey
+    )
+  } catch {
+    throw new SharingError('identity_wrap_failed')
+  }
+
+  await saveSharingIdentity(client, publicKey, wrappedPrivateKey)
+  const privateKey = await unwrapPrivateKeyWithWrappingKey(
+    wrappedPrivateKey,
     wrappingKey
   )
-  await saveSharingIdentity(client, userId, publicKey, wrappedPrivateKey)
-  return { publicKey, privateKey: pair.privateKey }
+  return { publicKey, privateKey }
+}
+
+async function unlockStoredIdentity(
+  stored: StoredSharingIdentity,
+  wrappingKey: CryptoKey
+): Promise<SharingIdentity> {
+  if (!stored.publicKey && !stored.wrappedPrivateKey) {
+    throw new SharingError('identity_not_found')
+  }
+  if (!stored.publicKey || !stored.wrappedPrivateKey) {
+    throw new SharingError('identity_incomplete')
+  }
+  try {
+    const privateKey = await unwrapPrivateKeyWithWrappingKey(
+      stored.wrappedPrivateKey,
+      wrappingKey
+    )
+    return { publicKey: stored.publicKey, privateKey }
+  } catch {
+    throw new SharingError('identity_unwrap_failed')
+  }
 }
 
 /** Unlocks the stored identity with the passphrase-derived wrapping key. */
@@ -218,15 +275,10 @@ export async function unlockSharingIdentity(
   userId: string,
   wrappingKey: CryptoKey
 ): Promise<SharingIdentity> {
-  const stored = await loadSharingIdentity(client, userId)
-  if (!stored.publicKey || !stored.wrappedPrivateKey) {
-    throw new SharingError('identity_not_found')
-  }
-  const privateKey = await unwrapPrivateKeyWithWrappingKey(
-    stored.wrappedPrivateKey,
+  return unlockStoredIdentity(
+    await loadSharingIdentity(client, userId),
     wrappingKey
   )
-  return { publicKey: stored.publicKey, privateKey }
 }
 
 /** Loads the identity, creating it on first use; never silently regenerates. */
@@ -237,12 +289,9 @@ export async function ensureSharingIdentity(
 ): Promise<SharingIdentity> {
   const stored = await loadSharingIdentity(client, userId)
   if (!stored.publicKey && !stored.wrappedPrivateKey) {
-    return createSharingIdentity(client, userId, wrappingKey)
+    return createSharingIdentity(client, wrappingKey)
   }
-  if (!stored.publicKey || !stored.wrappedPrivateKey) {
-    throw new SharingError('identity_incomplete')
-  }
-  return unlockSharingIdentity(client, userId, wrappingKey)
+  return unlockStoredIdentity(stored, wrappingKey)
 }
 
 // ---------------------------------------------------------------------------
@@ -273,7 +322,12 @@ export async function createSpaceWithDek(
   input: Omit<CreateSpaceInput, 'wrappedDek'>
 ): Promise<{ spaceId: string; dek: CryptoKey; epoch: number }> {
   const dek = await generateSpaceDek()
-  const wrappedDek = await wrapDekForRecipient(dek, input.publicKey)
+  let wrappedDek: string
+  try {
+    wrappedDek = await wrapDekForRecipient(dek, input.publicKey)
+  } catch {
+    throw new SharingError('dek_wrap_failed')
+  }
   const spaceId = await createSpace(client, { ...input, wrappedDek })
   return { spaceId, dek, epoch: 1 }
 }
@@ -333,6 +387,84 @@ export async function listSpaceMembersWithKeys(
   return data as SpaceMemberWithKeys[]
 }
 
+/** Reads the Space's current DEK epoch (RLS member-only). */
+export async function getSpaceEpoch(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<number> {
+  const data = unwrap(
+    await client
+      .from('spaces')
+      .select('dek_epoch')
+      .eq('id', spaceId)
+      .maybeSingle()
+  ) as { dek_epoch: number } | null
+  if (!data) throw new SharingError('space_not_found')
+  return data.dek_epoch
+}
+
+/** Reads the caller's wrapped DEKs (RLS: own rows only). */
+export async function listMembershipKeys(
+  client: SharingSupabaseClient
+): Promise<MembershipKey[]> {
+  const data = unwrap(
+    await client
+      .from('membership_keys')
+      .select('space_id, user_id, dek_epoch, wrapped_dek, algorithm')
+  )
+  return data as MembershipKey[]
+}
+
+/** Loads the per-Space keyring: epoch -> DEK, for old and current writes. */
+export async function loadSpaceKeyring(
+  client: SharingSupabaseClient,
+  spaceId: string,
+  privateKey: CryptoKey
+): Promise<Map<number, CryptoKey>> {
+  const rows = (await listMembershipKeys(client)).filter(
+    (row) => row.space_id === spaceId
+  )
+  const keyring = new Map<number, CryptoKey>()
+  for (const row of rows) {
+    keyring.set(
+      row.dek_epoch,
+      await unwrapDekForRecipient(row.wrapped_dek, privateKey)
+    )
+  }
+  return keyring
+}
+
+export async function listPendingJoinRequests(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<JoinRequestRow[]> {
+  const data = unwrap(
+    await client
+      .from('join_requests')
+      .select(
+        'id, invitation_id, space_id, alias, fingerprint_hash, status, created_at'
+      )
+      .eq('space_id', spaceId)
+      .eq('status', 'pending')
+  )
+  return data as JoinRequestRow[]
+}
+
+export async function listInvitations(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<InvitationRow[]> {
+  const data = unwrap(
+    await client
+      .from('invitations')
+      .select(
+        'id, space_id, status, max_uses, uses, expires_at, created_at, revoked_at'
+      )
+      .eq('space_id', spaceId)
+  )
+  return data as InvitationRow[]
+}
+
 // ---------------------------------------------------------------------------
 // Invitations and joins
 // ---------------------------------------------------------------------------
@@ -344,7 +476,14 @@ export async function createInvitation(
 ): Promise<Invitation> {
   const invitationId = crypto.randomUUID()
   const token = generateInvitationToken()
-  const envelope = await sealEnvelope(input.dek, token, invitationId)
+  const maxUses = input.maxUses ?? SHARE_LINK_MAX_USES
+  const expiresAt = input.expiresAt ?? defaultInvitationExpiry()
+  let envelope: string
+  try {
+    envelope = await sealEnvelope(input.dek, token, invitationId)
+  } catch {
+    throw new SharingError('invitation_envelope_failed')
+  }
 
   unwrap(
     await client.rpc('create_invitation', {
@@ -352,8 +491,8 @@ export async function createInvitation(
       p_space_id: input.spaceId,
       p_envelope: envelope,
       p_dek_epoch: input.dekEpoch,
-      p_max_uses: input.maxUses,
-      p_expires_at: input.expiresAt
+      p_max_uses: maxUses,
+      p_expires_at: expiresAt
     })
   )
 
@@ -430,7 +569,12 @@ export async function openJoinEnvelope(
   input: { requestId: string; invitationId: string; token: string }
 ): Promise<{ dek: CryptoKey; epoch: number }> {
   const envelope = await getJoinEnvelope(client, input.requestId)
-  const dek = await openEnvelope(envelope.envelope, input.token, input.invitationId)
+  let dek: CryptoKey
+  try {
+    dek = await openEnvelope(envelope.envelope, input.token, input.invitationId)
+  } catch {
+    throw new SharingError('envelope_open_failed')
+  }
   return { dek, epoch: envelope.dekEpoch }
 }
 
@@ -439,7 +583,12 @@ export async function completeJoin(
   client: SharingSupabaseClient,
   input: { requestId: string; dek: CryptoKey; publicKey: string }
 ): Promise<string> {
-  const wrappedDek = await wrapDekForRecipient(input.dek, input.publicKey)
+  let wrappedDek: string
+  try {
+    wrappedDek = await wrapDekForRecipient(input.dek, input.publicKey)
+  } catch {
+    throw new SharingError('dek_wrap_failed')
+  }
   const data = unwrap(
     await client.rpc('complete_join', {
       p_request_id: input.requestId,
@@ -469,7 +618,12 @@ export async function removeMember(
   client: SharingSupabaseClient,
   input: RemoveMemberInput
 ): Promise<void> {
-  const wraps = await buildWraps(input.newDek, input.recipients)
+  let wraps: Array<{ membership_id: string; wrapped_dek: string }>
+  try {
+    wraps = await buildWraps(input.newDek, input.recipients)
+  } catch {
+    throw new SharingError('dek_wrap_failed')
+  }
   unwrap(
     await client.rpc('remove_member', {
       p_membership_id: input.membershipId,
@@ -493,7 +647,12 @@ export async function rotateSpaceKey(
   client: SharingSupabaseClient,
   input: RotateSpaceKeyInput
 ): Promise<void> {
-  const wraps = await buildWraps(input.newDek, input.recipients)
+  let wraps: Array<{ membership_id: string; wrapped_dek: string }>
+  try {
+    wraps = await buildWraps(input.newDek, input.recipients)
+  } catch {
+    throw new SharingError('dek_wrap_failed')
+  }
   unwrap(
     await client.rpc('rotate_space_key', {
       p_space_id: input.spaceId,

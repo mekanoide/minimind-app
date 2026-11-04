@@ -20,16 +20,11 @@ import {
 const SPACE_DEK_INFO = new TextEncoder().encode('minimind-v6-space-dek')
 const ENVELOPE_INFO = new TextEncoder().encode('minimind-share-link-v1')
 const X25519: Algorithm = { name: 'X25519' }
-const X25519_DERIVE_USAGES: KeyUsage[] = ['deriveKey', 'deriveBits']
+const X25519_USAGES: KeyUsage[] = ['deriveBits']
 
-export type WrappedDekRecipient = {
-  membershipId: string
-  publicKey: string
-}
-
-/** Generates the account's X25519 identity keypair. */
-export async function generateIdentityKeypair(): Promise<CryptoKeyPair> {
-  return (await crypto.subtle.generateKey(X25519, true, X25519_DERIVE_USAGES)) as CryptoKeyPair
+/** Generates an X25519 keypair (identity or ephemeral). */
+export async function generateX25519Keypair(): Promise<CryptoKeyPair> {
+  return (await crypto.subtle.generateKey(X25519, true, X25519_USAGES)) as CryptoKeyPair
 }
 
 /** Exports an X25519 public key as base64 (32 raw bytes). */
@@ -72,8 +67,8 @@ export async function unwrapPrivateKeyWithWrappingKey(
     wrappingKey,
     'AES-KW',
     X25519,
-    true,
-    X25519_DERIVE_USAGES
+    false,
+    X25519_USAGES
   )
 }
 
@@ -113,7 +108,7 @@ export async function wrapDekForRecipient(
   recipientPublicKeyBase64: string
 ): Promise<string> {
   const recipient = await importPublicKey(recipientPublicKeyBase64)
-  const ephemeral = await generateIdentityKeypair()
+  const ephemeral = await generateX25519Keypair()
   const shared = await crypto.subtle.deriveBits(
     { name: 'X25519', public: recipient } as EcdhKeyDeriveParams,
     ephemeral.privateKey,
@@ -228,19 +223,20 @@ export async function fingerprintHash(publicKeyBase64: string): Promise<string> 
 }
 
 /**
- * Renders the first 44 bits of a SHA-256 hex digest as BIP39 words (four by
- * default: 4 x 11 bits).
+ * Renders the first 44 bits of a SHA-256 hex digest as four BIP39 words
+ * (4 x 11 bits). The fingerprint is always four words (ADR-0011).
  */
-export function fingerprintWords(hashHex: string, count = 4): string[] {
-  const bytes = hashHex.match(/.{2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? []
-  if (bytes.length < 6) throw new Error('invalid_fingerprint')
+export function fingerprintWords(hashHex: string): string[] {
+  if (!/^[0-9a-f]{64}$/i.test(hashHex)) throw new Error('invalid_fingerprint')
+  const bytes = hashHex.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16))
   let value = 0n
   for (const byte of bytes.slice(0, 6)) {
     value = (value << 8n) | BigInt(byte)
   }
-  value >>= 48n - BigInt(count) * 11n
+  value >>= 4n
+
   const words: string[] = []
-  for (let index = count - 1; index >= 0; index -= 1) {
+  for (let index = 3; index >= 0; index -= 1) {
     const word = WORDLIST[Number(value & 0x7ffn)]
     if (!word) throw new Error('invalid_fingerprint')
     words[index] = word
