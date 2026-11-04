@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TabsItem } from '@nuxt/ui'
 import type {
   SharingLinkView,
   SharingMemberView,
@@ -41,15 +40,11 @@ const pending = computed(() =>
 const approved = computed(() =>
   props.requests.filter((request) => request.status === 'approved')
 )
-const tabs = computed<TabsItem[]>(() => [
-  { label: t('sharing.tabs.members'), slot: 'members' },
-  ...(isOwner.value
-    ? [
-        { label: t('sharing.tabs.requests'), slot: 'requests' },
-        { label: t('sharing.tabs.links'), slot: 'links' }
-      ]
-    : [])
-])
+const hasMembers = computed(() => props.members.length > 1)
+const hasRequests = computed(() => props.requests.length > 0)
+const onlyYou = computed(
+  () => props.members.length <= 1 && props.requests.length === 0
+)
 const isDeleteOpen = ref(false)
 </script>
 
@@ -58,15 +53,23 @@ const isDeleteOpen = ref(false)
     v-model="open"
     :title="t('sharing.title', { space: spaceName })"
   >
-    <UTabs
-      :key="role"
-      :items="tabs"
-      variant="link"
-      size="xl"
-      :ui="{ trigger: 'grow' }"
-      class="w-full"
-    >
-      <template #members>
+    <section class="space-y-6 max-h-[75dvh] overflow-y-auto pr-1">
+      <ShareLinkCard
+        v-if="isOwner"
+        :active-link="activeLink"
+        :past-links="pastLinks"
+        :is-offline="isOffline"
+        @create="emit('create-link')"
+        @rotate="emit('rotate-link')"
+        @revoke="emit('revoke-link')"
+      />
+
+      <p v-if="isOwner && onlyYou" class="text-sm text-muted">
+        {{ t('sharing.members.only_you') }}
+      </p>
+
+      <section v-if="!isOwner || hasMembers" class="space-y-3">
+        <h3 class="text-base font-bold">{{ t('sharing.tabs.members') }}</h3>
         <ShareMembersTab
           :members="members"
           :is-owner="isOwner"
@@ -75,9 +78,10 @@ const isDeleteOpen = ref(false)
           @leave="emit('leave', $event)"
           @update-alias="(membershipId, alias) => emit('update-alias', membershipId, alias)"
         />
-      </template>
+      </section>
 
-      <template #requests>
+      <section v-if="isOwner && hasRequests" class="space-y-3">
+        <h3 class="text-base font-bold">{{ t('sharing.tabs.requests') }}</h3>
         <ShareRequestsTab
           :pending="pending"
           :approved="approved"
@@ -85,21 +89,15 @@ const isDeleteOpen = ref(false)
           @approve="emit('approve', $event)"
           @reject="emit('reject', $event)"
         />
-      </template>
+      </section>
 
-      <template #links>
-        <ShareLinksTab
-          :active-link="activeLink"
-          :past-links="pastLinks"
-          :is-offline="isOffline"
-          @create="emit('create-link')"
-          @rotate="emit('rotate-link')"
-          @revoke="emit('revoke-link')"
-          @rotate-key="emit('rotate-key')"
-          @delete-space="isDeleteOpen = true"
-        />
-      </template>
-    </UTabs>
+      <ShareDangerSection
+        v-if="isOwner && !onlyYou"
+        :is-offline="isOffline"
+        @rotate-key="emit('rotate-key')"
+        @delete-space="isDeleteOpen = true"
+      />
+    </section>
 
     <ShareDeleteSpaceDialog
       v-model="isDeleteOpen"

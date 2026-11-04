@@ -51,14 +51,14 @@ function confirmDelete() {
         <UButton
           variant="outline"
           color="neutral"
-          size="lg"
+          size="xl"
           icon="i-mingcute-close-line"
           :label="t('cancel')"
           @click="open = false"
         />
         <UButton
           color="error"
-          size="lg"
+          size="xl"
           icon="i-mingcute-delete-line"
           :label="t('sharing.danger.delete_space')"
           :disabled="!canDelete"

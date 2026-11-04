@@ -41,12 +41,12 @@ async function copyFingerprint(fingerprint: string) {
     </p>
 
     <div v-if="pending.length > 0" class="space-y-2">
-      <h3 class="text-sm font-bold">{{ t('sharing.requests.pending') }}</h3>
+      <h3 class="text-base font-bold">{{ t('sharing.requests.pending') }}</h3>
       <ul class="space-y-2">
         <li
           v-for="request in pending"
           :key="request.id"
-          class="space-y-2 p-3 rounded-3xl bg-elevated/60"
+          class="space-y-3 p-4 rounded-3xl bg-elevated/60"
         >
           <div class="flex flex-wrap items-center gap-2">
             <UIcon
@@ -55,14 +55,14 @@ async function copyFingerprint(fingerprint: string) {
               aria-hidden="true"
             />
             <div class="flex-1 min-w-0">
-              <p class="font-bold truncate">{{ request.alias }}</p>
-              <p class="text-xs text-muted">
+              <p class="text-base font-bold truncate">{{ request.alias }}</p>
+              <p class="text-sm text-muted">
                 {{ t('sharing.requests.requested', { date: formatDate(request.requestedAt) }) }}
               </p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <code class="text-xs text-muted break-all">{{
+            <code class="text-sm text-muted break-all">{{
               t('sharing.requests.fingerprint', {
                 fingerprint: request.fingerprint
               })
@@ -70,7 +70,7 @@ async function copyFingerprint(fingerprint: string) {
             <UButton
               variant="ghost"
               color="neutral"
-              size="sm"
+              size="lg"
               icon="i-mingcute-copy-2-line"
               :aria-label="t('sharing.copied')"
               @click="copyFingerprint(request.fingerprint)"
@@ -78,7 +78,7 @@ async function copyFingerprint(fingerprint: string) {
           </div>
           <div class="flex flex-wrap gap-2">
             <UButton
-              size="sm"
+              size="lg"
               icon="i-mingcute-check-line"
               :label="t('sharing.requests.approve')"
               :title="offline ? t('sharing.requires_connection') : undefined"
@@ -86,7 +86,7 @@ async function copyFingerprint(fingerprint: string) {
               @click="emit('approve', request.id)"
             />
             <UButton
-              size="sm"
+              size="lg"
               variant="outline"
               color="neutral"
               icon="i-mingcute-close-line"
@@ -101,19 +101,19 @@ async function copyFingerprint(fingerprint: string) {
     </div>
 
     <div v-if="approved.length > 0" class="space-y-2">
-      <h3 class="text-sm font-bold">{{ t('sharing.requests.approved_waiting') }}</h3>
+      <h3 class="text-base font-bold">{{ t('sharing.requests.approved_waiting') }}</h3>
       <ul class="space-y-2">
         <li
           v-for="request in approved"
           :key="request.id"
-          class="flex items-center gap-2 p-3 rounded-3xl bg-elevated/40"
+          class="flex items-center gap-2 p-4 rounded-3xl bg-elevated/40"
         >
           <UIcon
             name="i-mingcute-time-line"
             class="text-muted shrink-0"
             aria-hidden="true"
           />
-          <span class="font-bold truncate">{{ request.alias }}</span>
+          <span class="text-base font-bold truncate">{{ request.alias }}</span>
         </li>
       </ul>
     </div>

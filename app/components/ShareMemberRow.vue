@@ -67,7 +67,7 @@ async function copyFingerprint() {
 </script>
 
 <template>
-  <li class="flex flex-col gap-2 p-3 rounded-3xl bg-elevated/60">
+  <li class="flex flex-col gap-3 p-4 rounded-3xl bg-elevated/60">
     <div class="flex flex-wrap items-center gap-2">
       <UIcon
         name="i-mingcute-user-3-line"
@@ -75,8 +75,8 @@ async function copyFingerprint() {
         aria-hidden="true"
       />
       <div class="flex-1 min-w-0">
-        <p class="font-bold truncate">{{ displayAlias }}</p>
-        <p class="text-xs text-muted">{{ joinedLabel }}</p>
+        <p class="text-base font-bold truncate">{{ displayAlias }}</p>
+        <p class="text-sm text-muted">{{ joinedLabel }}</p>
       </div>
       <UBadge
         :color="member.role === 'owner' ? 'primary' : 'neutral'"
@@ -88,7 +88,7 @@ async function copyFingerprint() {
         v-if="canEditAlias"
         variant="ghost"
         color="neutral"
-        size="sm"
+        size="lg"
         icon="i-mingcute-pencil-line"
         :aria-label="$t('sharing.members.edit_alias')"
         :title="disabledReason"
@@ -99,7 +99,7 @@ async function copyFingerprint() {
         v-if="canRemove"
         variant="ghost"
         color="error"
-        size="sm"
+        size="lg"
         icon="i-mingcute-delete-line"
         :label="$t('sharing.members.remove')"
         :title="disabledReason"
@@ -110,7 +110,7 @@ async function copyFingerprint() {
         v-else-if="canLeave"
         variant="ghost"
         color="error"
-        size="sm"
+        size="lg"
         icon="i-mingcute-exit-line"
         :label="$t('sharing.members.leave')"
         :title="disabledReason"
@@ -134,7 +134,7 @@ async function copyFingerprint() {
       />
       <UButton
         type="submit"
-        size="sm"
+        size="lg"
         icon="i-mingcute-check-line"
         :aria-label="$t('sharing.members.save_alias')"
         :disabled="offline"
@@ -143,7 +143,7 @@ async function copyFingerprint() {
         type="button"
         variant="ghost"
         color="neutral"
-        size="sm"
+        size="lg"
         icon="i-mingcute-close-line"
         :aria-label="$t('sharing.members.cancel_alias')"
         @click="isEditingAlias = false"
@@ -155,19 +155,19 @@ async function copyFingerprint() {
         v-if="!isFingerprintVisible"
         variant="link"
         color="primary"
-        size="sm"
+        size="lg"
         :label="$t('sharing.members.fingerprint')"
         :disabled="offline"
         @click="isFingerprintVisible = true"
       />
       <template v-else>
-        <code class="text-xs text-muted break-all">{{
+        <code class="text-sm text-muted break-all">{{
           member.fingerprint
         }}</code>
         <UButton
           variant="ghost"
           color="neutral"
-          size="sm"
+          size="lg"
           icon="i-mingcute-copy-2-line"
           :aria-label="$t('sharing.members.fingerprint')"
           @click="copyFingerprint"

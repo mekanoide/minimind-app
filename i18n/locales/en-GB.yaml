@@ -453,6 +453,7 @@ sharing:
   requires_connection: Requires connection
   error: Something went wrong. Try again.
   retry: Retry
+  advanced: Advanced
   tabs:
     members: Members
     requests: Requests
@@ -480,6 +481,7 @@ sharing:
     reject: Reject
     fingerprint: 'Fingerprint: {fingerprint}'
   links:
+    title: Share link
     empty: No active link.
     active: Active link
     expires: 'Expires {date}'

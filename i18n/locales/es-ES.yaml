@@ -453,6 +453,7 @@ sharing:
   requires_connection: Requiere conexión
   error: Algo ha ido mal. Inténtalo de nuevo.
   retry: Reintentar
+  advanced: Avanzado
   tabs:
     members: Miembros
     requests: Solicitudes
@@ -480,6 +481,7 @@ sharing:
     reject: Rechazar
     fingerprint: 'Huella: {fingerprint}'
   links:
+    title: Enlace para compartir
     empty: No hay enlace activo.
     active: Enlace activo
     expires: 'Caduca el {date}'
