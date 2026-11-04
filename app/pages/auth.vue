@@ -12,6 +12,18 @@ definePageMeta({
 const { t } = useI18n()
 const auth = useAuth()
 const toast = useToast()
+const route = useRoute()
+
+/**
+ * Only internal paths are accepted, so `?redirect=` cannot be used to send the
+ * user to another site after signing in.
+ */
+const redirectTarget = computed(() => {
+  const value = route.query.redirect
+  if (typeof value !== 'string') return '/'
+  if (!value.startsWith('/') || value.startsWith('//')) return '/'
+  return value
+})
 
 type Step = 'email' | 'code' | 'unlock' | 'passphrase'
 
@@ -85,7 +97,7 @@ async function handleVerifyCode() {
 async function resolveAfterVerification() {
   try {
     await auth.unlockAccount()
-    navigateTo('/')
+    navigateTo(redirectTarget.value)
   } catch (e) {
     const message = (e as { message?: string }).message ?? ''
 
@@ -119,7 +131,7 @@ async function handleUnlock() {
   isLoading.value = true
   try {
     await auth.unlockAccount(passphraseInput.value.trim().toLowerCase())
-    navigateTo('/')
+    navigateTo(redirectTarget.value)
   } catch {
     showMessage(t('auth.errors.wrong_passphrase'))
   } finally {
@@ -133,7 +145,7 @@ async function handleSetupPassphrase() {
   isLoading.value = true
   try {
     await auth.setupNewAccount(generatedPassphrase.value)
-    navigateTo('/')
+    navigateTo(redirectTarget.value)
   } catch (e) {
     showError((e as { message?: string }).message ?? '')
   } finally {

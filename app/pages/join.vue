@@ -79,6 +79,13 @@ const completedSpace = computed(() =>
 onMounted(initialize)
 onBeforeUnmount(clearPoll)
 
+// The page may mount before the Supabase session is restored; retry once the
+// user appears so returning from /auth resumes the join instead of staying on
+// the "logged out" screen.
+watch(user, (value) => {
+  if (value && state.value === 'logged_out') void initialize()
+})
+
 async function initialize() {
   const parsed = parseJoinLink(window.location.hash) ?? readStoredInvitation()
   if (parsed) {
@@ -268,7 +275,7 @@ function clearPoll() {
 
 async function handleGoToAuth() {
   if (invitation.value) storeInvitation(invitation.value)
-  await navigateTo('/auth')
+  await navigateTo({ path: '/auth', query: { redirect: '/join' } })
 }
 
 async function copyFingerprint() {
