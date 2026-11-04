@@ -450,6 +450,22 @@ export async function listPendingJoinRequests(
   return data as JoinRequestRow[]
 }
 
+export async function getJoinRequest(
+  client: SharingSupabaseClient,
+  requestId: string
+): Promise<JoinRequestRow | null> {
+  const data = unwrap(
+    await client
+      .from('join_requests')
+      .select(
+        'id, invitation_id, space_id, alias, fingerprint_hash, status, created_at'
+      )
+      .eq('id', requestId)
+      .maybeSingle()
+  )
+  return data as JoinRequestRow | null
+}
+
 export async function listInvitations(
   client: SharingSupabaseClient,
   spaceId: string

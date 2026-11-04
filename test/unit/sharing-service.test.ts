@@ -15,6 +15,7 @@ import {
   createSpaceWithDek,
   defaultInvitationExpiry,
   ensureSharingIdentity,
+  getJoinRequest,
   getSpaceEpoch,
   leaveSpace,
   listInvitations,
@@ -200,6 +201,7 @@ describe('reads for the sharing UI', () => {
 
     expect(await listSpaceMembers(fake, 'space-1')).toHaveLength(1)
     expect(await listPendingJoinRequests(fake, 'space-1')).toHaveLength(1)
+    expect((await getJoinRequest(fake, 'jr-1'))?.status).toBe('pending')
     expect(await listInvitations(fake, 'space-1')).toHaveLength(1)
     expect(await getSpaceEpoch(fake, 'space-1')).toBe(3)
   })
