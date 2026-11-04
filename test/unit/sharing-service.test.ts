@@ -332,10 +332,10 @@ describe('identity storage', () => {
 
 describe('join links and defaults', () => {
   it('builds and parses a link', () => {
-    const link = buildJoinLink('https://app.test', {
-      invitationId: 'inv-1',
-      token: 'tok-1'
-    })
+    const link = buildJoinLink(
+      { invitationId: 'inv-1', token: 'tok-1' },
+      'https://app.test'
+    )
     expect(link).toBe('https://app.test/join#inv-1:tok-1')
     expect(parseJoinLink(link)).toEqual({
       invitationId: 'inv-1',

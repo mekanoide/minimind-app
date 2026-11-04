@@ -25,6 +25,14 @@ function isoDaysFromNow(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString()
 }
 
+/** Uses the current origin so the mock link works on localhost and staging. */
+function joinOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin
+  }
+  return 'https://app.minimind.es'
+}
+
 function seedMembers(mode: SharingPreviewMode): SharingMemberView[] {
   if (mode === 'empty') {
     return [
@@ -86,7 +94,7 @@ function seedLink(mode: SharingPreviewMode): SharingLinkView | null {
     expiresAt: isoDaysFromNow(7),
     uses: 3,
     maxUses: 5,
-    url: 'https://app.minimind.es/join#invitation-1:mock-token'
+    url: `${joinOrigin()}/join#invitation-1:mock-token`
   }
 }
 
@@ -99,7 +107,7 @@ function seedPastLinks(mode: SharingPreviewMode): SharingLinkView[] {
       expiresAt: isoDaysFromNow(-7),
       uses: 5,
       maxUses: 5,
-      url: 'https://app.minimind.es/join#invitation-0:mock-token'
+      url: `${joinOrigin()}/join#invitation-0:mock-token`
     }
   ]
 }
@@ -171,7 +179,7 @@ export function useSharingPreview() {
       expiresAt: isoDaysFromNow(7),
       uses: 0,
       maxUses: 5,
-      url: `https://app.minimind.es/join#${crypto.randomUUID()}:mock-token`
+      url: `${joinOrigin()}/join#${crypto.randomUUID()}:mock-token`
     }
   }
 
