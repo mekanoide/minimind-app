@@ -433,3 +433,98 @@ cookies:
   accept: Accept
   decline: Decline
   privacy_link: Privacy policy
+
+spaces:
+  badge:
+    owner: Owner
+    member: Member
+    read_only: Read-only
+  read_only:
+    banner: You no longer have access — read-only.
+    delete_local: Delete local copy
+    delete_local_confirm: Delete the local copy of this Space?
+    convert: Convert to personal Space
+    convert_confirm: Convert this read-only copy into a new personal Space? It will never be uploaded automatically.
+
+sharing:
+  title: 'Share “{space}”'
+  copied: Copied
+  offline: You're offline — sharing actions need a connection.
+  requires_connection: Requires connection
+  error: Something went wrong. Try again.
+  retry: Retry
+  tabs:
+    members: Members
+    requests: Requests
+    links: Links
+  members:
+    only_you: Only you in this Space. Share a link to invite someone.
+    you: '{alias} (you)'
+    joined: 'Joined {date}'
+    fingerprint: Fingerprint
+    edit_alias: Edit alias
+    save_alias: Save alias
+    cancel_alias: Cancel
+    remove: Remove
+    remove_confirm: 'Remove {alias}?'
+    remove_body: They lose access immediately, keep a read-only local copy, and the remaining members get a new key.
+    leave: Leave Space
+    leave_confirm: 'Leave “{space}”?'
+    leave_body: Your local copy becomes read-only. You can delete it or convert it into a personal Space.
+  requests:
+    empty: No pending requests.
+    pending: Pending
+    requested: 'Requested {date}'
+    approved_waiting: Approved, waiting to finish joining
+    approve: Approve
+    reject: Reject
+    fingerprint: 'Fingerprint: {fingerprint}'
+  links:
+    empty: No active link.
+    active: Active link
+    expires: 'Expires {date}'
+    expired: Expired
+    revoked: Revoked
+    uses: '{used} of {max} used'
+    copy: Copy link
+    copied: Link copied
+    rotate: Rotate link
+    rotate_confirm: Create a new link and revoke the current one?
+    revoke: Revoke
+    revoke_confirm: Revoke this link? Pending requests will be cancelled.
+    create: Create link
+    defaults: 7 days · 5 approved members
+    past: Past links
+    sensitive: Anyone with the link can request access; you still approve each person.
+  danger:
+    rotate_key: Rotate Space key
+    rotate_key_body: For a lost device. All links are revoked, pending requests cancelled, and members get a new key.
+    delete_space: Delete Space
+    delete_space_confirm: 'Delete “{space}”?'
+    delete_space_body: This removes access for {count} members and cannot be undone.
+    delete_space_hint: Type the Space name to confirm
+
+join:
+  title: Join a Space
+  invited: You've been invited to a Space.
+  sign_in: Sign in
+  create_account: Create account
+  alias: Your alias
+  fingerprint: Your fingerprint
+  copy_fingerprint: Copy fingerprint
+  request: Request to join
+  waiting: Waiting for the owner to approve your request.
+  waiting_body: Share your fingerprint with the owner so they can verify it.
+  approved: Approved. Finishing setup…
+  completed: 'You''re in. Welcome to {space}.'
+  rejected: The owner declined this request. Ask them for a new link.
+  expired: This link has expired. Ask the owner for a new one.
+  revoked: This link was revoked.
+  already_member: You're already a member of this space.
+  invalid_link: This link is not valid.
+  offline: You're offline — joining needs a connection.
+  locked: Unlock your account first
+  locked_body: The app needs your passphrase to unlock the Space key.
+  check_status: Check status
+  finish: Finish joining
+  space_fallback: this Space

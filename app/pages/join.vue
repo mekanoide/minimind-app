@@ -1,0 +1,471 @@
+<script setup lang="ts">
+import type {
+  Invitation,
+  JoinRequestRow,
+  SharingSupabaseClient
+} from '../services/sharing'
+import {
+  completeJoin,
+  ensureSharingIdentity,
+  getJoinRequest,
+  openJoinEnvelope,
+  parseJoinLink,
+  requestJoin,
+  SharingError
+} from '../services/sharing'
+import { fingerprintHash, fingerprintWords } from '../utils/sharing-crypto'
+import { loadPassphraseKey } from '../utils/passphrase-cache'
+
+definePageMeta({
+  layout: 'headerless'
+})
+
+type JoinState =
+  | 'loading'
+  | 'logged_out'
+  | 'locked'
+  | 'request'
+  | 'waiting'
+  | 'approved'
+  | 'completed'
+  | 'rejected'
+  | 'expired'
+  | 'revoked'
+  | 'already_member'
+  | 'invalid_link'
+
+const INTENT_KEY = 'minimind_join_intent'
+const REQUEST_KEY = 'minimind_join_request'
+const MOCK_ALIAS = 'green owl'
+const MOCK_FINGERPRINT = 'pine sable cloud hazel'
+const MOCK_SPACE = 'Work'
+const MOCK_STATES: JoinState[] = [
+  'request',
+  'waiting',
+  'approved',
+  'completed',
+  'rejected',
+  'expired',
+  'revoked',
+  'already_member',
+  'invalid_link',
+  'logged_out',
+  'locked'
+]
+
+const { t } = useI18n()
+const toast = useToast()
+const route = useRoute()
+const user = useSupabaseUser()
+const client = useSupabaseClient() as unknown as SharingSupabaseClient
+
+const isMock = computed(
+  () => import.meta.dev && route.query.mock !== undefined
+)
+const state = ref<JoinState>('loading')
+const invitation = ref<Invitation | null>(null)
+const alias = ref(MOCK_ALIAS)
+const fingerprint = ref('')
+const identity = ref<{ publicKey: string } | null>(null)
+const requestId = ref<string | null>(null)
+const isRequesting = ref(false)
+const errorMessage = ref<string | null>(null)
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+const completedSpace = computed(() =>
+  isMock.value ? MOCK_SPACE : t('join.space_fallback')
+)
+
+onMounted(initialize)
+onBeforeUnmount(clearPoll)
+
+async function initialize() {
+  const parsed = parseJoinLink(window.location.hash) ?? readStoredInvitation()
+  if (parsed) {
+    invitation.value = parsed
+    storeInvitation(parsed)
+  }
+
+  if (isMock.value) {
+    alias.value = MOCK_ALIAS
+    fingerprint.value = MOCK_FINGERPRINT
+    state.value = mockStateFromQuery()
+    return
+  }
+
+  if (!parsed) {
+    state.value = 'invalid_link'
+    return
+  }
+  if (!user.value) {
+    state.value = 'logged_out'
+    return
+  }
+
+  const ready = await prepareIdentity()
+  if (!ready) return
+
+  const storedRequest = sessionStorage.getItem(REQUEST_KEY)
+  if (storedRequest) {
+    requestId.value = storedRequest
+    await checkStatus()
+  }
+}
+
+async function prepareIdentity(): Promise<boolean> {
+  if (!user.value?.id) {
+    state.value = 'logged_out'
+    return false
+  }
+
+  const wrappingKey = await loadPassphraseKey()
+  if (!wrappingKey) {
+    state.value = 'locked'
+    return false
+  }
+
+  try {
+    const resolved = await ensureSharingIdentity(
+      client,
+      user.value.id,
+      wrappingKey
+    )
+    identity.value = resolved
+    const hash = await fingerprintHash(resolved.publicKey)
+    fingerprint.value = fingerprintWords(hash).join(' ')
+    if (state.value === 'loading') state.value = 'request'
+    return true
+  } catch {
+    state.value = 'locked'
+    return false
+  }
+}
+
+async function handleRequest() {
+  if (isRequesting.value) return
+  const trimmedAlias = alias.value.trim()
+  if (!trimmedAlias) return
+
+  if (isMock.value) {
+    state.value = 'waiting'
+    return
+  }
+  if (!invitation.value || !identity.value) return
+
+  isRequesting.value = true
+  errorMessage.value = null
+  try {
+    const id = await requestJoin(client, {
+      invitationId: invitation.value.invitationId,
+      alias: trimmedAlias,
+      publicKey: identity.value.publicKey
+    })
+    requestId.value = id
+    sessionStorage.setItem(REQUEST_KEY, id)
+    state.value = 'waiting'
+    startPolling()
+  } catch (error) {
+    handleSharingError(error)
+  } finally {
+    isRequesting.value = false
+  }
+}
+
+async function checkStatus() {
+  if (isMock.value) {
+    if (state.value === 'waiting') state.value = 'approved'
+    return
+  }
+  if (!requestId.value) return
+
+  try {
+    const request = await getJoinRequest(client, requestId.value)
+    if (!request) return
+    applyRequestStatus(request)
+  } catch {
+    // Keep waiting; a transient network error is not a state change.
+  }
+}
+
+function applyRequestStatus(request: JoinRequestRow) {
+  if (request.status === 'approved') {
+    state.value = 'approved'
+  } else if (request.status === 'rejected') {
+    state.value = 'rejected'
+    clearPoll()
+  } else if (request.status === 'expired') {
+    state.value = 'expired'
+    clearPoll()
+  } else if (request.status === 'revoked') {
+    state.value = 'revoked'
+    clearPoll()
+  } else if (request.status === 'completed') {
+    state.value = 'completed'
+    clearPoll()
+  } else {
+    state.value = 'waiting'
+  }
+}
+
+async function handleFinish() {
+  if (isMock.value) {
+    state.value = 'completed'
+    return
+  }
+  if (!invitation.value || !requestId.value || !identity.value) return
+
+  errorMessage.value = null
+  try {
+    const opened = await openJoinEnvelope(client, {
+      requestId: requestId.value,
+      invitationId: invitation.value.invitationId,
+      token: invitation.value.token
+    })
+    await completeJoin(client, {
+      requestId: requestId.value,
+      dek: opened.dek,
+      publicKey: identity.value.publicKey
+    })
+    sessionStorage.removeItem(REQUEST_KEY)
+    sessionStorage.removeItem(INTENT_KEY)
+    clearPoll()
+    state.value = 'completed'
+  } catch {
+    errorMessage.value = t('sharing.error')
+  }
+}
+
+function handleSharingError(error: unknown) {
+  const code = error instanceof SharingError ? error.code : ''
+  if (code === 'rejected') {
+    state.value = 'rejected'
+  } else if (code === 'invitation_expired') {
+    state.value = 'expired'
+  } else if (code === 'invitation_inactive') {
+    state.value = 'revoked'
+  } else if (code === 'already_member') {
+    state.value = 'already_member'
+  } else if (code === 'invitation_not_found') {
+    state.value = 'invalid_link'
+  } else {
+    errorMessage.value = t('sharing.error')
+  }
+}
+
+function startPolling() {
+  clearPoll()
+  pollTimer = setInterval(() => {
+    void checkStatus()
+  }, 5_000)
+}
+
+function clearPoll() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function handleGoToAuth() {
+  if (invitation.value) storeInvitation(invitation.value)
+  await navigateTo('/auth')
+}
+
+async function copyFingerprint() {
+  if (!fingerprint.value) return
+  try {
+    await navigator.clipboard.writeText(fingerprint.value)
+    toast.add({ title: t('sharing.copied'), icon: 'i-mingcute-check-line' })
+  } catch {
+    toast.add({ title: t('sharing.error'), icon: 'i-mingcute-alert-line' })
+  }
+}
+
+function storeInvitation(value: Invitation) {
+  sessionStorage.setItem(INTENT_KEY, JSON.stringify(value))
+}
+
+function readStoredInvitation(): Invitation | null {
+  const raw = sessionStorage.getItem(INTENT_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as Invitation
+  } catch {
+    return null
+  }
+}
+
+function mockStateFromQuery(): JoinState {
+  const value = String(route.query.mock ?? 'request') as JoinState
+  return MOCK_STATES.includes(value) ? value : 'request'
+}
+
+function setMockState(value: JoinState) {
+  state.value = value
+}
+</script>
+
+<template>
+  <main class="px-4 py-8 w-full max-w-lg mx-auto space-y-6">
+    <header class="space-y-2">
+      <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
+        <LogoIcon class="h-12 text-primary mx-auto mb-4" />
+      </NuxtLink>
+      <h1 class="text-xl font-bold">{{ $t('join.title') }}</h1>
+      <p class="text-sm text-muted">{{ $t('join.invited') }}</p>
+    </header>
+
+    <p v-if="errorMessage" role="alert" class="text-sm text-error">
+      {{ errorMessage }}
+    </p>
+
+    <section v-if="state === 'loading'" class="flex justify-center py-12">
+      <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
+    </section>
+
+    <section v-else-if="state === 'invalid_link'" class="space-y-4">
+      <p>{{ $t('join.invalid_link') }}</p>
+      <UButton block size="xl" to="/" :label="$t('back_home')" />
+    </section>
+
+    <section v-else-if="state === 'logged_out'" class="space-y-4">
+      <UButton
+        block
+        size="xl"
+        :label="$t('join.sign_in')"
+        @click="handleGoToAuth"
+      />
+      <UButton
+        block
+        size="xl"
+        variant="outline"
+        color="neutral"
+        :label="$t('join.create_account')"
+        @click="handleGoToAuth"
+      />
+    </section>
+
+    <section v-else-if="state === 'locked'" class="space-y-4">
+      <h2 class="text-lg font-bold">{{ $t('join.locked') }}</h2>
+      <p class="text-sm text-muted">{{ $t('join.locked_body') }}</p>
+      <UButton
+        block
+        size="xl"
+        :label="$t('join.sign_in')"
+        @click="handleGoToAuth"
+      />
+    </section>
+
+    <form
+      v-else-if="state === 'request'"
+      class="space-y-4"
+      @submit.prevent="handleRequest"
+    >
+      <UFormField name="alias" :label="$t('join.alias')">
+        <UInput
+          v-model="alias"
+          size="xl"
+          class="w-full"
+          :maxlength="64"
+          autocomplete="off"
+        />
+      </UFormField>
+
+      <div
+        v-if="fingerprint"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/60"
+      >
+        <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
+        <code class="text-xs break-all">{{ fingerprint }}</code>
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          icon="i-mingcute-copy-2-line"
+          :aria-label="$t('join.copy_fingerprint')"
+          @click="copyFingerprint"
+        />
+      </div>
+
+      <UButton
+        type="submit"
+        block
+        size="xl"
+        :label="$t('join.request')"
+        :loading="isRequesting"
+        :disabled="!alias.trim()"
+      />
+    </form>
+
+    <section v-else-if="state === 'waiting'" class="space-y-4">
+      <h2 class="text-lg font-bold">{{ $t('join.waiting') }}</h2>
+      <p class="text-sm text-muted">{{ $t('join.waiting_body') }}</p>
+      <div
+        v-if="fingerprint"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/60"
+      >
+        <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
+        <code class="text-xs break-all">{{ fingerprint }}</code>
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          icon="i-mingcute-copy-2-line"
+          :aria-label="$t('join.copy_fingerprint')"
+          @click="copyFingerprint"
+        />
+      </div>
+      <UButton
+        block
+        size="xl"
+        variant="outline"
+        color="neutral"
+        :label="$t('join.check_status')"
+        @click="checkStatus"
+      />
+    </section>
+
+    <section v-else-if="state === 'approved'" class="space-y-4">
+      <h2 class="text-lg font-bold">{{ $t('join.approved') }}</h2>
+      <UButton
+        block
+        size="xl"
+        :label="$t('join.finish')"
+        @click="handleFinish"
+      />
+    </section>
+
+    <section v-else-if="state === 'completed'" class="space-y-4">
+      <h2 class="text-lg font-bold">
+        {{ $t('join.completed', { space: completedSpace }) }}
+      </h2>
+      <UButton block size="xl" to="/" :label="$t('back_home')" />
+    </section>
+
+    <section v-else class="space-y-4">
+      <p v-if="state === 'rejected'">{{ $t('join.rejected') }}</p>
+      <p v-else-if="state === 'expired'">{{ $t('join.expired') }}</p>
+      <p v-else-if="state === 'revoked'">{{ $t('join.revoked') }}</p>
+      <p v-else-if="state === 'already_member'">
+        {{ $t('join.already_member') }}
+      </p>
+      <UButton block size="xl" to="/" :label="$t('back_home')" />
+    </section>
+
+    <section
+      v-if="isMock"
+      class="flex flex-wrap gap-2 pt-4 border-t border-default"
+      aria-label="Mock join state"
+    >
+      <UButton
+        v-for="mockState in MOCK_STATES"
+        :key="mockState"
+        size="sm"
+        variant="outline"
+        color="neutral"
+        :label="mockState"
+        @click="setMockState(mockState)"
+      />
+    </section>
+  </main>
+</template>
