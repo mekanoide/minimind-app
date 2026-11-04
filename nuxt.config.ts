@@ -9,7 +9,12 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      appVersion: pkg.version
+      appVersion: pkg.version,
+      /**
+       * Public origin used to build share links, e.g. https://staging.minimind.es.
+       * Set it per environment with NUXT_PUBLIC_APP_URL.
+       */
+      appUrl: ''
     }
   },
   modules: [

@@ -25,14 +25,6 @@ function isoDaysFromNow(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString()
 }
 
-/** Uses the current origin so the mock link works on localhost and staging. */
-function joinOrigin(): string {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin
-  }
-  return 'https://app.minimind.es'
-}
-
 function seedMembers(mode: SharingPreviewMode): SharingMemberView[] {
   if (mode === 'empty') {
     return [
@@ -86,7 +78,10 @@ function seedRequests(mode: SharingPreviewMode): SharingRequestView[] {
   ]
 }
 
-function seedLink(mode: SharingPreviewMode): SharingLinkView | null {
+function seedLink(
+  mode: SharingPreviewMode,
+  baseUrl: string
+): SharingLinkView | null {
   if (mode !== 'owner' && mode !== 'offline') return null
   return {
     id: 'invitation-1',
@@ -94,11 +89,14 @@ function seedLink(mode: SharingPreviewMode): SharingLinkView | null {
     expiresAt: isoDaysFromNow(7),
     uses: 3,
     maxUses: 5,
-    url: `${joinOrigin()}/join#invitation-1:mock-token`
+    url: `${baseUrl}/join#invitation-1:mock-token`
   }
 }
 
-function seedPastLinks(mode: SharingPreviewMode): SharingLinkView[] {
+function seedPastLinks(
+  mode: SharingPreviewMode,
+  baseUrl: string
+): SharingLinkView[] {
   if (mode !== 'owner') return []
   return [
     {
@@ -107,18 +105,19 @@ function seedPastLinks(mode: SharingPreviewMode): SharingLinkView[] {
       expiresAt: isoDaysFromNow(-7),
       uses: 5,
       maxUses: 5,
-      url: `${joinOrigin()}/join#invitation-0:mock-token`
+      url: `${baseUrl}/join#invitation-0:mock-token`
     }
   ]
 }
 
 export function useSharingPreview() {
+  const baseUrl = useAppBaseUrl()
   const mode = ref<SharingPreviewMode>('owner')
   const spaceName = ref('Work')
   const members = ref<SharingMemberView[]>(seedMembers('owner'))
   const requests = ref<SharingRequestView[]>(seedRequests('owner'))
-  const activeLink = ref<SharingLinkView | null>(seedLink('owner'))
-  const pastLinks = ref<SharingLinkView[]>(seedPastLinks('owner'))
+  const activeLink = ref<SharingLinkView | null>(seedLink('owner', baseUrl))
+  const pastLinks = ref<SharingLinkView[]>(seedPastLinks('owner', baseUrl))
   const keyEpoch = ref(1)
   const deleted = ref(false)
 
@@ -146,8 +145,8 @@ export function useSharingPreview() {
     deleted.value = false
     members.value = seedMembers(value)
     requests.value = seedRequests(value)
-    activeLink.value = seedLink(value)
-    pastLinks.value = seedPastLinks(value)
+    activeLink.value = seedLink(value, baseUrl)
+    pastLinks.value = seedPastLinks(value, baseUrl)
     keyEpoch.value = 1
   }
 
@@ -179,7 +178,7 @@ export function useSharingPreview() {
       expiresAt: isoDaysFromNow(7),
       uses: 0,
       maxUses: 5,
-      url: `${joinOrigin()}/join#${crypto.randomUUID()}:mock-token`
+      url: `${baseUrl}/join#${crypto.randomUUID()}:mock-token`
     }
   }
 

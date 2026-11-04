@@ -748,18 +748,11 @@ export async function purgeDeletedDocuments(
 // Share links
 // ---------------------------------------------------------------------------
 
-/** The current browser origin, so links work on localhost, staging and prod. */
-export function currentOrigin(): string {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin
-  }
-  return ''
-}
-
-export function buildJoinLink(
-  invitation: Invitation,
-  baseUrl = currentOrigin()
-): string {
+/**
+ * Builds the invitee link from the environment's public base URL, so the same
+ * invitation works on localhost, staging and production.
+ */
+export function buildJoinLink(invitation: Invitation, baseUrl: string): string {
   return `${baseUrl.replace(/\/$/, '')}/join#${invitation.invitationId}:${invitation.token}`
 }
 
