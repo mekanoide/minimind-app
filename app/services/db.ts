@@ -1,5 +1,11 @@
 import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
+import {
+  V6_SCHEMA,
+  V6_SCHEMA_VERSION,
+  migrateV5ToV6,
+  populateV6
+} from '../utils/v6-upgrade'
 
 const DB_NAME = 'minimind'
 const MAX_OPEN_RETRIES = 3
@@ -90,6 +96,11 @@ db.version(11).stores({
   changes: '++id, [table+itemId], timestamp'
 })
 
+// v6 adds Spaces/Documents/space labels next to the v5 stores. The v5 UI
+// keeps reading its own tables until the account conversion switches over.
+db.version(V6_SCHEMA_VERSION).stores(V6_SCHEMA).upgrade(migrateV5ToV6)
+db.on('populate', populateV6)
+
 /**
  * Opens the database with retry logic to handle Chrome's transient
  * IndexedDB `UnknownError`. When the error occurs Dexie closes the DB
@@ -109,7 +120,10 @@ async function openWithRetry(): Promise<void> {
         db.tasks.count(),
         db.entries.count(),
         db.changes.count(),
-        db.preferences.count()
+        db.preferences.count(),
+        db.spaces.count(),
+        db.documents.count(),
+        db.space_labels.count()
       ])
       return
     } catch (error) {

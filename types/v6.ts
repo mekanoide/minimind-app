@@ -1,0 +1,78 @@
+import type { Priority } from './content'
+
+/**
+ * v6 domain model.
+ *
+ * The v5 entity types (Note, Task, List, JournalEntry, Reference) collapse into
+ * a single `Document` (ADR-0001). `Space` and `Label` remain graph metadata
+ * (ADR-0003). Structured metadata lives on the Document; YAML front-matter is
+ * produced only when exporting to a `.md` file (ADR-0002).
+ */
+
+export type DocumentStatus = 'todo' | 'doing' | 'done' | null
+
+export type Document = {
+  id: string
+  spaceId: string
+  /** The file name of the document (ADR-0002). */
+  title: string
+  /** The Markdown body. */
+  body: string
+  status: DocumentStatus
+  /** Due date as epoch milliseconds. */
+  due: number | null
+  priority: Priority
+  /** Manual ordering within a task view. */
+  position: number | null
+  favourite: boolean
+  /** Referenced label ids (ADR-0003). */
+  labels: string[]
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+  syncedAt: number | null
+}
+
+export type Space = {
+  id: string
+  name: string
+  color: string
+  /**
+   * Exactly one non-deleted Space per scope is the Default Space. It is created
+   * on first run or account creation and cannot be deleted.
+   */
+  isDefault: boolean
+  /** Legacy v5 ordering. v6 sorts Spaces alphabetically and ignores it. */
+  position: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+  syncedAt: number | null
+}
+
+export type Label = {
+  id: string
+  spaceId: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+  syncedAt: number | null
+}
+
+/** Written to `preferences` after the local v5 → v6 upgrade. */
+export type V6MigrationSummary = {
+  spaces: number
+  documents: {
+    notes: number
+    tasks: number
+    lists: number
+    entries: number
+    total: number
+  }
+  labels: number
+  skippedReferences: number
+  orphanDocuments: number
+  orphanLabels: number
+  completedAt: number
+}

@@ -12,6 +12,18 @@ import { v5Rows } from './v5-rows'
 
 export const V5_SCHEMA_VERSION = 11
 
+export const V5_SCHEMA = {
+  notes: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  lists: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  contexts: '++id, deletedAt, syncedAt',
+  labels: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  tasks: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  entries: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
+  references: '++id, name, deletedAt, syncedAt',
+  preferences: '++key',
+  changes: '++id, [table+itemId], timestamp'
+}
+
 function defaultName(): string {
   return `minimind-v5-fixture-${crypto.randomUUID()}`
 }
@@ -20,17 +32,7 @@ export async function createV5Database(name = defaultName()): Promise<MinimindDB
   await Dexie.delete(name)
 
   const db = new Dexie(name) as MinimindDB
-  db.version(V5_SCHEMA_VERSION).stores({
-    notes: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    lists: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    contexts: '++id, deletedAt, syncedAt',
-    labels: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    tasks: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    entries: '++id, contextId, deletedAt, syncedAt, [contextId+deletedAt]',
-    references: '++id, name, deletedAt, syncedAt',
-    preferences: '++key',
-    changes: '++id, [table+itemId], timestamp'
-  })
+  db.version(V5_SCHEMA_VERSION).stores(V5_SCHEMA)
 
   await db.open()
 
