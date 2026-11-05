@@ -1,9 +1,14 @@
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
-  - vue-demi
+minimumReleaseAge: 0
+shamefullyHoist: true
 
-onlyBuiltDependencies:
-  - '@parcel/watcher'
-  - '@tailwindcss/oxide'
-  - esbuild
+overrides:
+  '@tailwindcss/node': 4.3.4
+  '@tailwindcss/postcss': 4.3.4
+  '@tailwindcss/vite': 4.3.4
+
+allowBuilds:
+  '@parcel/watcher': true
+  '@tailwindcss/oxide': true
+  esbuild: true
+  sharp: false
+  vue-demi: false

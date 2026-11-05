@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vite-plus/test'
 import { WORDLIST } from '../../app/constants/bip39-wordlist'
 import {
   exportPublicKey,

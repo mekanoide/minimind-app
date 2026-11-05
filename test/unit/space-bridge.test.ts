@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { bridgeContextsToSpaces } from '../../app/services/space-bridge'
 import { getLocalDatabase } from '../../app/services/db'
 import type { Context } from '../../types/content'

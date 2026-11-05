@@ -1,4 +1,4 @@
-import pkg from './package.json'
+import pkg from './package.json' with { type: 'json' }
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -79,8 +79,42 @@ export default defineNuxtConfig({
   },
   ui: {},
   vite: {
+    // @supabase/ssr imports the CJS `cookie` package with named imports, which
+    // Vite 8 does not interop in the browser. cookie-es is the ESM equivalent
+    // with the same parse/serialize surface.
+    resolve: {
+      alias: {
+        cookie: 'cookie-es'
+      }
+    },
     optimizeDeps: {
-      include: ['cookie'],
+      // Vite 8 no longer pre-bundles dependencies discovered at runtime, and
+      // serving them raw breaks CJS named exports. Declare the client deps
+      // up front so the optimizer handles them.
+      include: [
+        '@supabase/ssr',
+        '@supabase/supabase-js',
+        '@tiptap/extension-code-block-lowlight',
+        '@tiptap/extension-link',
+        '@tiptap/extension-list',
+        '@tiptap/extension-typography',
+        '@tiptap/pm/model',
+        '@tiptap/pm/state',
+        '@tiptap/pm/view',
+        '@tiptap/starter-kit',
+        '@tiptap/vue-3',
+        '@vue/devtools-core',
+        '@vueuse/core',
+        'cookie-es',
+        'dexie',
+        'highlight.js',
+        'jszip',
+        'lowlight',
+        'markdown-it',
+        'marked',
+        'tiptap-markdown',
+        'vue-draggable-plus'
+      ],
       exclude: []
     },
     ssr: {

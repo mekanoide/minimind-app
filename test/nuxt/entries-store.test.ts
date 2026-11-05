@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
 
 vi.mock('dexie', async (importOriginal) => {
@@ -50,8 +50,8 @@ beforeEach(() => {
 })
 
 describe('useEntriesStore', () => {
-  describe('sortedItems (chronological ascending)', () => {
-    it('shows oldest entry first', () => {
+  describe('sortedItems (chronological descending)', () => {
+    it('shows newest entry first', () => {
       const store = useEntriesStore()
       const now = Date.now()
       store.entries = [
@@ -60,10 +60,10 @@ describe('useEntriesStore', () => {
         makeEntry({ content: 'Middle', createdAt: now - 1000 })
       ]
 
-      // Default: sortBy='creation', sortOrder='asc' → oldest first
-      expect(store.sortedItems[0]!.content).toBe('Oldest')
+      // Default: sortBy='creation', sortOrder='desc' → newest first
+      expect(store.sortedItems[0]!.content).toBe('Newest')
       expect(store.sortedItems[1]!.content).toBe('Middle')
-      expect(store.sortedItems[2]!.content).toBe('Newest')
+      expect(store.sortedItems[2]!.content).toBe('Oldest')
     })
   })
 

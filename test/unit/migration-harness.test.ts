@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
 import { createV5Database } from '../fixtures/v5-database'

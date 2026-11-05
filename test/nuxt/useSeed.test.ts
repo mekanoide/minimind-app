@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vite-plus/test'
 import { useSeed } from '../../app/composables/useSeed'
 
 describe('useSeed', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vite-plus/test'
 import 'fake-indexeddb/auto'
 import { db } from '../../app/services/db'
 
@@ -6,7 +6,7 @@ import { db } from '../../app/services/db'
 function createLabel(overrides: Partial<{
   id: string
   name: string
-  contextSlot: number
+  contextId: string
   createdAt: number
   updatedAt: number
   deletedAt: number | null
@@ -15,7 +15,7 @@ function createLabel(overrides: Partial<{
   return {
     id: crypto.randomUUID(),
     name: 'test-label',
-    contextSlot: 1,
+    contextId: 'ctx-1',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     deletedAt: null,
@@ -32,7 +32,7 @@ function createNote(overrides: Partial<{
   preview: string
   favourite: boolean
   labels: string[]
-  contextSlot: number
+  contextId: string
   createdAt: number
   updatedAt: number
   deletedAt: number | null
@@ -45,7 +45,7 @@ function createNote(overrides: Partial<{
     preview: '',
     favourite: false,
     labels: [],
-    contextSlot: 1,
+    contextId: 'ctx-1',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     deletedAt: null,
@@ -100,13 +100,13 @@ describe('Labels', () => {
     })
 
     it('retrieves labels by context slot', async () => {
-      await db.labels.add(createLabel({ name: 'Work', contextSlot: 1 }))
-      await db.labels.add(createLabel({ name: 'Personal', contextSlot: 1 }))
-      await db.labels.add(createLabel({ name: 'Other', contextSlot: 2 }))
+      await db.labels.add(createLabel({ name: 'Work', contextId: 'ctx-1' }))
+      await db.labels.add(createLabel({ name: 'Personal', contextId: 'ctx-1' }))
+      await db.labels.add(createLabel({ name: 'Other', contextId: 'ctx-2' }))
 
       const context1Labels = await db.labels
-        .where('contextSlot')
-        .equals(1)
+        .where('contextId')
+        .equals('ctx-1')
         .and((item) => !item.deletedAt)
         .toArray()
 
@@ -116,12 +116,12 @@ describe('Labels', () => {
     })
 
     it('excludes soft-deleted labels from context query', async () => {
-      await db.labels.add(createLabel({ name: 'Active', contextSlot: 1 }))
-      await db.labels.add(createLabel({ name: 'Deleted', contextSlot: 1, deletedAt: Date.now() }))
+      await db.labels.add(createLabel({ name: 'Active', contextId: 'ctx-1' }))
+      await db.labels.add(createLabel({ name: 'Deleted', contextId: 'ctx-1', deletedAt: Date.now() }))
 
       const labels = await db.labels
-        .where('contextSlot')
-        .equals(1)
+        .where('contextId')
+        .equals('ctx-1')
         .and((item) => !item.deletedAt)
         .toArray()
 
@@ -190,7 +190,7 @@ describe('Labels', () => {
         completed: false,
         labels: ['label-1'],
         position: 0,
-        contextSlot: 1,
+        contextId: 'ctx-1',
         createdAt: Date.now(),
         updatedAt: Date.now(),
         deletedAt: null,

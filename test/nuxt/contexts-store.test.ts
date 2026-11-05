@@ -1,15 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
-import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-
-// The contexts store calls useNuxtApp().$i18n to translate default context names.
-// In the test environment $i18n is undefined because Supabase fails before i18n
-// initialises. mockNuxtImport is the proper way to replace a Nuxt auto-import —
-// it patches the resolved module at the Nuxt layer, unlike vi.mock('#imports').
-mockNuxtImport('useNuxtApp', () => () => ({
-  $i18n: { t: (key: string) => key }
-}))
-
 vi.mock('dexie', async (importOriginal) => {
   const actual = await importOriginal<typeof import('dexie')>()
   return {
