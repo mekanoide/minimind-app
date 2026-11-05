@@ -392,6 +392,17 @@ priority:
   medium: Media
   high: Alta
 
+logout_guard:
+  title: Cambios sin guardar en este dispositivo
+  body: 'Hay {count} cambios esperando sincronizarse. Al cerrar sesión en un dispositivo compartido se borra la copia de la cuenta en este dispositivo.'
+  sync: Sincronizar y cerrar sesión
+  export: Exportar datos
+  discard: Cerrar sesión y descartar
+  cancel: Cancelar
+  errors:
+    sync_failed: No se pudo sincronizar. Inténtalo de nuevo, exporta tus datos o descarta los cambios.
+    changes_remaining: Quedan cambios pendientes. Inténtalo de nuevo o exporta tus datos.
+
 device_mode:
   title: ¿Este dispositivo lo comparte más gente?
   body: En un dispositivo compartido, al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.

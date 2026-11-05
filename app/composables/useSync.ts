@@ -11,6 +11,24 @@ import {
 import { tryCatch } from '../utils/result'
 import { resolveUploadAction } from '../utils/syncDecisions'
 
+export type SyncRunResult = {
+  success: boolean
+  uploaded: number
+  downloaded: number
+  updated: number
+}
+
+/** The mounted sync instance exposes its full sync to the logout guard. */
+let syncRunner: (() => Promise<SyncRunResult>) | null = null
+
+/** Runs a full sync on demand (used by the shared-device logout guard). */
+export async function syncNow(): Promise<SyncRunResult> {
+  if (!syncRunner) {
+    return { success: false, uploaded: 0, downloaded: 0, updated: 0 }
+  }
+  return syncRunner()
+}
+
 /** Delay before uploading local changes after the last edit (ms). */
 const DEBOUNCE_INTERVAL = 5000
 /** Delay before processing batched realtime remote change notifications (ms). */
@@ -960,6 +978,8 @@ export function useSync() {
       teardownSync()
     }
   })
+
+  syncRunner = performFullSync
 
   return {
     isSyncing,

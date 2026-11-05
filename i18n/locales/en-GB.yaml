@@ -392,6 +392,17 @@ priority:
   medium: Medium
   high: High
 
+logout_guard:
+  title: Unsaved changes on this device
+  body: '{count} changes are waiting to sync. Signing out on a shared device deletes this device''s copy of the account.'
+  sync: Sync and sign out
+  export: Export data
+  discard: Sign out and discard
+  cancel: Cancel
+  errors:
+    sync_failed: Could not sync. Try again, export your data, or discard the changes.
+    changes_remaining: Some changes are still pending. Try again or export your data.
+
 device_mode:
   title: Is this device shared with other people?
   body: On a shared device, signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.

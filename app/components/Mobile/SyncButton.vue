@@ -3,7 +3,7 @@ const { online } = defineProps<{
   online: boolean
 }>()
 
-const { signOut, user } = useAuth()
+const { requestSignOut } = useLogout()
 
 const isOpen = ref<boolean>(false)
 
@@ -14,9 +14,9 @@ const icon = computed(() => {
   return 'i-mingcute-cloud-line'
 })
 
-function handleSignOut() {
-  signOut()
+async function handleSignOut() {
   isOpen.value = false
+  await requestSignOut()
 }
 </script>
 

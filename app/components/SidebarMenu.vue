@@ -2,12 +2,12 @@
 import { useContextsStore } from '../stores/contexts'
 
 const user = useSupabaseUser()
-const { signOut } = useAuth()
+const { requestSignOut } = useLogout()
 const contextsStore = useContextsStore()
 const { isDesktop } = useDeviceType()
 
 const handleSignout = () => {
-  signOut()
+  requestSignOut()
 }
 </script>
 

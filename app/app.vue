@@ -105,6 +105,7 @@ useDynamicFavicon()
     <ContextSelector />
     <ConfirmationDialog />
     <DeviceModeDialog />
+    <LogoutPendingDialog />
     <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
