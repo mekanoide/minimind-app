@@ -1,14 +1,18 @@
 import { liveQuery } from 'dexie'
 import type { Context } from '../../types/content'
+import type { Space } from '../../types/v6'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'
+import { bridgeContextsToSpaces } from '../services/space-bridge'
+import { contextToSpace } from '../utils/migration'
 import { tryCatch } from '../utils/result'
 
 const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
 
 export const useContextsStore = defineStore('contexts', () => {
   const dbOps = useDatabase()
+  const database = dbOps.db
 
   type ContentType = 'notes' | 'tasks' | 'lists'
 
@@ -19,12 +23,29 @@ export const useContextsStore = defineStore('contexts', () => {
   const isSwitchingContexts = ref<boolean>(false)
   const pendingMove = ref<{ type: ContentType; ids: string[] } | null>(null)
 
-  const contextObservable = liveQuery(async () => {
-    return dbOps.getItems<Context>('contexts')
+  // The v5 `contexts` table still carries sync; the v6 `spaces` table is the
+  // local source of truth for the navigation. Bridge v5 rows into Spaces, then
+  // read the Spaces. Until ticket 08 lands, every local Space change is also
+  // mirrored back into the v5 row so sync keeps working.
+  const contextObservable = liveQuery(() => database.contexts.toArray())
+
+  contextObservable.subscribe(async (storedContexts) => {
+    const result = await tryCatch(() =>
+      bridgeContextsToSpaces(database, storedContexts as Context[])
+    )
+    if (!result.ok) {
+      console.error('Failed to bridge contexts into Spaces:', result.error)
+    }
   })
 
-  contextObservable.subscribe((newContexts) => {
-    contexts.value = newContexts
+  const spaceObservable = liveQuery(async () =>
+    (await database.spaces.toArray())
+      .filter((space) => space.deletedAt === null)
+      .sort((a, b) => a.position - b.position)
+  )
+
+  spaceObservable.subscribe((spaces) => {
+    contexts.value = spaces as unknown as Context[]
   })
 
   const availableColors = computed(() => {
@@ -102,10 +123,15 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A void promise that resolves when the contexts are initialized.
    */
   async function initializeContexts(): Promise<void> {
-    // Only consider active (non-deleted) contexts. Soft-deleted contexts
-    // must not prevent the creation of defaults on a fresh device.
-    const activeContexts = await dbOps.getItems<Context>('contexts')
-    contexts.value = activeContexts.sort((a, b) => a.position - b.position)
+    // Bridge the v5 rows first: a fresh account DB receives its contexts from
+    // sync and has no Spaces yet.
+    const storedContexts = await database.contexts.toArray()
+    await bridgeContextsToSpaces(database, storedContexts as Context[])
+
+    const activeContexts = (await database.spaces.toArray())
+      .filter((space) => space.deletedAt === null)
+      .sort((a, b) => a.position - b.position)
+    contexts.value = activeContexts as unknown as Context[]
 
     if (contexts.value.length > 0) {
       const lastContextId = getLastcontextId()
@@ -118,15 +144,6 @@ export const useContextsStore = defineStore('contexts', () => {
     }
 
     isInitialized.value = true
-  }
-
-  /**
-   * Stores the given context in the local storage as the last used context.
-   *
-   * @param context The context to store as the last used context.
-   */
-  function storeLastcontextId(context: Context) {
-    localStorage.setItem(LAST_SELECTED_CONTEXT_KEY, context.id)
   }
 
   /**
@@ -149,9 +166,9 @@ export const useContextsStore = defineStore('contexts', () => {
    * @returns A promise that resolves with a boolean indicating whether there are contexts in the database.
    */
   async function checkIfTheresContexts(): Promise<boolean> {
-    const loadedContexts = await dbOps.get<Context>('contexts')
+    const spaces = await database.spaces.toArray()
 
-    return loadedContexts.length > 0
+    return spaces.some((space) => space.deletedAt === null)
   }
 
   /**
@@ -167,20 +184,46 @@ export const useContextsStore = defineStore('contexts', () => {
       return null
     }
 
-    const context = {
-      position: getNextAvailablePosition(),
-      name: name,
-      color: getNextAvailableColor()
+    const now = Date.now()
+    const id = crypto.randomUUID()
+    const position = getNextAvailablePosition()
+    const space: Space = {
+      id,
+      name,
+      color: getNextAvailableColor(),
+      isDefault: contexts.value.length === 0,
+      position,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      syncedAt: null
+    }
+    const context: Context = {
+      id,
+      name,
+      color: space.color,
+      position,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      syncedAt: null
     }
 
     const result = await tryCatch(() =>
-      dbOps.addItem('contexts', context as Context)
+      database.transaction(
+        'rw',
+        [database.spaces, database.contexts],
+        async () => {
+          await database.spaces.add(space)
+          await database.contexts.add(context)
+        }
+      )
     )
     if (!result.ok) {
       console.error('Failed to add context:', result.error)
       return null
     }
-    return result.value as Context
+    return space as unknown as Context
   }
 
   /**
@@ -195,26 +238,45 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   async function updateContext(context: Partial<Context & { id: string }>) {
     if (!context.id) return
-    const updates = { ...context }
+    const id = context.id
+    const updatedAt = Date.now()
 
-    if (updates.name) {
-      updates.name = updates.name.slice(0, 32)
-    }
+    const updates: Partial<Space> & Partial<Context> = { updatedAt }
+    if (context.name !== undefined) updates.name = context.name.slice(0, 32)
+    if (context.color !== undefined) updates.color = context.color
+    if (context.position !== undefined) updates.position = context.position
+    if (context.deletedAt !== undefined) updates.deletedAt = context.deletedAt
 
-    const result = await tryCatch(() => dbOps.updateItem('contexts', updates))
+    const result = await tryCatch(() =>
+      database.transaction(
+        'rw',
+        [database.spaces, database.contexts],
+        async () => {
+          await database.contexts.update(id, updates)
+          const changed = await database.spaces.update(id, updates)
+          if (!changed) {
+            const stored = await database.contexts.get(id)
+            if (stored) {
+              await database.spaces.put(
+                contextToSpace(stored as Context, contexts.value.length === 0)
+              )
+            }
+          }
+        }
+      )
+    )
     if (!result.ok) {
       console.error('Failed to update context:', result.error)
       return
     }
-    if (!result.value) return
 
-    const index = contexts.value.findIndex((c) => c.id === context.id)
+    const index = contexts.value.findIndex((c) => c.id === id)
     if (index !== -1 && contexts.value[index] !== undefined) {
-      contexts.value[index] = { ...contexts.value[index], ...result.value }
+      contexts.value[index] = { ...contexts.value[index], ...updates }
     }
 
-    if (currentContext.value?.id === context.id) {
-      currentContext.value = result.value as Context
+    if (currentContext.value?.id === id) {
+      currentContext.value = { ...currentContext.value, ...updates } as Context
     }
   }
 
@@ -303,13 +365,26 @@ export const useContextsStore = defineStore('contexts', () => {
    * @param {Context[]} items The array of Context objects to update.
    */
   async function updateContextOrder(items: Context[]) {
-    const updatedContexts = items.map((context, index) => ({
-      ...context,
-      position: index
-    }))
-
+    const updatedAt = Date.now()
     const result = await tryCatch(() =>
-      dbOps.updateInBulk('contexts', updatedContexts)
+      database.transaction(
+        'rw',
+        [database.spaces, database.contexts],
+        async () => {
+          await database.contexts.bulkUpdate(
+            items.map((context, index) => ({
+              key: context.id,
+              changes: { position: index, updatedAt }
+            }))
+          )
+          await database.spaces.bulkUpdate(
+            items.map((context, index) => ({
+              key: context.id,
+              changes: { position: index, updatedAt }
+            }))
+          )
+        }
+      )
     )
     if (!result.ok) {
       console.error('Failed to update context order:', result.error)
