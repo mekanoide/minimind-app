@@ -1,0 +1,10 @@
+{
+  "ignorePatterns": [
+    ".nuxt/**",
+    ".output/**",
+    "node_modules/**",
+    "playwright-report/**",
+    "coverage/**",
+    "dist/**"
+  ]
+}

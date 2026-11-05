@@ -31,11 +31,7 @@ const formattedDate = computed(() => {
 })
 
 const formattedColor = computed(() => {
-  if (
-    dueDate.value === tomorrow.value ||
-    dueDate.value === today.value ||
-    dueDate.value < today.value
-  ) {
+  if (dueDate.value <= tomorrow.value) {
     return 'primary'
   }
   return 'neutral'

@@ -78,6 +78,8 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
         const values = [...rows.values()].filter(matches)
         return { data: values[0] ?? null, error: null }
       },
+      // Awaitable query builder, like the Supabase Postgrest builder.
+      // oxlint-disable-next-line unicorn/no-thenable
       then: (resolve) => {
         const values = [...rows.values()].filter(matches)
         return Promise.resolve(resolve({ data: values, error: null }))

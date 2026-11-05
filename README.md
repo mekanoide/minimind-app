@@ -49,6 +49,13 @@ Start the development server on `http://localhost:3000`:
 pnpm dev
 ```
 
+Lint with Vite+ (Oxlint):
+
+```bash
+pnpm lint
+pnpm lint:fix
+```
+
 ## Production
 
 Build the application for production:

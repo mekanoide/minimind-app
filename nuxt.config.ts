@@ -25,7 +25,6 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@nuxtjs/color-mode',
     '@vite-pwa/nuxt',
-    '@nuxt/eslint',
     '@nuxt/image',
     '@nuxtjs/supabase',
     '@nuxt/test-utils/module'

@@ -171,9 +171,8 @@ watch(
     searchStore.currentMatchIndex = 0
     editor.value.commands.setSearchTerm(term)
     nextTick(() => {
-      searchStore.totalMatches =
-        (editor.value?.storage as CustomStorage).searchHighlight?.matchCount ??
-        0
+      const storage = editor.value?.storage as CustomStorage | undefined
+      searchStore.totalMatches = storage?.searchHighlight?.matchCount ?? 0
     })
   }
 )

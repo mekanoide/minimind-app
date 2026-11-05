@@ -73,6 +73,8 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
         data: [...rows.values()][0] ?? null,
         error: null
       }),
+      // Awaitable query builder, like the Supabase Postgrest builder.
+      // oxlint-disable-next-line unicorn/no-thenable
       then: async (resolve) => resolve({ data: [...rows.values()], error: null })
     }
     return builder

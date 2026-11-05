@@ -1,5 +1,4 @@
 import {
-  arrayBufferToBase64,
   base64ToArrayBuffer,
   wrapKey,
   unwrapKey,

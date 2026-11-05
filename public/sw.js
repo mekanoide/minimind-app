@@ -1,19 +1,11 @@
-const CACHE_NAME = 'minimind-sync-v1'
 const SYNC_INTERVAL = 5 * 60 * 1000 // 5 minutes
 const PENDING_OPERATIONS_KEY = 'pending-operations'
-
-// Operation types
-const OPERATION_TYPES = {
-  CREATE: 'create',
-  UPDATE: 'update',
-  DELETE: 'delete'
-}
 
 // Pending operations queue
 let pendingOperations = []
 
 // Load pending operations on startup
-self.addEventListener('install', async (event) => {
+self.addEventListener('install', async () => {
   self.skipWaiting()
   const db = await openDB('minimind', 1)
   const storedOperations = await db.get('metadata', PENDING_OPERATIONS_KEY)

@@ -95,7 +95,7 @@ export function useEntityStore<T extends EntityBase>(
 
   const strategies: Record<string, (a: T, b: T) => number> = {
     ...baseSortStrategies,
-    ...(options.sortStrategies ?? {})
+    ...options.sortStrategies
   }
 
   /**
