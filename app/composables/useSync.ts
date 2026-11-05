@@ -9,6 +9,7 @@ import {
   getDatabaseScope
 } from '../services/db'
 import { tryCatch } from '../utils/result'
+import { supabaseUserId } from '../utils/auth'
 import { resolveUploadAction } from '../utils/syncDecisions'
 
 export type SyncRunResult = {
@@ -901,14 +902,14 @@ export function useSync() {
     // Safety net for a session restored after the app started: never sync the
     // local-only DB into an account. Switch to the account DB and reload so
     // every store and live query rebinds before the first upload.
-    const scopeUser = user.value
-    if (scopeUser && getDatabaseScope() !== scopeUser.id) {
+    const scopeUser = supabaseUserId(user.value)
+    if (scopeUser && getDatabaseScope() !== scopeUser) {
       if (sessionStorage.getItem('minimind_scope_switch_attempted')) {
         syncError.value = 'account_storage_unavailable'
         return
       }
       sessionStorage.setItem('minimind_scope_switch_attempted', '1')
-      await activateAccountDatabase(scopeUser.id)
+      await activateAccountDatabase(scopeUser)
       window.location.reload()
       return
     }

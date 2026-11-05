@@ -11,6 +11,7 @@ import {
   finalizeAccountConversion
 } from '~/services/account'
 import { clearPassphraseKey } from '~/utils/passphrase-cache'
+import { supabaseUserId } from '~/utils/auth'
 import {
   absorbLocalContentIntoAccount,
   activateAccountDatabase,
@@ -299,7 +300,7 @@ export function useAuth() {
     clearLegacyKey()
     clearCachedWrappedKey()
 
-    const accountId = getDatabaseScope() ?? user.value?.id
+    const accountId = getDatabaseScope() ?? supabaseUserId(user.value)
     const { error } = await supabase.auth.signOut()
 
     if (accountId) {
@@ -327,8 +328,8 @@ export function useAuth() {
    * cleared and the user is signed out.
    */
   async function deleteAccount() {
-    if (!user.value) throw new Error('No authenticated user')
-    const accountId = user.value.id
+    const accountId = supabaseUserId(user.value)
+    if (!accountId) throw new Error('No authenticated user')
 
     const { error } = await supabase
       .from('deletion_requests')

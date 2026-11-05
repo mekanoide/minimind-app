@@ -21,6 +21,7 @@ import type {
   SpaceSharingContext
 } from '../services/space-sharing'
 import { useDatabase } from './useDatabase'
+import { supabaseUserId } from '../utils/auth'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useContextsStore } from '../stores/contexts'
 
@@ -65,7 +66,8 @@ export function useSpaceSharing() {
     error.value = null
 
     try {
-      if (!user.value?.id) {
+      const userId = supabaseUserId(user.value)
+      if (!userId) {
         error.value = 'auth_required'
         return
       }
@@ -80,7 +82,7 @@ export function useSpaceSharing() {
       context = {
         client,
         database,
-        userId: user.value.id,
+        userId,
         space: { id: target.id, name: target.name, color: target.color },
         wrappingKey,
         baseUrl

@@ -15,6 +15,7 @@ import {
 } from '../services/sharing'
 import { fingerprintHash, fingerprintWords } from '../utils/sharing-crypto'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
+import { supabaseUserId } from '../utils/auth'
 
 definePageMeta({
   layout: 'headerless'
@@ -120,7 +121,8 @@ async function initialize() {
 }
 
 async function prepareIdentity(): Promise<boolean> {
-  if (!user.value?.id) {
+  const userId = supabaseUserId(user.value)
+  if (!userId) {
     state.value = 'logged_out'
     return false
   }
@@ -134,7 +136,7 @@ async function prepareIdentity(): Promise<boolean> {
   try {
     const resolved = await ensureSharingIdentity(
       client,
-      user.value.id,
+      userId,
       wrappingKey
     )
     identity.value = resolved
