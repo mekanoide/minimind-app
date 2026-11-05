@@ -244,3 +244,83 @@ export function fingerprintWords(hashHex: string): string[] {
   }
   return words
 }
+
+const SPACE_METADATA_AAD = 'minimind-space-metadata-v1'
+
+/** Wraps a Space DEK with the device passphrase key for local storage. */
+export async function wrapSpaceDek(
+  dek: CryptoKey,
+  wrappingKey: CryptoKey
+): Promise<string> {
+  const wrapped = await crypto.subtle.wrapKey('raw', dek, wrappingKey, 'AES-KW')
+  return arrayBufferToBase64(wrapped)
+}
+
+/** Unwraps the locally stored Space DEK. */
+export async function unwrapSpaceDek(
+  wrappedDek: string,
+  wrappingKey: CryptoKey
+): Promise<CryptoKey> {
+  return crypto.subtle.unwrapKey(
+    'raw',
+    base64ToArrayBuffer(wrappedDek),
+    wrappingKey,
+    'AES-KW',
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt', 'decrypt']
+  )
+}
+
+/**
+ * Seals the Space name/colour with its DEK. The epoch is authenticated as
+ * associated data so a sealed blob cannot be replayed after a key rotation.
+ */
+export async function sealSpaceMetadata(
+  dek: CryptoKey,
+  metadata: { name: string; color: string },
+  epoch: number
+): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = await crypto.subtle.encrypt(
+    {
+      name: 'AES-GCM',
+      iv,
+      additionalData: new TextEncoder().encode(`${SPACE_METADATA_AAD}:${epoch}`)
+    },
+    dek,
+    new TextEncoder().encode(JSON.stringify(metadata))
+  )
+  return `${arrayBufferToBase64(iv.buffer)}.${arrayBufferToBase64(ciphertext)}`
+}
+
+/** Opens a sealed Space metadata blob. */
+export async function openSpaceMetadata(
+  dek: CryptoKey,
+  sealed: string,
+  epoch: number
+): Promise<{ name: string; color: string }> {
+  const [ivB64, ciphertextB64] = sealed.split('.')
+  if (!ivB64 || !ciphertextB64) throw new Error('invalid_space_metadata')
+  const plaintext = await crypto.subtle.decrypt(
+    {
+      name: 'AES-GCM',
+      iv: new Uint8Array(base64ToArrayBuffer(ivB64)),
+      additionalData: new TextEncoder().encode(`${SPACE_METADATA_AAD}:${epoch}`)
+    },
+    dek,
+    base64ToArrayBuffer(ciphertextB64)
+  )
+  return JSON.parse(new TextDecoder().decode(plaintext)) as {
+    name: string
+    color: string
+  }
+}
+
+/** Generates a two-word member alias (e.g. "blue owl"). */
+export function generateSpaceAlias(): string {
+  const picks = crypto.getRandomValues(new Uint32Array(2))
+  return [...picks]
+    .map((value) => WORDLIST[value % WORDLIST.length])
+    .join(' ')
+}

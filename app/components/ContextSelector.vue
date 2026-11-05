@@ -1,39 +1,38 @@
 <script setup lang="ts">
 import { useContextsStore } from '../stores/contexts'
-import { useSharingPreview } from '../composables/useSharingPreview'
+import { useSpaceSharing } from '../composables/useSpaceSharing'
 import type { Context } from '../../types/content'
 import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_CONTEXTS } from '../constants/contexts'
 
 const contextsStore = useContextsStore()
-const toast = useToast()
 
 const { t } = useI18n()
 
+const shareSpaceName = ref('')
 const {
-  spaceName: shareSpaceName,
+  isLoading: shareLoading,
+  error: shareError,
   members: shareMembers,
-  pendingRequests,
-  approvedRequests,
+  requests: shareRequests,
   activeLink,
   pastLinks,
-  setMode: setSharingMode,
-  approveRequest,
-  rejectRequest,
-  removeMember,
-  updateAlias,
+  isOwner,
+  isOffline,
+  open: openSharing,
   createLink,
   revokeLink,
-  rotateLink,
+  approve,
+  reject,
+  removeMember,
+  updateAlias,
   rotateKey,
   deleteSpace
-} = useSharingPreview()
+} = useSpaceSharing()
+
+const shareRole = computed(() => (isOwner.value ? 'owner' : 'member'))
 
 const isShareOpen = ref(false)
-const shareRequests = computed(() => [
-  ...pendingRequests.value,
-  ...approvedRequests.value
-])
 
 const isOpen = computed({
   get: () => contextsStore.isShowingContexts,
@@ -59,60 +58,15 @@ function handleAddNewContext() {
   contextsStore.addNewContext(t('contexts.new_context'))
 }
 
-/**
- * The v5 Context is not a v6 Space yet. Until the foundation lands, the
- * dialog opens in the empty mock state so the entry point and layout can be
- * reviewed without touching the real context.
- */
-function openShare(context: Context) {
+async function openShare(context: Context) {
   shareSpaceName.value = context.name
-  setSharingMode('empty')
   isShareOpen.value = true
+  await openSharing(context)
 }
 
-function handleShareApprove(requestId: string) {
-  approveRequest(requestId)
-  toast.add({ title: t('sharing.requests.approve'), icon: 'i-mingcute-check-line' })
-}
-
-function handleShareReject(requestId: string) {
-  rejectRequest(requestId)
-  toast.add({ title: t('sharing.requests.reject'), icon: 'i-mingcute-close-line' })
-}
-
-function handleShareRemove(membershipId: string) {
-  removeMember(membershipId)
-  toast.add({ title: t('sharing.members.remove'), icon: 'i-mingcute-delete-line' })
-}
-
-function handleShareUpdateAlias(membershipId: string, alias: string) {
-  updateAlias(membershipId, alias)
-}
-
-function handleShareCreateLink() {
-  createLink()
-  toast.add({ title: t('sharing.links.create'), icon: 'i-mingcute-link-line' })
-}
-
-function handleShareRotateLink() {
-  rotateLink()
-  toast.add({ title: t('sharing.links.rotate'), icon: 'i-mingcute-refresh-4-line' })
-}
-
-function handleShareRevokeLink() {
-  revokeLink()
-  toast.add({ title: t('sharing.links.revoke'), icon: 'i-mingcute-close-line' })
-}
-
-function handleShareRotateKey() {
-  rotateKey()
-  toast.add({ title: t('sharing.danger.rotate_key'), icon: 'i-mingcute-lock-line' })
-}
-
-function handleShareDeleteSpace() {
-  deleteSpace()
+async function handleShareDeleteSpace() {
+  await deleteSpace()
   isShareOpen.value = false
-  toast.add({ title: t('sharing.danger.delete_space'), icon: 'i-mingcute-delete-line' })
 }
 </script>
 
@@ -156,20 +110,22 @@ function handleShareDeleteSpace() {
   <ShareDialog
     v-model="isShareOpen"
     :space-name="shareSpaceName"
-    role="owner"
+    :role="shareRole"
     :members="shareMembers"
     :requests="shareRequests"
     :active-link="activeLink"
     :past-links="pastLinks"
-    :is-offline="false"
-    @approve="handleShareApprove"
-    @reject="handleShareReject"
-    @remove="handleShareRemove"
-    @update-alias="handleShareUpdateAlias"
-    @create-link="handleShareCreateLink"
-    @rotate-link="handleShareRotateLink"
-    @revoke-link="handleShareRevokeLink"
-    @rotate-key="handleShareRotateKey"
+    :is-offline="isOffline"
+    :loading="shareLoading"
+    :error="shareError"
+    @approve="approve"
+    @reject="reject"
+    @remove="removeMember"
+    @update-alias="updateAlias"
+    @create-link="createLink"
+    @rotate-link="createLink"
+    @revoke-link="revokeLink"
+    @rotate-key="rotateKey"
     @delete-space="handleShareDeleteSpace"
   />
 </template>

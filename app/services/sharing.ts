@@ -142,6 +142,8 @@ export type JoinEnvelope = {
 }
 
 export type CreateSpaceInput = {
+  /** Client-generated id: it is the Space's identity across devices. */
+  spaceId: string
   encryptedMetadata: string
   alias: string
   publicKey: string
@@ -304,6 +306,7 @@ export async function createSpace(
 ): Promise<string> {
   const data = unwrap(
     await client.rpc('create_space', {
+      p_space_id: input.spaceId,
       p_encrypted_metadata: input.encryptedMetadata,
       p_alias: input.alias,
       p_public_key: input.publicKey,
@@ -446,6 +449,22 @@ export async function listPendingJoinRequests(
       )
       .eq('space_id', spaceId)
       .eq('status', 'pending')
+  )
+  return data as JoinRequestRow[]
+}
+
+export async function listApprovedJoinRequests(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<JoinRequestRow[]> {
+  const data = unwrap(
+    await client
+      .from('join_requests')
+      .select(
+        'id, invitation_id, space_id, alias, fingerprint_hash, status, created_at'
+      )
+      .eq('space_id', spaceId)
+      .eq('status', 'approved')
   )
   return data as JoinRequestRow[]
 }

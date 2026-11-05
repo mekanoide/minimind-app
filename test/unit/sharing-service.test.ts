@@ -45,6 +45,7 @@ describe('createSpace', () => {
     fake.rpcResults.set('create_space', 'space-1')
 
     const spaceId = await createSpace(fake, {
+      spaceId: 'space-1',
       encryptedMetadata: 'meta',
       alias: 'blue fox',
       publicKey: 'public-key',
@@ -55,6 +56,7 @@ describe('createSpace', () => {
     expect(fake.rpcCalls[0]).toEqual({
       fn: 'create_space',
       args: {
+        p_space_id: 'space-1',
         p_encrypted_metadata: 'meta',
         p_alias: 'blue fox',
         p_public_key: 'public-key',
@@ -70,6 +72,7 @@ describe('createSpace', () => {
     const publicKey = await exportPublicKey(owner.publicKey)
 
     const result = await createSpaceWithDek(fake, {
+      spaceId: 'space-2',
       encryptedMetadata: 'meta',
       alias: 'blue fox',
       publicKey

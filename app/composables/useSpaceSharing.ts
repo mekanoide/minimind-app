@@ -1,0 +1,226 @@
+import type { Context } from '../../types/content'
+import type { SharingSupabaseClient } from '../services/sharing'
+import type {
+  SharingLinkView,
+  SharingMemberView,
+  SharingRequestView
+} from '../../types/sharing'
+import {
+  approveShareRequest,
+  deleteSharedSpace,
+  loadSpaceSharing,
+  rejectShareRequest,
+  removeShareMember,
+  revokeShareLink,
+  rotateShareKey,
+  rotateShareLink,
+  updateShareAlias
+} from '../services/space-sharing'
+import type {
+  SpaceShareRecord,
+  SpaceSharingContext
+} from '../services/space-sharing'
+import { useDatabase } from './useDatabase'
+import { loadPassphraseKey } from '../utils/passphrase-cache'
+import { useContextsStore } from '../stores/contexts'
+
+/**
+ * State for the real ShareDialog: publishes the Space on first open, then
+ * loads members, requests and links from the server. Mutations are explicit
+ * calls, never queued, so the dialog can disable them while offline.
+ */
+export function useSpaceSharing() {
+  const client = useSupabaseClient() as unknown as SharingSupabaseClient
+  const user = useSupabaseUser()
+  const database = useDatabase().db
+  const baseUrl = useAppBaseUrl()
+  const online = useOnline()
+  const contextsStore = useContextsStore()
+
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+  const members = ref<SharingMemberView[]>([])
+  const requests = ref<SharingRequestView[]>([])
+  const activeLink = ref<SharingLinkView | null>(null)
+  const pastLinks = ref<SharingLinkView[]>([])
+  const isOwner = ref(true)
+  const space = ref<Context | null>(null)
+
+  let context: SpaceSharingContext | null = null
+  let share: SpaceShareRecord | null = null
+
+  const isOffline = computed(() => !online.value)
+
+  function mapError(cause: unknown): string {
+    const code =
+      cause instanceof Error ? cause.message.toLowerCase() : 'failed'
+    if (code.includes('not_authenticated')) return 'auth_required'
+    if (code.includes('space_not_found')) return 'failed'
+    return 'failed'
+  }
+
+  async function load(): Promise<void> {
+    if (!space.value) return
+    isLoading.value = true
+    error.value = null
+
+    try {
+      if (!user.value?.id) {
+        error.value = 'auth_required'
+        return
+      }
+      const wrappingKey = await loadPassphraseKey()
+      if (!wrappingKey) {
+        error.value = 'locked'
+        return
+      }
+
+      const stored = (await database.spaces.get(space.value.id)) ?? null
+      const target = stored ?? space.value
+      context = {
+        client,
+        database,
+        userId: user.value.id,
+        space: { id: target.id, name: target.name, color: target.color },
+        wrappingKey,
+        baseUrl
+      }
+
+      const view = await loadSpaceSharing(context)
+      share = view.share
+      members.value = view.members
+      requests.value = view.requests
+      activeLink.value = view.activeLink
+      pastLinks.value = view.pastLinks
+      isOwner.value = view.isOwner
+    } catch (cause) {
+      console.error('[sharing] Failed to load Space sharing:', cause)
+      error.value = mapError(cause)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function open(target: Context): Promise<void> {
+    space.value = target
+    members.value = []
+    requests.value = []
+    activeLink.value = null
+    pastLinks.value = []
+    await load()
+  }
+
+  async function refresh(): Promise<void> {
+    await load()
+  }
+
+  async function createLink(): Promise<void> {
+    if (!context || !share) return
+    error.value = null
+    try {
+      share = await rotateShareLink(context, share)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function revokeLink(): Promise<void> {
+    if (!context || !share) return
+    error.value = null
+    try {
+      share = await revokeShareLink(context, share)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function approve(requestId: string): Promise<void> {
+    error.value = null
+    try {
+      await approveShareRequest(client, requestId)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function reject(requestId: string): Promise<void> {
+    error.value = null
+    try {
+      await rejectShareRequest(client, requestId)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function removeMember(membershipId: string): Promise<void> {
+    if (!context || !share) return
+    error.value = null
+    try {
+      share = await removeShareMember(context, share, membershipId)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function rotateKey(): Promise<void> {
+    if (!context || !share) return
+    error.value = null
+    try {
+      share = await rotateShareKey(context, share)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function updateAlias(
+    membershipId: string,
+    alias: string
+  ): Promise<void> {
+    error.value = null
+    try {
+      await updateShareAlias(client, membershipId, alias)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function deleteSpace(): Promise<void> {
+    if (!context || !share || !space.value) return
+    error.value = null
+    try {
+      await deleteSharedSpace(context, share)
+      await contextsStore.removeContext(space.value.id)
+      share = null
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  return {
+    isLoading: readonly(isLoading),
+    error: readonly(error),
+    members: readonly(members),
+    requests: readonly(requests),
+    activeLink: readonly(activeLink),
+    pastLinks: readonly(pastLinks),
+    isOwner: readonly(isOwner),
+    isOffline,
+    open,
+    refresh,
+    createLink,
+    revokeLink,
+    approve,
+    reject,
+    removeMember,
+    rotateKey,
+    updateAlias,
+    deleteSpace
+  }
+}

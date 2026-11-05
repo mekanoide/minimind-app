@@ -469,6 +469,11 @@ spaces:
 
 sharing:
   title: 'Share “{space}”'
+  loading: Loading sharing…
+  errors:
+    auth_required: Sign in to share this Space.
+    locked: Unlock your account to share this Space.
+    failed: Couldn't load sharing. Try again.
   copied: Copied
   offline: You're offline — sharing actions need a connection.
   requires_connection: Requires connection

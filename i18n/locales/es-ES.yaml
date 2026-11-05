@@ -469,6 +469,11 @@ spaces:
 
 sharing:
   title: 'Compartir “{space}”'
+  loading: Cargando uso compartido…
+  errors:
+    auth_required: Inicia sesión para compartir este espacio.
+    locked: Desbloquea tu cuenta para compartir este espacio.
+    failed: No se pudo cargar el uso compartido. Inténtalo de nuevo.
   copied: Copiado
   offline: 'Estás sin conexión: las acciones de compartir necesitan conexión.'
   requires_connection: Requiere conexión

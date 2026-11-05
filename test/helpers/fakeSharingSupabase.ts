@@ -14,6 +14,7 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
   tables = new Map<string, Map<string, Record<string, unknown>>>()
   rpcCalls: Array<{ fn: string; args?: Record<string, unknown> }> = []
   rpcResults = new Map<string, unknown>()
+  rpcErrors = new Map<string, string>()
   rpcError: string | null = null
   currentUserId = 'user-1'
 
@@ -24,6 +25,10 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
     this.rpcCalls.push({ fn, args })
     if (this.rpcError) {
       return { data: null, error: { message: this.rpcError } }
+    }
+    const configuredError = this.rpcErrors.get(fn)
+    if (configuredError) {
+      return { data: null, error: { message: configuredError } }
     }
     if (fn === 'upsert_sharing_identity') {
       const identity = args as {

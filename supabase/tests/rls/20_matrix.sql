@@ -81,7 +81,7 @@ begin
   end;
 
   begin
-    perform public.create_space('meta', 'anon', repeat('A', 44), 'wrapped');
+    perform public.create_space(gen_random_uuid(), 'meta', 'anon', repeat('A', 44), 'wrapped');
     raise exception 'FAIL anon executed create_space';
   exception when insufficient_privilege then
     raise notice 'PASS anon cannot execute create_space';
@@ -539,6 +539,24 @@ begin
   select count(*) into n from public.list_space_members_with_keys(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001');
   perform public.assert_count('owner lists member keys', n, 3);
+
+  declare
+    created uuid;
+  begin
+    created := public.create_space(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0003', 'meta', 'owner two',
+      repeat('E', 44), 'wrapped');
+    if created <> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0003' then
+      raise exception 'FAIL create_space returned %', created;
+    end if;
+    if not exists (
+      select 1 from public.spaces
+      where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0003'
+    ) then
+      raise exception 'FAIL create_space did not persist the client id';
+    end if;
+    raise notice 'PASS create_space honours the client id';
+  end;
 
   begin
     insert into public.spaces (owner_id, encrypted_metadata)

@@ -14,21 +14,23 @@ const props = defineProps<{
   activeLink: SharingLinkView | null
   pastLinks: SharingLinkView[]
   isOffline: boolean
+  loading?: boolean
+  error?: string | null
 }>()
 
 const open = defineModel<boolean>()
 
 const emit = defineEmits<{
-  (event: 'approve', requestId: string): void
-  (event: 'reject', requestId: string): void
-  (event: 'remove', membershipId: string): void
-  (event: 'leave', membershipId: string): void
-  (event: 'update-alias', membershipId: string, alias: string): void
-  (event: 'create-link'): void
-  (event: 'revoke-link'): void
-  (event: 'rotate-link'): void
-  (event: 'rotate-key'): void
-  (event: 'delete-space'): void
+  approve: [requestId: string]
+  reject: [requestId: string]
+  remove: [membershipId: string]
+  leave: [membershipId: string]
+  'update-alias': [membershipId: string, alias: string]
+  'create-link': []
+  'revoke-link': []
+  'rotate-link': []
+  'rotate-key': []
+  'delete-space': []
 }>()
 
 const { t } = useI18n()
@@ -53,7 +55,17 @@ const isDeleteOpen = ref(false)
     v-model="open"
     :title="t('sharing.title', { space: spaceName })"
   >
-    <section class="space-y-6 max-h-[75dvh] overflow-y-auto pr-1">
+    <div
+      v-if="loading"
+      class="flex items-center justify-center gap-3 py-10 text-muted"
+    >
+      <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
+      <span>{{ t('sharing.loading') }}</span>
+    </div>
+    <p v-else-if="error" class="text-sm text-error">
+      {{ t(`sharing.errors.${error}`) }}
+    </p>
+    <section v-else class="space-y-6 max-h-[75dvh] overflow-y-auto pr-1">
       <ShareLinkCard
         v-if="isOwner"
         :active-link="activeLink"
