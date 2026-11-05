@@ -104,6 +104,7 @@ useDynamicFavicon()
     <NuxtLoadingIndicator color="var(--ui-primary)" :height="4" />
     <ContextSelector />
     <ConfirmationDialog />
+    <DeviceModeDialog />
     <DonationReminder />
     <ContextSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />

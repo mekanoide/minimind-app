@@ -1,4 +1,5 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
+import { activateAccountDatabase } from '../services/db'
 import { useAppStore } from '../stores/app'
 import { useContextsStore } from '../stores/contexts'
 /* import { useLabelsStore } from '../stores/labels' */
@@ -6,6 +7,16 @@ import { useContextsStore } from '../stores/contexts'
 export default defineNuxtPlugin({
   name: 'init',
   async setup() {
+    const supabase = useSupabaseClient()
+    const { data } = await supabase.auth.getSession()
+    const userId = data.session?.user?.id
+
+    // Account-scoped storage (ticket 13): restore the signed-in account's DB
+    // before any store reads. Without a session the local-only DB is active.
+    if (userId) {
+      await activateAccountDatabase(userId)
+    }
+
     const appStore = useAppStore()
     const contextsStore = useContextsStore()
     /* const labelsStore = useLabelsStore() */

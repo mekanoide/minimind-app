@@ -100,6 +100,9 @@ settings:
   export_data: Export data
   export_data_description: Download all your data as a ZIP file with your notes, lists and tasks.
   color_mode: Color mode
+  privacy: Privacy
+  shared_device: Shared device
+  shared_device_description: Signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.
   security: Security
   rotate_seed: Rotate seed phrase
   rotate_seed_description: Generate a new seed phrase. Your data will remain unchanged, only your access credentials will be updated.
@@ -388,6 +391,13 @@ priority:
   low: Low
   medium: Medium
   high: High
+
+device_mode:
+  title: Is this device shared with other people?
+  body: On a shared device, signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.
+  personal: No, it's mine
+  shared: Yes, it's shared
+  hint: You can change this later in Settings > Privacy.
 
 privacy:
   link: Privacy policy

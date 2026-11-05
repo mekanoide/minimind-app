@@ -11,6 +11,14 @@ import {
   finalizeAccountConversion
 } from '~/services/account'
 import { clearPassphraseKey } from '~/utils/passphrase-cache'
+import {
+  absorbLocalContentIntoAccount,
+  activateAccountDatabase,
+  activateLocalDatabase,
+  closeAccountDatabase,
+  deleteAccountDatabase,
+  getDatabaseScope
+} from '~/services/db'
 
 /**
  * Composable for anonymous authentication via seed phrase with key wrapping.
@@ -34,6 +42,7 @@ export function useAuth() {
   const supabase = useSupabaseClient()
   const accountClient = supabase as unknown as AccountSupabaseClient
   const user = useSupabaseUser()
+  const { isShared: isSharedDevice } = useDeviceMode()
 
   /**
    * Authenticates using a seed phrase.
@@ -258,12 +267,30 @@ export function useAuth() {
   }
 
   /**
+   * Opens the signed-in account's database and makes it active. Optionally
+   * copies the anonymous local-only content into a brand-new account DB
+   * (sign-up path); the local copy is never deleted.
+   */
+  async function activateAccountStorage(absorbLocal = false) {
+    const userId = await requireUserId()
+    await activateAccountDatabase(userId)
+    if (absorbLocal) {
+      await absorbLocalContentIntoAccount()
+    }
+    return userId
+  }
+
+  /**
    * Signs out the current user and clears the session DEK and legacy seed
    * material. The device passphrase key is intentionally kept in IndexedDB so
    * the user does not have to re-enter the passphrase on every login; it is
    * only requested on a new device or after storage is cleared (ADR-0007).
    * Sync hooks and realtime subscriptions are cleaned up reactively by
    * `useSync` when it detects the user has been set to null.
+   *
+   * Account-scoped storage (ticket 13): the account DB is kept on a personal
+   * device and deleted on a shared device (with the passphrase cache). The
+   * local-only DB and its content are never deleted.
    */
   async function signOut() {
     const { clearEncryptionKey, clearLegacyKey } = useEncryption()
@@ -271,8 +298,22 @@ export function useAuth() {
     clearEncryptionKey()
     clearLegacyKey()
     clearCachedWrappedKey()
+
+    const accountId = getDatabaseScope() ?? user.value?.id
     const { error } = await supabase.auth.signOut()
+
+    if (accountId) {
+      if (isSharedDevice.value) {
+        await deleteAccountDatabase(accountId)
+        await clearPassphraseKey()
+      } else {
+        await closeAccountDatabase(accountId)
+      }
+    }
+    await activateLocalDatabase()
+
     if (error) throw error
+    window.location.assign('/')
   }
 
   /**
@@ -287,6 +328,7 @@ export function useAuth() {
    */
   async function deleteAccount() {
     if (!user.value) throw new Error('No authenticated user')
+    const accountId = user.value.id
 
     const { error } = await supabase
       .from('deletion_requests')
@@ -302,6 +344,12 @@ export function useAuth() {
     await clearPassphraseKey()
 
     await supabase.auth.signOut()
+
+    // Account deletion always removes this device's account copy; the
+    // local-only DB and anonymous Spaces are never deleted.
+    await deleteAccountDatabase(accountId)
+    await activateLocalDatabase()
+    window.location.assign('/')
   }
 
   return {
@@ -315,6 +363,7 @@ export function useAuth() {
     requestEmailChange,
     isEmailConfirmed,
     finalizeConversion,
+    activateAccountStorage,
     signOut,
     deleteAccount
   }

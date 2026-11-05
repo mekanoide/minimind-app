@@ -94,10 +94,16 @@ async function handleVerifyCode() {
   isLoading.value = false
 }
 
+async function completeLogin(absorbLocal = false) {
+  await auth.activateAccountStorage(absorbLocal)
+  // A full reload rebinds every store and live query to the account DB.
+  await navigateTo(redirectTarget.value, { external: true })
+}
+
 async function resolveAfterVerification() {
   try {
     await auth.unlockAccount()
-    navigateTo(redirectTarget.value)
+    await completeLogin()
   } catch (e) {
     const message = (e as { message?: string }).message ?? ''
 
@@ -131,7 +137,7 @@ async function handleUnlock() {
   isLoading.value = true
   try {
     await auth.unlockAccount(passphraseInput.value.trim().toLowerCase())
-    navigateTo(redirectTarget.value)
+    await completeLogin()
   } catch {
     showMessage(t('auth.errors.wrong_passphrase'))
   } finally {
@@ -145,7 +151,8 @@ async function handleSetupPassphrase() {
   isLoading.value = true
   try {
     await auth.setupNewAccount(generatedPassphrase.value)
-    navigateTo(redirectTarget.value)
+    // First account on this device: copy the anonymous content into it.
+    await completeLogin(true)
   } catch (e) {
     showError((e as { message?: string }).message ?? '')
   } finally {

@@ -100,6 +100,9 @@ settings:
   export_data: Exportar datos
   export_data_description: Descarga todos tus datos como un archivo ZIP con tus notas, listas y tareas.
   color_mode: Modo de color
+  privacy: Privacidad
+  shared_device: Dispositivo compartido
+  shared_device_description: Al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.
   security: Seguridad
   rotate_seed: Rotar frase semilla
   rotate_seed_description: Genera una nueva frase semilla. Tus datos no cambiarán, solo se actualizarán tus credenciales de acceso.
@@ -388,6 +391,13 @@ priority:
   low: Baja
   medium: Media
   high: Alta
+
+device_mode:
+  title: ¿Este dispositivo lo comparte más gente?
+  body: En un dispositivo compartido, al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.
+  personal: No, es solo mío
+  shared: Sí, es compartido
+  hint: Puedes cambiarlo más tarde en Ajustes > Privacidad.
 
 privacy:
   link: Política de privacidad

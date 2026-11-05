@@ -3,6 +3,7 @@ const dbOps = useDatabase()
 const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 const { deleteAccount } = useAuth()
+const { isShared, setMode: setDeviceMode } = useDeviceMode()
 const {
   needsMigration,
   refresh: refreshMigration,
@@ -21,6 +22,10 @@ const version = useRuntimeConfig().public.appVersion
 // Dialog visibility state
 const showSeedRotation = ref(false)
 const showRecoverySetup = ref(false)
+
+function handleSharedDevice(value) {
+  setDeviceMode(value ? 'shared' : 'personal')
+}
 
 async function handleDeleteData() {
   const confirmation = await openConfirmation({
@@ -66,6 +71,22 @@ async function handleDeleteAccount() {
     <section>
       <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
       <UColorModeSelect class="mt-4" size="xl" color="primary" />
+    </section>
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold">{{ $t('settings.privacy') }}</h2>
+      <div class="flex items-start justify-between gap-4">
+        <div class="space-y-1">
+          <h3 class="font-bold">{{ $t('settings.shared_device') }}</h3>
+          <p class="text-neutral-700 dark:text-neutral-400">
+            {{ $t('settings.shared_device_description') }}
+          </p>
+        </div>
+        <USwitch
+          :model-value="isShared"
+          :aria-label="$t('settings.shared_device')"
+          @update:model-value="handleSharedDevice"
+        />
+      </div>
     </section>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">

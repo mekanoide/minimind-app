@@ -1,0 +1,185 @@
+import 'fake-indexeddb/auto'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  absorbLocalContentIntoAccount,
+  accountDatabaseName,
+  activateAccountDatabase,
+  activateLocalDatabase,
+  closeAccountDatabase,
+  db,
+  deleteAccountDatabase,
+  getActiveDatabase,
+  getDatabaseScope,
+  getLocalDatabase
+} from '../../app/services/db'
+
+const accounts: string[] = []
+
+function trackAccount(userId: string): string {
+  accounts.push(userId)
+  return userId
+}
+
+async function addContext(name: string) {
+  await db.contexts.add({
+    id: crypto.randomUUID(),
+    name,
+    color: 'blue',
+    position: 0,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    deletedAt: null,
+    syncedAt: null
+  } as never)
+}
+
+async function countLocal(table: 'contexts' | 'notes' | 'preferences') {
+  return getLocalDatabase()[table].count()
+}
+
+beforeEach(async () => {
+  await activateLocalDatabase()
+  await getLocalDatabase().contexts.clear()
+  await getLocalDatabase().notes.clear()
+  await getLocalDatabase().preferences.clear()
+})
+
+afterEach(async () => {
+  await activateLocalDatabase()
+  await Promise.all(
+    accounts.splice(0).map((userId) => deleteAccountDatabase(userId))
+  )
+})
+
+describe('account-scoped databases', () => {
+  it('names account databases after the user id', () => {
+    expect(accountDatabaseName('abc')).toBe('minimind-account-abc')
+    expect(accountDatabaseName('abc')).not.toBe('minimind')
+  })
+
+  it('keeps account writes out of the local-only database', async () => {
+    await activateAccountDatabase(trackAccount('user-isolation'))
+
+    expect(getDatabaseScope()).toBe('user-isolation')
+    await addContext('Account space')
+
+    expect(await db.contexts.count()).toBe(1)
+    expect(await countLocal('contexts')).toBe(0)
+
+    await activateLocalDatabase()
+    expect(getDatabaseScope()).toBeNull()
+    expect(await db.contexts.count()).toBe(0)
+
+    await addContext('Local space')
+    expect(await countLocal('contexts')).toBe(1)
+  })
+
+  it('keeps each account isolated from the others', async () => {
+    await activateAccountDatabase(trackAccount('user-a'))
+    await addContext('A space')
+
+    await activateAccountDatabase(trackAccount('user-b'))
+    expect(await db.contexts.count()).toBe(0)
+    await addContext('B space')
+
+    await activateAccountDatabase(trackAccount('user-a'))
+    expect(await db.contexts.count()).toBe(1)
+    const [context] = await db.contexts.toArray()
+    expect(context.name).toBe('A space')
+  })
+
+  it('keeps the account data when a personal device logs out', async () => {
+    await activateAccountDatabase(trackAccount('user-close'))
+    await addContext('Kept space')
+
+    await closeAccountDatabase('user-close')
+    expect(getDatabaseScope()).toBeNull()
+
+    await activateAccountDatabase('user-close')
+    expect(await db.contexts.count()).toBe(1)
+  })
+
+  it('deletes only the account copy on a shared device', async () => {
+    await activateAccountDatabase(trackAccount('user-shared'))
+    await addContext('Removed space')
+
+    await activateLocalDatabase()
+    await addContext('Local space')
+
+    await activateAccountDatabase(trackAccount('other'))
+    await addContext('Other space')
+
+    await deleteAccountDatabase('user-shared')
+
+    await activateAccountDatabase('user-shared')
+    expect(await db.contexts.count()).toBe(0)
+    expect(await countLocal('contexts')).toBe(1)
+
+    await activateAccountDatabase(trackAccount('other'))
+    expect(await db.contexts.count()).toBe(1)
+
+    await activateLocalDatabase()
+    expect(await countLocal('contexts')).toBe(1)
+  })
+
+  it('absorbs local content once without deleting it', async () => {
+    const local = getLocalDatabase()
+    await local.contexts.bulkPut([
+      { id: 'ctx-1', name: 'Life', color: 'blue', createdAt: 1, updatedAt: 1, deletedAt: null, syncedAt: null },
+      { id: 'ctx-2', name: 'Work', color: 'red', createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null }
+    ] as never)
+    await local.notes.bulkPut([
+      { id: 'note-1', contextId: 'ctx-1', title: 'Hello', content: 'Body', preview: 'Body', favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null }
+    ] as never)
+    await local.preferences.put({ key: 'notes_sort_by', value: 'title' }, 'notes_sort_by')
+    await local.preferences.put({ key: 'v6_custom_marker', value: 'local' }, 'v6_custom_marker')
+
+    const userId = trackAccount('user-absorb')
+    await activateAccountDatabase(userId)
+    const summary = await absorbLocalContentIntoAccount()
+
+    expect(summary).toMatchObject({
+      contexts: 2,
+      notes: 1,
+      preferences: 1
+    })
+    expect(await db.contexts.count()).toBe(2)
+    expect(await db.notes.count()).toBe(1)
+    expect(await db.preferences.get('notes_sort_by')).toEqual({
+      key: 'notes_sort_by',
+      value: 'title'
+    })
+    expect(await db.preferences.get('v6_custom_marker')).toBeUndefined()
+
+    // Non-destructive: the anonymous copy is still there for a later logout.
+    expect(await countLocal('contexts')).toBe(2)
+    expect(await countLocal('notes')).toBe(1)
+
+    // Idempotent: a second sign-up on the same device does not duplicate.
+    expect(await absorbLocalContentIntoAccount()).toBeNull()
+    expect(await db.contexts.count()).toBe(2)
+  })
+
+  it('opens a fresh account database with every store', async () => {
+    await activateAccountDatabase(trackAccount('user-stores'))
+
+    const tables = getActiveDatabase()
+      .tables.map((table) => table.name)
+      .sort()
+    expect(tables).toEqual(
+      expect.arrayContaining([
+        'changes',
+        'contexts',
+        'documents',
+        'entries',
+        'labels',
+        'notes',
+        'preferences',
+        'space_labels',
+        'spaces',
+        'tasks',
+        'v5_backup'
+      ])
+    )
+  })
+})
