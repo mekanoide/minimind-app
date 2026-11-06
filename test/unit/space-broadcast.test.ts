@@ -189,6 +189,36 @@ describe('openSpaceBroadcast', () => {
     expect(peers).toEqual([{ alias: 'green owl', color: 'blue' }])
   })
 
+  it('flushes presence sooner than updates', async () => {
+    const client = new FakeBroadcast()
+    const broadcast = openSpaceBroadcast({
+      client,
+      spaceId: 'space-1',
+      documentId: 'doc-1',
+      throttleMs: 1000,
+      presenceThrottleMs: 100,
+      seal: async () => ({ epoch: 1, blob: 'sealed' }),
+      open: async () => null,
+      onRemoteUpdate: () => {},
+      onRemotePresence: () => {}
+    })
+
+    broadcast.sendUpdate(docWith('typing').update)
+    broadcast.sendPresence({ alias: 'blue fox', color: '#2563eb' })
+
+    await vi.advanceTimersByTimeAsync(120)
+    expect(client.channels[0]?.sent.map((message) => message.event)).toEqual([
+      'presence'
+    ])
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(client.channels[0]?.sent.map((message) => message.event)).toEqual([
+      'presence',
+      'doc-update'
+    ])
+    broadcast.close()
+  })
+
   it('survives a channel that never subscribes', async () => {
     const client = new FakeBroadcast('CHANNEL_ERROR')
     const statuses: string[] = []

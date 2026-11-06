@@ -147,11 +147,18 @@ const editor = useEditor({
                   // This is not a Hocuspocus provider: the caret extension only
                   // needs `awareness` to read the peers' selections.
                   provider: { awareness: props.collab.awareness },
+                  // The extension writes this into the local awareness state,
+                  // so it must carry the colour too: a missing or non-hex
+                  // colour renders every caret transparent.
                   user: {
                     name:
                       (props.collab.awareness.getLocalState()?.user as
                         | { name?: string }
-                        | undefined)?.name ?? ''
+                        | undefined)?.name ?? '',
+                    color:
+                      (props.collab.awareness.getLocalState()?.user as
+                        | { color?: string }
+                        | undefined)?.color ?? ''
                   }
                 })
               ]

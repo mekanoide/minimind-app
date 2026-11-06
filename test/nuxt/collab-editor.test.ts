@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import * as Y from 'yjs'
 import { XmlElement, XmlText } from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
 import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
@@ -64,6 +65,89 @@ describe('MarkdownEditor with presence', () => {
     await tick()
 
     expect(wrapper.html()).toContain('With presence')
+
+    wrapper.unmount()
+    awareness.destroy()
+    doc.destroy()
+  })
+})
+
+/** First text node of the bound fragment: where a peer cursor can sit. */
+function firstXmlText(node: Y.XmlFragment | Y.XmlElement | Y.XmlText): Y.XmlText | null {
+  if (node instanceof Y.XmlText) return node
+  for (const child of node.toArray() as Array<Y.XmlElement | Y.XmlText>) {
+    const found = firstXmlText(child)
+    if (found) return found
+  }
+  return null
+}
+
+/** Publishes a peer in the awareness state the way the transport does. */
+function addPeer(
+  awareness: Awareness,
+  doc: Y.Doc,
+  input: { clientId: number; name: string; color: string; at?: number }
+): void {
+  const state: Record<string, unknown> = {
+    user: { name: input.name, color: input.color }
+  }
+  if (input.at !== undefined) {
+    // The plugin reads the cursor with `createRelativePositionFromJSON`, so the
+    // awareness state carries the position object, not encoded bytes. This is
+    // exactly what the cursor plugin publishes on a local selection change.
+    const fragment = doc.getXmlFragment('body')
+    const position = Y.createRelativePositionFromTypeIndex(fragment, input.at)
+    state.cursor = { anchor: position, head: position }
+  }
+  awareness.states.set(input.clientId, state)
+  awareness.emit('change', [{ added: [input.clientId], updated: [], removed: [] }, 'test'])
+}
+
+describe('presence carets', () => {
+  it('draws a peer with a cursor as a labelled flag in their colour', async () => {
+    const doc = createDocumentDoc()
+    const awareness = new Awareness(doc)
+    awareness.setLocalStateField('user', { name: 'blue fox', color: '#2563eb' })
+
+    const wrapper = await mountSuspended(MarkdownEditor, {
+      props: { collab: { doc, awareness }, seedMarkdown: '# Title text' }
+    })
+    await tick()
+
+    addPeer(awareness, doc, {
+      clientId: 4242,
+      name: 'green owl',
+      color: '#e11d48',
+      at: 2
+    })
+    await tick(400)
+
+    const html = wrapper.html()
+    expect(html).toContain('collaboration-carets__caret')
+    expect(html).toContain('green owl')
+    // The caret paints with the peer's colour, not the sanitised fallback.
+    expect(html).toContain('#e11d48')
+
+    wrapper.unmount()
+    awareness.destroy()
+    doc.destroy()
+  })
+
+  it('does not paint a peer that has no cursor in this document', async () => {
+    const doc = createDocumentDoc()
+    const awareness = new Awareness(doc)
+    awareness.setLocalStateField('user', { name: 'blue fox', color: '#2563eb' })
+
+    const wrapper = await mountSuspended(MarkdownEditor, {
+      props: { collab: { doc, awareness }, seedMarkdown: '# Title text' }
+    })
+    await tick()
+
+    addPeer(awareness, doc, { clientId: 4343, name: 'green owl', color: '#e11d48' })
+    await tick(400)
+
+    // No cursor means no decoration: a name alone must never land in the body.
+    expect(wrapper.html()).not.toContain('green owl')
 
     wrapper.unmount()
     awareness.destroy()

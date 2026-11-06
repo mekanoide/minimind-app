@@ -32,7 +32,7 @@ import type {
 } from '../../services/space-broadcast'
 import { loadSpaceShare } from '../../services/space-sharing'
 import { openCrdtBlob, sealCrdtPayload } from '../../services/document-crdt'
-import { CONTEXT_COLOR_NAMES } from '../../constants/colors'
+import { presenceColor } from '../../utils/presence'
 
 definePageMeta({
   layout: 'headerless'
@@ -76,14 +76,7 @@ const collab = computed(() =>
 )
 
 /** Stable colour per alias, so a cursor reads the same on every device. */
-function aliasColor(alias: string): string {
-  let hash = 0
-  for (const character of alias) {
-    hash = (hash * 31 + character.charCodeAt(0)) % 9973
-  }
-  const name = CONTEXT_COLOR_NAMES[hash % CONTEXT_COLOR_NAMES.length] ?? '01'
-  return `var(--color-context-${name})`
-}
+const aliasColor = presenceColor
 
 function scheduleCrdtPush(): void {
   if (pushTimer) return

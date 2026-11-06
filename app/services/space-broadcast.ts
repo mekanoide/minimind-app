@@ -56,10 +56,17 @@ export type SpaceBroadcastContext = {
   onRemotePresence: (peer: PresencePeer) => void
   onStatus?: (status: 'subscribed' | 'error') => void
   /**
-   * Coalescing window in ms. The design budget is one message per second per
-   * client (ticket 12), so a typing burst leaves as one merged update.
+   * Coalescing window for updates in ms. The design budget is one message per
+   * second per client (ticket 12), so a typing burst leaves as one merged
+   * update.
    */
   throttleMs?: number
+  /**
+   * Coalescing window for presence in ms. Deliberately shorter than the update
+   * budget: an awareness payload is a few bytes of ephemeral metadata, and a
+   * caret that moves once per second reads as broken.
+   */
+  presenceThrottleMs?: number
 }
 
 export type SpaceBroadcast = {
@@ -80,6 +87,7 @@ export function openSpaceBroadcast(
   ctx: SpaceBroadcastContext
 ): SpaceBroadcast {
   const throttleMs = ctx.throttleMs ?? 1000
+  const presenceThrottleMs = ctx.presenceThrottleMs ?? 250
 
   let queuedUpdates: Uint8Array[] = []
   let queuedPresence: PresencePeer | null = null
@@ -171,7 +179,7 @@ export function openSpaceBroadcast(
       // Only the latest state matters; presence is not a log.
       queuedPresence = peer
       if (presenceTimer) return
-      presenceTimer = setTimeout(flushPresence, throttleMs)
+      presenceTimer = setTimeout(flushPresence, presenceThrottleMs)
     },
     close() {
       if (updateTimer) {

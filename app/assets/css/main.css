@@ -308,3 +308,37 @@ html {
   opacity: 0;
   translate: 4rem 0;
 }
+
+/*
+ * Presence carets in a shared document (ADR-0005).
+ *
+ * The label is the "flag" on the peer's cursor: absolutely positioned above the
+ * caret line and painted with the peer's colour. Without these rules the label
+ * is inline text and reads as if the name had been typed into the note.
+ */
+.collaboration-carets__caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 2px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+
+.collaboration-carets__label {
+  position: absolute;
+  top: -1.45em;
+  left: -1px;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.25rem;
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+.collaboration-carets__selection {
+  opacity: 0.25;
+}
