@@ -16,6 +16,9 @@ const emit = defineEmits<{
 }>()
 
 const kind = computed(() => contextsStore.spaceKind(context.id))
+const pendingRequests = computed(() =>
+  contextsStore.pendingRequestsFor(context.id)
+)
 
 const menuItems = computed(() => {
   if (kind.value === 'read_only') {
@@ -149,6 +152,13 @@ function handleFinishEditingContext() {
         >
           <UIcon :name="badge.icon" size="16" />
           {{ badge.label }}
+        </span>
+        <span
+          v-if="pendingRequests > 0"
+          class="rounded-full px-2 py-0.5 text-xs shrink-0 bg-inverted/20"
+          :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+        >
+          {{ pendingRequests }}
         </span>
         <UIcon
           v-if="context.id === contextsStore.currentContext?.id"

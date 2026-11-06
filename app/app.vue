@@ -7,6 +7,24 @@ const { locales, locale, setLocale } = useI18n()
 const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
+const user = useSupabaseUser()
+const {
+  start: startSharingRealtime,
+  stop: stopSharingRealtime
+} = useSharingRealtime()
+
+// The pending-request badges live outside the dialog, so the subscription runs
+// with the shell: start when there is a session, drop it on logout.
+onMounted(() => {
+  if (user.value) startSharingRealtime()
+})
+
+watch(user, (value) => {
+  if (value) startSharingRealtime()
+  else stopSharingRealtime()
+})
+
+onBeforeUnmount(stopSharingRealtime)
 
 const { isSyncing, isBootstrapping } = useSync()
 

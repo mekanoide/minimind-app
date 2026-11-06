@@ -15,6 +15,11 @@ const isOnline = computed(() => {
 const isSidebarMenuOpen = ref<boolean>(false)
 const contextsStore = useContextsStore()
 
+const pendingRequests = computed(() => {
+  const id = contextsStore.currentContext?.id
+  return id ? contextsStore.pendingRequestsFor(id) : 0
+})
+
 watch(directions, (newValue) => {
   if (newValue.bottom) {
     isShowingHeader.value = false
@@ -52,7 +57,17 @@ watch(directions, (newValue) => {
         :label="contextsStore.currentContext?.name"
         size="lg"
         @click="contextsStore.openContextSelector"
-      />
+      >
+        <template #trailing>
+          <span
+            v-if="pendingRequests > 0"
+            class="rounded-full bg-inverted text-primary text-xs px-2 py-0.5"
+            :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+          >
+            {{ pendingRequests }}
+          </span>
+        </template>
+      </UButton>
     </div>
     <!-- Sync status -->
     <MobileSyncButton :online="isOnline" />

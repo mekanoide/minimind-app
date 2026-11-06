@@ -15,6 +15,9 @@ import {
 } from '../services/sharing'
 import { fingerprintHash, fingerprintWords } from '../utils/sharing-crypto'
 import { adoptJoinedSpace } from '../services/shared-spaces'
+import { watchJoinRequests } from '../services/sharing-realtime'
+import type { RealtimeChange, SharingRealtimeClient } from '../services/sharing-realtime'
+import { JOIN_INTENT_KEY, JOIN_REQUEST_KEY, readJoinIntent } from '../constants/join'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
 
@@ -36,8 +39,8 @@ type JoinState =
   | 'already_member'
   | 'invalid_link'
 
-const INTENT_KEY = 'minimind_join_intent'
-const REQUEST_KEY = 'minimind_join_request'
+/** Realtime is primary; this catches a dropped channel. */
+const POLL_FALLBACK_MS = 30_000
 const MOCK_ALIAS = 'green owl'
 const MOCK_FINGERPRINT = 'pine sable cloud hazel'
 const MOCK_SPACE = 'Work'
@@ -59,7 +62,8 @@ const { t } = useI18n()
 const toast = useToast()
 const route = useRoute()
 const user = useSupabaseUser()
-const client = useSupabaseClient() as unknown as SharingSupabaseClient
+const supabase = useSupabaseClient()
+const client = supabase as unknown as SharingSupabaseClient
 const database = useDatabase().db
 
 const isMock = computed(
@@ -74,6 +78,7 @@ const requestId = ref<string | null>(null)
 const isRequesting = ref(false)
 const errorMessage = ref<string | null>(null)
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let stopWatching: (() => void) | null = null
 /** Resolved in prepareIdentity; handleFinish needs it to wrap the joined DEK. */
 let wrappingKey: CryptoKey | null = null
 
@@ -84,7 +89,7 @@ const completedSpace = computed(() => {
 })
 
 onMounted(initialize)
-onBeforeUnmount(clearPoll)
+onBeforeUnmount(cleanup)
 
 // The page may mount before the Supabase session is restored; retry once the
 // user appears so returning from /auth resumes the join instead of staying on
@@ -94,7 +99,7 @@ watch(user, (value) => {
 })
 
 async function initialize() {
-  const parsed = parseJoinLink(window.location.hash) ?? readStoredInvitation()
+  const parsed = parseJoinLink(window.location.hash) ?? readJoinIntent()
   if (parsed) {
     invitation.value = parsed
     storeInvitation(parsed)
@@ -119,9 +124,10 @@ async function initialize() {
   const ready = await prepareIdentity()
   if (!ready) return
 
-  const storedRequest = sessionStorage.getItem(REQUEST_KEY)
+  const storedRequest = sessionStorage.getItem(JOIN_REQUEST_KEY)
   if (storedRequest) {
     requestId.value = storedRequest
+    startWatching()
     await checkStatus()
   }
 }
@@ -177,8 +183,9 @@ async function handleRequest() {
       publicKey: identity.value.publicKey
     })
     requestId.value = id
-    sessionStorage.setItem(REQUEST_KEY, id)
+    sessionStorage.setItem(JOIN_REQUEST_KEY, id)
     state.value = 'waiting'
+    startWatching()
     startPolling()
   } catch (error) {
     handleSharingError(error)
@@ -246,8 +253,8 @@ async function handleFinish() {
       publicKey: identity.value.publicKey
     })
     await materializeJoinedSpace(request, membershipId, opened)
-    sessionStorage.removeItem(REQUEST_KEY)
-    sessionStorage.removeItem(INTENT_KEY)
+    sessionStorage.removeItem(JOIN_REQUEST_KEY)
+    sessionStorage.removeItem(JOIN_INTENT_KEY)
     clearPoll()
     state.value = 'completed'
   } catch {
@@ -307,7 +314,7 @@ function startPolling() {
   clearPoll()
   pollTimer = setInterval(() => {
     void checkStatus()
-  }, 5_000)
+  }, POLL_FALLBACK_MS)
 }
 
 function clearPoll() {
@@ -315,6 +322,29 @@ function clearPoll() {
     clearInterval(pollTimer)
     pollTimer = null
   }
+}
+
+/**
+ * Approval arrives over Realtime; the poll above is only a safety net for a
+ * dropped channel. RLS scopes the stream to this account's request.
+ */
+function startWatching() {
+  stopWatching?.()
+  if (isMock.value || !requestId.value) return
+  stopWatching = watchJoinRequests(
+    supabase as unknown as SharingRealtimeClient,
+    (change: RealtimeChange) => {
+      if (change.eventType === 'DELETE') return
+      if (change.new?.id !== requestId.value) return
+      void checkStatus()
+    }
+  )
+}
+
+function cleanup() {
+  clearPoll()
+  stopWatching?.()
+  stopWatching = null
 }
 
 async function handleGoToAuth() {
@@ -333,17 +363,7 @@ async function copyFingerprint() {
 }
 
 function storeInvitation(value: Invitation) {
-  sessionStorage.setItem(INTENT_KEY, JSON.stringify(value))
-}
-
-function readStoredInvitation(): Invitation | null {
-  const raw = sessionStorage.getItem(INTENT_KEY)
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as Invitation
-  } catch {
-    return null
-  }
+  sessionStorage.setItem(JOIN_INTENT_KEY, JSON.stringify(value))
 }
 
 function mockStateFromQuery(): JoinState {

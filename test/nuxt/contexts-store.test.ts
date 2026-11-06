@@ -193,5 +193,18 @@ describe('useContextsStore', () => {
 
       expect(store.contexts[0]?.name).toBe('Renamed')
     })
+
+    it('reports pending requests per Space', () => {
+      const store = useContextsStore()
+
+      store.setPendingRequestCounts({ 'space-a': 2, 'space-b': 1 })
+
+      expect(store.pendingRequestsFor('space-a')).toBe(2)
+      expect(store.pendingRequestsFor('space-c')).toBe(0)
+      expect(store.pendingRequestCounts).toEqual({
+        'space-a': 2,
+        'space-b': 1
+      })
+    })
   })
 })

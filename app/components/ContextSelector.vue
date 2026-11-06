@@ -4,6 +4,7 @@ import { useSpaceSharing } from '../composables/useSpaceSharing'
 import type { Context } from '../../types/content'
 import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_CONTEXTS } from '../constants/contexts'
+import { hasJoinIntent } from '../constants/join'
 
 const contextsStore = useContextsStore()
 const { openConfirmation } = useConfirmation()
@@ -47,6 +48,23 @@ const isOpen = computed({
 const canAddNewContext = computed(() => {
   return contextsStore.contexts.length < MAX_CONTEXTS
 })
+
+// The invitee's unfinished join lives in sessionStorage; the selector only
+// points back at /join, which owns the flow and the Space name.
+const hasPendingInvitation = ref(false)
+
+watch(
+  isOpen,
+  (open) => {
+    if (open) hasPendingInvitation.value = hasJoinIntent()
+  },
+  { immediate: true }
+)
+
+async function openPendingInvitation() {
+  isOpen.value = false
+  await navigateTo('/join')
+}
 
 const contexts = computed({
   get: () =>
@@ -121,7 +139,7 @@ async function handleShareDeleteSpace() {
           @share="openShare(context)"
         />
       </VueDraggable>
-      <footer class="flex justify-center">
+      <footer class="flex flex-col items-center gap-2">
         <UButton
           color="neutral"
           size="lg"
@@ -131,6 +149,16 @@ async function handleShareDeleteSpace() {
           :label="$t('contexts.new_context')"
           icon="i-mingcute-add-line"
           @click="handleAddNewContext"
+        />
+        <UButton
+          v-if="hasPendingInvitation"
+          color="primary"
+          size="lg"
+          class="self-center rounded-3xl"
+          variant="ghost"
+          :label="$t('spaces.pending_invitations')"
+          icon="i-mingcute-mail-line"
+          @click="openPendingInvitation"
         />
       </footer>
     </section>

@@ -460,6 +460,8 @@ spaces:
     owner: Owner
     member: Member
     read_only: Read-only
+  pending_requests: '{count} pending request(s)'
+  pending_invitations: Pending invitation
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy

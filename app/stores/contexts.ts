@@ -89,6 +89,18 @@ export const useContextsStore = defineStore('contexts', () => {
       readOnlySpaceIds.value.has(currentContext.value.id)
   )
 
+  // Pending join requests per Space, filled by `useSharingRealtime`: the badge
+  // is live, so the selector never needs to open the dialog to show it.
+  const pendingRequestCounts = ref<Record<string, number>>({})
+
+  function setPendingRequestCounts(counts: Record<string, number>) {
+    pendingRequestCounts.value = counts
+  }
+
+  function pendingRequestsFor(spaceId: string): number {
+    return pendingRequestCounts.value[spaceId] ?? 0
+  }
+
   const availableColors = computed(() => {
     const usedColors = new Set(
       contexts.value.map((context: Context) => context.color)
@@ -471,6 +483,9 @@ export const useContextsStore = defineStore('contexts', () => {
     isCurrentContextReadOnly,
     spaceKind,
     isSpaceShared,
+    pendingRequestCounts,
+    setPendingRequestCounts,
+    pendingRequestsFor,
     initializeContexts,
     openContextSelector,
     openContextSwitcher,

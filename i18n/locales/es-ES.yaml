@@ -460,6 +460,8 @@ spaces:
     owner: Propietario
     member: Miembro
     read_only: Solo lectura
+  pending_requests: '{count} solicitud(es) pendiente(s)'
+  pending_invitations: Invitación pendiente
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
