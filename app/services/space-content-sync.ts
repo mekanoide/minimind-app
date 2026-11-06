@@ -5,6 +5,16 @@ import type { SharingSupabaseClient } from './sharing'
 import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypto'
 import { notePreview } from '../utils/notes'
 import { SHARED_CONTENT_TABLES } from '../utils/syncScope'
+import {
+  applyCrdtPayload,
+  getOpenDocument,
+  hasBodyContent,
+  isCrdtPayload,
+  openCrdtBlob,
+  sealCrdtPayload
+} from './document-crdt'
+import type { CrdtPayload } from './document-crdt'
+import type { Doc } from 'yjs'
 
 /**
  * Content of a shared Space (ticket 08, step 3: "synced migration, one Space at
@@ -349,6 +359,206 @@ async function isPending(
 }
 
 /**
+ * Publishes one row: the metadata document (always) and the body projection
+ * (unless the row is deleted), then records what the server now has.
+ */
+async function pushDocumentRow(
+  ctx: SpaceContentContext,
+  spec: ContentSpec,
+  row: ContentRow,
+  dek: CryptoKey,
+  deviceId: string
+): Promise<void> {
+  const metadata = await sealDocumentContent(
+    dek,
+    spec.metadata(row),
+    row.id,
+    ctx.epoch
+  )
+  const write = await ctx.client.from('documents').upsert(
+    {
+      id: row.id,
+      space_id: ctx.spaceId,
+      encrypted_metadata: metadata,
+      dek_epoch: ctx.epoch,
+      created_at: msToIso(row.createdAt),
+      updated_at: msToIso(row.updatedAt),
+      deleted_at: row.deletedAt === null ? null : msToIso(row.deletedAt)
+    },
+    { onConflict: 'id' }
+  )
+  if (write.error) throw new Error(write.error.message ?? 'document_upsert')
+
+  // A deleted row needs no body: the row's deleted_at is the signal.
+  if (row.deletedAt === null) {
+    const body = await sealDocumentContent(
+      dek,
+      spec.body(row),
+      row.id,
+      ctx.epoch
+    )
+    await appendDocumentUpdates(ctx.client, {
+      documentId: row.id,
+      updates: [
+        {
+          client_id: deviceId,
+          client_seq: await nextClientSeq(ctx.database, row.id),
+          dek_epoch: ctx.epoch,
+          encrypted_update: body
+        }
+      ]
+    })
+  }
+
+  await saveMarker(ctx.database, row.id, {
+    pushedAt: row.updatedAt,
+    epoch: ctx.epoch
+  })
+}
+
+/** Publishes one row by id, whatever its pending state (used before a CRDT append). */
+export async function pushDocumentById(
+  ctx: SpaceContentContext,
+  table: TableKey,
+  id: string
+): Promise<boolean> {
+  const dek = ctx.keyring.get(ctx.epoch)
+  const spec = specForTable(table)
+  if (!dek || !spec) return false
+  const row = (await ctx.database[table].get(id)) as ContentRow | undefined
+  if (!row) return false
+  await pushDocumentRow(ctx, spec, row, dek, await clientId(ctx.database))
+  return true
+}
+
+/**
+ * Appends one Yjs update for a document. The `documents` row must exist, so a
+ * first edit that races the bridge's own push retries once after publishing it.
+ */
+export async function appendCrdtUpdate(
+  ctx: SpaceContentContext,
+  documentId: string,
+  payload: CrdtPayload,
+  table: TableKey = 'notes'
+): Promise<boolean> {
+  const dek = ctx.keyring.get(ctx.epoch)
+  if (!dek) return false
+
+  const sealed = await sealCrdtPayload(dek, payload, documentId, ctx.epoch)
+  const send = async () =>
+    appendDocumentUpdates(ctx.client, {
+      documentId,
+      updates: [
+        {
+          client_id: await clientId(ctx.database),
+          client_seq: await nextClientSeq(ctx.database, documentId),
+          dek_epoch: ctx.epoch,
+          encrypted_update: sealed
+        }
+      ]
+    })
+
+  try {
+    await send()
+    return true
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : ''
+    if (!message.includes('document_not_found')) throw cause
+    await pushDocumentById(ctx, table, documentId)
+    await send()
+    return true
+  }
+}
+
+/**
+ * Applies a document's CRDT blobs to a Y.Doc: the snapshot first, then every
+ * update the snapshot does not cover, oldest first. Blobs that are projections
+ * or sealed with an epoch this device cannot open are skipped.
+ */
+async function applyBlobsToDoc(
+  keyring: Map<number, CryptoKey>,
+  documentId: string,
+  doc: Doc,
+  snapshot: RemoteSnapshot | undefined,
+  updates: RemoteUpdate[]
+): Promise<number> {
+  let applied = 0
+
+  if (snapshot) {
+    const dek = keyring.get(snapshot.dek_epoch)
+    const payload = dek
+      ? await openCrdtBlob(
+          dek,
+          snapshot.encrypted_snapshot,
+          documentId,
+          snapshot.dek_epoch
+        )
+      : null
+    if (payload) {
+      applyCrdtPayload(doc, payload, 'remote-snapshot')
+      applied++
+    }
+  }
+
+  const ordered = [...updates].sort((a, b) => a.server_seq - b.server_seq)
+  for (const update of ordered) {
+    if (snapshot && update.server_seq <= snapshot.sequence) continue
+    const dek = keyring.get(update.dek_epoch)
+    if (!dek) {
+      console.warn('[sharing] No key for CRDT update epoch', update.dek_epoch)
+      continue
+    }
+    const payload = await openCrdtBlob(
+      dek,
+      update.encrypted_update,
+      documentId,
+      update.dek_epoch
+    )
+    if (!payload) continue
+    applyCrdtPayload(doc, payload, 'remote')
+    applied++
+  }
+
+  return applied
+}
+
+/**
+ * Rebuilds a document's body from the log: the snapshot first, then every
+ * update it does not cover. Returns whether the local Markdown has to seed the
+ * Y.Doc (no CRDT blob yet, e.g. content written before the CRDT landed).
+ */
+export async function catchUpDocumentCrdt(ctx: {
+  client: SharingSupabaseClient
+  documentId: string
+  keyring: Map<number, CryptoKey>
+  doc: Doc
+}): Promise<{ applied: number; needsSeed: boolean }> {
+  const [snapshotResult, updatesResult] = await Promise.all([
+    ctx.client
+      .from('document_snapshots')
+      .select('document_id, encrypted_snapshot, sequence, dek_epoch, updated_at')
+      .eq('document_id', ctx.documentId)
+      .maybeSingle(),
+    ctx.client
+      .from('document_updates')
+      .select('document_id, server_seq, encrypted_update, dek_epoch, created_at')
+      .eq('document_id', ctx.documentId)
+  ])
+  if (updatesResult.error) throw new Error('document_catch_up_failed')
+
+  const snapshot = (snapshotResult.data as unknown as RemoteSnapshot | null) ?? undefined
+  const applied = await applyBlobsToDoc(
+    ctx.keyring,
+    ctx.documentId,
+    ctx.doc,
+    snapshot,
+    (updatesResult.data ?? []) as unknown as RemoteUpdate[]
+  )
+
+  return { applied, needsSeed: applied === 0 && !hasBodyContent(ctx.doc) }
+}
+
+/**
  * Pushes every local row of the Space that changed since the last push: the
  * metadata row (always) and one body update (unless the row is deleted).
  */
@@ -368,57 +578,56 @@ export async function pushSpaceContent(
     const rows = await spaceRows(ctx.database, table, ctx.spaceId)
     for (const row of rows) {
       if (!(await isPending(ctx.database, row))) continue
-
-      const metadata = await sealDocumentContent(
-        dek,
-        spec.metadata(row),
-        row.id,
-        ctx.epoch
-      )
-      const write = await ctx.client.from('documents').upsert(
-        {
-          id: row.id,
-          space_id: ctx.spaceId,
-          encrypted_metadata: metadata,
-          dek_epoch: ctx.epoch,
-          created_at: msToIso(row.createdAt),
-          updated_at: msToIso(row.updatedAt),
-          deleted_at: row.deletedAt === null ? null : msToIso(row.deletedAt)
-        },
-        { onConflict: 'id' }
-      )
-      if (write.error) throw new Error(write.error.message ?? 'document_upsert')
-
-      // A deleted row needs no body: the row's deleted_at is the signal.
-      if (row.deletedAt === null) {
-        const body = await sealDocumentContent(
-          dek,
-          spec.body(row),
-          row.id,
-          ctx.epoch
-        )
-        await appendDocumentUpdates(ctx.client, {
-          documentId: row.id,
-          updates: [
-            {
-              client_id: deviceId,
-              client_seq: await nextClientSeq(ctx.database, row.id),
-              dek_epoch: ctx.epoch,
-              encrypted_update: body
-            }
-          ]
-        })
-      }
-
-      await saveMarker(ctx.database, row.id, {
-        pushedAt: row.updatedAt,
-        epoch: ctx.epoch
-      })
+      await pushDocumentRow(ctx, spec, row, dek, deviceId)
       pushed++
     }
   }
 
   return pushed
+}
+
+/**
+ * Newest blob that is a body projection (not a CRDT envelope), walking the
+ * snapshot and then the updates newest-first.
+ */
+async function findProjectionBlob(
+  keyring: Map<number, CryptoKey>,
+  documentId: string,
+  snapshot: RemoteSnapshot | undefined,
+  updatesNewestFirst: RemoteUpdate[]
+): Promise<{ payload: DocumentBodyPayload; epoch: number } | null> {
+  const candidates: Array<{ sealed: string; epoch: number }> = []
+  if (snapshot) {
+    candidates.push({
+      sealed: snapshot.encrypted_snapshot,
+      epoch: snapshot.dek_epoch
+    })
+  }
+  for (const update of updatesNewestFirst) {
+    if (snapshot && update.server_seq <= snapshot.sequence) continue
+    candidates.push({ sealed: update.encrypted_update, epoch: update.dek_epoch })
+  }
+
+  for (const candidate of candidates) {
+    const dek = keyring.get(candidate.epoch)
+    if (!dek) continue
+    try {
+      const payload = await openDocumentContent<unknown>(
+        dek,
+        candidate.sealed,
+        documentId,
+        candidate.epoch
+      )
+      if (isCrdtPayload(payload)) continue
+      return {
+        payload: (payload ?? {}) as DocumentBodyPayload,
+        epoch: candidate.epoch
+      }
+    } catch {
+      continue
+    }
+  }
+  return null
 }
 
 type RemoteDocument = {
@@ -477,13 +686,20 @@ export async function pullSpaceContent(
   const updates = (updatesResult.data ?? []) as RemoteUpdate[]
   const snapshots = (snapshotsResult.data ?? []) as RemoteSnapshot[]
 
-  // Newest update per document; a snapshot supersedes what it covers.
-  const latestUpdate = new Map<string, RemoteUpdate>()
+  // Every update per document, newest first: the projection lookup walks them.
+  const updatesByDocument = new Map<string, RemoteUpdate[]>()
   for (const update of updates) {
-    const current = latestUpdate.get(update.document_id)
-    if (!current || update.server_seq > current.server_seq) {
-      latestUpdate.set(update.document_id, update)
-    }
+    const list = updatesByDocument.get(update.document_id) ?? []
+    list.push(update)
+    updatesByDocument.set(update.document_id, list)
+  }
+  for (const list of updatesByDocument.values()) {
+    list.sort((a, b) => b.server_seq - a.server_seq)
+  }
+  const latestUpdate = new Map<string, RemoteUpdate>()
+  for (const [documentId, list] of updatesByDocument) {
+    const newest = list[0]
+    if (newest) latestUpdate.set(documentId, newest)
   }
   const latestSnapshot = new Map<string, RemoteSnapshot>()
   for (const snapshot of snapshots) {
@@ -532,30 +748,35 @@ export async function pullSpaceContent(
       | undefined
     if (local && effective <= local.updatedAt) continue
 
-    let body: DocumentBodyPayload = {}
-    let markerEpoch = remote.dek_epoch
-    if (snapshot !== undefined || update !== undefined) {
-      const sealedBody = useSnapshot
-        ? snapshot!.encrypted_snapshot
-        : update!.encrypted_update
-      const bodyEpoch = useSnapshot ? snapshot!.dek_epoch : update!.dek_epoch
-      const bodyDek = ctx.keyring.get(bodyEpoch)
-      if (!bodyDek) {
-        console.warn('[sharing] No key for document body epoch', bodyEpoch)
-        continue
-      }
-      try {
-        body = await openDocumentContent<DocumentBodyPayload>(
-          bodyDek,
-          sealedBody,
-          remote.id,
-          bodyEpoch
-        )
-        markerEpoch = bodyEpoch
-      } catch {
-        console.warn('[sharing] Could not open document body', remote.id)
-        continue
-      }
+    // A note open in an editor gets the remote CRDT updates now: the pass is
+    // the transport until the Broadcast channel lands.
+    const openDoc = getOpenDocument(remote.id)
+    if (openDoc) {
+      await applyBlobsToDoc(
+        ctx.keyring,
+        remote.id,
+        openDoc,
+        snapshot,
+        updatesByDocument.get(remote.id) ?? []
+      )
+    }
+
+    // The v5 row is a projection of the body. With the CRDT on, every save
+    // appends a Yjs update too, and those carry no Markdown: walk the log
+    // newest-first and take the first blob that is a projection.
+    const projection = await findProjectionBlob(
+      ctx.keyring,
+      remote.id,
+      snapshot,
+      updatesByDocument.get(remote.id) ?? []
+    )
+    const body: DocumentBodyPayload = projection?.payload ?? {}
+    const markerEpoch = projection?.epoch ?? remote.dek_epoch
+    if (!projection && !local) {
+      // Nothing to project yet: the note is only a CRDT body, it materialises
+      // when it is opened. Do not create an empty row in its place.
+      console.warn('[sharing] No projection yet for document', remote.id)
+      continue
     }
 
     const applied_row = spec.apply({

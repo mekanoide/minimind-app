@@ -27,6 +27,7 @@
     "@nuxtjs/supabase": "2.1.0",
     "@pinia/nuxt": "^0.11.3",
     "@tiptap/extension-code-block-lowlight": "^3.32.3",
+    "@tiptap/extension-collaboration": "^3.33.0",
     "@tiptap/extension-link": "^3.32.3",
     "@tiptap/extension-list": "^3.32.3",
     "@tiptap/extension-typography": "^3.32.3",
@@ -50,6 +51,7 @@
     "vue": "^3.5.45",
     "vue-draggable-plus": "^0.6.1",
     "vue-router": "^4.6.4",
+    "yjs": "^13.6.33",
     "zod": "^4.6.7"
   },
   "packageManager": "pnpm@12.18.0",

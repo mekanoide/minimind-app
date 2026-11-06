@@ -18,13 +18,29 @@ import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import markdownit from 'markdown-it'
 import { DOMParser } from '@tiptap/pm/model'
+import Collaboration from '@tiptap/extension-collaboration'
+import type { Doc } from 'yjs'
+import {
+  DOCUMENT_BODY_FIELD,
+  hasBodyContent
+} from '../services/document-crdt'
 
 const props = withDefaults(
   defineProps<{
     placeholder?: string
+    /**
+     * Yjs document backing this editor (ADR-0005). When present the body is
+     * bound to a `Y.XmlFragment`, so concurrent edits merge instead of
+     * overwriting each other; the Markdown model keeps receiving the projection.
+     */
+    collab?: { doc: Doc; field?: string } | null
+    /** Markdown written into an empty collaborative document on first open. */
+    seedMarkdown?: string
   }>(),
   {
-    placeholder: ''
+    placeholder: '',
+    collab: null,
+    seedMarkdown: ''
   }
 )
 
@@ -84,12 +100,17 @@ interface CustomStorage extends Storage {
   searchHighlight: SearchHighlightStorage
 }
 
+const isCollaborative = computed(() => props.collab?.doc != null)
+
 const editor = useEditor({
-  content: content.value,
+  // With collaboration the content comes from the Y.Doc; passing Markdown here
+  // would insert a second copy of the body on merge.
+  content: isCollaborative.value ? undefined : content.value,
   extensions: [
     StarterKit.configure({
       codeBlock: false,
-      undoRedo: { depth: 100 }
+      // Collaboration brings its own history.
+      undoRedo: isCollaborative.value ? false : { depth: 100 }
     }),
     Placeholder.configure({ placeholder: props.placeholder }),
     CustomCodeBlock.configure({
@@ -111,7 +132,15 @@ const editor = useEditor({
     CharacterCount,
     Typography,
     TaskList,
-    TaskItem.configure({ nested: true })
+    TaskItem.configure({ nested: true }),
+    ...(props.collab
+      ? [
+          Collaboration.configure({
+            document: props.collab.doc,
+            field: props.collab.field ?? DOCUMENT_BODY_FIELD
+          })
+        ]
+      : [])
   ],
   editorProps: {
     attributes: {
@@ -146,6 +175,16 @@ const editor = useEditor({
     }
   },
   onCreate: ({ editor }) => {
+    // A collaborative document that only has a Markdown projection (content
+    // written before the CRDT landed) is seeded once, here, where a ProseMirror
+    // view exists to turn Markdown into Yjs operations.
+    if (
+      props.collab?.doc &&
+      props.seedMarkdown &&
+      !hasBodyContent(props.collab.doc)
+    ) {
+      editor.commands.setContent(props.seedMarkdown)
+    }
     editor.commands.focus('start')
   },
   onUpdate: ({ editor }) => {
@@ -156,6 +195,9 @@ const editor = useEditor({
 
 watch(content, (newValue) => {
   if (!editor.value) return
+  // The Y.Doc is the source of truth while collaborating; writing the model
+  // back into the editor would duplicate remote edits.
+  if (isCollaborative.value) return
   const currentMarkdown = (
     editor.value.storage as CustomStorage
   ).markdown.getMarkdown({})

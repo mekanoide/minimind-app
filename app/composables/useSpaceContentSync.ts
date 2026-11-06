@@ -2,7 +2,10 @@ import { liveQuery } from 'dexie'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
 import { watchSpaceDocuments } from '../services/sharing-realtime'
 import { loadSpaceContentKeys, syncSpaceContent } from '../services/space-content-sync'
-import type { SpaceContentResult } from '../services/space-content-sync'
+import type {
+  SpaceContentContext,
+  SpaceContentResult
+} from '../services/space-content-sync'
 import {
   listOwnMemberships,
   unlockSharingIdentity
@@ -96,6 +99,37 @@ export function useSpaceContentSync() {
     })
   }
 
+  /**
+   * Everything one Space's content needs, for callers that work on a single
+   * document (the note editor). Null when the Space does not sync on this
+   * device: not shared, locked, no identity or no key for the current epoch.
+   */
+  async function contextFor(
+    spaceId: string
+  ): Promise<SpaceContentContext | null> {
+    const userId = supabaseUserId(user.value)
+    if (!userId) return null
+    const wrappingKey = await loadPassphraseKey()
+    if (!wrappingKey) return null
+    if (!(await loadSpaceShare(database, spaceId))) return null
+
+    try {
+      const identity = await unlockSharingIdentity(client, userId, wrappingKey)
+      const keys = await loadSpaceContentKeys(client, spaceId, identity.privateKey)
+      if (!keys.keyring.has(keys.epoch)) return null
+      return {
+        client,
+        database,
+        spaceId,
+        keyring: keys.keyring,
+        epoch: keys.epoch
+      }
+    } catch (cause) {
+      console.warn('[sharing] Could not resolve the Space keys:', cause)
+      return null
+    }
+  }
+
   /** One pass over every shared Space. Safe to call concurrently. */
   async function syncAll(): Promise<void> {
     if (isSyncing || !import.meta.client) return
@@ -184,5 +218,5 @@ export function useSpaceContentSync() {
     }
   }
 
-  return { start, stop, syncAll }
+  return { start, stop, syncAll, contextFor }
 }

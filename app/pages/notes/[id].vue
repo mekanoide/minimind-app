@@ -1,7 +1,21 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
+import * as Y from 'yjs'
 import { useNotesStore } from '../../stores/notes'
 import type { Note } from '../../../types/content'
+import {
+  encodeUpdate,
+  createDocumentDoc,
+  DOCUMENT_BODY_FIELD,
+  registerOpenDocument,
+  unregisterOpenDocument
+} from '../../services/document-crdt'
+import {
+  appendCrdtUpdate,
+  catchUpDocumentCrdt
+} from '../../services/space-content-sync'
+import type { SpaceContentContext } from '../../services/space-content-sync'
+import { useSpaceContentSync } from '../../composables/useSpaceContentSync'
 
 definePageMeta({
   layout: 'headerless'
@@ -16,6 +30,84 @@ const searchStore = useSearchStore()
 
 const note = ref<Note>()
 const isInitialLoad = ref<boolean>(true)
+
+/**
+ * A note of a shared Space edits a Yjs document: catch up from the encrypted
+ * log on open, append every local change, and let the editor render the merged
+ * body. The v5 row stays the Markdown projection, so search, export and the
+ * list keep working.
+ */
+const { contextFor } = useSpaceContentSync()
+const crdtDoc = shallowRef<Y.Doc | null>(null)
+const crdtSeed = ref('')
+let crdtContext: SpaceContentContext | null = null
+let pendingUpdates: Uint8Array[] = []
+let pushTimer: ReturnType<typeof setTimeout> | null = null
+
+const collab = computed(() =>
+  crdtDoc.value
+    ? { doc: crdtDoc.value, field: DOCUMENT_BODY_FIELD }
+    : null
+)
+
+function scheduleCrdtPush(): void {
+  if (pushTimer) return
+  pushTimer = setTimeout(() => {
+    pushTimer = null
+    void flushCrdtUpdates()
+  }, 800)
+}
+
+/** Merges the queued Yjs updates into one log entry. */
+async function flushCrdtUpdates(): Promise<void> {
+  if (!crdtContext || !note.value || pendingUpdates.length === 0) return
+  const merged = Y.mergeUpdates(pendingUpdates)
+  pendingUpdates = []
+  try {
+    await appendCrdtUpdate(
+      crdtContext,
+      note.value.id,
+      encodeUpdate(merged),
+      'notes'
+    )
+  } catch (cause) {
+    console.warn('[sharing] Could not append the CRDT update:', cause)
+  }
+}
+
+async function setupCrdt(loadedNote: Note): Promise<void> {
+  if (!contextsStore.isSpaceShared(loadedNote.contextId)) return
+
+  const context = await contextFor(loadedNote.contextId)
+  if (!context) return
+
+  const doc = createDocumentDoc()
+  try {
+    const result = await catchUpDocumentCrdt({
+      client: context.client,
+      documentId: loadedNote.id,
+      keyring: context.keyring,
+      doc
+    })
+    if (result.needsSeed) crdtSeed.value = loadedNote.content
+  } catch (cause) {
+    // Offline or the Space is unreadable: keep the plain editor on the
+    // projection instead of blocking the note.
+    console.warn('[sharing] Could not load the collaborative body:', cause)
+    return
+  }
+
+  doc.on('update', (update: Uint8Array, origin: unknown) => {
+    if (origin === 'remote' || origin === 'remote-snapshot') return
+    pendingUpdates.push(update)
+    scheduleCrdtPush()
+  })
+
+  crdtContext = context
+  crdtDoc.value = doc
+  // The sync pass feeds this doc while the note is open.
+  registerOpenDocument(loadedNote.id, doc)
+}
 
 const menuItems = [
   {
@@ -78,8 +170,22 @@ onMounted(async () => {
   const loadedNote = await notesStore.getNoteById(noteId)
   if (loadedNote) {
     loadedNote.labels = loadedNote.labels ?? []
+    // Resolve the collaborative body before the editor mounts, so it binds to
+    // the Y.Doc on its first render instead of the Markdown projection.
+    await setupCrdt(loadedNote)
   }
   note.value = loadedNote
+})
+
+onBeforeUnmount(() => {
+  if (pushTimer) {
+    clearTimeout(pushTimer)
+    pushTimer = null
+  }
+  void flushCrdtUpdates()
+  if (note.value) unregisterOpenDocument(note.value.id, crdtDoc.value ?? undefined)
+  crdtDoc.value?.destroy()
+  crdtDoc.value = null
 })
 
 function handleBack() {
@@ -186,6 +292,8 @@ watchDebounced(
         v-if="note"
         v-model="note.content"
         autofocus
+        :collab="collab"
+        :seed-markdown="crdtSeed"
         :placeholder="$t('content_markdown_placeholder')"
       />
     </div>
