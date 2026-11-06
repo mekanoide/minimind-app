@@ -36,6 +36,7 @@ import {
   SHARE_LINK_TTL_DAYS,
   unlockSharingIdentity
 } from '../../app/services/sharing'
+import { isMissingRpcError } from '../../app/services/sharing'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 import {
   decryptText,
@@ -444,5 +445,24 @@ describe('join links and defaults', () => {
     expect(Date.parse(defaultInvitationExpiry(now))).toBe(
       now + SHARE_LINK_TTL_DAYS * 86_400_000
     )
+  })
+})
+
+describe('isMissingRpcError', () => {
+  it('recognises a PostgREST schema-cache miss', () => {
+    expect(
+      isMissingRpcError(
+        new Error(
+          'Could not find the function public.create_space(p_alias) in the schema cache'
+        )
+      )
+    ).toBe(true)
+    expect(isMissingRpcError(new Error('PGRST202'))).toBe(true)
+  })
+
+  it('ignores ordinary failures', () => {
+    expect(isMissingRpcError(new Error('stale_epoch'))).toBe(false)
+    expect(isMissingRpcError(new Error('not_authenticated'))).toBe(false)
+    expect(isMissingRpcError(undefined)).toBe(false)
   })
 })

@@ -474,6 +474,7 @@ sharing:
   loading: Loading sharing…
   errors:
     auth_required: Sign in to share this Space.
+    schema_outdated: 'This build is newer than the server. Apply the pending database migrations.'
     locked: Unlock your account to share this Space.
     failed: Couldn't load sharing. Try again.
   copied: Copied

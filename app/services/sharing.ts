@@ -56,6 +56,18 @@ export class SharingError extends Error {
   }
 }
 
+/**
+ * PostgREST answers PGRST202 / "Could not find the function … in the schema
+ * cache" when the deployed signature differs from the one the client sends:
+ * the database is older than this build. It is an operator problem, not a
+ * retryable failure, so the UI says so instead of "try again".
+ */
+export function isMissingRpcError(cause: unknown): boolean {
+  const message =
+    cause instanceof Error ? cause.message : String(cause ?? '')
+  return /PGRST202|Could not find the function|schema cache/i.test(message)
+}
+
 function unwrap<T>(result: SharingResult<T>): T {
   if (result.error) {
     throw new SharingError(result.error.message ?? 'sharing_failed')

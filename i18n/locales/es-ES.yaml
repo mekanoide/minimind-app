@@ -474,6 +474,7 @@ sharing:
   loading: Cargando uso compartido…
   errors:
     auth_required: Inicia sesión para compartir este espacio.
+    schema_outdated: 'Esta versión es más reciente que el servidor. Aplica las migraciones de base de datos pendientes.'
     locked: Desbloquea tu cuenta para compartir este espacio.
     failed: No se pudo cargar el uso compartido. Inténtalo de nuevo.
   copied: Copiado

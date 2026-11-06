@@ -23,6 +23,7 @@ import type {
 import { leaveSharedSpace } from '../services/shared-spaces'
 import { useDatabase } from './useDatabase'
 import { supabaseUserId } from '../utils/auth'
+import { isMissingRpcError } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useContextsStore } from '../stores/contexts'
 
@@ -55,6 +56,7 @@ export function useSpaceSharing() {
   const isOffline = computed(() => !online.value)
 
   function mapError(cause: unknown): string {
+    if (isMissingRpcError(cause)) return 'schema_outdated'
     const code =
       cause instanceof Error ? cause.message.toLowerCase() : 'failed'
     if (code.includes('not_authenticated')) return 'auth_required'
