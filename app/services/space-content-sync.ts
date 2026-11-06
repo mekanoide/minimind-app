@@ -599,11 +599,21 @@ export async function loadSpaceContentKeys(
   return { epoch, keyring }
 }
 
-/** One pass: push local changes, then take what the other members wrote. */
+/**
+ * One pass: take what the other members wrote first, then publish the local
+ * rows that are still newer.
+ *
+ * The order is load-bearing. A device that has been offline carries an old copy
+ * with no sync markers, so every row looks pending; pushing first would append
+ * that old body as the newest update and every member would then read it.
+ * Pulling first brings the local row (and its marker) up to date, which makes
+ * the push a no-op. A clock that runs ahead still wins — that is the documented
+ * last-writer-wins rule until the CRDT lands.
+ */
 export async function syncSpaceContent(
   ctx: SpaceContentContext
 ): Promise<SpaceContentResult> {
-  const pushed = await pushSpaceContent(ctx)
   const applied = await pullSpaceContent(ctx)
+  const pushed = await pushSpaceContent(ctx)
   return { pushed, applied }
 }

@@ -494,6 +494,36 @@ describe('pullSpaceContent', () => {
 })
 
 describe('syncSpaceContent', () => {
+  it('does not republish a stale copy: the newer remote wins the pass', async () => {
+    const { ctx, fake, dek } = await context()
+    // An offline device: an old local copy and no sync marker yet, so every
+    // row looks pending. Pushing first would make this body the newest one.
+    await db.notes.put(makeNote({ content: 'Stale local', updatedAt: START }))
+    await seedRemote(fake, dek, {
+      id: NOTE_ID,
+      metadata: {
+        kind: 'note',
+        title: 'First note',
+        favourite: false,
+        labels: [],
+        createdAt: START,
+        updatedAt: START + 60_000
+      },
+      body: { content: 'Newer remote' },
+      updatedAt: START + 60_000
+    })
+
+    expect(await syncSpaceContent(ctx)).toEqual({ pushed: 0, applied: 1 })
+
+    expect((await db.notes.get(NOTE_ID))?.content).toBe('Newer remote')
+    expect(
+      fake.rpcCalls.some((call) => call.fn === 'append_document_updates')
+    ).toBe(false)
+    expect(fake.tables.get('documents')!.get(NOTE_ID)?.updated_at).toBe(
+      new Date(START + 60_000).toISOString()
+    )
+  })
+
   it('pushes local changes and then applies the remote ones', async () => {
     const { ctx, fake, dek } = await context()
     fake.rpcResults.set('append_document_updates', [{ server_seq: 2 }])

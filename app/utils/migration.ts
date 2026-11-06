@@ -7,7 +7,6 @@ import type {
   Task
 } from '../../types/content'
 import type { Document, Label, Space } from '../../types/v6'
-import { notePreview } from './notes'
 
 /**
  * Migration transform: v5 entity types → v6 domain model (ADR-0001, ADR-0002,
@@ -105,23 +104,6 @@ export function noteToDocument(note: Note): Document {
     body: note.content,
     favourite: note.favourite,
     labels: note.labels ?? []
-  }
-}
-
-/** Inverse of `noteToDocument`, for content pulled from a shared Space. */
-export function documentToNote(document: Document): Note {
-  return {
-    id: document.id,
-    contextId: document.spaceId,
-    title: document.title,
-    content: document.body,
-    preview: notePreview(document.body),
-    favourite: document.favourite,
-    labels: document.labels,
-    createdAt: document.createdAt,
-    updatedAt: document.updatedAt,
-    deletedAt: document.deletedAt,
-    syncedAt: document.syncedAt
   }
 }
 
