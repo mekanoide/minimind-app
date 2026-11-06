@@ -1,42 +1,48 @@
-import type { Note } from '../../types/content'
-import type { MinimindDB } from '../../types/database'
-import type { Document } from '../../types/v6'
-import {
-  appendDocumentUpdates,
-  getSpaceEpoch,
-  loadSpaceKeyring
-} from './sharing'
+import type { JournalEntry, List, ListItem, Note, Task } from '../../types/content'
+import type { MinimindDB, TableKey } from '../../types/database'
+import { appendDocumentUpdates, getSpaceEpoch, loadSpaceKeyring } from './sharing'
 import type { SharingSupabaseClient } from './sharing'
 import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypto'
 import { notePreview } from '../utils/notes'
+import { SHARED_CONTENT_TABLES } from '../utils/syncScope'
 
 /**
  * Content of a shared Space (ticket 08, step 3: "synced migration, one Space at
  * a time").
  *
- * Notes keep living in the v5 `notes` table — the pages are not on Documents
- * yet — so this service is a bridge: the Space's notes are projected into
- * `documents` (metadata) plus `document_updates` (body), sealed with the Space
- * DEK, and remote changes are applied back into `notes`. When the views move to
- * Documents the bridge disappears; the server rows, the epoch AAD and the
- * per-device sequence already match the CRDT end state.
+ * The v5 tables stay the local source of truth — the pages are not on Documents
+ * yet — so this service projects each row into the v6 server model: the
+ * non-body fields seal into `documents.encrypted_metadata`, the content seals
+ * into one `document_updates` row per save, and remote changes are applied back
+ * into the v5 tables. When the views move to Documents the bridge disappears;
+ * the server rows, the epoch AAD and the per-device sequence already match the
+ * CRDT end state.
  *
  * Conflict rule until the CRDT lands: last writer wins per document, compared
  * on the wall-clock timestamp of the local row and the newest remote update.
  */
 
-/** Sealed, non-body fields of a Document. */
+/** Sealed, non-body fields of a Document, plus the table it belongs to. */
 export type DocumentMetadataPayload = {
-  title: string
-  favourite: boolean
-  labels: string[]
+  /** Which v5 table the document came from; absent means a note. */
+  kind?: 'note' | 'task' | 'list' | 'entry'
+  title?: string
+  favourite?: boolean
+  labels?: string[]
+  /** Task fields. */
+  completed?: boolean
+  priority?: string | null
+  dueDate?: number | null
+  position?: number | null
   createdAt: number
   updatedAt: number
 }
 
-/** Sealed body of a Document: the whole note body until the CRDT merges it. */
+/** Sealed content of a Document: the body until the CRDT merges it. */
 export type DocumentBodyPayload = {
-  body: string
+  content?: string
+  description?: string
+  items?: ListItem[]
 }
 
 export type SpaceContentContext = {
@@ -54,15 +60,212 @@ export type SpaceContentResult = {
   applied: number
 }
 
+type ContentRow = Note | Task | List | JournalEntry
+
+type ContentSpec = {
+  kind: NonNullable<DocumentMetadataPayload['kind']>
+  metadata: (row: ContentRow) => DocumentMetadataPayload
+  body: (row: ContentRow) => DocumentBodyPayload
+  apply: (input: {
+    id: string
+    contextId: string
+    createdAt: number
+    updatedAt: number
+    deletedAt: number | null
+    syncedAt: number | null
+    metadata: DocumentMetadataPayload
+    body: DocumentBodyPayload
+  }) => ContentRow
+}
+
 const DOC_SYNC_PREFIX = 'doc_sync:'
 const CLIENT_ID_KEY = 'doc_client_id'
 const CLIENT_SEQ_PREFIX = 'doc_client_seq:'
 
 type SyncMarker = {
-  /** `notes.updatedAt` last pushed (or applied): anything newer is pending. */
+  /** `updatedAt` last pushed (or applied): anything newer is pending. */
   pushedAt: number
   epoch: number
 }
+
+// ---------------------------------------------------------------------------
+// Narrowing helpers: the decrypted payload comes from another device, so every
+// field is checked before it reaches a local row.
+// ---------------------------------------------------------------------------
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function bool(value: unknown): boolean {
+  return value === true
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string')
+    : []
+}
+
+function listItems(value: unknown): ListItem[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return []
+    const item = entry as Record<string, unknown>
+    if (typeof item.id !== 'string') return []
+    return [
+      {
+        id: item.id,
+        title: text(item.title),
+        ...(typeof item.description === 'string'
+          ? { description: item.description }
+          : {}),
+        ...(typeof item.checked === 'boolean' ? { checked: item.checked } : {}),
+        position: typeof item.position === 'number' ? item.position : 0,
+        ...(typeof item.url === 'string' ? { url: item.url } : {})
+      }
+    ]
+  })
+}
+
+function priority(value: unknown): Task['priority'] {
+  return value === 'low' || value === 'medium' || value === 'high' ? value : null
+}
+
+// ---------------------------------------------------------------------------
+// Per-table payloads
+// ---------------------------------------------------------------------------
+
+const SPECS: Record<'note' | 'task' | 'list' | 'entry', ContentSpec> = {
+  note: {
+    kind: 'note',
+    metadata: (row) => {
+      const note = row as Note
+      return {
+        kind: 'note',
+        title: note.title,
+        favourite: note.favourite,
+        labels: note.labels ?? [],
+        createdAt: note.createdAt,
+        updatedAt: note.updatedAt
+      }
+    },
+    body: (row) => ({ content: (row as Note).content }),
+    apply: ({ metadata, body, ...base }) => ({
+      ...base,
+      title: text(metadata.title),
+      content: text(body.content),
+      preview: notePreview(text(body.content)),
+      favourite: bool(metadata.favourite),
+      labels: stringArray(metadata.labels)
+    })
+  },
+  task: {
+    kind: 'task',
+    metadata: (row) => {
+      const task = row as Task
+      return {
+        kind: 'task',
+        title: task.title,
+        completed: task.completed,
+        priority: task.priority ?? null,
+        dueDate: task.dueDate ?? null,
+        position: task.position,
+        labels: task.labels ?? [],
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt
+      }
+    },
+    body: (row) => ({ description: (row as Task).description }),
+    apply: ({ metadata, body, ...base }) => ({
+      ...base,
+      title: text(metadata.title),
+      description: text(body.description),
+      completed: bool(metadata.completed),
+      priority: priority(metadata.priority),
+      dueDate: numberOrNull(metadata.dueDate),
+      position: numberOrNull(metadata.position) ?? 0,
+      labels: stringArray(metadata.labels)
+    })
+  },
+  list: {
+    kind: 'list',
+    metadata: (row) => {
+      const list = row as List
+      return {
+        kind: 'list',
+        title: list.title,
+        favourite: list.favourite,
+        labels: list.labels ?? [],
+        createdAt: list.createdAt,
+        updatedAt: list.updatedAt
+      }
+    },
+    body: (row) => {
+      const list = row as List
+      return { items: list.items, content: list.preview }
+    },
+    apply: ({ metadata, body, ...base }) => {
+      const items = listItems(body.items)
+      return {
+        ...base,
+        title: text(metadata.title),
+        items,
+        preview: text(body.content),
+        favourite: bool(metadata.favourite),
+        labels: stringArray(metadata.labels)
+      }
+    }
+  },
+  entry: {
+    kind: 'entry',
+    metadata: (row) => ({
+      kind: 'entry',
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt
+    }),
+    body: (row) => ({ content: (row as JournalEntry).content }),
+    apply: ({ body, ...base }) => ({ ...base, content: text(body.content) })
+  }
+}
+
+/** Which table a remote document belongs to; old documents are notes. */
+function specFor(metadata: DocumentMetadataPayload): ContentSpec {
+  return SPECS[metadata.kind ?? 'note'] ?? SPECS.note
+}
+
+function tableFor(kind: NonNullable<DocumentMetadataPayload['kind']>): TableKey {
+  const table = {
+    note: 'notes',
+    task: 'tasks',
+    list: 'lists',
+    entry: 'entries'
+  } as const
+  return table[kind]
+}
+
+function specForTable(table: TableKey): ContentSpec | null {
+  switch (table) {
+    case 'notes':
+      return SPECS.note
+    case 'tasks':
+      return SPECS.task
+    case 'lists':
+      return SPECS.list
+    case 'entries':
+      return SPECS.entry
+    default:
+      return null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Local state
+// ---------------------------------------------------------------------------
 
 async function loadMarker(
   database: MinimindDB,
@@ -117,100 +320,102 @@ function msToIso(value: number): string {
   return new Date(value).toISOString()
 }
 
-/** Notes of the Space, including the softly deleted ones: deletion spreads. */
-async function spaceNotes(
+/** Local rows of the Space, including the softly deleted ones: a delete spreads. */
+async function spaceRows(
   database: MinimindDB,
+  table: TableKey,
   spaceId: string
-): Promise<Note[]> {
-  return database.notes.where('contextId').equals(spaceId).toArray()
+): Promise<ContentRow[]> {
+  return (database[table] as unknown as {
+    where: (index: string) => {
+      equals: (value: string) => { toArray: () => Promise<ContentRow[]> }
+    }
+  })
+    .where('contextId')
+    .equals(spaceId)
+    .toArray()
 }
 
 /**
- * True when this device has a change the server has not seen: a new note, an
+ * True when this device has a change the server has not seen: a new row, an
  * edit, a delete or a restore.
  */
 async function isPending(
   database: MinimindDB,
-  note: Note
+  row: ContentRow
 ): Promise<boolean> {
-  const marker = await loadMarker(database, note.id)
-  return marker === null || note.updatedAt > marker.pushedAt
+  const marker = await loadMarker(database, row.id)
+  return marker === null || row.updatedAt > marker.pushedAt
 }
 
 /**
- * Pushes every local note of the Space that changed since the last push:
- * the metadata row (always) and one body update (unless the note is deleted).
+ * Pushes every local row of the Space that changed since the last push: the
+ * metadata row (always) and one body update (unless the row is deleted).
  */
-export async function pushSpaceNotes(
+export async function pushSpaceContent(
   ctx: SpaceContentContext
 ): Promise<number> {
   const dek = ctx.keyring.get(ctx.epoch)
   if (!dek) return 0
 
-  const notes = await spaceNotes(ctx.database, ctx.spaceId)
-  const pending = []
-  for (const note of notes) {
-    if (await isPending(ctx.database, note)) pending.push(note)
-  }
-  if (pending.length === 0) return 0
-
   const deviceId = await clientId(ctx.database)
   let pushed = 0
 
-  for (const note of pending) {
-    const metadata = await sealDocumentContent(
-      dek,
-      {
-        title: note.title,
-        favourite: note.favourite,
-        labels: note.labels ?? [],
-        createdAt: note.createdAt,
-        updatedAt: note.updatedAt
-      } satisfies DocumentMetadataPayload,
-      note.id,
-      ctx.epoch
-    )
+  for (const table of SHARED_CONTENT_TABLES) {
+    const spec = specForTable(table)
+    if (!spec) continue
 
-    const row: Record<string, unknown> = {
-      id: note.id,
-      space_id: ctx.spaceId,
-      encrypted_metadata: metadata,
-      dek_epoch: ctx.epoch,
-      created_at: msToIso(note.createdAt),
-      updated_at: msToIso(note.updatedAt),
-      deleted_at: note.deletedAt === null ? null : msToIso(note.deletedAt)
-    }
-    const write = await ctx.client
-      .from('documents')
-      .upsert(row, { onConflict: 'id' })
-    if (write.error) throw new Error(write.error.message ?? 'document_upsert')
+    const rows = await spaceRows(ctx.database, table, ctx.spaceId)
+    for (const row of rows) {
+      if (!(await isPending(ctx.database, row))) continue
 
-    // A deleted note needs no body: the row's deleted_at is the signal.
-    if (note.deletedAt === null) {
-      const body = await sealDocumentContent(
+      const metadata = await sealDocumentContent(
         dek,
-        { body: note.content } satisfies DocumentBodyPayload,
-        note.id,
+        spec.metadata(row),
+        row.id,
         ctx.epoch
       )
-      await appendDocumentUpdates(ctx.client, {
-        documentId: note.id,
-        updates: [
-          {
-            client_id: deviceId,
-            client_seq: await nextClientSeq(ctx.database, note.id),
-            dek_epoch: ctx.epoch,
-            encrypted_update: body
-          }
-        ]
-      })
-    }
+      const write = await ctx.client.from('documents').upsert(
+        {
+          id: row.id,
+          space_id: ctx.spaceId,
+          encrypted_metadata: metadata,
+          dek_epoch: ctx.epoch,
+          created_at: msToIso(row.createdAt),
+          updated_at: msToIso(row.updatedAt),
+          deleted_at: row.deletedAt === null ? null : msToIso(row.deletedAt)
+        },
+        { onConflict: 'id' }
+      )
+      if (write.error) throw new Error(write.error.message ?? 'document_upsert')
 
-    await saveMarker(ctx.database, note.id, {
-      pushedAt: note.updatedAt,
-      epoch: ctx.epoch
-    })
-    pushed++
+      // A deleted row needs no body: the row's deleted_at is the signal.
+      if (row.deletedAt === null) {
+        const body = await sealDocumentContent(
+          dek,
+          spec.body(row),
+          row.id,
+          ctx.epoch
+        )
+        await appendDocumentUpdates(ctx.client, {
+          documentId: row.id,
+          updates: [
+            {
+              client_id: deviceId,
+              client_seq: await nextClientSeq(ctx.database, row.id),
+              dek_epoch: ctx.epoch,
+              encrypted_update: body
+            }
+          ]
+        })
+      }
+
+      await saveMarker(ctx.database, row.id, {
+        pushedAt: row.updatedAt,
+        epoch: ctx.epoch
+      })
+      pushed++
+    }
   }
 
   return pushed
@@ -243,11 +448,11 @@ type RemoteSnapshot = {
 }
 
 /**
- * Applies the Space's remote documents that are newer than the local note.
- * A note with unsent local edits is left alone: the wall clock decides, and
+ * Applies the Space's remote documents that are newer than the local row.
+ * A row with unsent local edits is left alone: the wall clock decides, and
  * equal timestamps keep the local copy.
  */
-export async function pullSpaceNotes(
+export async function pullSpaceContent(
   ctx: SpaceContentContext
 ): Promise<number> {
   const [docsResult, updatesResult, snapshotsResult] = await Promise.all([
@@ -301,9 +506,6 @@ export async function pullSpaceNotes(
 
     const effective = Math.max(isoToMs(remote.updated_at), bodyTime)
 
-    const local = await ctx.database.notes.get(remote.id)
-    if (local && effective <= local.updatedAt) continue
-
     const metadataDek = ctx.keyring.get(remote.dek_epoch)
     if (!metadataDek) {
       console.warn('[sharing] No key for document metadata epoch', remote.dek_epoch)
@@ -323,7 +525,14 @@ export async function pullSpaceNotes(
       continue
     }
 
-    let body = local?.content ?? ''
+    const spec = specFor(metadata)
+    const table = tableFor(spec.kind)
+    const local = (await ctx.database[table].get(remote.id)) as
+      | ContentRow
+      | undefined
+    if (local && effective <= local.updatedAt) continue
+
+    let body: DocumentBodyPayload = {}
     let markerEpoch = remote.dek_epoch
     if (snapshot !== undefined || update !== undefined) {
       const sealedBody = useSnapshot
@@ -336,13 +545,12 @@ export async function pullSpaceNotes(
         continue
       }
       try {
-        const payload = await openDocumentContent<DocumentBodyPayload>(
+        body = await openDocumentContent<DocumentBodyPayload>(
           bodyDek,
           sealedBody,
           remote.id,
           bodyEpoch
         )
-        body = payload.body
         markerEpoch = bodyEpoch
       } catch {
         console.warn('[sharing] Could not open document body', remote.id)
@@ -350,42 +558,22 @@ export async function pullSpaceNotes(
       }
     }
 
-    const document: Document = {
+    const applied_row = spec.apply({
       id: remote.id,
-      spaceId: remote.space_id,
-      title: metadata.title,
-      body,
-      status: null,
-      due: null,
-      priority: null,
-      position: null,
-      favourite: metadata.favourite,
-      labels: metadata.labels ?? [],
+      contextId: remote.space_id,
       createdAt: metadata.createdAt ?? isoToMs(remote.created_at),
       updatedAt: effective,
       deletedAt: remote.deleted_at ? isoToMs(remote.deleted_at) : null,
-      syncedAt: effective
-    }
-
-    // Keep the v6 projection in step so the future views see the same content.
-    await ctx.database.documents.put(document)
-
-    await ctx.database.notes.put({
-      id: document.id,
-      contextId: document.spaceId,
-      title: document.title,
-      content: document.body,
-      preview: notePreview(document.body),
-      favourite: document.favourite,
-      labels: document.labels,
-      createdAt: document.createdAt,
-      updatedAt: effective,
-      deletedAt: document.deletedAt,
-      syncedAt: local?.syncedAt ?? null
+      syncedAt: local?.syncedAt ?? null,
+      metadata,
+      body
     })
+    await (ctx.database[table] as unknown as {
+      put: (row: ContentRow) => Promise<unknown>
+    }).put(applied_row)
 
     // Record what was applied so the pulled copy is never pushed back.
-    await saveMarker(ctx.database, document.id, {
+    await saveMarker(ctx.database, remote.id, {
       pushedAt: effective,
       epoch: markerEpoch
     })
@@ -412,10 +600,10 @@ export async function loadSpaceContentKeys(
 }
 
 /** One pass: push local changes, then take what the other members wrote. */
-export async function syncSpaceNotes(
+export async function syncSpaceContent(
   ctx: SpaceContentContext
 ): Promise<SpaceContentResult> {
-  const pushed = await pushSpaceNotes(ctx)
-  const applied = await pullSpaceNotes(ctx)
+  const pushed = await pushSpaceContent(ctx)
+  const applied = await pullSpaceContent(ctx)
   return { pushed, applied }
 }

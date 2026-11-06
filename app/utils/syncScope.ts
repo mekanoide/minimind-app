@@ -1,16 +1,27 @@
 /**
  * Scope of the v5 (per-account) sync channel versus the Space channel.
  *
- * Notes of a shared Space are published by the Space sync as encrypted
- * documents, so they must not also go through the v5 tables: the v5 rows are
- * keyed by id alone, so the same note id in two accounts collides on
- * `notes_pkey`, and the Space copy is the source of truth.
+ * Content of a shared Space is published by the Space sync as encrypted
+ * documents, so it must not also go through the v5 tables: those rows are keyed
+ * by id alone, so the same id in two accounts collides on the primary key, and
+ * the Space copy is the source of truth.
  *
- * Only the tables the Space bridge actually covers are excluded. Tasks, lists
- * and the journal have no Space channel yet and must keep syncing here —
- * excluding them would silently leave them on one device.
+ * Only the tables the Space bridge actually covers are excluded — labels and
+ * Spaces themselves still sync here. Add a table here only together with its
+ * payload mapping in `services/space-content-sync.ts`.
  */
-export const SPACE_SYNCED_TABLES: ReadonlySet<string> = new Set(['notes'])
+export const SHARED_CONTENT_TABLES = [
+  'notes',
+  'tasks',
+  'lists',
+  'entries'
+] as const
+
+export type SharedContentTable = (typeof SHARED_CONTENT_TABLES)[number]
+
+export const SPACE_SYNCED_TABLES: ReadonlySet<string> = new Set(
+  SHARED_CONTENT_TABLES
+)
 
 /** True when this item is synced by its Space, not by the v5 channel. */
 export function isSpaceSyncedContent(

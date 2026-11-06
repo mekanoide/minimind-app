@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
 import { watchSpaceDocuments } from '../services/sharing-realtime'
-import { loadSpaceContentKeys, syncSpaceNotes } from '../services/space-content-sync'
+import { loadSpaceContentKeys, syncSpaceContent } from '../services/space-content-sync'
 import type { SpaceContentResult } from '../services/space-content-sync'
 import {
   listOwnMemberships,
@@ -37,7 +37,7 @@ export function useSpaceContentSync() {
   const realtime = supabase as unknown as SharingRealtimeClient
 
   let stopRealtime: (() => void) | null = null
-  let stopNotesWatch: { unsubscribe: () => void } | null = null
+  let contentWatches: Array<{ unsubscribe: () => void }> = []
   let stopSpaceWatch: (() => void) | null = null
   let syncTimer: ReturnType<typeof setTimeout> | null = null
   let periodicTimer: ReturnType<typeof setInterval> | null = null
@@ -87,7 +87,7 @@ export function useSpaceContentSync() {
       }
     }
 
-    return syncSpaceNotes({
+    return syncSpaceContent({
       client,
       database,
       spaceId,
@@ -148,12 +148,16 @@ export function useSpaceContentSync() {
     void syncAll()
 
     stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
-    // Any local write to a note (create, edit, delete, favourite) is a push
-    // candidate; the markers decide whether the server already has it.
-    stopNotesWatch = liveQuery(() => database.notes.toArray()).subscribe({
-      next: scheduleSync,
-      error: () => {}
-    })
+    // Any local write to Space-synced content (create, edit, delete, favourite)
+    // is a push candidate; the markers decide whether the server has it.
+    contentWatches = [
+      liveQuery(() => database.notes.toArray()),
+      liveQuery(() => database.tasks.toArray()),
+      liveQuery(() => database.lists.toArray()),
+      liveQuery(() => database.entries.toArray())
+    ].map((observable) =>
+      observable.subscribe({ next: scheduleSync, error: () => {} })
+    )
     // Switching Space is a natural refresh point, and the periodic pass covers
     // a missing or dropped Realtime publication.
     stopSpaceWatch = watch(
@@ -170,8 +174,8 @@ export function useSpaceContentSync() {
     }
     stopRealtime?.()
     stopRealtime = null
-    stopNotesWatch?.unsubscribe()
-    stopNotesWatch = null
+    for (const watch of contentWatches) watch.unsubscribe()
+    contentWatches = []
     stopSpaceWatch?.()
     stopSpaceWatch = null
     if (periodicTimer) {

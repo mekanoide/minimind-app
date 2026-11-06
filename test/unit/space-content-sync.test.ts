@@ -2,26 +2,26 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   loadSpaceContentKeys,
-  pullSpaceNotes,
-  pushSpaceNotes,
-  syncSpaceNotes
+  pullSpaceContent,
+  pushSpaceContent,
+  syncSpaceContent
 } from '../../app/services/space-content-sync'
-import type { SpaceContentContext } from '../../app/services/space-content-sync'
+import type {
+  SpaceContentContext,
+  DocumentBodyPayload,
+  DocumentMetadataPayload
+} from '../../app/services/space-content-sync'
 import { getLocalDatabase } from '../../app/services/db'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 import {
+  exportPublicKey,
   generateSpaceDek,
   generateX25519Keypair,
   openDocumentContent,
   sealDocumentContent,
   wrapDekForRecipient
 } from '../../app/utils/sharing-crypto'
-import { exportPublicKey } from '../../app/utils/sharing-crypto'
-import type { Note } from '../../types/content'
-import type {
-  DocumentBodyPayload,
-  DocumentMetadataPayload
-} from '../../app/services/space-content-sync'
+import type { JournalEntry, List, Note, Task } from '../../types/content'
 
 /** Shape of the `append_document_updates` argument, for assertions only. */
 type AppendArgs = {
@@ -41,19 +41,63 @@ const SPACE_ID = 'space-1'
 const NOTE_ID = 'note-1'
 const START = Date.parse('2026-11-07T10:00:00.000Z')
 
+const base = {
+  contextId: SPACE_ID,
+  createdAt: START,
+  updatedAt: START,
+  deletedAt: null,
+  syncedAt: null
+}
+
 function makeNote(overrides: Partial<Note> = {}): Note {
   return {
     id: NOTE_ID,
-    contextId: SPACE_ID,
+    ...base,
     title: 'First note',
     content: 'Body text',
     preview: 'Body text',
     favourite: false,
     labels: [],
-    createdAt: START,
-    updatedAt: START,
-    deletedAt: null,
-    syncedAt: null,
+    ...overrides
+  }
+}
+
+function makeTask(overrides: Partial<Task> = {}): Task {
+  return {
+    id: 'task-1',
+    ...base,
+    title: 'Ship it',
+    description: 'With tests',
+    completed: false,
+    priority: 'high',
+    dueDate: START + 86_400_000,
+    position: 2,
+    labels: ['label-1'],
+    ...overrides
+  }
+}
+
+function makeList(overrides: Partial<List> = {}): List {
+  return {
+    id: 'list-1',
+    ...base,
+    title: 'Groceries',
+    items: [
+      { id: 'item-1', title: 'Milk', position: 0, checked: true },
+      { id: 'item-2', title: 'Bread', position: 1, description: 'Sourdough' }
+    ],
+    preview: 'Milk, Bread',
+    favourite: true,
+    labels: [],
+    ...overrides
+  }
+}
+
+function makeEntry(overrides: Partial<JournalEntry> = {}): JournalEntry {
+  return {
+    id: 'entry-1',
+    ...base,
+    content: 'Today was long.',
     ...overrides
   }
 }
@@ -84,29 +128,25 @@ async function seedRemote(
   dek: CryptoKey,
   input: {
     id: string
-    title: string
-    body: string
+    metadata: DocumentMetadataPayload
+    body: DocumentBodyPayload
     updatedAt: number
-    seq: number
+    seq?: number
+    epoch?: number
   }
 ): Promise<void> {
+  const epoch = input.epoch ?? 1
   await fake.from('documents').upsert(
     {
       id: input.id,
       space_id: SPACE_ID,
       encrypted_metadata: await sealDocumentContent(
         dek,
-        {
-          title: input.title,
-          favourite: false,
-          labels: [],
-          createdAt: input.updatedAt,
-          updatedAt: input.updatedAt
-        } satisfies DocumentMetadataPayload,
+        input.metadata,
         input.id,
-        1
+        epoch
       ),
-      dek_epoch: 1,
+      dek_epoch: epoch,
       created_at: new Date(input.updatedAt).toISOString(),
       updated_at: new Date(input.updatedAt).toISOString(),
       deleted_at: null
@@ -116,15 +156,15 @@ async function seedRemote(
   await fake.from('document_updates').upsert(
     {
       document_id: input.id,
-      server_seq: input.seq,
+      server_seq: input.seq ?? 1,
       space_id: SPACE_ID,
       encrypted_update: await sealDocumentContent(
         dek,
-        { body: input.body } satisfies DocumentBodyPayload,
+        input.body,
         input.id,
-        1
+        epoch
       ),
-      dek_epoch: 1,
+      dek_epoch: epoch,
       created_at: new Date(input.updatedAt).toISOString()
     },
     { onConflict: 'document_id' }
@@ -133,17 +173,19 @@ async function seedRemote(
 
 beforeEach(async () => {
   await db.notes.clear()
-  await db.documents.clear()
+  await db.tasks.clear()
+  await db.lists.clear()
+  await db.entries.clear()
   await db.preferences.clear()
 })
 
-describe('pushSpaceNotes', () => {
-  it('publishes the note metadata and body, then stops', async () => {
+describe('pushSpaceContent', () => {
+  it('publishes a note metadata and body, then stops', async () => {
     const { ctx, fake, dek } = await context()
     fake.rpcResults.set('append_document_updates', [{ server_seq: 1 }])
     await db.notes.put(makeNote())
 
-    expect(await pushSpaceNotes(ctx)).toBe(1)
+    expect(await pushSpaceContent(ctx)).toBe(1)
 
     const row = [...fake.tables.get('documents')!.values()][0]!
     expect(row).toMatchObject({ id: NOTE_ID, space_id: SPACE_ID, dek_epoch: 1 })
@@ -153,7 +195,11 @@ describe('pushSpaceNotes', () => {
       NOTE_ID,
       1
     )
-    expect(metadata).toMatchObject({ title: 'First note', updatedAt: START })
+    expect(metadata).toMatchObject({
+      kind: 'note',
+      title: 'First note',
+      updatedAt: START
+    })
 
     const append = fake.rpcCalls.find(
       (call) => call.fn === 'append_document_updates'
@@ -164,26 +210,77 @@ describe('pushSpaceNotes', () => {
     expect(
       await openDocumentContent<DocumentBodyPayload>(
         dek,
-        updates[0]!.encrypted_update as string,
+        updates[0]!.encrypted_update,
         NOTE_ID,
         1
       )
-    ).toEqual({ body: 'Body text' })
+    ).toEqual({ content: 'Body text' })
 
     // Nothing changed since the push: a second pass is a no-op.
-    expect(await pushSpaceNotes(ctx)).toBe(0)
+    expect(await pushSpaceContent(ctx)).toBe(0)
+  })
+
+  it('publishes a task with its status, due date and body', async () => {
+    const { ctx, fake, dek } = await context()
+    fake.rpcResults.set('append_document_updates', [{ server_seq: 1 }])
+    await db.tasks.put(makeTask())
+
+    expect(await pushSpaceContent(ctx)).toBe(1)
+
+    const row = [...fake.tables.get('documents')!.values()][0]!
+    const metadata = await openDocumentContent<DocumentMetadataPayload>(
+      dek,
+      row.encrypted_metadata as string,
+      'task-1',
+      1
+    )
+    expect(metadata).toMatchObject({
+      kind: 'task',
+      title: 'Ship it',
+      completed: false,
+      priority: 'high',
+      dueDate: START + 86_400_000,
+      position: 2,
+      labels: ['label-1']
+    })
+
+    const append = fake.rpcCalls.find(
+      (call) => call.fn === 'append_document_updates'
+    )!
+    expect(
+      await openDocumentContent<DocumentBodyPayload>(
+        dek,
+        appendArgs(append).p_updates[0]!.encrypted_update,
+        'task-1',
+        1
+      )
+    ).toEqual({ description: 'With tests' })
+  })
+
+  it('publishes a list with its items and an entry with its content', async () => {
+    const { ctx, fake } = await context()
+    fake.rpcResults.set('append_document_updates', [{ server_seq: 1 }])
+    await db.lists.put(makeList())
+    await db.entries.put(makeEntry())
+
+    expect(await pushSpaceContent(ctx)).toBe(2)
+
+    const ids = [...fake.tables.get('documents')!.values()].map(
+      (row) => row.id
+    )
+    expect(ids.sort()).toEqual(['entry-1', 'list-1'])
   })
 
   it('pushes an edit again with the next client sequence', async () => {
     const { ctx, fake } = await context()
     fake.rpcResults.set('append_document_updates', [{ server_seq: 1 }])
     await db.notes.put(makeNote({ updatedAt: START - 1000 }))
-    await pushSpaceNotes(ctx)
+    await pushSpaceContent(ctx)
 
     await db.notes.put(
       makeNote({ content: 'Edited body', updatedAt: START + 5000 })
     )
-    expect(await pushSpaceNotes(ctx)).toBe(1)
+    expect(await pushSpaceContent(ctx)).toBe(1)
 
     const sequences = fake.rpcCalls
       .filter((call) => call.fn === 'append_document_updates')
@@ -197,7 +294,7 @@ describe('pushSpaceNotes', () => {
       makeNote({ deletedAt: START + 9000, updatedAt: START + 9000 })
     )
 
-    expect(await pushSpaceNotes(ctx)).toBe(1)
+    expect(await pushSpaceContent(ctx)).toBe(1)
 
     const row = [...fake.tables.get('documents')!.values()][0]!
     expect(row.deleted_at).toBe(new Date(START + 9000).toISOString())
@@ -210,26 +307,31 @@ describe('pushSpaceNotes', () => {
     const { ctx } = await context()
     await db.notes.put(makeNote())
 
-    expect(await pushSpaceNotes({ ...ctx, keyring: new Map() })).toBe(0)
+    expect(await pushSpaceContent({ ...ctx, keyring: new Map() })).toBe(0)
     expect(await db.preferences.get('doc_sync:note-1')).toBeUndefined()
   })
 })
 
-describe('pullSpaceNotes', () => {
+describe('pullSpaceContent', () => {
   it("materialises another member's note", async () => {
     const { ctx, fake, dek } = await context()
     await seedRemote(fake, dek, {
       id: 'remote-note',
-      title: 'From the other account',
-      body: 'Written elsewhere',
-      updatedAt: START + 60_000,
-      seq: 1
+      metadata: {
+        kind: 'note',
+        title: 'From the other account',
+        favourite: false,
+        labels: [],
+        createdAt: START,
+        updatedAt: START + 60_000
+      },
+      body: { content: 'Written elsewhere' },
+      updatedAt: START + 60_000
     })
 
-    expect(await pullSpaceNotes(ctx)).toBe(1)
+    expect(await pullSpaceContent(ctx)).toBe(1)
 
-    const note = await db.notes.get('remote-note')
-    expect(note).toMatchObject({
+    expect(await db.notes.get('remote-note')).toMatchObject({
       id: 'remote-note',
       contextId: SPACE_ID,
       title: 'From the other account',
@@ -237,47 +339,142 @@ describe('pullSpaceNotes', () => {
       preview: 'Written elsewhere',
       updatedAt: START + 60_000
     })
-    // The v6 projection is kept for the future views.
-    const document = await db.documents.get('remote-note')
-    expect(document).toMatchObject({ spaceId: SPACE_ID, title: 'From the other account' })
 
-    // A pulled note is not pushed back.
-    expect(await pushSpaceNotes(ctx)).toBe(0)
+    // A pulled row is not pushed back.
+    expect(await pushSpaceContent(ctx)).toBe(0)
+  })
+
+  it('routes a task document to the tasks table', async () => {
+    const { ctx, fake, dek } = await context()
+    await seedRemote(fake, dek, {
+      id: 'remote-task',
+      metadata: {
+        kind: 'task',
+        title: 'Remote task',
+        completed: true,
+        priority: 'medium',
+        dueDate: START + 3600_000,
+        position: 3,
+        labels: ['l-1'],
+        createdAt: START,
+        updatedAt: START + 60_000
+      },
+      body: { description: 'Detail' },
+      updatedAt: START + 60_000
+    })
+
+    expect(await pullSpaceContent(ctx)).toBe(1)
+
+    expect(await db.tasks.get('remote-task')).toMatchObject({
+      title: 'Remote task',
+      description: 'Detail',
+      completed: true,
+      priority: 'medium',
+      dueDate: START + 3600_000,
+      position: 3,
+      labels: ['l-1'],
+      contextId: SPACE_ID
+    })
+    expect(await db.notes.get('remote-task')).toBeUndefined()
+  })
+
+  it('routes a list document with its items and an entry document', async () => {
+    const { ctx, fake, dek } = await context()
+    await seedRemote(fake, dek, {
+      id: 'remote-list',
+      metadata: {
+        kind: 'list',
+        title: 'Remote list',
+        favourite: true,
+        labels: [],
+        createdAt: START,
+        updatedAt: START + 60_000
+      },
+      body: {
+        items: [{ id: 'i-1', title: 'Milk', position: 0, checked: false }],
+        content: 'Milk'
+      },
+      updatedAt: START + 60_000
+    })
+    await seedRemote(fake, dek, {
+      id: 'remote-entry',
+      metadata: { kind: 'entry', createdAt: START, updatedAt: START + 60_000 },
+      body: { content: 'A day' },
+      updatedAt: START + 60_000
+    })
+
+    expect(await pullSpaceContent(ctx)).toBe(2)
+
+    const list = await db.lists.get('remote-list')
+    expect(list).toMatchObject({ title: 'Remote list', preview: 'Milk', favourite: true })
+    expect(list?.items).toEqual([
+      { id: 'i-1', title: 'Milk', position: 0, checked: false }
+    ])
+    expect(await db.entries.get('remote-entry')).toMatchObject({
+      content: 'A day'
+    })
+  })
+
+  it('treats a document without a kind as a note', async () => {
+    const { ctx, fake, dek } = await context()
+    await seedRemote(fake, dek, {
+      id: 'legacy-note',
+      metadata: { title: 'Older push', createdAt: START, updatedAt: START + 1000 },
+      body: { content: 'Body' },
+      updatedAt: START + 1000
+    })
+
+    expect(await pullSpaceContent(ctx)).toBe(1)
+    expect(await db.notes.get('legacy-note')).toMatchObject({ content: 'Body' })
   })
 
   it('keeps the newer local edit and ignores an older remote', async () => {
     const { ctx, fake, dek } = await context()
     await seedRemote(fake, dek, {
       id: NOTE_ID,
-      title: 'Remote title',
-      body: 'Remote body',
-      updatedAt: START,
-      seq: 1
+      metadata: {
+        kind: 'note',
+        title: 'Remote title',
+        favourite: false,
+        labels: [],
+        createdAt: START,
+        updatedAt: START
+      },
+      body: { content: 'Remote body' },
+      updatedAt: START
     })
     await db.notes.put(
       makeNote({ content: 'Local newer', updatedAt: START + 30_000 })
     )
 
-    expect(await pullSpaceNotes(ctx)).toBe(0)
+    expect(await pullSpaceContent(ctx)).toBe(0)
     expect((await db.notes.get(NOTE_ID))?.content).toBe('Local newer')
   })
 
   it('applies a remote delete', async () => {
     const { ctx, fake, dek } = await context()
-    await db.notes.put(makeNote({ updatedAt: START }))
+    await db.notes.put(makeNote())
     await seedRemote(fake, dek, {
       id: NOTE_ID,
-      title: 'First note',
-      body: 'Body text',
-      updatedAt: START + 10_000,
-      seq: 1
+      metadata: {
+        kind: 'note',
+        title: 'First note',
+        favourite: false,
+        labels: [],
+        createdAt: START,
+        updatedAt: START + 10_000
+      },
+      body: { content: 'Body text' },
+      updatedAt: START + 10_000
     })
     // Mark the row deleted on the server, as the other member's delete does.
     const rows = fake.tables.get('documents')!
-    const row = rows.get(NOTE_ID)!
-    rows.set(NOTE_ID, { ...row, deleted_at: new Date(START + 10_000).toISOString() })
+    rows.set(NOTE_ID, {
+      ...rows.get(NOTE_ID)!,
+      deleted_at: new Date(START + 10_000).toISOString()
+    })
 
-    expect(await pullSpaceNotes(ctx)).toBe(1)
+    expect(await pullSpaceContent(ctx)).toBe(1)
     expect((await db.notes.get(NOTE_ID))?.deletedAt).toBe(START + 10_000)
   })
 
@@ -285,33 +482,31 @@ describe('pullSpaceNotes', () => {
     const { ctx, fake, dek } = await context()
     await seedRemote(fake, dek, {
       id: 'rotated-note',
-      title: 'Sealed after a rotation',
-      body: 'Body',
+      metadata: { title: 'Sealed', createdAt: START, updatedAt: START + 1000 },
+      body: { content: 'Body' },
       updatedAt: START + 1000,
-      seq: 1
+      epoch: 2
     })
-    const rows = fake.tables.get('documents')!
-    rows.set('rotated-note', { ...rows.get('rotated-note')!, dek_epoch: 2 })
 
-    expect(await pullSpaceNotes(ctx)).toBe(0)
+    expect(await pullSpaceContent(ctx)).toBe(0)
     expect(await db.notes.get('rotated-note')).toBeUndefined()
   })
 })
 
-describe('syncSpaceNotes', () => {
+describe('syncSpaceContent', () => {
   it('pushes local changes and then applies the remote ones', async () => {
     const { ctx, fake, dek } = await context()
     fake.rpcResults.set('append_document_updates', [{ server_seq: 2 }])
-    await db.notes.put(makeNote({ updatedAt: START }))
+    await db.notes.put(makeNote())
+    await db.tasks.put(makeTask({ updatedAt: START - 5000 }))
     await seedRemote(fake, dek, {
       id: 'remote-note',
-      title: 'Remote',
-      body: 'From elsewhere',
-      updatedAt: START + 1000,
-      seq: 1
+      metadata: { title: 'Remote', createdAt: START, updatedAt: START + 1000 },
+      body: { content: 'From elsewhere' },
+      updatedAt: START + 1000
     })
 
-    expect(await syncSpaceNotes(ctx)).toEqual({ pushed: 1, applied: 1 })
+    expect(await syncSpaceContent(ctx)).toEqual({ pushed: 2, applied: 1 })
     expect(await db.notes.get(NOTE_ID)).toBeTruthy()
     expect(await db.notes.get('remote-note')).toBeTruthy()
   })
@@ -321,9 +516,9 @@ describe('loadSpaceContentKeys', () => {
   it("reads the Space's current epoch and the keyring for every epoch held", async () => {
     const fake = new FakeSharingSupabase()
     const recipient = await generateX25519Keypair()
+    const publicKey = await exportPublicKey(recipient.publicKey)
     const epochOne = await generateSpaceDek()
     const epochTwo = await generateSpaceDek()
-    const publicKey = await exportPublicKey(recipient.publicKey)
 
     await fake.from('spaces').upsert(
       { id: SPACE_ID, dek_epoch: 2 },
@@ -345,11 +540,7 @@ describe('loadSpaceContentKeys', () => {
       )
     }
 
-    const keys = await loadSpaceContentKeys(
-      fake,
-      SPACE_ID,
-      recipient.privateKey
-    )
+    const keys = await loadSpaceContentKeys(fake, SPACE_ID, recipient.privateKey)
     expect(keys.epoch).toBe(2)
     expect([...keys.keyring.keys()].sort()).toEqual([1, 2])
   })
