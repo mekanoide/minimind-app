@@ -11,6 +11,7 @@ import {
 import { tryCatch } from '../utils/result'
 import { supabaseUserId } from '../utils/auth'
 import { resolveUploadAction } from '../utils/syncDecisions'
+import { isSpaceSyncedContent as isSpaceSynced } from '../utils/syncScope'
 
 export type SyncRunResult = {
   success: boolean
@@ -36,6 +37,32 @@ const DEBOUNCE_INTERVAL = 5000
 const CHECK_REMOTE_INTERVAL = 30000
 /** Periodic fallback sync interval in case Realtime is unavailable (ms). */
 const PERIODIC_SYNC_INTERVAL = 60000
+
+/**
+ * Spaces whose content syncs through the Space (see `utils/syncScope.ts`).
+ * Every direction here — push, apply, prune, seed — skips that content.
+ */
+let sharedSpaceIds = new Set<string>()
+
+async function refreshSharedSpaceIds(): Promise<void> {
+  try {
+    const rows = await db.preferences.toArray()
+    sharedSpaceIds = new Set(
+      rows
+        .filter((row) => row.key.startsWith('space_role:'))
+        .map((row) => row.key.slice('space_role:'.length))
+    )
+  } catch {
+    sharedSpaceIds = new Set()
+  }
+}
+
+function isSpaceSyncedContent(
+  table: TableKey,
+  item: { contextId?: string } | null
+): boolean {
+  return isSpaceSynced(table, item, sharedSpaceIds)
+}
 
 /**
  * Fields that contain user-generated content and must be encrypted before upload.
@@ -130,6 +157,7 @@ export function useSync() {
     isSyncing.value = true
     try {
       if (!hasEncryptionKey()) throw new Error('encryption_key_missing')
+      await refreshSharedSpaceIds()
 
       const pendingChanges = await dbOps.getChanges()
       if (pendingChanges.length === 0) return { uploaded: 0 }
@@ -203,6 +231,7 @@ export function useSync() {
     try {
       console.log('Starting remote sync')
       if (!hasEncryptionKey()) throw new Error('encryption_key_missing')
+      await refreshSharedSpaceIds()
 
       let totalDownloaded = 0
       let totalUpdated = 0
@@ -445,6 +474,13 @@ export function useSync() {
     const localItem = await dbOps.getItemById(table, id)
     if (!localItem) return 'skipped'
 
+    // A note of a shared Space is already published by the Space sync; pushing
+    // it here would collide with the other member's row (notes_pkey).
+    if (isSpaceSyncedContent(table, localItem)) {
+      await dbOps.markSynced(table, id)
+      return 'skipped'
+    }
+
     const { data: remoteItem, error: fetchError } = (await supabase
       .from(table)
       .select('*')
@@ -574,6 +610,17 @@ export function useSync() {
     for (const remoteEntity of remoteEntities) {
       const remoteId = remoteEntity['id'] as string
 
+      // The Space copy is authoritative for shared content; an older v5 row
+      // must not overwrite it.
+      if (
+        isSpaceSyncedContent(table, {
+          contextId: remoteEntity['context_id'] as string | undefined
+        })
+      ) {
+        remoteKeys.delete(remoteId)
+        continue
+      }
+
       try {
         const localItem = (await dbOps.getItemById(table, remoteId)) as
           | SyncableContent
@@ -673,7 +720,12 @@ export function useSync() {
     //    items are unreadable.
     if (decryptionFailures === 0) {
       const localItems = await db[table]
-        .filter((item) => !item.deletedAt && item.syncedAt !== null)
+        .filter(
+          (item) =>
+            !item.deletedAt &&
+            item.syncedAt !== null &&
+            !isSpaceSyncedContent(table, item)
+        )
         .toArray()
 
       for (const localItem of localItems) {
@@ -736,9 +788,11 @@ export function useSync() {
       'labels',
       'entries'
     ]
+    await refreshSharedSpaceIds()
     for (const table of tables) {
       const items = await db[table].toArray()
       for (const item of items) {
+        if (isSpaceSyncedContent(table, item)) continue
         if (resetSyncState && item.syncedAt !== null) {
           await db[table].update(item.id, { syncedAt: null })
         }
