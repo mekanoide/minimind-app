@@ -19,7 +19,9 @@ import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import markdownit from 'markdown-it'
 import { DOMParser } from '@tiptap/pm/model'
 import Collaboration from '@tiptap/extension-collaboration'
+import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import type { Doc } from 'yjs'
+import type { Awareness } from 'y-protocols/awareness'
 import {
   DOCUMENT_BODY_FIELD,
   hasBodyContent
@@ -33,7 +35,7 @@ const props = withDefaults(
      * bound to a `Y.XmlFragment`, so concurrent edits merge instead of
      * overwriting each other; the Markdown model keeps receiving the projection.
      */
-    collab?: { doc: Doc; field?: string } | null
+    collab?: { doc: Doc; field?: string; awareness?: Awareness | null } | null
     /** Markdown written into an empty collaborative document on first open. */
     seedMarkdown?: string
   }>(),
@@ -138,7 +140,22 @@ const editor = useEditor({
           Collaboration.configure({
             document: props.collab.doc,
             field: props.collab.field ?? DOCUMENT_BODY_FIELD
-          })
+          }),
+          ...(props.collab.awareness
+            ? [
+                CollaborationCaret.configure({
+                  // This is not a Hocuspocus provider: the caret extension only
+                  // needs `awareness` to read the peers' selections.
+                  provider: { awareness: props.collab.awareness },
+                  user: {
+                    name:
+                      (props.collab.awareness.getLocalState()?.user as
+                        | { name?: string }
+                        | undefined)?.name ?? ''
+                  }
+                })
+              ]
+            : [])
         ]
       : [])
   ],

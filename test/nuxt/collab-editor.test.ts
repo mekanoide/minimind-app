@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { XmlElement, XmlText } from 'yjs'
+import { Awareness } from 'y-protocols/awareness'
 import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
 import {
   createDocumentDoc,
@@ -44,6 +45,28 @@ describe('MarkdownEditor bound to a Y.Doc', () => {
     expect(html).not.toContain('stale markdown')
 
     wrapper.unmount()
+    doc.destroy()
+  })
+})
+
+describe('MarkdownEditor with presence', () => {
+  it('mounts with an awareness instance and keeps rendering the body', async () => {
+    const doc = createDocumentDoc()
+    const awareness = new Awareness(doc)
+    awareness.setLocalStateField('user', { name: 'blue fox', color: 'red' })
+
+    const wrapper = await mountSuspended(MarkdownEditor, {
+      props: {
+        collab: { doc, awareness },
+        seedMarkdown: '# With presence'
+      }
+    })
+    await tick()
+
+    expect(wrapper.html()).toContain('With presence')
+
+    wrapper.unmount()
+    awareness.destroy()
     doc.destroy()
   })
 })

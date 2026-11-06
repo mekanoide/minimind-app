@@ -22,7 +22,7 @@ describe('sharing RLS matrix', () => {
   it(
     'applies the migrations and passes every access scenario',
     async () => {
-      expect(migrations).toHaveLength(9)
+      expect(migrations).toHaveLength(10)
       const db = new PGlite()
 
       try {

@@ -16,6 +16,23 @@ import {
 } from '../../services/space-content-sync'
 import type { SpaceContentContext } from '../../services/space-content-sync'
 import { useSpaceContentSync } from '../../composables/useSpaceContentSync'
+import {
+  applyAwarenessUpdate,
+  Awareness,
+  encodeAwarenessUpdate
+} from 'y-protocols/awareness'
+import {
+  decodePresenceBytes,
+  encodePresenceBytes,
+  openSpaceBroadcast
+} from '../../services/space-broadcast'
+import type {
+  BroadcastClient,
+  SpaceBroadcast
+} from '../../services/space-broadcast'
+import { loadSpaceShare } from '../../services/space-sharing'
+import { openCrdtBlob, sealCrdtPayload } from '../../services/document-crdt'
+import { CONTEXT_COLOR_NAMES } from '../../constants/colors'
 
 definePageMeta({
   layout: 'headerless'
@@ -38,17 +55,35 @@ const isInitialLoad = ref<boolean>(true)
  * list keep working.
  */
 const { contextFor } = useSpaceContentSync()
+const supabase = useSupabaseClient()
 const crdtDoc = shallowRef<Y.Doc | null>(null)
+const crdtAwareness = shallowRef<Awareness | null>(null)
 const crdtSeed = ref('')
+const peers = ref<string[]>([])
 let crdtContext: SpaceContentContext | null = null
+let broadcast: SpaceBroadcast | null = null
 let pendingUpdates: Uint8Array[] = []
 let pushTimer: ReturnType<typeof setTimeout> | null = null
 
 const collab = computed(() =>
   crdtDoc.value
-    ? { doc: crdtDoc.value, field: DOCUMENT_BODY_FIELD }
+    ? {
+        doc: crdtDoc.value,
+        field: DOCUMENT_BODY_FIELD,
+        awareness: crdtAwareness.value
+      }
     : null
 )
+
+/** Stable colour per alias, so a cursor reads the same on every device. */
+function aliasColor(alias: string): string {
+  let hash = 0
+  for (const character of alias) {
+    hash = (hash * 31 + character.charCodeAt(0)) % 9973
+  }
+  const name = CONTEXT_COLOR_NAMES[hash % CONTEXT_COLOR_NAMES.length] ?? '01'
+  return `var(--color-context-${name})`
+}
 
 function scheduleCrdtPush(): void {
   if (pushTimer) return
@@ -97,16 +132,88 @@ async function setupCrdt(loadedNote: Note): Promise<void> {
     return
   }
 
+  // Presence: the alias comes from the Space share record, the colour is
+  // derived from it so a cursor reads the same on every device.
+  const share = await loadSpaceShare(context.database, loadedNote.contextId)
+  const alias = share?.alias ?? ''
+  const awareness = new Awareness(doc)
+  awareness.setLocalStateField('user', { name: alias, color: aliasColor(alias) })
+
+  const sealUpdate = async (update: Uint8Array) => {
+    const dek = context.keyring.get(context.epoch)
+    if (!dek) throw new Error('epoch_key_missing')
+    return {
+      epoch: context.epoch,
+      blob: await sealCrdtPayload(
+        dek,
+        encodeUpdate(update),
+        loadedNote.id,
+        context.epoch
+      )
+    }
+  }
+
+  const transport = openSpaceBroadcast({
+    client: supabase as unknown as BroadcastClient,
+    spaceId: loadedNote.contextId,
+    documentId: loadedNote.id,
+    seal: sealUpdate,
+    open: async (epoch, blob) => {
+      const dek = context.keyring.get(epoch)
+      if (!dek) return null
+      const payload = await openCrdtBlob(dek, blob, loadedNote.id, epoch)
+      return payload ? decodePresenceBytes(payload.y) : null
+    },
+    onRemoteUpdate: (update) => Y.applyUpdate(doc, update, 'remote'),
+    onRemotePresence: (peer) => {
+      if (!peer.awareness) return
+      applyAwarenessUpdate(
+        awareness,
+        decodePresenceBytes(peer.awareness),
+        'remote'
+      )
+    },
+    onStatus: (status) => {
+      if (status === 'subscribed') sendPresence()
+    }
+  })
+
+  function sendPresence(): void {
+    transport.sendPresence({
+      alias,
+      color: aliasColor(alias),
+      awareness: encodePresenceBytes(
+        encodeAwarenessUpdate(awareness, [awareness.clientID])
+      )
+    })
+  }
+
+  awareness.on('change', (_changes: unknown, origin: unknown) => {
+    peers.value = [...awareness.getStates().entries()]
+      .filter(([clientId]) => clientId !== awareness.clientID)
+      .map(([, state]) =>
+        String((state?.user as { name?: string } | undefined)?.name ?? '')
+      )
+      .filter(Boolean)
+    if (origin !== 'remote') sendPresence()
+  })
+
   doc.on('update', (update: Uint8Array, origin: unknown) => {
     if (origin === 'remote' || origin === 'remote-snapshot') return
+    // Fast path: the other devices see the edit now. Durable path: the log.
+    transport.sendUpdate(update)
     pendingUpdates.push(update)
     scheduleCrdtPush()
   })
 
   crdtContext = context
   crdtDoc.value = doc
+  crdtAwareness.value = awareness
+  broadcast = transport
   // The sync pass feeds this doc while the note is open.
   registerOpenDocument(loadedNote.id, doc)
+  // Announce presence in case the subscribe event fired before this point.
+  sendPresence()
 }
 
 const menuItems = [
@@ -183,6 +290,10 @@ onBeforeUnmount(() => {
     pushTimer = null
   }
   void flushCrdtUpdates()
+  broadcast?.close()
+  broadcast = null
+  crdtAwareness.value?.destroy()
+  crdtAwareness.value = null
   if (note.value) unregisterOpenDocument(note.value.id, crdtDoc.value ?? undefined)
   crdtDoc.value?.destroy()
   crdtDoc.value = null
@@ -288,6 +399,9 @@ watchDebounced(
       class="z-10 mx-auto px-4 mt-24 pb-2"
       style="width: min(100%, 80ch)"
     >
+      <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
+        {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
+      </p>
       <MarkdownEditor
         v-if="note"
         v-model="note.content"

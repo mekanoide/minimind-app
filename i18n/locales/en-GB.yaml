@@ -479,6 +479,7 @@ sharing:
     locked: Unlock your account to share this Space.
     failed: Couldn't load sharing. Try again.
   copied: Copied
+  editing_now: 'Also editing: {names}'
   offline: You're offline — sharing actions need a connection.
   requires_connection: Requires connection
   error: Something went wrong. Try again.

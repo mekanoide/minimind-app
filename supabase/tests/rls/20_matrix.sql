@@ -26,6 +26,21 @@ $$;
 
 grant execute on function public.assert_count(text, bigint, bigint) to authenticated, anon;
 
+create function public.assert_bool(p_label text, p_actual boolean, p_expected boolean)
+returns void
+language plpgsql
+as $$
+begin
+  if p_actual is distinct from p_expected then
+    raise exception 'FAIL %: expected %, got % (role %, uid %)',
+      p_label, p_expected, p_actual, current_user, auth.uid();
+  end if;
+  raise notice 'PASS %', p_label;
+end;
+$$;
+
+grant execute on function public.assert_bool(text, boolean, boolean) to authenticated, anon;
+
 do $$
 declare
   v_columns text;
@@ -665,6 +680,49 @@ begin
   perform public.assert_count('removed member documents', n, 0);
   select count(*) into n from public.space_members;
   perform public.assert_count('removed member space_members', n, 0);
+end;
+$$;
+
+-- Private Broadcast: a topic is only usable by a member of the Space it names.
+set local request.jwt.claims =
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+
+do $$
+begin
+  perform public.assert_bool(
+    'owner may use the doc topic of their Space',
+    public.space_topic_allowed(
+      'space:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001:doc:dddddddd-dddd-dddd-dddd-dddddddd0001'
+    ),
+    true);
+  perform public.assert_bool(
+    'owner may use the coarse Space topic',
+    public.space_topic_allowed('space:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001'),
+    true);
+  perform public.assert_bool(
+    'owner may not use another Space topic',
+    public.space_topic_allowed('space:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0002'),
+    false);
+  perform public.assert_bool(
+    'the v5 sync topic is not a Space topic',
+    public.space_topic_allowed('minimind-sync'),
+    false);
+  perform public.assert_bool(
+    'a malformed Space topic is refused',
+    public.space_topic_allowed('space:not-a-uuid'),
+    false);
+end;
+$$;
+
+set local request.jwt.claims =
+  '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}';
+
+do $$
+begin
+  perform public.assert_bool(
+    'outsider may not use a Space topic',
+    public.space_topic_allowed('space:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001'),
+    false);
 end;
 $$;
 
