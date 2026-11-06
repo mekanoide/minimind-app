@@ -4,6 +4,9 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<(e: 'add') => void>()
+
+const contextsStore = useContextsStore()
+const isReadOnly = computed(() => contextsStore.isCurrentContextReadOnly)
 </script>
 
 <template>
@@ -13,6 +16,8 @@ const emit = defineEmits<(e: 'add') => void>()
     color="primary"
     size="xl"
     :aria-label="props.label"
+    :disabled="isReadOnly"
+    :title="isReadOnly ? $t('spaces.badge.read_only') : undefined"
     @click="emit('add')"
   />
 </template>

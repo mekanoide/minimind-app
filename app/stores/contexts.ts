@@ -1,14 +1,22 @@
 import { liveQuery } from 'dexie'
 import type { Context } from '../../types/content'
+import type { SharingRole } from '../../types/sharing'
 import type { Space } from '../../types/v6'
 import { useDatabase } from '../composables/useDatabase'
 import { CONTEXT_COLOR_NAMES } from '../constants/colors'
 import { MAX_CONTEXTS } from '../constants/contexts'
 import { bridgeContextsToSpaces } from '../services/space-bridge'
+import {
+  clearSpaceSharingState,
+  parseSharingPreferences
+} from '../services/space-sharing'
 import { contextToSpace } from '../utils/migration'
 import { tryCatch } from '../utils/result'
 
 const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
+
+/** How the local Space relates to its server copy. */
+export type SpaceKind = 'owner' | 'member' | 'read_only'
 
 export const useContextsStore = defineStore('contexts', () => {
   const dbOps = useDatabase()
@@ -47,6 +55,39 @@ export const useContextsStore = defineStore('contexts', () => {
   spaceObservable.subscribe((spaces) => {
     contexts.value = spaces as unknown as Context[]
   })
+
+  // Sharing state is written by the services (join, bootstrap, leave) into
+  // `preferences`; the navigation reads it from here so a Space can be
+  // labelled and write-guarded without opening the ShareDialog.
+  const spaceRoles = ref<Record<string, SharingRole>>({})
+  const readOnlySpaceIds = ref<Set<string>>(new Set())
+
+  const sharingObservable = liveQuery(() => database.preferences.toArray())
+
+  sharingObservable.subscribe((rows) => {
+    const { roles, readOnly } = parseSharingPreferences(rows)
+    spaceRoles.value = roles
+    readOnlySpaceIds.value = readOnly
+  })
+
+  function spaceKind(spaceId: string): SpaceKind {
+    if (readOnlySpaceIds.value.has(spaceId)) return 'read_only'
+    return spaceRoles.value[spaceId] === 'member' ? 'member' : 'owner'
+  }
+
+  /** True when this device holds a sharing marker for the Space. */
+  function isSpaceShared(spaceId: string): boolean {
+    return (
+      spaceRoles.value[spaceId] !== undefined ||
+      readOnlySpaceIds.value.has(spaceId)
+    )
+  }
+
+  const isCurrentContextReadOnly = computed(
+    () =>
+      currentContext.value !== undefined &&
+      readOnlySpaceIds.value.has(currentContext.value.id)
+  )
 
   const availableColors = computed(() => {
     const usedColors = new Set(
@@ -242,8 +283,14 @@ export const useContextsStore = defineStore('contexts', () => {
     const updatedAt = Date.now()
 
     const updates: Partial<Space> & Partial<Context> = { updatedAt }
-    if (context.name !== undefined) updates.name = context.name.slice(0, 32)
-    if (context.color !== undefined) updates.color = context.color
+    // A member, and any Space whose access is gone, cannot rename or recolour:
+    // the metadata is sealed on the server with the Space key.
+    if (context.name !== undefined && spaceKind(id) === 'owner') {
+      updates.name = context.name.slice(0, 32)
+    }
+    if (context.color !== undefined && spaceKind(id) === 'owner') {
+      updates.color = context.color
+    }
     if (context.position !== undefined) updates.position = context.position
     if (context.deletedAt !== undefined) updates.deletedAt = context.deletedAt
 
@@ -321,6 +368,14 @@ export const useContextsStore = defineStore('contexts', () => {
       .where('contextId')
       .equals(id)
       .modify({ deletedAt: now, updatedAt: now })
+    await db.documents
+      .where('spaceId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
+    await db.space_labels
+      .where('spaceId')
+      .equals(id)
+      .modify({ deletedAt: now, updatedAt: now })
 
     await updateContext({ id: id, deletedAt: Date.now() })
 
@@ -340,6 +395,18 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   async function restoreContext(id: string) {
     await updateContext({ id: id, deletedAt: null })
+  }
+
+  /**
+   * Deletes a read-only local copy: the Space and its content go, and the
+   * sharing markers are dropped so it is never fetched again.
+   *
+   * Keeps the `removeContext` rule: the only Space of a scope stays.
+   */
+  async function deleteLocalCopy(id: string) {
+    if (contexts.value.length === 1) return
+    await removeContext(id)
+    await clearSpaceSharingState(database, id)
   }
 
   /**
@@ -399,6 +466,11 @@ export const useContextsStore = defineStore('contexts', () => {
     isShowingContexts,
     isSwitchingContexts,
     pendingMove,
+    spaceRoles,
+    readOnlySpaceIds,
+    isCurrentContextReadOnly,
+    spaceKind,
+    isSpaceShared,
     initializeContexts,
     openContextSelector,
     openContextSwitcher,
@@ -409,6 +481,7 @@ export const useContextsStore = defineStore('contexts', () => {
     addNewContext,
     updateContext,
     removeContext,
+    deleteLocalCopy,
     restoreContext,
     setCurrentContext,
     updateContextOrder

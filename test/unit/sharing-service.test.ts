@@ -3,6 +3,7 @@ import {
   exportPublicKey,
   generateSpaceDek,
   generateX25519Keypair,
+  openSpaceMetadata,
   unwrapDekForRecipient,
   wrapDekForRecipient
 } from '../../app/utils/sharing-crypto'
@@ -17,9 +18,11 @@ import {
   ensureSharingIdentity,
   getJoinRequest,
   getSpaceEpoch,
+  getSpaceMetadataRecord,
   leaveSpace,
   listInvitations,
   listMembershipKeys,
+  listOwnMemberships,
   listPendingJoinRequests,
   listSpaceMembers,
   loadSharingIdentity,
@@ -28,6 +31,7 @@ import {
   parseJoinLink,
   removeMember,
   requestJoin,
+  rotateSpaceKey,
   SHARE_LINK_MAX_USES,
   SHARE_LINK_TTL_DAYS,
   unlockSharingIdentity
@@ -247,7 +251,7 @@ describe('reads for the sharing UI', () => {
 })
 
 describe('revocation', () => {
-  it('wraps the new DEK to each remaining membership', async () => {
+  it('reseals the Space metadata and wraps the new DEK to each remaining membership', async () => {
     const fake = new FakeSharingSupabase()
     const first = await generateX25519Keypair()
     const second = await generateX25519Keypair()
@@ -266,11 +270,13 @@ describe('revocation', () => {
           membershipId: 'm-b',
           publicKey: await exportPublicKey(second.publicKey)
         }
-      ]
+      ],
+      metadata: { name: 'Life', color: 'blue' }
     })
 
     const args = fake.rpcCalls[0]!.args as {
       p_wraps: Array<{ membership_id: string; wrapped_dek: string }>
+      p_encrypted_metadata?: string
     }
     expect(args.p_wraps.map((wrap) => wrap.membership_id)).toEqual([
       'm-a',
@@ -283,6 +289,36 @@ describe('revocation', () => {
     )
     const secret = await encryptText(newDek, 'x')
     expect(await decryptText(unwrapped, secret.iv, secret.ciphertext)).toBe('x')
+
+    // The sealed metadata must open with the new DEK at the next epoch.
+    const resealed = await openSpaceMetadata(
+      newDek,
+      args.p_encrypted_metadata!,
+      2
+    )
+    expect(resealed).toEqual({ name: 'Life', color: 'blue' })
+  })
+
+  it('reseals the Space metadata when rotating the key', async () => {
+    const fake = new FakeSharingSupabase()
+    const owner = await generateX25519Keypair()
+    const newDek = await generateSpaceDek()
+
+    await rotateSpaceKey(fake, {
+      spaceId: 'space-1',
+      expectedEpoch: 4,
+      newDek,
+      recipients: [
+        { membershipId: 'm-owner', publicKey: await exportPublicKey(owner.publicKey) }
+      ],
+      metadata: { name: 'Work', color: 'red' }
+    })
+
+    const args = fake.rpcCalls[0]!.args as { p_encrypted_metadata: string }
+    expect(args.p_encrypted_metadata).toBeTruthy()
+    expect(
+      await openSpaceMetadata(newDek, args.p_encrypted_metadata, 5)
+    ).toEqual({ name: 'Work', color: 'red' })
   })
 
   it('leaves a Space', async () => {
@@ -292,6 +328,62 @@ describe('revocation', () => {
       fn: 'leave_space',
       args: { p_membership_id: 'membership-1' }
     })
+  })
+})
+
+describe('own memberships and Space metadata', () => {
+  it("lists the caller's memberships across Spaces", async () => {
+    const fake = new FakeSharingSupabase()
+    await fake.from('memberships').upsert(
+      {
+        id: 'm-1',
+        space_id: 'space-1',
+        role: 'member',
+        alias: 'green owl'
+      },
+      { onConflict: 'id' }
+    )
+    await fake.from('memberships').upsert(
+      {
+        id: 'm-2',
+        space_id: 'space-2',
+        role: 'owner',
+        alias: 'blue fox'
+      },
+      { onConflict: 'id' }
+    )
+
+    expect(await listOwnMemberships(fake)).toEqual([
+      {
+        membershipId: 'm-1',
+        spaceId: 'space-1',
+        role: 'member',
+        alias: 'green owl'
+      },
+      {
+        membershipId: 'm-2',
+        spaceId: 'space-2',
+        role: 'owner',
+        alias: 'blue fox'
+      }
+    ])
+  })
+
+  it('reads the sealed metadata and rejects a Space the caller cannot see', async () => {
+    const fake = new FakeSharingSupabase()
+    await fake.from('spaces').upsert(
+      { id: 'space-1', encrypted_metadata: 'sealed', dek_epoch: 3 },
+      { onConflict: 'id' }
+    )
+
+    expect(await getSpaceMetadataRecord(fake, 'space-1')).toEqual({
+      id: 'space-1',
+      encryptedMetadata: 'sealed',
+      dekEpoch: 3
+    })
+    await expect(getSpaceMetadataRecord(fake, 'space-2')).rejects.toThrow(
+      'space_not_found'
+    )
   })
 })
 

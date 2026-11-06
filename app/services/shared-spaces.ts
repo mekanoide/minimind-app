@@ -1,0 +1,302 @@
+import type { MinimindDB } from '../../types/database'
+import type { SharingRole } from '../../types/sharing'
+import type { Space } from '../../types/v6'
+import type { MembershipKey, SharingSupabaseClient } from './sharing'
+import {
+  SharingError,
+  getSpaceMetadataRecord,
+  leaveSpace,
+  listMembershipKeys,
+  listOwnMemberships,
+  unlockSharingIdentity
+} from './sharing'
+import {
+  openSpaceMetadata,
+  unwrapDekForRecipient,
+  wrapSpaceDek
+} from '../utils/sharing-crypto'
+import {
+  SPACE_ROLE_PREFIX,
+  SPACE_SHARE_PREFIX,
+  clearSpaceReadOnly,
+  clearSpaceShare,
+  loadSpaceShare,
+  markSpaceReadOnly,
+  saveSpaceRole,
+  saveSpaceShare
+} from './space-sharing'
+
+/**
+ * Materialises shared Spaces locally (ticket 10).
+ *
+ * The server stores the Space name/colour sealed with the Space DEK, and the
+ * DEK wrapped to each member's public key. Joining, or starting the app on a
+ * new device, therefore has to rebuild the local `Space` row + the local share
+ * record from those two pieces. This service is the only place that writes a
+ * local Space from server metadata; owners keep their local name/colour.
+ */
+
+export type SharedSpacesContext = {
+  client: SharingSupabaseClient
+  database: MinimindDB
+  userId: string
+  wrappingKey: CryptoKey
+}
+
+export type MaterializedSharedSpace = {
+  spaceId: string
+  name: string
+  color: string
+  role: SharingRole
+  membershipId: string
+  dekEpoch: number
+}
+
+export type BootstrapResult = {
+  materialized: number
+  updated: number
+  skipped: boolean
+}
+
+const IDENTITY_MISSING = new Set([
+  'identity_not_found',
+  'identity_incomplete',
+  'identity_unwrap_failed'
+])
+
+/** Next free position: after every non-deleted Space. */
+function nextPosition(spaces: Space[]): number {
+  const used = spaces
+    .filter((space) => space.deletedAt === null)
+    .map((space) => space.position)
+  return used.length === 0 ? 0 : Math.max(...used) + 1
+}
+
+/** Highest-epoch key per Space; the epoch match is checked per Space below. */
+function groupKeys(keys: MembershipKey[]): Map<string, MembershipKey[]> {
+  const bySpace = new Map<string, MembershipKey[]>()
+  for (const key of keys) {
+    const list = bySpace.get(key.space_id) ?? []
+    list.push(key)
+    bySpace.set(key.space_id, list)
+  }
+  for (const list of bySpace.values()) {
+    list.sort((a, b) => b.dek_epoch - a.dek_epoch)
+  }
+  return bySpace
+}
+
+/**
+ * Picks the key that unseals the current metadata: the epoch must match,
+ * otherwise the wraps are stale and the highest epoch is the best attempt.
+ */
+function pickKey(
+  keys: MembershipKey[] | undefined,
+  epoch: number
+): MembershipKey | null {
+  if (!keys || keys.length === 0) return null
+  return keys.find((key) => key.dek_epoch === epoch) ?? keys[0] ?? null
+}
+
+/**
+ * Writes the local Space row, the local share record and the role marker.
+ * Returns whether the Space row is new, so the caller can report counts.
+ */
+async function writeLocalSpace(
+  ctx: SharedSpacesContext,
+  input: {
+    spaceId: string
+    name: string
+    color: string
+    role: SharingRole
+    alias: string
+    dek: CryptoKey
+    epoch: number
+  }
+): Promise<{ space: Space; created: boolean }> {
+  const [existing, existingShare, spaces] = await Promise.all([
+    ctx.database.spaces.get(input.spaceId),
+    loadSpaceShare(ctx.database, input.spaceId),
+    ctx.database.spaces.toArray()
+  ])
+
+  // The owner's local Space is the source of truth for its own name/colour.
+  const ownerLocal = input.role === 'owner' ? existing : undefined
+  const now = Date.now()
+
+  const space: Space = {
+    id: input.spaceId,
+    name: ownerLocal?.name ?? input.name,
+    color: ownerLocal?.color ?? input.color,
+    isDefault: existing?.isDefault ?? false,
+    position: existing?.position ?? nextPosition(spaces),
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    deletedAt: null,
+    syncedAt: null
+  }
+  await ctx.database.spaces.put(space)
+
+  await saveSpaceShare(ctx.database, {
+    spaceId: input.spaceId,
+    remoteId: input.spaceId,
+    alias: input.alias,
+    dekEpoch: input.epoch,
+    wrappedDek: await wrapSpaceDek(input.dek, ctx.wrappingKey),
+    // Only the owner keeps the share link: a member never mints one.
+    invitationId: input.role === 'owner' ? (existingShare?.invitationId ?? null) : null,
+    invitationToken:
+      input.role === 'owner' ? (existingShare?.invitationToken ?? null) : null,
+    createdAt: existingShare?.createdAt ?? now,
+    updatedAt: now
+  })
+
+  await saveSpaceRole(ctx.database, input.spaceId, input.role)
+  await clearSpaceReadOnly(ctx.database, input.spaceId)
+
+  return { space, created: existing === undefined }
+}
+
+/** Every Space id the device has a sharing marker for. */
+async function localSharedSpaceIds(database: MinimindDB): Promise<Set<string>> {
+  const rows = await database.preferences.toArray()
+  const ids = new Set<string>()
+  for (const row of rows) {
+    if (row.key.startsWith(SPACE_ROLE_PREFIX)) {
+      ids.add(row.key.slice(SPACE_ROLE_PREFIX.length))
+    } else if (row.key.startsWith(SPACE_SHARE_PREFIX)) {
+      ids.add(row.key.slice(SPACE_SHARE_PREFIX.length))
+    }
+  }
+  return ids
+}
+
+/**
+ * Rebuilds every shared Space the account can still read. Runs on startup and
+ * after unlock; a locked device (no wrapping key) skips before calling this.
+ *
+ * Never creates an identity: a fresh keypair could not unwrap the existing
+ * `membership_keys`, so an account without one simply has nothing shared.
+ */
+export async function bootstrapSharedSpaces(
+  ctx: SharedSpacesContext
+): Promise<BootstrapResult> {
+  let privateKey: CryptoKey
+  try {
+    privateKey = (
+      await unlockSharingIdentity(ctx.client, ctx.userId, ctx.wrappingKey)
+    ).privateKey
+  } catch (cause) {
+    if (cause instanceof SharingError && IDENTITY_MISSING.has(cause.code)) {
+      return { materialized: 0, updated: 0, skipped: true }
+    }
+    throw cause
+  }
+
+  const [memberships, keys] = await Promise.all([
+    listOwnMemberships(ctx.client),
+    listMembershipKeys(ctx.client)
+  ])
+  const keysBySpace = groupKeys(keys)
+
+  let materialized = 0
+  let updated = 0
+
+  for (const membership of memberships) {
+    try {
+      const record = await getSpaceMetadataRecord(
+        ctx.client,
+        membership.spaceId
+      )
+      const ownKey = pickKey(keysBySpace.get(membership.spaceId), record.dekEpoch)
+      if (!ownKey) throw new SharingError('membership_key_not_found')
+
+      const dek = await unwrapDekForRecipient(ownKey.wrapped_dek, privateKey)
+      const metadata = await openSpaceMetadata(
+        dek,
+        record.encryptedMetadata,
+        record.dekEpoch
+      )
+
+      const { created } = await writeLocalSpace(ctx, {
+        spaceId: membership.spaceId,
+        name: metadata.name,
+        color: metadata.color,
+        role: membership.role,
+        alias: membership.alias,
+        dek,
+        epoch: record.dekEpoch
+      })
+      if (created) materialized++
+      else updated++
+    } catch (cause) {
+      // One unreadable Space must not block the rest of the account.
+      console.warn('[sharing] Could not materialise Space', membership.spaceId, cause)
+    }
+  }
+
+  // Access lost while the app was closed: keep the content, stop writing.
+  const memberSpaceIds = new Set(memberships.map((row) => row.spaceId))
+  for (const spaceId of await localSharedSpaceIds(ctx.database)) {
+    if (memberSpaceIds.has(spaceId)) continue
+    await markSpaceReadOnly(ctx.database, spaceId)
+    await clearSpaceShare(ctx.database, spaceId)
+  }
+
+  return { materialized, updated, skipped: false }
+}
+
+/**
+ * Adopts the Space the invitee just joined: the DEK was opened from the
+ * invitation envelope, `complete_join` already rejected a stale invitation, so
+ * the epoch on the server row is the one the DEK belongs to.
+ */
+export async function adoptJoinedSpace(
+  ctx: SharedSpacesContext,
+  input: {
+    spaceId: string
+    membershipId: string
+    alias: string
+    dek: CryptoKey
+    epoch: number
+  }
+): Promise<MaterializedSharedSpace> {
+  const record = await getSpaceMetadataRecord(ctx.client, input.spaceId)
+  const metadata = await openSpaceMetadata(
+    input.dek,
+    record.encryptedMetadata,
+    record.dekEpoch
+  )
+
+  const { space } = await writeLocalSpace(ctx, {
+    spaceId: input.spaceId,
+    name: metadata.name,
+    color: metadata.color,
+    role: 'member',
+    alias: input.alias,
+    dek: input.dek,
+    epoch: record.dekEpoch
+  })
+
+  return {
+    spaceId: space.id,
+    name: space.name,
+    color: space.color,
+    role: 'member',
+    membershipId: input.membershipId,
+    dekEpoch: record.dekEpoch
+  }
+}
+
+/**
+ * Leaves the Space on the server and freezes the local copy. The local Space,
+ * its v5 content and its v6 Documents are kept until the user deletes them.
+ */
+export async function leaveSharedSpace(
+  ctx: SharedSpacesContext,
+  input: { spaceId: string; membershipId: string }
+): Promise<void> {
+  await leaveSpace(ctx.client, input.membershipId)
+  await markSpaceReadOnly(ctx.database, input.spaceId)
+  await clearSpaceShare(ctx.database, input.spaceId)
+}

@@ -20,6 +20,7 @@ import type {
   SpaceShareRecord,
   SpaceSharingContext
 } from '../services/space-sharing'
+import { leaveSharedSpace } from '../services/shared-spaces'
 import { useDatabase } from './useDatabase'
 import { supabaseUserId } from '../utils/auth'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
@@ -46,6 +47,7 @@ export function useSpaceSharing() {
   const pastLinks = ref<SharingLinkView[]>([])
   const isOwner = ref(true)
   const space = ref<Context | null>(null)
+  const ownMembershipId = ref<string | null>(null)
 
   let context: SpaceSharingContext | null = null
   let share: SpaceShareRecord | null = null
@@ -95,6 +97,8 @@ export function useSpaceSharing() {
       activeLink.value = view.activeLink
       pastLinks.value = view.pastLinks
       isOwner.value = view.isOwner
+      ownMembershipId.value =
+        view.members.find((member) => member.isYou)?.membershipId ?? null
     } catch (cause) {
       console.error('[sharing] Failed to load Space sharing:', cause)
       error.value = mapError(cause)
@@ -193,6 +197,32 @@ export function useSpaceSharing() {
     }
   }
 
+  /**
+   * Leaves the Space and freezes the local copy. There is no membership left to
+   * load afterwards, so the dialog state is cleared instead of reloaded.
+   */
+  async function leave(): Promise<boolean> {
+    if (!context || !space.value || !ownMembershipId.value) return false
+    error.value = null
+    try {
+      await leaveSharedSpace(context, {
+        spaceId: space.value.id,
+        membershipId: ownMembershipId.value
+      })
+      members.value = []
+      requests.value = []
+      activeLink.value = null
+      pastLinks.value = []
+      isOwner.value = false
+      share = null
+      ownMembershipId.value = null
+      return true
+    } catch (cause) {
+      error.value = mapError(cause)
+      return false
+    }
+  }
+
   async function deleteSpace(): Promise<void> {
     if (!context || !share || !space.value) return
     error.value = null
@@ -223,6 +253,7 @@ export function useSpaceSharing() {
     removeMember,
     rotateKey,
     updateAlias,
+    leave,
     deleteSpace
   }
 }

@@ -275,7 +275,8 @@ begin
 
   begin
     perform public.remove_member(
-      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0003', 1, '[]'::jsonb);
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0003', 1, '[]'::jsonb,
+      'sealed-metadata');
     raise exception 'FAIL member removed another member';
   exception when others then
     if sqlerrm <> 'not_owner' then
@@ -286,7 +287,8 @@ begin
 
   begin
     perform public.rotate_space_key(
-      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 1, '[]'::jsonb);
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 1, '[]'::jsonb,
+      'sealed-metadata');
     raise exception 'FAIL member rotated the Space key';
   exception when others then
     if sqlerrm <> 'not_owner' then

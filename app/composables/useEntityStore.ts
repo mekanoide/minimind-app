@@ -132,6 +132,8 @@ export function useEntityStore<T extends EntityBase>(
    */
   async function add(fields: Partial<T>): Promise<T | null> {
     if (!contextsStore.currentContext) return null
+    // A read-only Space keeps its content readable but never accepts new items.
+    if (contextsStore.isCurrentContextReadOnly) return null
 
     const newItem = {
       ...fields,
@@ -160,6 +162,7 @@ export function useEntityStore<T extends EntityBase>(
    */
   async function update(updates: Partial<T & { id: string }>): Promise<void> {
     if (!updates.id) return
+    if (contextsStore.isCurrentContextReadOnly) return
     const id = updates.id
 
     const safeUpdates = options.beforeUpdate
@@ -231,6 +234,7 @@ export function useEntityStore<T extends EntityBase>(
     ids: string[],
     contextId: string
   ): Promise<void> {
+    if (contextsStore.spaceKind(contextId) === 'read_only') return
     for (const id of ids) {
       await update({ id, contextId } as unknown as Partial<T & { id: string }>)
     }

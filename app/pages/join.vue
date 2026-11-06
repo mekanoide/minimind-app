@@ -14,6 +14,7 @@ import {
   SharingError
 } from '../services/sharing'
 import { fingerprintHash, fingerprintWords } from '../utils/sharing-crypto'
+import { adoptJoinedSpace } from '../services/shared-spaces'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
 
@@ -59,6 +60,7 @@ const toast = useToast()
 const route = useRoute()
 const user = useSupabaseUser()
 const client = useSupabaseClient() as unknown as SharingSupabaseClient
+const database = useDatabase().db
 
 const isMock = computed(
   () => import.meta.dev && route.query.mock !== undefined
@@ -72,10 +74,14 @@ const requestId = ref<string | null>(null)
 const isRequesting = ref(false)
 const errorMessage = ref<string | null>(null)
 let pollTimer: ReturnType<typeof setInterval> | null = null
+/** Resolved in prepareIdentity; handleFinish needs it to wrap the joined DEK. */
+let wrappingKey: CryptoKey | null = null
 
-const completedSpace = computed(() =>
-  isMock.value ? MOCK_SPACE : t('join.space_fallback')
-)
+const completedSpaceName = ref('')
+const completedSpace = computed(() => {
+  if (isMock.value) return MOCK_SPACE
+  return completedSpaceName.value || t('join.space_fallback')
+})
 
 onMounted(initialize)
 onBeforeUnmount(clearPoll)
@@ -127,17 +133,18 @@ async function prepareIdentity(): Promise<boolean> {
     return false
   }
 
-  const wrappingKey = await loadPassphraseKey()
-  if (!wrappingKey) {
+  const key = await loadPassphraseKey()
+  if (!key) {
     state.value = 'locked'
     return false
   }
+  wrappingKey = key
 
   try {
     const resolved = await ensureSharingIdentity(
       client,
       userId,
-      wrappingKey
+      key
     )
     identity.value = resolved
     const hash = await fingerprintHash(resolved.publicKey)
@@ -225,22 +232,57 @@ async function handleFinish() {
 
   errorMessage.value = null
   try {
+    // The stored alias is the one the owner approved; `alias.value` can still
+    // hold the prefill after a reload.
+    const request = await getJoinRequest(client, requestId.value)
     const opened = await openJoinEnvelope(client, {
       requestId: requestId.value,
       invitationId: invitation.value.invitationId,
       token: invitation.value.token
     })
-    await completeJoin(client, {
+    const membershipId = await completeJoin(client, {
       requestId: requestId.value,
       dek: opened.dek,
       publicKey: identity.value.publicKey
     })
+    await materializeJoinedSpace(request, membershipId, opened)
     sessionStorage.removeItem(REQUEST_KEY)
     sessionStorage.removeItem(INTENT_KEY)
     clearPoll()
     state.value = 'completed'
   } catch {
     errorMessage.value = t('sharing.error')
+  }
+}
+
+/**
+ * Builds the local Space from the decrypted server metadata. A failure here
+ * does not fail the join: the membership exists and `bootstrapSharedSpaces`
+ * retries on the next app start.
+ */
+async function materializeJoinedSpace(
+  request: JoinRequestRow | null,
+  membershipId: string,
+  opened: { dek: CryptoKey; epoch: number }
+) {
+  const userId = supabaseUserId(user.value)
+  const key = wrappingKey
+  if (!request || !key || !userId) return
+
+  try {
+    const adopted = await adoptJoinedSpace(
+      { client, database, userId, wrappingKey: key },
+      {
+        spaceId: request.space_id,
+        membershipId,
+        alias: request.alias,
+        dek: opened.dek,
+        epoch: opened.epoch
+      }
+    )
+    completedSpaceName.value = adopted.name
+  } catch (cause) {
+    console.warn('[sharing] Could not materialise the joined Space:', cause)
   }
 }
 

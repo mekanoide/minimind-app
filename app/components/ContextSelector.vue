@@ -6,10 +6,12 @@ import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_CONTEXTS } from '../constants/contexts'
 
 const contextsStore = useContextsStore()
+const { openConfirmation } = useConfirmation()
 
 const { t } = useI18n()
 
 const shareSpaceName = ref('')
+const shareTarget = ref<Context | null>(null)
 const {
   isLoading: shareLoading,
   error: shareError,
@@ -27,6 +29,7 @@ const {
   removeMember,
   updateAlias,
   rotateKey,
+  leave,
   deleteSpace
 } = useSpaceSharing()
 
@@ -60,8 +63,34 @@ function handleAddNewContext() {
 
 async function openShare(context: Context) {
   shareSpaceName.value = context.name
+  shareTarget.value = context
   isShareOpen.value = true
   await openSharing(context)
+}
+
+/**
+ * Leaving drops the membership on the server and freezes the local copy. If
+ * the left Space was the current one, the user lands on the next Space.
+ */
+async function handleLeave() {
+  const target = shareTarget.value
+  if (!target) return
+
+  const confirmed = await openConfirmation({
+    title: t('sharing.members.leave_confirm', { space: target.name }),
+    description: t('sharing.members.leave_body'),
+    confirmMessage: t('sharing.members.leave')
+  })
+  if (!confirmed) return
+
+  const left = await leave()
+  if (!left) return
+  isShareOpen.value = false
+
+  if (contextsStore.currentContext?.id === target.id) {
+    const next = contextsStore.contexts.find((context) => context.id !== target.id)
+    if (next) await contextsStore.setCurrentContext(next)
+  }
 }
 
 async function handleShareDeleteSpace() {
@@ -127,5 +156,6 @@ async function handleShareDeleteSpace() {
     @revoke-link="revokeLink"
     @rotate-key="rotateKey"
     @delete-space="handleShareDeleteSpace"
+    @leave="handleLeave"
   />
 </template>

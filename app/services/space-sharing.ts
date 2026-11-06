@@ -3,7 +3,8 @@ import type { Space } from '../../types/v6'
 import type {
   SharingLinkView,
   SharingMemberView,
-  SharingRequestView
+  SharingRequestView,
+  SharingRole
 } from '../../types/sharing'
 import {
   SharingError,
@@ -17,6 +18,7 @@ import {
   listApprovedJoinRequests,
   listInvitations,
   listMembershipKeys,
+  listOwnMemberships,
   listPendingJoinRequests,
   listSpaceMembers,
   listSpaceMembersWithKeys,
@@ -28,6 +30,7 @@ import {
 } from './sharing'
 import type {
   InvitationRow,
+  OwnMembership,
   SharingIdentity,
   SharingSupabaseClient
 } from './sharing'
@@ -83,8 +86,81 @@ export type SpaceSharingView = {
   pastLinks: SharingLinkView[]
 }
 
+export const SPACE_SHARE_PREFIX = 'space_share:'
+export const SPACE_ROLE_PREFIX = 'space_role:'
+export const SPACE_READ_ONLY_PREFIX = 'space_read_only:'
+
 function shareKey(spaceId: string): string {
-  return `space_share:${spaceId}`
+  return `${SPACE_SHARE_PREFIX}${spaceId}`
+}
+
+/** Stores the caller's role for a Space (`owner` or `member`). */
+export async function saveSpaceRole(
+  database: MinimindDB,
+  spaceId: string,
+  role: SharingRole
+): Promise<void> {
+  const key = `${SPACE_ROLE_PREFIX}${spaceId}`
+  await database.preferences.put({ key, value: role }, key)
+}
+
+export async function clearSpaceRole(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await database.preferences.delete(`${SPACE_ROLE_PREFIX}${spaceId}`)
+}
+
+/** Marks a Space whose access is gone: readable, never written again. */
+export async function markSpaceReadOnly(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  const key = `${SPACE_READ_ONLY_PREFIX}${spaceId}`
+  await database.preferences.put({ key, value: '1' }, key)
+}
+
+export async function clearSpaceReadOnly(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await database.preferences.delete(`${SPACE_READ_ONLY_PREFIX}${spaceId}`)
+}
+
+/** Drops every sharing marker for a Space (share record, role, read-only). */
+export async function clearSpaceSharingState(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await Promise.all([
+    clearSpaceShare(database, spaceId),
+    clearSpaceRole(database, spaceId),
+    clearSpaceReadOnly(database, spaceId)
+  ])
+}
+
+/** Maps the sharing preference rows to the navigation state the UI reads. */
+export function parseSharingPreferences(
+  rows: Array<{ key: string; value: string }>
+): { roles: Record<string, SharingRole>; readOnly: Set<string> } {
+  const roles: Record<string, SharingRole> = {}
+  const readOnly = new Set<string>()
+
+  for (const row of rows) {
+    if (row.key.startsWith(SPACE_ROLE_PREFIX)) {
+      const spaceId = row.key.slice(SPACE_ROLE_PREFIX.length)
+      if (row.value === 'owner' || row.value === 'member') {
+        roles[spaceId] = row.value
+      }
+      continue
+    }
+    if (row.key.startsWith(SPACE_READ_ONLY_PREFIX)) {
+      const spaceId = row.key.slice(SPACE_READ_ONLY_PREFIX.length)
+      if (row.value === '1') readOnly.add(spaceId)
+    }
+  }
+
+  return { roles, readOnly }
 }
 
 export async function loadSpaceShare(
@@ -143,7 +219,8 @@ function localRecord(
  */
 async function recoverSpaceShare(
   ctx: SpaceSharingContext,
-  identity: SharingIdentity
+  identity: SharingIdentity,
+  ownMembership?: OwnMembership | null
 ): Promise<SpaceShareRecord | null> {
   try {
     const keys = await listMembershipKeys(ctx.client)
@@ -156,12 +233,15 @@ async function recoverSpaceShare(
       ownKey.wrapped_dek,
       identity.privateKey
     )
-    const members = await listSpaceMembers(ctx.client, ctx.space.id)
-    const owner = members.find((member) => member.role === 'owner')
+    const alias = ownMembership
+      ? ownMembership.alias
+      : (await listSpaceMembers(ctx.client, ctx.space.id)).find(
+          (member) => member.role === 'owner'
+        )?.alias ?? generateSpaceAlias()
     const share = localRecord(
       ctx.space.id,
       ctx.space.id,
-      owner?.alias ?? generateSpaceAlias(),
+      alias,
       ownKey.dek_epoch,
       await wrapSpaceDek(dek, ctx.wrappingKey)
     )
@@ -172,17 +252,41 @@ async function recoverSpaceShare(
   }
 }
 
-/** Publishes the Space on first use; later calls reuse the local record. */
-export async function ensureSpaceShared(
-  ctx: SpaceSharingContext
-): Promise<{ share: SpaceShareRecord; identity: SharingIdentity }> {
+/**
+ * Publishes the Space on first use; later calls reuse the local record.
+ *
+ * The caller's own memberships are read first: an owner whose local record is
+ * gone (new device, cleared preferences) must recover it instead of publishing
+ * a second Space. The local Space id is the remote id, so `create_space` would
+ * collide anyway.
+ */
+export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
+  share: SpaceShareRecord
+  identity: SharingIdentity
+  ownMembership: OwnMembership | null
+}> {
   const identity = await ensureSharingIdentity(
     ctx.client,
     ctx.userId,
     ctx.wrappingKey
   )
+  const ownMembership =
+    (await listOwnMemberships(ctx.client)).find(
+      (membership) => membership.spaceId === ctx.space.id
+    ) ?? null
+
+  if (ownMembership) {
+    await saveSpaceRole(ctx.database, ctx.space.id, ownMembership.role)
+    const existing = await loadSpaceShare(ctx.database, ctx.space.id)
+    if (existing) return { share: existing, identity, ownMembership }
+
+    const recovered = await recoverSpaceShare(ctx, identity, ownMembership)
+    if (recovered) return { share: recovered, identity, ownMembership }
+    throw new SharingError('space_not_published')
+  }
+
   const existing = await loadSpaceShare(ctx.database, ctx.space.id)
-  if (existing) return { share: existing, identity }
+  if (existing) return { share: existing, identity, ownMembership }
 
   const alias = generateSpaceAlias()
   const dek = await generateSpaceDek()
@@ -203,7 +307,10 @@ export async function ensureSpaceShared(
     })
   } catch (error) {
     const recovered = await recoverSpaceShare(ctx, identity)
-    if (recovered) return { share: recovered, identity }
+    if (recovered) {
+      await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+      return { share: recovered, identity, ownMembership: null }
+    }
     throw error
   }
 
@@ -215,7 +322,8 @@ export async function ensureSpaceShared(
     await wrapSpaceDek(dek, ctx.wrappingKey)
   )
   await saveSpaceShare(ctx.database, share)
-  return { share, identity }
+  await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+  return { share, identity, ownMembership: null }
 }
 
 function memberView(
@@ -226,7 +334,7 @@ function memberView(
     joined_at: string
     fingerprint_hash?: string
   },
-  isOwner: boolean
+  ownMembershipId: string | null
 ): SharingMemberView {
   return {
     membershipId: row.membership_id,
@@ -236,7 +344,7 @@ function memberView(
     fingerprint: row.fingerprint_hash
       ? fingerprintWords(row.fingerprint_hash).join(' ')
       : '',
-    isYou: isOwner && row.role === 'owner'
+    isYou: ownMembershipId !== null && row.membership_id === ownMembershipId
   }
 }
 
@@ -285,20 +393,21 @@ function linkView(
 export async function loadSpaceSharing(
   ctx: SpaceSharingContext
 ): Promise<SpaceSharingView> {
-  const { share } = await ensureSpaceShared(ctx)
+  const { share, ownMembership } = await ensureSpaceShared(ctx)
+  const ownMembershipId = ownMembership?.membershipId ?? null
   let isOwner = true
   let members: SharingMemberView[]
 
   try {
     const rows = await listSpaceMembersWithKeys(ctx.client, share.remoteId)
-    members = rows.map((row) => memberView(row, true))
+    members = rows.map((row) => memberView(row, ownMembershipId))
   } catch (error) {
     if (!(error instanceof SharingError) || error.code !== 'not_owner') {
       throw error
     }
     isOwner = false
     const rows = await listSpaceMembers(ctx.client, share.remoteId)
-    members = rows.map((row) => memberView(row, false))
+    members = rows.map((row) => memberView(row, ownMembershipId))
   }
 
   let requests: SharingRequestView[] = []
@@ -414,7 +523,8 @@ export async function removeShareMember(
   const { dek, epoch } = await removeMemberWithRotation(ctx.client, {
     membershipId,
     expectedEpoch: share.dekEpoch,
-    recipients
+    recipients,
+    metadata: { name: ctx.space.name, color: ctx.space.color }
   })
   const updated: SpaceShareRecord = {
     ...share,
@@ -439,7 +549,8 @@ export async function rotateShareKey(
   const { dek, epoch } = await rotateSpaceKeyWithNewDek(ctx.client, {
     spaceId: share.remoteId,
     expectedEpoch: share.dekEpoch,
-    recipients
+    recipients,
+    metadata: { name: ctx.space.name, color: ctx.space.color }
   })
   const updated: SpaceShareRecord = {
     ...share,
@@ -458,7 +569,7 @@ export async function deleteSharedSpace(
   share: SpaceShareRecord
 ): Promise<void> {
   await deleteSpace(ctx.client, share.remoteId)
-  await clearSpaceShare(ctx.database, share.spaceId)
+  await clearSpaceSharingState(ctx.database, share.spaceId)
 }
 
 export async function updateShareAlias(

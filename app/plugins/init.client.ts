@@ -1,5 +1,8 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
 import { activateAccountDatabase } from '../services/db'
+import { bootstrapSharedSpaces } from '../services/shared-spaces'
+import type { SharingSupabaseClient } from '../services/sharing'
+import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useAppStore } from '../stores/app'
 import { useContextsStore } from '../stores/contexts'
 /* import { useLabelsStore } from '../stores/labels' */
@@ -43,6 +46,29 @@ export default defineNuxtPlugin({
 
     /* Clean up the database */
     await purgeAllObsoleteItems()
+
+    /*
+     * Materialise the shared Spaces before the navigation reads them: a new
+     * device has memberships on the server and nothing local yet. A locked
+     * device has no wrapping key, so it skips here and retries after unlock
+     * (the auth page reloads).
+     */
+    const wrappingKey = userId ? await loadPassphraseKey() : null
+    if (userId && wrappingKey) {
+      try {
+        const { materialized } = await bootstrapSharedSpaces({
+          client: supabase as unknown as SharingSupabaseClient,
+          database: useDatabase().db,
+          userId,
+          wrappingKey
+        })
+        if (materialized > 0) {
+          console.info('[sharing] Materialised', materialized, 'shared Spaces')
+        }
+      } catch (cause) {
+        console.warn('[sharing] Failed to materialise shared Spaces:', cause)
+      }
+    }
 
     /* Initialize contexts */
     await contextsStore.initializeContexts()

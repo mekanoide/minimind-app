@@ -2,6 +2,7 @@
 import type { Context } from '../../types/content'
 
 const contextsStore = useContextsStore()
+const { openConfirmation } = useConfirmation()
 const isEditingContext = ref<boolean>(false)
 
 const { t } = useI18n()
@@ -14,29 +15,82 @@ const emit = defineEmits<{
   (e: 'share'): void
 }>()
 
-const menuItems = [
-  {
-    label: t('edit'),
-    icon: 'i-mingcute-pencil-line',
-    onClick: () => {
-      isEditingContext.value = true
-    }
-  },
-  {
-    label: t('share'),
+const kind = computed(() => contextsStore.spaceKind(context.id))
+
+const menuItems = computed(() => {
+  if (kind.value === 'read_only') {
+    return [
+      {
+        label: t('spaces.read_only.delete_local'),
+        icon: 'i-mingcute-delete-line',
+        onClick: async () => {
+          const confirmed = await openConfirmation({
+            title: t('spaces.read_only.delete_local'),
+            description: t('spaces.read_only.delete_local_confirm'),
+            confirmMessage: t('spaces.read_only.delete_local')
+          })
+          if (!confirmed) return
+          await contextsStore.deleteLocalCopy(context.id)
+        }
+      }
+    ]
+  }
+
+  const items: Array<{
+    label: string
+    icon: string
+    onClick: () => void
+  }> = []
+
+  // A member cannot rename or recolour: the metadata is sealed on the server.
+  if (kind.value === 'owner') {
+    items.push({
+      label: t('edit'),
+      icon: 'i-mingcute-pencil-line',
+      onClick: () => {
+        isEditingContext.value = true
+      }
+    })
+  }
+
+  items.push({
+    label: kind.value === 'member' ? t('sharing.tabs.members') : t('share'),
     icon: 'i-mingcute-share-2-line',
     onClick: () => {
       emit('share')
     }
-  },
-  {
-    label: t('delete'),
-    icon: 'i-mingcute-delete-line',
-    onClick: () => {
-      handleDeleteContext()
+  })
+
+  // A shared owner deletes through the ShareDialog danger section; members
+  // cannot delete the Space at all.
+  if (kind.value === 'owner' && !contextsStore.isSpaceShared(context.id)) {
+    items.push({
+      label: t('delete'),
+      icon: 'i-mingcute-delete-line',
+      onClick: () => {
+        void handleDeleteContext()
+      }
+    })
+  }
+
+  return items
+})
+
+const badge = computed(() => {
+  if (kind.value === 'read_only') {
+    return {
+      icon: 'i-mingcute-lock-line',
+      label: t('spaces.badge.read_only')
     }
   }
-]
+  if (kind.value === 'member') {
+    return {
+      icon: 'i-mingcute-share-2-line',
+      label: t('spaces.badge.member')
+    }
+  }
+  return null
+})
 
 async function handleDeleteContext() {
   await contextsStore.removeContext(context.id)
@@ -88,6 +142,13 @@ function handleFinishEditingContext() {
       >
         <span class="flex-1 truncate text-left">
           {{ context.name }}
+        </span>
+        <span
+          v-if="badge"
+          class="flex items-center gap-1 text-xs shrink-0 opacity-80"
+        >
+          <UIcon :name="badge.icon" size="16" />
+          {{ badge.label }}
         </span>
         <UIcon
           v-if="context.id === contextsStore.currentContext?.id"

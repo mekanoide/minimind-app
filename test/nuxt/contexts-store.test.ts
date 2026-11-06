@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
-vi.mock('dexie', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('dexie')>()
+vi.mock('dexie', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('dexie')
   return {
     ...actual,
     liveQuery: vi.fn(() => ({
@@ -10,8 +10,46 @@ vi.mock('dexie', async (importOriginal) => {
   }
 })
 
-vi.mock('../../app/composables/useDatabase', () => ({
-  useDatabase: () => ({
+const { dbOps, mockDb } = vi.hoisted(() => {
+  const table = () => ({
+    where: vi.fn(() => ({
+      equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) }))
+    }))
+  })
+  const mockDb = {
+    notes: table(),
+    tasks: table(),
+    lists: table(),
+    labels: table(),
+    entries: table(),
+    documents: table(),
+    space_labels: table(),
+    contexts: {
+      update: vi.fn().mockResolvedValue(1),
+      put: vi.fn().mockResolvedValue(undefined),
+      get: vi.fn().mockResolvedValue(undefined),
+      toArray: vi.fn().mockResolvedValue([])
+    },
+    spaces: {
+      update: vi.fn().mockResolvedValue(1),
+      put: vi.fn().mockResolvedValue(undefined),
+      toArray: vi.fn().mockResolvedValue([])
+    },
+    preferences: {
+      toArray: vi.fn().mockResolvedValue([]),
+      get: vi.fn().mockResolvedValue(undefined),
+      put: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined)
+    },
+    transaction: vi.fn(
+      async (
+        _mode: string,
+        _tables: unknown,
+        callback: () => Promise<unknown>
+      ) => callback()
+    )
+  }
+  const dbOps = {
     get: vi.fn().mockResolvedValue([]),
     getItems: vi.fn().mockResolvedValue([]),
     getItemsByContext: vi.fn().mockResolvedValue([]),
@@ -21,13 +59,13 @@ vi.mock('../../app/composables/useDatabase', () => ({
     deleteItem: vi.fn().mockResolvedValue(undefined),
     deleteContext: vi.fn().mockResolvedValue(undefined),
     getItemById: vi.fn().mockResolvedValue(null),
-    db: {
-      notes: { where: vi.fn(() => ({ equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) })) })) },
-      tasks: { where: vi.fn(() => ({ equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) })) })) },
-      lists: { where: vi.fn(() => ({ equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) })) })) },
-      labels: { where: vi.fn(() => ({ equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) })) })) }
-    }
-  })
+    db: mockDb
+  }
+  return { dbOps, mockDb }
+})
+
+vi.mock('../../app/composables/useDatabase', () => ({
+  useDatabase: () => dbOps
 }))
 
 import { useContextsStore } from '../../app/stores/contexts'
@@ -93,6 +131,67 @@ describe('useContextsStore', () => {
 
       expect(store.isSwitchingContexts).toBe(false)
       expect(store.pendingMove).toBeNull()
+    })
+  })
+
+  describe('sharing roles and read-only Spaces', () => {
+    it('reports the kind of each Space, read-only winning over member', () => {
+      const store = useContextsStore()
+      store.spaceRoles = { 'space-member': 'member', 'space-frozen': 'member' }
+      store.readOnlySpaceIds = new Set(['space-frozen'])
+
+      expect(store.spaceKind('space-local')).toBe('owner')
+      expect(store.spaceKind('space-member')).toBe('member')
+      expect(store.spaceKind('space-frozen')).toBe('read_only')
+    })
+
+    it('knows which Spaces are shared or read-only', () => {
+      const store = useContextsStore()
+      store.spaceRoles = { 'space-member': 'member' }
+      store.readOnlySpaceIds = new Set(['space-frozen'])
+
+      expect(store.isSpaceShared('space-member')).toBe(true)
+      expect(store.isSpaceShared('space-frozen')).toBe(true)
+      expect(store.isSpaceShared('space-local')).toBe(false)
+    })
+
+    it('flags the current Space as read-only', async () => {
+      const store = useContextsStore()
+      const frozen = makeContext({ id: 'space-frozen' })
+      store.contexts = [frozen]
+      store.readOnlySpaceIds = new Set(['space-frozen'])
+      await store.setCurrentContext(frozen)
+
+      expect(store.isCurrentContextReadOnly).toBe(true)
+    })
+
+    it("ignores a member's name and colour change but allows a soft delete", async () => {
+      const store = useContextsStore()
+      const member = makeContext({ id: 'space-member', name: 'Shared name' })
+      store.contexts = [member]
+      store.spaceRoles = { 'space-member': 'member' }
+      mockDb.contexts.update.mockClear()
+
+      await store.updateContext({ id: 'space-member', name: 'Renamed', color: '02' })
+
+      expect(store.contexts[0]?.name).toBe('Shared name')
+      expect(store.contexts[0]?.color).toBe('01')
+      const changes = mockDb.contexts.update.mock.calls[0]?.[1] as Record<string, unknown>
+      expect(changes.name).toBeUndefined()
+      expect(changes.color).toBeUndefined()
+
+      await store.updateContext({ id: 'space-member', deletedAt: 123 })
+
+      expect(store.contexts[0]?.deletedAt).toBe(123)
+    })
+
+    it('lets an owner rename their own Space', async () => {
+      const store = useContextsStore()
+      store.contexts = [makeContext({ id: 'space-local' })]
+
+      await store.updateContext({ id: 'space-local', name: 'Renamed' })
+
+      expect(store.contexts[0]?.name).toBe('Renamed')
     })
   })
 })

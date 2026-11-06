@@ -4,6 +4,12 @@ import {
   ensureSpaceShared,
   loadSpaceShare,
   loadSpaceSharing,
+  markSpaceReadOnly,
+  parseSharingPreferences,
+  clearSpaceReadOnly,
+  clearSpaceSharingState,
+  saveSpaceRole,
+  saveSpaceShare,
   rotateShareLink,
   approveShareRequest,
   rejectShareRequest,
@@ -11,6 +17,7 @@ import {
   rotateShareKey
 } from '../../app/services/space-sharing'
 import { getLocalDatabase } from '../../app/services/db'
+import { createSharingIdentity } from '../../app/services/sharing'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 import { makeWrappingKey } from '../helpers/sharingTestCrypto'
 import {
@@ -18,6 +25,9 @@ import {
   fingerprintHash,
   generateSpaceDek,
   generateX25519Keypair,
+  openSpaceMetadata,
+  sealSpaceMetadata,
+  unwrapSpaceDek,
   wrapDekForRecipient
 } from '../../app/utils/sharing-crypto'
 
@@ -154,9 +164,51 @@ describe('publish and local record', () => {
 describe('sharing view', () => {
   it('maps members, requests and the active link', async () => {
     const fake = new FakeSharingSupabase()
-    const ctx = await context(fake)
-    fake.rpcResults.set('create_space', SPACE.id)
+    const wrappingKey = await makeWrappingKey()
+    const identity = await createSharingIdentity(fake, wrappingKey)
+    const ctx = {
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      space: SPACE,
+      wrappingKey,
+      baseUrl: 'https://minimind.test'
+    }
     await seedMembers(fake)
+
+    // A returning owner: the server already has the Space, so the local record
+    // is recovered from the membership key instead of publishing again.
+    const dek = await generateSpaceDek()
+    fake.tables.set(
+      'membership_keys',
+      new Map([
+        [
+          'mk',
+          {
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            dek_epoch: 1,
+            wrapped_dek: await wrapDekForRecipient(dek, identity.publicKey),
+            algorithm: 'ECDH-HKDF-AES-KW'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          'm-owner',
+          {
+            id: 'm-owner',
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            role: 'owner',
+            alias: 'blue fox'
+          }
+        ]
+      ])
+    )
     fake.tables.set(
       'join_requests',
       new Map([
@@ -182,12 +234,20 @@ describe('sharing view', () => {
     )
 
     const first = await loadSpaceSharing(ctx)
+    expect(fake.rpcCalls.some((entry) => entry.fn === 'create_space')).toBe(
+      false
+    )
     expect(first.isOwner).toBe(true)
     expect(first.members).toHaveLength(2)
     expect(first.members[0]?.isYou).toBe(true)
+    expect(first.members[1]?.isYou).toBe(false)
     expect(first.members[0]?.fingerprint.split(' ')).toHaveLength(4)
     expect(first.requests).toHaveLength(1)
     expect(first.activeLink).toBeNull()
+    expect(await db.preferences.get(`space_role:${SPACE.id}`)).toEqual({
+      key: `space_role:${SPACE.id}`,
+      value: 'owner'
+    })
 
     const share = first.share
     const rotated = await rotateShareLink(ctx, share)
@@ -220,6 +280,101 @@ describe('sharing view', () => {
     expect(view.activeLink?.uses).toBe(1)
   })
 
+  it('marks its own row when the caller is a member, not the owner', async () => {
+    const fake = new FakeSharingSupabase()
+    const wrappingKey = await makeWrappingKey()
+    const identity = await createSharingIdentity(fake, wrappingKey)
+    const ctx = {
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      space: SPACE,
+      wrappingKey,
+      baseUrl: 'https://minimind.test'
+    }
+    const dek = await generateSpaceDek()
+    fake.tables.set(
+      'membership_keys',
+      new Map([
+        [
+          'mk',
+          {
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            dek_epoch: 2,
+            wrapped_dek: await wrapDekForRecipient(dek, identity.publicKey),
+            algorithm: 'ECDH-HKDF-AES-KW'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          'm-member',
+          {
+            id: 'm-member',
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            role: 'member',
+            alias: 'green owl'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'space_members',
+      new Map([
+        [
+          'sm',
+          {
+            membership_id: 'm-member',
+            space_id: SPACE.id,
+            alias: 'green owl',
+            role: 'member',
+            joined_at: '2026-11-02T10:00:00.000Z'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          'space',
+          {
+            id: SPACE.id,
+            dek_epoch: 2,
+            encrypted_metadata: await sealSpaceMetadata(
+              dek,
+              { name: 'Work', color: 'blue' },
+              2
+            )
+          }
+        ]
+      ])
+    )
+    fake.rpcErrors.set('list_space_members_with_keys', 'not_owner')
+
+    const view = await loadSpaceSharing(ctx)
+
+    expect(view.isOwner).toBe(false)
+    expect(view.members).toHaveLength(1)
+    expect(view.members[0]).toMatchObject({
+      membershipId: 'm-member',
+      alias: 'green owl',
+      isYou: true
+    })
+    // A member never sees fingerprints, and never mints a share link.
+    expect(view.members[0]?.fingerprint).toBe('')
+    expect(view.activeLink).toBeNull()
+    expect(await db.preferences.get(`space_role:${SPACE.id}`)).toEqual({
+      key: `space_role:${SPACE.id}`,
+      value: 'member'
+    })
+  })
+
   it('approves and rejects requests through the RPCs', async () => {
     const fake = new FakeSharingSupabase()
 
@@ -233,8 +388,41 @@ describe('sharing view', () => {
   })
 })
 
+describe('sharing preferences', () => {
+  it('round-trips roles and read-only markers and clears them together', async () => {
+    await saveSpaceRole(db, 'space-1', 'member')
+    await markSpaceReadOnly(db, 'space-1')
+    await saveSpaceShare(db, {
+      spaceId: 'space-1',
+      remoteId: 'space-1',
+      alias: 'green owl',
+      dekEpoch: 1,
+      wrappedDek: 'wrapped',
+      invitationId: null,
+      invitationToken: null,
+      createdAt: 1,
+      updatedAt: 1
+    })
+
+    const parsed = parseSharingPreferences(await db.preferences.toArray())
+    expect(parsed.roles).toEqual({ 'space-1': 'member' })
+    expect([...parsed.readOnly]).toEqual(['space-1'])
+
+    await clearSpaceReadOnly(db, 'space-1')
+    expect(
+      parseSharingPreferences(await db.preferences.toArray()).readOnly.size
+    ).toBe(0)
+
+    await clearSpaceSharingState(db, 'space-1')
+    const cleared = parseSharingPreferences(await db.preferences.toArray())
+    expect(cleared.roles).toEqual({})
+    expect(cleared.readOnly.size).toBe(0)
+    expect(await loadSpaceShare(db, 'space-1')).toBeNull()
+  })
+})
+
 describe('rotation', () => {
-  it('rotates the DEK when removing a member and when rotating the key', async () => {
+  it('rotates the DEK and reseals the name when removing a member and rotating the key', async () => {
     const fake = new FakeSharingSupabase()
     const ctx = await context(fake)
     fake.rpcResults.set('create_space', SPACE.id)
@@ -247,8 +435,31 @@ describe('rotation', () => {
     const removeCall = fake.rpcCalls.find((entry) => entry.fn === 'remove_member')
     expect(removeCall?.args?.p_expected_epoch).toBe(1)
 
+    // The resealed metadata must open with the new DEK and the new epoch, or a
+    // member who joins after the rotation sees an unreadable Space name.
+    const removeDek = await unwrapSpaceDek(afterRemove.wrappedDek, ctx.wrappingKey)
+    expect(
+      await openSpaceMetadata(
+        removeDek,
+        removeCall?.args?.p_encrypted_metadata as string,
+        2
+      )
+    ).toEqual({ name: SPACE.name, color: SPACE.color })
+
     const afterRotate = await rotateShareKey(ctx, afterRemove)
     expect(afterRotate.dekEpoch).toBe(3)
     expect(afterRotate.invitationId).toBeNull()
+
+    const rotateCall = fake.rpcCalls.find(
+      (entry) => entry.fn === 'rotate_space_key'
+    )
+    const rotateDek = await unwrapSpaceDek(afterRotate.wrappedDek, ctx.wrappingKey)
+    expect(
+      await openSpaceMetadata(
+        rotateDek,
+        rotateCall?.args?.p_encrypted_metadata as string,
+        3
+      )
+    ).toEqual({ name: SPACE.name, color: SPACE.color })
   })
 })

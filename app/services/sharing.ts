@@ -5,6 +5,7 @@ import {
   generateSpaceDek,
   openEnvelope,
   sealEnvelope,
+  sealSpaceMetadata,
   unwrapDekForRecipient,
   unwrapPrivateKeyWithWrappingKey,
   wrapDekForRecipient,
@@ -102,6 +103,21 @@ export type MembershipKey = {
   algorithm: string
 }
 
+/** The caller's own membership row, needed to mark "you" and to leave. */
+export type OwnMembership = {
+  membershipId: string
+  spaceId: string
+  role: 'owner' | 'member'
+  alias: string
+}
+
+/** The Space row needed to decrypt the name/colour locally. */
+export type SpaceMetadataRecord = {
+  id: string
+  encryptedMetadata: string
+  dekEpoch: number
+}
+
 export type JoinRequestRow = {
   id: string
   invitation_id: string
@@ -158,11 +174,18 @@ export type CreateInvitationInput = {
   expiresAt?: string
 }
 
+export type SpaceMetadata = {
+  name: string
+  color: string
+}
+
 export type RemoveMemberInput = {
   membershipId: string
   expectedEpoch: number
   newDek: CryptoKey
   recipients: DekRecipient[]
+  /** Resealed under the new DEK and epoch: the rotation invalidates the old seal. */
+  metadata: SpaceMetadata
 }
 
 export type RotateSpaceKeyInput = {
@@ -170,6 +193,8 @@ export type RotateSpaceKeyInput = {
   expectedEpoch: number
   newDek: CryptoKey
   recipients: DekRecipient[]
+  /** Resealed under the new DEK and epoch: the rotation invalidates the old seal. */
+  metadata: SpaceMetadata
 }
 
 export type DocumentUpdate = {
@@ -418,6 +443,51 @@ export async function listMembershipKeys(
   return data as MembershipKey[]
 }
 
+/**
+ * The caller's memberships across Spaces. `memberships_select_own` already
+ * restricts the rows to `auth.uid()`, so no user filter is needed.
+ */
+export async function listOwnMemberships(
+  client: SharingSupabaseClient
+): Promise<OwnMembership[]> {
+  const data = unwrap(
+    await client
+      .from('memberships')
+      .select('id, space_id, role, alias')
+  ) as Array<{
+    id: string
+    space_id: string
+    role: 'owner' | 'member'
+    alias: string
+  }>
+  return data.map((row) => ({
+    membershipId: row.id,
+    spaceId: row.space_id,
+    role: row.role,
+    alias: row.alias
+  }))
+}
+
+/** Reads the sealed Space metadata and the epoch that authenticates it. */
+export async function getSpaceMetadataRecord(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<SpaceMetadataRecord> {
+  const data = unwrap(
+    await client
+      .from('spaces')
+      .select('id, encrypted_metadata, dek_epoch')
+      .eq('id', spaceId)
+      .maybeSingle()
+  ) as { id: string; encrypted_metadata: string; dek_epoch: number } | null
+  if (!data) throw new SharingError('space_not_found')
+  return {
+    id: data.id,
+    encryptedMetadata: data.encrypted_metadata,
+    dekEpoch: data.dek_epoch
+  }
+}
+
 /** Loads the per-Space keyring: epoch -> DEK, for old and current writes. */
 export async function loadSpaceKeyring(
   client: SharingSupabaseClient,
@@ -654,8 +724,14 @@ export async function removeMember(
   input: RemoveMemberInput
 ): Promise<void> {
   let wraps: Array<{ membership_id: string; wrapped_dek: string }>
+  let encryptedMetadata: string
   try {
     wraps = await buildWraps(input.newDek, input.recipients)
+    encryptedMetadata = await sealSpaceMetadata(
+      input.newDek,
+      input.metadata,
+      input.expectedEpoch + 1
+    )
   } catch {
     throw new SharingError('dek_wrap_failed')
   }
@@ -663,7 +739,8 @@ export async function removeMember(
     await client.rpc('remove_member', {
       p_membership_id: input.membershipId,
       p_expected_epoch: input.expectedEpoch,
-      p_wraps: wraps
+      p_wraps: wraps,
+      p_encrypted_metadata: encryptedMetadata
     })
   )
 }
@@ -683,8 +760,14 @@ export async function rotateSpaceKey(
   input: RotateSpaceKeyInput
 ): Promise<void> {
   let wraps: Array<{ membership_id: string; wrapped_dek: string }>
+  let encryptedMetadata: string
   try {
     wraps = await buildWraps(input.newDek, input.recipients)
+    encryptedMetadata = await sealSpaceMetadata(
+      input.newDek,
+      input.metadata,
+      input.expectedEpoch + 1
+    )
   } catch {
     throw new SharingError('dek_wrap_failed')
   }
@@ -692,7 +775,8 @@ export async function rotateSpaceKey(
     await client.rpc('rotate_space_key', {
       p_space_id: input.spaceId,
       p_expected_epoch: input.expectedEpoch,
-      p_wraps: wraps
+      p_wraps: wraps,
+      p_encrypted_metadata: encryptedMetadata
     })
   )
 }

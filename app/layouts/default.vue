@@ -2,6 +2,7 @@
 const { isDesktop } = useDeviceType()
 const user = useSupabaseUser()
 const { maybeRedirect } = useSeedMigration()
+const contextsStore = useContextsStore()
 
 onMounted(() => {
   maybeRedirect()
@@ -19,6 +20,14 @@ watch(user, () => {
       <MobileHeader>
         <template #subheader><slot name="subheader" /></template>
       </MobileHeader>
+      <p
+        v-if="contextsStore.isCurrentContextReadOnly"
+        role="status"
+        class="flex items-center gap-2 px-4 py-2 text-sm bg-elevated/60 text-muted"
+      >
+        <UIcon name="i-mingcute-lock-line" size="16" />
+        {{ $t('spaces.read_only.banner') }}
+      </p>
       <main class="flex-1 px-4 pb-40 bg-default">
         <slot />
       </main>
@@ -38,6 +47,14 @@ watch(user, () => {
         <div class="sticky top-0 px-6 z-30 bg-default/60 backdrop-blur-xl">
           <slot name="subheader" />
         </div>
+        <p
+          v-if="contextsStore.isCurrentContextReadOnly"
+          role="status"
+          class="flex items-center gap-2 px-6 py-2 text-sm bg-elevated/60 text-muted"
+        >
+          <UIcon name="i-mingcute-lock-line" size="16" />
+          {{ $t('spaces.read_only.banner') }}
+        </p>
         <main class="p-6 bg-default">
           <slot />
         </main>
