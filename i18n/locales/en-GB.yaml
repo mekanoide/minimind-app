@@ -462,6 +462,7 @@ spaces:
     read_only: Read-only
   pending_requests: '{count} pending request(s)'
   pending_invitations: Pending invitation
+  move_shared_blocked: 'Content in a shared Space cannot move to another Space yet.'
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy

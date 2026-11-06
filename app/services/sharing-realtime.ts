@@ -60,6 +60,37 @@ export function watchJoinRequests(
 }
 
 /**
+ * Streams document changes for the Spaces the caller belongs to. RLS scopes the
+ * rows, so one channel covers every shared Space the account can read; the
+ * handler re-pulls instead of trusting the payload, because the ciphertext is
+ * useless without a pull of the matching update.
+ *
+ * Returns a function that removes the channel.
+ */
+export function watchSpaceDocuments(
+  client: SharingRealtimeClient,
+  onChange: (change: RealtimeChange) => void
+): () => void {
+  const channel = client
+    .channel('minimind-space-documents')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'documents' },
+      onChange
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'document_updates' },
+      onChange
+    )
+    .subscribe()
+
+  return () => {
+    client.removeChannel(channel)
+  }
+}
+
+/**
  * Pending requests per Space for the caller. RLS returns the caller's own
  * request and the rows of the Spaces it owns, so the caller must ignore Spaces
  * it does not own when rendering a badge.

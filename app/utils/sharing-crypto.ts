@@ -317,6 +317,57 @@ export async function openSpaceMetadata(
   }
 }
 
+const DOCUMENT_AAD = 'minimind-document-v1'
+
+/**
+ * Seals a document payload (metadata or body) with the Space DEK. The document
+ * id and the epoch are authenticated as associated data, so a blob cannot be
+ * replayed on another document or after a rotation.
+ */
+export async function sealDocumentContent(
+  dek: CryptoKey,
+  payload: unknown,
+  documentId: string,
+  epoch: number
+): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = await crypto.subtle.encrypt(
+    {
+      name: 'AES-GCM',
+      iv,
+      additionalData: new TextEncoder().encode(
+        `${DOCUMENT_AAD}:${documentId}:${epoch}`
+      )
+    },
+    dek,
+    new TextEncoder().encode(JSON.stringify(payload))
+  )
+  return `${arrayBufferToBase64(iv.buffer)}.${arrayBufferToBase64(ciphertext)}`
+}
+
+/** Opens a sealed document payload; throws when the AAD or the key is wrong. */
+export async function openDocumentContent<T>(
+  dek: CryptoKey,
+  sealed: string,
+  documentId: string,
+  epoch: number
+): Promise<T> {
+  const [ivB64, ciphertextB64] = sealed.split('.')
+  if (!ivB64 || !ciphertextB64) throw new Error('invalid_document_payload')
+  const plaintext = await crypto.subtle.decrypt(
+    {
+      name: 'AES-GCM',
+      iv: new Uint8Array(base64ToArrayBuffer(ivB64)),
+      additionalData: new TextEncoder().encode(
+        `${DOCUMENT_AAD}:${documentId}:${epoch}`
+      )
+    },
+    dek,
+    base64ToArrayBuffer(ciphertextB64)
+  )
+  return JSON.parse(new TextDecoder().decode(plaintext)) as T
+}
+
 /** Generates a two-word member alias (e.g. "blue owl"). */
 export function generateSpaceAlias(): string {
   const picks = crypto.getRandomValues(new Uint32Array(2))

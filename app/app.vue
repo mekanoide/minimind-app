@@ -12,19 +12,40 @@ const {
   start: startSharingRealtime,
   stop: stopSharingRealtime
 } = useSharingRealtime()
+const {
+  start: startContentSync,
+  stop: stopContentSync,
+  syncAll: syncSpaceContent
+} = useSpaceContentSync()
 
 // The pending-request badges live outside the dialog, so the subscription runs
 // with the shell: start when there is a session, drop it on logout.
 onMounted(() => {
-  if (user.value) startSharingRealtime()
+  if (user.value) {
+    startSharingRealtime()
+    startContentSync()
+  }
 })
 
 watch(user, (value) => {
-  if (value) startSharingRealtime()
-  else stopSharingRealtime()
+  if (value) {
+    startSharingRealtime()
+    startContentSync()
+  } else {
+    stopSharingRealtime()
+    stopContentSync()
+  }
 })
 
-onBeforeUnmount(stopSharingRealtime)
+// Reconnect after an offline edit: the pending markers are still behind.
+if (import.meta.client) {
+  window.addEventListener('online', () => void syncSpaceContent())
+}
+
+onBeforeUnmount(() => {
+  stopSharingRealtime()
+  stopContentSync()
+})
 
 const { isSyncing, isBootstrapping } = useSync()
 

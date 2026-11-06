@@ -1,0 +1,184 @@
+import { liveQuery } from 'dexie'
+import type { SharingRealtimeClient } from '../services/sharing-realtime'
+import { watchSpaceDocuments } from '../services/sharing-realtime'
+import { loadSpaceContentKeys, syncSpaceNotes } from '../services/space-content-sync'
+import type { SpaceContentResult } from '../services/space-content-sync'
+import {
+  listOwnMemberships,
+  unlockSharingIdentity
+} from '../services/sharing'
+import type { SharingSupabaseClient } from '../services/sharing'
+import { bootstrapSharedSpaces } from '../services/shared-spaces'
+import { loadSpaceShare } from '../services/space-sharing'
+import { loadPassphraseKey } from '../utils/passphrase-cache'
+import { supabaseUserId } from '../utils/auth'
+import { useContextsStore } from '../stores/contexts'
+import { useDatabase } from './useDatabase'
+
+/** Realtime is best effort; this keeps an idle device converging anyway. */
+const PERIODIC_SYNC_MS = 60_000
+
+/**
+ * Keeps the content of shared Spaces in step.
+ *
+ * Pull/push passes run when the shell starts, when a note changes locally (any
+ * page, any action), when the Space changes or connectivity returns, and when
+ * Realtime reports a document change. Each pass is per Space: the same Space
+ * DEK seals the metadata and the body, so a Space the account does not share
+ * never gets a network call.
+ */
+export function useSpaceContentSync() {
+  const supabase = useSupabaseClient()
+  const user = useSupabaseUser()
+  const database = useDatabase().db
+  const contextsStore = useContextsStore()
+
+  const client = supabase as unknown as SharingSupabaseClient
+  const realtime = supabase as unknown as SharingRealtimeClient
+
+  let stopRealtime: (() => void) | null = null
+  let stopNotesWatch: { unsubscribe: () => void } | null = null
+  let stopSpaceWatch: (() => void) | null = null
+  let syncTimer: ReturnType<typeof setTimeout> | null = null
+  let periodicTimer: ReturnType<typeof setInterval> | null = null
+  let isSyncing = false
+
+  function scheduleSync(): void {
+    if (syncTimer) return
+    syncTimer = setTimeout(() => {
+      syncTimer = null
+      void syncAll()
+    }, 800)
+  }
+
+  /** Every Space this device shares, whether owned or joined. */
+  async function sharedSpaceIds(): Promise<string[]> {
+    const rows = await database.preferences.toArray()
+    const ids = new Set<string>()
+    for (const row of rows) {
+      if (row.key.startsWith('space_role:')) {
+        ids.add(row.key.slice('space_role:'.length))
+      }
+    }
+    return [...ids]
+  }
+
+  async function syncSpace(
+    spaceId: string,
+    session: { userId: string; wrappingKey: CryptoKey; privateKey: CryptoKey }
+  ): Promise<SpaceContentResult | null> {
+    const share = await loadSpaceShare(database, spaceId)
+    if (!share) return null
+
+    let keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
+    if (!keys.keyring.has(keys.epoch)) {
+      // A rotation happened since this device last looked: refresh the share
+      // record and the keyring once, then retry. Only a rotation pays for it.
+      await bootstrapSharedSpaces({
+        client,
+        database,
+        userId: session.userId,
+        wrappingKey: session.wrappingKey
+      })
+      keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
+      if (!keys.keyring.has(keys.epoch)) {
+        console.warn('[sharing] No key for the current epoch of', spaceId)
+        return null
+      }
+    }
+
+    return syncSpaceNotes({
+      client,
+      database,
+      spaceId,
+      keyring: keys.keyring,
+      epoch: keys.epoch
+    })
+  }
+
+  /** One pass over every shared Space. Safe to call concurrently. */
+  async function syncAll(): Promise<void> {
+    if (isSyncing || !import.meta.client) return
+    const userId = supabaseUserId(user.value)
+    if (!userId) return
+    const wrappingKey = await loadPassphraseKey()
+    if (!wrappingKey) return
+
+    isSyncing = true
+    try {
+      const identity = await unlockSharingIdentity(
+        client,
+        userId,
+        wrappingKey
+      )
+      const spaceIds = await sharedSpaceIds()
+      if (spaceIds.length === 0) return
+
+      const memberships = new Set(
+        (await listOwnMemberships(client)).map((row) => row.spaceId)
+      )
+
+      for (const spaceId of spaceIds) {
+        // Access lost: the copy is read-only, there is nothing to sync.
+        if (!memberships.has(spaceId)) continue
+        try {
+          const result = await syncSpace(spaceId, {
+            userId,
+            wrappingKey,
+            privateKey: identity.privateKey
+          })
+          if (result && (result.pushed > 0 || result.applied > 0)) {
+            console.info(
+              `[sharing] Space ${spaceId}: pushed ${result.pushed}, applied ${result.applied}`
+            )
+          }
+        } catch (cause) {
+          console.warn('[sharing] Sync failed for Space', spaceId, cause)
+        }
+      }
+    } catch (cause) {
+      console.warn('[sharing] Could not sync Space content:', cause)
+    } finally {
+      isSyncing = false
+    }
+  }
+
+  function start(): void {
+    if (stopRealtime) return
+    void syncAll()
+
+    stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
+    // Any local write to a note (create, edit, delete, favourite) is a push
+    // candidate; the markers decide whether the server already has it.
+    stopNotesWatch = liveQuery(() => database.notes.toArray()).subscribe({
+      next: scheduleSync,
+      error: () => {}
+    })
+    // Switching Space is a natural refresh point, and the periodic pass covers
+    // a missing or dropped Realtime publication.
+    stopSpaceWatch = watch(
+      () => contextsStore.currentContext?.id,
+      () => scheduleSync()
+    )
+    periodicTimer = setInterval(() => void syncAll(), PERIODIC_SYNC_MS)
+  }
+
+  function stop(): void {
+    if (syncTimer) {
+      clearTimeout(syncTimer)
+      syncTimer = null
+    }
+    stopRealtime?.()
+    stopRealtime = null
+    stopNotesWatch?.unsubscribe()
+    stopNotesWatch = null
+    stopSpaceWatch?.()
+    stopSpaceWatch = null
+    if (periodicTimer) {
+      clearInterval(periodicTimer)
+      periodicTimer = null
+    }
+  }
+
+  return { start, stop, syncAll }
+}

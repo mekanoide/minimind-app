@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { Note } from '../../types/content'
 import type { SortByOption } from '../../types/sorting'
 import { useEntityStore } from '../composables/useEntityStore'
+import { notePreview } from '../utils/notes'
 
 export const useNotesStore = defineStore('notes', () => {
   /**
@@ -12,12 +13,7 @@ export const useNotesStore = defineStore('notes', () => {
    * @returns {string} A preview of the content string.
    */
   function createPreview(content: string | undefined): string {
-    if (!content) return ''
-    const safeContent = content.replace(/(<([^>]+)>)/gi, ' ')
-    const previewLength = 128
-    return `${safeContent.substring(0, previewLength)}${
-      safeContent.length > previewLength ? '...' : ''
-    }`
+    return notePreview(content)
   }
 
   const {

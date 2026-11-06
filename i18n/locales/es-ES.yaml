@@ -462,6 +462,7 @@ spaces:
     read_only: Solo lectura
   pending_requests: '{count} solicitud(es) pendiente(s)'
   pending_invitations: Invitación pendiente
+  move_shared_blocked: 'El contenido de un espacio compartido todavía no puede moverse a otro espacio.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local

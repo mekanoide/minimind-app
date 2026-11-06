@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vite-plus/test'
 import {
   listPendingJoinRequestCounts,
-  watchJoinRequests
+  watchJoinRequests,
+  watchSpaceDocuments
 } from '../../app/services/sharing-realtime'
 import type {
   RealtimeChange,
@@ -94,6 +95,24 @@ describe('watchJoinRequests', () => {
     const stop = watchJoinRequests(client, () => {})
     stop()
 
+    expect(client.channels[0]?.removed).toBe(true)
+  })
+})
+
+describe('watchSpaceDocuments', () => {
+  it('subscribes to the document tables with one channel', () => {
+    const client = new FakeRealtimeClient()
+
+    const stop = watchSpaceDocuments(client, () => {})
+
+    expect(client.channels).toHaveLength(1)
+    expect(client.channels[0]?.name).toBe('minimind-space-documents')
+    expect(client.channels[0]?.filters).toEqual([
+      { event: '*', table: 'documents' },
+      { event: '*', table: 'document_updates' }
+    ])
+
+    stop()
     expect(client.channels[0]?.removed).toBe(true)
   })
 })

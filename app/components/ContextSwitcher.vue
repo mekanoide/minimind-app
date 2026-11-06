@@ -25,6 +25,19 @@ async function handleSelectContext(context: Context) {
   const pending = contextsStore.pendingMove
   if (!pending) return
 
+  // Content of a shared Space lives in the Space's server copy; moving it to
+  // another Space would have to recreate the document there, which the sync
+  // does not support yet.
+  const source = contextsStore.currentContext?.id ?? ''
+  if (contextsStore.isSpaceShared(context.id) || contextsStore.isSpaceShared(source)) {
+    toast.add({
+      title: t('spaces.move_shared_blocked'),
+      icon: 'i-mingcute-alert-line'
+    })
+    contextsStore.clearPendingMove()
+    return
+  }
+
   contextsStore.isSwitchingContexts = false
 
   const confirmed = await openConfirmation({
