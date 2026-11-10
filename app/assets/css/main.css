@@ -26,6 +26,7 @@
 }
 
 @theme {
+  --font-sans: 'Atkinson Hyperlegible', sans-serif;
   --font-mono: 'Commit Mono', monospace;
   --shadow-lg:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
@@ -84,117 +85,122 @@ html {
 }
 
 :is(.tiptap) {
-  & .is-editor-empty:first-child::before {
+  .is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     @apply text-neutral-500 absolute;
   }
-  & * {
+  * {
     @apply break-words whitespace-pre-wrap;
   }
-  & :is(h1, h2, h3, h4) {
-    @apply font-bold mb-2 mt-8;
+
+  & :is(h1, h2, h3, h4, p, li, table, blockquote) {
+    margin-block-start: 2em;
   }
-  & h1 {
+
+  & :is(h1, h2, h3, h4) {
+    @apply font-bold;
+  }
+  h1 {
     @apply text-4xl;
   }
 
-  & h2 {
-    @apply text-2xl;
+  h2 {
+    @apply text-3xl;
   }
 
-  & .is-editor-empty:first-child::before {
+  .is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     @apply text-neutral-500 absolute pointer-events-none;
   }
 
-  & h3 {
-    @apply text-xl;
+  h3 {
+    @apply text-2xl;
   }
 
-  & h4 {
-    @apply text-base font-bold;
+  h4 {
+    @apply text-xl font-bold;
   }
 
-  & > *:not(h1, h2, h3, h4) {
-    @apply mb-4;
+  *:not(h1, h2, h3, h4) {
+    line-height: 1.5;
   }
 
-  & ul,
+  ul,
   ol {
     @apply pl-10;
   }
-  & ul {
+  ul {
     @apply list-disc;
   }
 
-  & ul[data-type='taskList'] {
+  ul[data-type='taskList'] {
     @apply list-none pl-0;
   }
 
-  & ul[data-type='taskList'] > li {
+  ul[data-type='taskList'] > li {
     @apply flex items-start gap-2;
   }
 
-  & ul[data-type='taskList'] > li > label {
+  ul[data-type='taskList'] > li > label {
     @apply select-none;
   }
 
-  & li > ul {
+  li > ul {
     list-style-type: circle;
   }
 
-  & ol {
+  ol {
     @apply list-decimal;
   }
 
-  & li {
+  li {
     @apply my-4;
   }
 
-  & a {
+  a {
     @apply text-primary;
   }
 
-  & a:hover {
+  a:hover {
     @apply underline cursor-pointer;
   }
 
-  & blockquote {
+  blockquote {
     @apply border-l-4 border-neutral-300 pl-4 dark:border-neutral-700 italic;
   }
 
-  & hr {
+  hr {
     @apply border-neutral-300 dark:border-neutral-700 my-6;
   }
 
-  & pre {
+  pre {
     @apply p-4 rounded-3xl bg-neutral-800 dark:bg-neutral-700/30 text-neutral-300;
   }
 
-  & pre span {
+  pre span {
     white-space: pre-wrap;
   }
 
-  & code {
+  code {
     font-variant-ligatures: common-ligatures;
     white-space: pre-wrap;
   }
 
-  & input[type='checkbox'] {
+  input[type='checkbox'] {
     @apply mr-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-3xl ring-0;
   }
 
-  & input[type='checkbox']:checked {
+  input[type='checkbox']:checked {
     @apply bg-primary text-inverted relative;
   }
 
   /* Code styling */
-  & .hljs-comment,
+  .hljs-comment,
   .hljs-quote {
     @apply text-neutral-500;
   }
 
-  & .hljs-variable,
+  .hljs-variable,
   .hljs-template-variable,
   .hljs-attribute,
   .hljs-tag,
@@ -207,7 +213,7 @@ html {
     color: #f98181;
   }
 
-  & .hljs-number,
+  .hljs-number,
   .hljs-meta,
   .hljs-built_in,
   .hljs-builtin-name,
@@ -217,27 +223,27 @@ html {
     @apply text-yellow-300;
   }
 
-  & .hljs-string,
+  .hljs-string,
   .hljs-symbol,
   .hljs-bullet {
     @apply text-orange-300;
   }
 
-  & .hljs-title,
+  .hljs-title,
   .hljs-section {
     color: #faf594;
   }
 
-  & .hljs-keyword,
+  .hljs-keyword,
   .hljs-selector-tag {
     color: #70cff8;
   }
 
-  & .hljs-emphasis {
+  .hljs-emphasis {
     font-style: italic;
   }
 
-  & .hljs-strong {
+  .hljs-strong {
     font-weight: 700;
   }
 }
@@ -248,6 +254,44 @@ html {
 
 .search-highlight--current {
   @apply bg-primary text-inverted rounded-md;
+}
+
+/* Grip that reorders the list item under the pointer (see ListReorder.ts). */
+.list-drag-handle {
+  @apply flex items-center justify-center w-4 h-6 rounded-md text-muted cursor-grab select-none touch-none;
+  z-index: 10;
+}
+
+/* Bridges the gap between the grip and the item, so reaching for it never
+   crosses a stretch where the pointer is outside the editor. */
+.list-drag-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 12px;
+}
+
+.list-drag-handle:hover,
+.list-drag-handle[data-dragging='true'] {
+  @apply bg-elevated text-default;
+}
+
+.list-drag-handle[data-dragging='true'] {
+  @apply cursor-grabbing;
+}
+
+.list-drag-handle svg {
+  fill: currentColor;
+}
+
+/* Insertion line shown while a list item is dragged. */
+.list-drop-line {
+  @apply pointer-events-none rounded-full bg-primary;
+  position: fixed;
+  z-index: 10;
+  height: 2px;
 }
 
 /**

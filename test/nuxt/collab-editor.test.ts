@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
+import type { App } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { createPinia, setActivePinia } from 'pinia'
 import * as Y from 'yjs'
 import { XmlElement, XmlText } from 'yjs'
+import type { Doc } from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
 import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
 import {
@@ -11,12 +14,35 @@ import {
 
 const tick = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/**
+ * `mountSuspended` mounts the component without the Nuxt app plugins and
+ * without an active Pinia, while the editor tree reads the search store and
+ * localises its toolbar. Install both here.
+ */
+const i18nStub = {
+  install(app: App) {
+    app.config.globalProperties.$t = (key: string) => key
+  }
+}
+
+function mountCollabEditor(props: {
+  collab: { doc: Doc; field?: string; awareness?: Awareness | null }
+  seedMarkdown?: string
+}) {
+  setActivePinia(createPinia())
+  return mountSuspended(MarkdownEditor, {
+    props,
+    global: { plugins: [i18nStub] }
+  })
+}
+
 describe('MarkdownEditor bound to a Y.Doc', () => {
   it('seeds an empty collaborative document from Markdown', async () => {
     const doc = createDocumentDoc()
 
-    const wrapper = await mountSuspended(MarkdownEditor, {
-      props: { collab: { doc }, seedMarkdown: '# Hi there' }
+    const wrapper = await mountCollabEditor({
+      collab: { doc },
+      seedMarkdown: '# Hi there'
     })
     await tick()
 
@@ -36,8 +62,9 @@ describe('MarkdownEditor bound to a Y.Doc', () => {
     paragraph.insert(0, [text])
     doc.getXmlFragment('body').insert(0, [paragraph])
 
-    const wrapper = await mountSuspended(MarkdownEditor, {
-      props: { collab: { doc }, seedMarkdown: 'stale markdown' }
+    const wrapper = await mountCollabEditor({
+      collab: { doc },
+      seedMarkdown: 'stale markdown'
     })
     await tick()
 
@@ -56,11 +83,9 @@ describe('MarkdownEditor with presence', () => {
     const awareness = new Awareness(doc)
     awareness.setLocalStateField('user', { name: 'blue fox', color: 'red' })
 
-    const wrapper = await mountSuspended(MarkdownEditor, {
-      props: {
-        collab: { doc, awareness },
-        seedMarkdown: '# With presence'
-      }
+    const wrapper = await mountCollabEditor({
+      collab: { doc, awareness },
+      seedMarkdown: '# With presence'
     })
     await tick()
 
@@ -109,8 +134,9 @@ describe('presence carets', () => {
     const awareness = new Awareness(doc)
     awareness.setLocalStateField('user', { name: 'blue fox', color: '#2563eb' })
 
-    const wrapper = await mountSuspended(MarkdownEditor, {
-      props: { collab: { doc, awareness }, seedMarkdown: '# Title text' }
+    const wrapper = await mountCollabEditor({
+      collab: { doc, awareness },
+      seedMarkdown: '# Title text'
     })
     await tick()
 
@@ -138,8 +164,9 @@ describe('presence carets', () => {
     const awareness = new Awareness(doc)
     awareness.setLocalStateField('user', { name: 'blue fox', color: '#2563eb' })
 
-    const wrapper = await mountSuspended(MarkdownEditor, {
-      props: { collab: { doc, awareness }, seedMarkdown: '# Title text' }
+    const wrapper = await mountCollabEditor({
+      collab: { doc, awareness },
+      seedMarkdown: '# Title text'
     })
     await tick()
 

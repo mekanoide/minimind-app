@@ -3,7 +3,7 @@ import { useEditor, EditorContent } from '@tiptap/vue-3'
 import type { Storage } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
-import { Markdown } from 'tiptap-markdown'
+import { Markdown } from '@tiptap/markdown'
 import { CustomCodeBlock } from '../utils/editor/extensions/CustomCodeBlock'
 import Typography from '@tiptap/extension-typography'
 import Link from '@tiptap/extension-link'
@@ -16,7 +16,9 @@ import html from 'highlight.js/lib/languages/xml'
 import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
-import markdownit from 'markdown-it'
+import { ListReorder } from '../utils/editor/extensions/ListReorder'
+import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
+import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
@@ -58,47 +60,12 @@ lowlight.register('ts', ts)
 lowlight.register('css', css)
 lowlight.register('python', python)
 
-const mdParser = markdownit({ html: true, linkify: true, breaks: false })
-
-const withoutNewLine =
-  (renderer: any) =>
-  (...args: any[]) => {
-    const rendered = renderer(...args)
-    if (rendered === '\n') return rendered
-    if (rendered[rendered.length - 1] === '\n') return rendered.slice(0, -1)
-    return rendered
-  }
-
-mdParser.renderer.rules.hardbreak = withoutNewLine(
-  mdParser.renderer.rules.hardbreak
-)
-mdParser.renderer.rules.softbreak = withoutNewLine(
-  mdParser.renderer.rules.softbreak
-)
-mdParser.renderer.rules.fence = withoutNewLine(mdParser.renderer.rules.fence)
-mdParser.renderer.rules.code_block = withoutNewLine(
-  mdParser.renderer.rules.code_block
-)
-mdParser.renderer.renderToken = withoutNewLine(
-  mdParser.renderer.renderToken.bind(mdParser.renderer)
-)
-
-interface Markdown {
-  getMarkdown: (options?: {
-    hardLineBreaks?: boolean
-    breaks?: boolean
-    trailingBreak?: boolean
-    transformNewlines?: boolean
-  }) => string
-}
-
 interface SearchHighlightStorage {
   matchCount: number
   matchPositions: Array<{ from: number; to: number }>
 }
 
 interface CustomStorage extends Storage {
-  markdown: Markdown
   searchHighlight: SearchHighlightStorage
 }
 
@@ -107,10 +74,17 @@ const isCollaborative = computed(() => props.collab?.doc != null)
 const editor = useEditor({
   // With collaboration the content comes from the Y.Doc; passing Markdown here
   // would insert a second copy of the body on merge.
-  content: isCollaborative.value ? undefined : content.value,
+  content: isCollaborative.value ? undefined : (content.value ?? ''),
+  // `@tiptap/markdown` owns the string → JSON conversion. It must be absent
+  // while collaborating: the extension throws when `contentType: 'markdown'`
+  // is combined with a non-string content.
+  ...(isCollaborative.value ? {} : { contentType: 'markdown' as const }),
   extensions: [
     StarterKit.configure({
       codeBlock: false,
+      // The configured Link below is the only link extension: two of them share
+      // the name `link` and Tiptap warns about the duplicate.
+      link: false,
       // Collaboration brings its own history.
       undoRedo: isCollaborative.value ? false : { depth: 100 }
     }),
@@ -120,10 +94,8 @@ const editor = useEditor({
       enableTabIndentation: true,
       tabSize: 2
     }),
-    Markdown.configure({
-      transformPastedText: true,
-      transformCopiedText: true
-    }),
+    Markdown,
+    MarkdownClipboard,
     Link.configure({
       openOnClick: true,
       autolink: true,
@@ -131,6 +103,7 @@ const editor = useEditor({
     }),
     TabExtension,
     SearchHighlight,
+    ListReorder,
     CharacterCount,
     Typography,
     TaskList,
@@ -172,30 +145,70 @@ const editor = useEditor({
       class: 'prose h-full focus:outline-none'
     },
     handlePaste: (view, event) => {
-      if (!event.clipboardData) return false
+      const clipboard = event.clipboardData
+      if (!clipboard) return false
       if (event.shiftKey) return false
-      const vscode = event.clipboardData.getData('vscode-editor-data')
-      if (!vscode) return false
+      if (Array.from(clipboard.types).includes('Files')) return false
+      // Inside a code block the paste is source text, not Markdown.
+      if (view.state.selection.$from.parent.type.spec.code) return false
 
-      const text = event.clipboardData.getData('text/plain')
-      if (!text) return false
+      const text = clipboard.getData('text/plain')
+      if (!text || !text.trim()) return false
 
-      const renderedHTML = mdParser.render(text)
-      const dom = document.createElement('div')
-      dom.innerHTML = renderedHTML
-      const parsedSlice = DOMParser.fromSchema(view.state.schema).parseSlice(
-        dom,
-        { preserveWhitespace: true }
-      )
+      const activeEditor = editor.value
+      const markdown = activeEditor?.markdown
+      if (!activeEditor || !markdown) return false
 
-      view.dispatch(
-        view.state.tr
-          .replaceSelection(parsedSlice)
-          .scrollIntoView()
-          .setMeta('paste', true)
-          .setMeta('uiEvent', 'paste')
-      )
-      return true
+      const before = view.state.doc
+      /**
+       * Report the paste as handled only when it changed the document. A command
+       * that cannot apply where the caret sits must fall through to ProseMirror,
+       * otherwise the paste is swallowed and nothing happens.
+       */
+      const handled = (): boolean => !view.state.doc.eq(before)
+
+      const vscode = clipboard.getData('vscode-editor-data')
+      const html = clipboard.getData('text/html')
+
+      try {
+        // Rich HTML (docs, web pages, word processors) keeps its formatting: parse
+        // it and insert it block-aware, so the first heading/list is not flattened
+        // into the paragraph at the cursor. ProseMirror slices (a copy from this or
+        // another Tiptap editor) carry their exact open boundaries: leave those to
+        // ProseMirror.
+        if (!vscode && htmlCarriesMarkdownStyles(html)) {
+          if (html.includes('data-pm-slice')) return false
+          const dom = document.createElement('div')
+          dom.innerHTML = html
+          const content = DOMParser.fromSchema(
+            view.state.schema
+          ).parseSlice(dom, { preserveWhitespace: false }).content
+          if (content.childCount === 0) return false
+          const child = content.firstChild
+          const single =
+            content.childCount === 1 && child?.type.name === 'paragraph'
+          activeEditor.commands.insertContent(
+            single && child ? child.content.toJSON() : content.toJSON()
+          )
+          return handled()
+        }
+
+        // VSCode (or plain text): parse the clipboard as Markdown.
+        const nodes = markdown.parse(text).content ?? []
+        if (nodes.length === 0) return false
+        if (nodes.length === 1 && nodes[0]?.type === 'paragraph') {
+          const inline = nodes[0].content ?? []
+          if (inline.length === 0) return false
+          activeEditor.commands.insertContent(inline)
+        } else {
+          activeEditor.commands.insertContent(nodes)
+        }
+        return handled()
+      } catch {
+        // A node type the schema does not know, or a slice that cannot fit the
+        // caret: let ProseMirror handle the paste instead of losing it.
+        return false
+      }
     }
   },
   onCreate: ({ editor }) => {
@@ -207,13 +220,17 @@ const editor = useEditor({
       props.seedMarkdown &&
       !hasBodyContent(props.collab.doc)
     ) {
-      editor.commands.setContent(props.seedMarkdown)
+      editor.commands.setContent(props.seedMarkdown, {
+        contentType: 'markdown'
+      })
     }
     editor.commands.focus('start')
   },
   onUpdate: ({ editor }) => {
-    const markdown = (editor.storage as CustomStorage).markdown.getMarkdown({})
-    content.value = markdown
+    // No trimming: `getMarkdown()` spells a leading or trailing empty
+    // paragraph as leading or trailing line breaks, and cutting them would
+    // lose the blank line the user just typed.
+    content.value = editor.getMarkdown()
   }
 })
 
@@ -222,11 +239,10 @@ watch(content, (newValue) => {
   // The Y.Doc is the source of truth while collaborating; writing the model
   // back into the editor would duplicate remote edits.
   if (isCollaborative.value) return
-  const currentMarkdown = (
-    editor.value.storage as CustomStorage
-  ).markdown.getMarkdown({})
-  if (newValue !== currentMarkdown) {
-    editor.value.commands.setContent(newValue || '')
+  if (newValue !== editor.value.getMarkdown()) {
+    editor.value.commands.setContent(newValue ?? '', {
+      contentType: 'markdown'
+    })
   }
 })
 

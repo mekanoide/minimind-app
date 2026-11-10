@@ -98,6 +98,7 @@ export default defineNuxtConfig({
         '@tiptap/extension-link',
         '@tiptap/extension-list',
         '@tiptap/extension-typography',
+        '@tiptap/markdown',
         '@tiptap/pm/model',
         '@tiptap/pm/state',
         '@tiptap/pm/view',
@@ -112,7 +113,6 @@ export default defineNuxtConfig({
         'lowlight',
         'markdown-it',
         'marked',
-        'tiptap-markdown',
         'vue-draggable-plus'
       ],
       exclude: []
