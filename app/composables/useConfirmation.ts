@@ -38,6 +38,12 @@ export default function useConfirmation() {
   }
 
   function cancelConfirmation() {
+    // Resolve before closing: callers `await openConfirmation()` and branch on
+    // the answer, so a dismissal through the close button or the overlay has to
+    // settle the promise, not leave it pending.
+    if (resolveCallback.value) {
+      resolveCallback.value(false)
+    }
     closeConfirmation()
   }
 

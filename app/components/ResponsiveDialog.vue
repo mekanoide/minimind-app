@@ -4,38 +4,45 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
-const { title, dismissible } = defineProps<{
-  title?: string
-  dismissible?: boolean
-}>()
+/* Not destructured: the dialog stays mounted while `title` arrives later (a
+   confirmation opened from anywhere in the app), and a destructured prop is a
+   snapshot, so the header would stay empty. `dismissible` also defaults to true
+   — an optional boolean prop without a default is cast to `false`, which had
+   silently made every dialog ignore clicks on the overlay and Escape. */
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    dismissible?: boolean
+  }>(),
+  { dismissible: true }
+)
 
 const open = defineModel<boolean>()
 
 function handleClose() {
   open.value = false
 }
-
-/* const componentType = computed(() => {
-  return isDesktop.value ? UModal : UDrawer
-}) */
 </script>
 
 <template>
-  <UModal v-if="isDesktop" v-model:open="open" :dismissible="dismissible">
-    <template #content>
-      <div class="p-4">
-        <h2 v-if="title" class="text-lg font-bold mb-4">
-          {{ title }}
-        </h2>
-        <slot />
-      </div>
+  <!-- `#body`, not `#content`: overriding the content slot would drop the
+       header Nuxt UI renders the close button into. `close` follows
+       `dismissible`, so a blocking dialog offers no way out. -->
+  <UModal
+    v-if="isDesktop"
+    v-model:open="open"
+    :title="props.title"
+    :dismissible="props.dismissible"
+    :close="props.dismissible"
+  >
+    <template #body>
+      <slot />
     </template>
   </UModal>
   <StickyContainer
     v-else-if="!isDesktop && open"
-    v-model:open="open"
-    side="bottom"
-    :dismissible="dismissible"
+    :title="props.title"
+    :dismissible="props.dismissible"
     @close="handleClose"
   >
     <slot />

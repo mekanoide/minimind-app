@@ -4,6 +4,11 @@ export default defineAppConfig({
       primary: 'var(--primary)',
       neutral: 'neutral'
     },
+    icons: {
+      // Only mingcute is installed; Nuxt UI's default is `i-lucide-x`, which
+      // renders an empty button everywhere a dialog builds its own close.
+      close: 'i-mingcute-close-line'
+    },
     badge: {
       slots: {
         base: 'text-xs px-2 py-1 gap-1 rounded-3xl',
