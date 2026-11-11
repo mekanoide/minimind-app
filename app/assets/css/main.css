@@ -142,6 +142,12 @@ html {
     & > li > label {
       @apply select-none;
     }
+    /* The item's content is a flex item, so without a grow it shrinks to the
+       width of its text — and an empty item collapses to 0px, which leaves the
+       caret with no box to paint in after Enter. */
+    & > li > div {
+      @apply flex-1 min-w-0;
+    }
     & > li > label > input {
       @apply relative w-5 h-5 rounded-md appearance-none ring-1 ring-default bg-transparent;
     }
