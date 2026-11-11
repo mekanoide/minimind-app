@@ -93,7 +93,7 @@ html {
     @apply break-words whitespace-pre-wrap;
   }
 
-  & :is(h1, h2, h3, h4, p, li, table, blockquote) {
+  & > * + * {
     margin-block-start: 2em;
   }
 
@@ -134,16 +134,29 @@ html {
   }
 
   ul[data-type='taskList'] {
+    --task-check-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E");
     @apply list-none pl-0;
+    & > li {
+      @apply flex items-start gap-2;
+    }
+    & > li > label {
+      @apply select-none;
+    }
+    & > li > label > input {
+      @apply relative w-5 h-5 rounded-md appearance-none ring-1 ring-default bg-transparent;
+    }
+    & > li > label > input:checked {
+      @apply bg-primary ring-primary text-inverted;
+    }
+    & > li > label > input:checked::after {
+      content: '';
+      @apply absolute inset-0 bg-current;
+      -webkit-mask: var(--task-check-icon) center / 90% no-repeat;
+      mask: var(--task-check-icon) center / 90% no-repeat;
+    }
   }
 
-  ul[data-type='taskList'] > li {
-    @apply flex items-start gap-2;
-  }
 
-  ul[data-type='taskList'] > li > label {
-    @apply select-none;
-  }
 
   li > ul {
     list-style-type: circle;
