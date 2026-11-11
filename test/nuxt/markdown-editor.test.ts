@@ -97,21 +97,6 @@ describe('Markdown projection of empty paragraphs', () => {
   })
 })
 
-describe('list reordering grip', () => {
-  it('mounts a single grip beside the editor, hidden until hover', async () => {
-    const wrapper = await mountEditor('- uno\n- dos')
-    await tick()
-
-    const grips = document.querySelectorAll('.list-drag-handle')
-    expect(grips).toHaveLength(1)
-    expect((grips[0] as HTMLElement).style.visibility).toBe('hidden')
-
-    wrapper.unmount()
-    // The grip follows the editor lifetime.
-    expect(document.querySelector('.list-drag-handle')).toBeNull()
-  })
-})
-
 describe('Markdown paste into the editor', () => {
   it('keeps a blank line between paragraphs through a paste round-trip', async () => {
     const wrapper = await mountEditor('')

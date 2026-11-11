@@ -16,7 +16,6 @@ import html from 'highlight.js/lib/languages/xml'
 import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
-import { ListReorder } from '../utils/editor/extensions/ListReorder'
 import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
@@ -103,7 +102,6 @@ const editor = useEditor({
     }),
     TabExtension,
     SearchHighlight,
-    ListReorder,
     CharacterCount,
     Typography,
     TaskList,

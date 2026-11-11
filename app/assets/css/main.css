@@ -269,44 +269,6 @@ html {
   @apply bg-primary text-inverted rounded-md;
 }
 
-/* Grip that reorders the list item under the pointer (see ListReorder.ts). */
-.list-drag-handle {
-  @apply flex items-center justify-center w-4 h-6 rounded-md text-muted cursor-grab select-none touch-none;
-  z-index: 10;
-}
-
-/* Bridges the gap between the grip and the item, so reaching for it never
-   crosses a stretch where the pointer is outside the editor. */
-.list-drag-handle::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 12px;
-}
-
-.list-drag-handle:hover,
-.list-drag-handle[data-dragging='true'] {
-  @apply bg-elevated text-default;
-}
-
-.list-drag-handle[data-dragging='true'] {
-  @apply cursor-grabbing;
-}
-
-.list-drag-handle svg {
-  fill: currentColor;
-}
-
-/* Insertion line shown while a list item is dragged. */
-.list-drop-line {
-  @apply pointer-events-none rounded-full bg-primary;
-  position: fixed;
-  z-index: 10;
-  height: 2px;
-}
-
 /**
  * Transitions
  */
