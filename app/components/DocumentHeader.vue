@@ -19,7 +19,15 @@ watch(directions, (newValue) => {
   <header
     class="fixed left-0 right-0 top-2 z-30 duration-200 transition-all bg-default/80 backdrop-blur-xl p-4 flex justify-between items-center gap-1"
   >
-    <slot name="left" />
-    <slot name="right" />
+    <!-- Each slot gets its own group: the slots render bare flex children, so
+         while a page's title is still loading `justify-between` would spread
+         the remaining buttons across the header and leave one of them in the
+         middle until the title appeared and pushed it aside. -->
+    <div class="flex items-center gap-1 flex-1 min-w-0">
+      <slot name="left" />
+    </div>
+    <div class="flex items-center justify-end gap-1 shrink-0">
+      <slot name="right" />
+    </div>
   </header>
 </template>
