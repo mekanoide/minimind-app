@@ -27,7 +27,6 @@ export const useContextsStore = defineStore('contexts', () => {
   const contexts = ref<Context[]>([])
   const currentContext = ref<Context>()
   const isInitialized = ref<boolean>(false)
-  const isShowingContexts = ref<boolean>(false)
   const isSwitchingContexts = ref<boolean>(false)
   const pendingMove = ref<{ type: ContentType; ids: string[] } | null>(null)
 
@@ -156,15 +155,6 @@ export const useContextsStore = defineStore('contexts', () => {
    */
   function getNextAvailableColor(): string {
     return (availableColors.value[0] as string) ?? CONTEXT_COLOR_NAMES[0]
-  }
-
-  /**
-   * Opens the context selector.
-   *
-   * This function sets the isShowingContexts flag to true, which shows the context selector.
-   */
-  function openContextSelector() {
-    isShowingContexts.value = true
   }
 
   /**
@@ -475,7 +465,6 @@ export const useContextsStore = defineStore('contexts', () => {
     currentContext,
     availableColors,
     isInitialized,
-    isShowingContexts,
     isSwitchingContexts,
     pendingMove,
     spaceRoles,
@@ -487,7 +476,6 @@ export const useContextsStore = defineStore('contexts', () => {
     setPendingRequestCounts,
     pendingRequestsFor,
     initializeContexts,
-    openContextSelector,
     openContextSwitcher,
     openContextSwitcherForMove,
     moveContentToContext,

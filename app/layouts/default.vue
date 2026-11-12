@@ -1,16 +1,16 @@
 <script setup lang="ts">
-const { isDesktop } = useDeviceType()
-const user = useSupabaseUser()
-const { maybeRedirect } = useSeedMigration()
-const contextsStore = useContextsStore()
+const { isDesktop } = useDeviceType();
+const user = useSupabaseUser();
+const { maybeRedirect } = useSeedMigration();
+const contextsStore = useContextsStore();
 
 onMounted(() => {
-  maybeRedirect()
-})
+  maybeRedirect();
+});
 
 watch(user, () => {
-  maybeRedirect()
-})
+  maybeRedirect();
+});
 </script>
 
 <template>
@@ -26,7 +26,7 @@ watch(user, () => {
         class="flex items-center gap-2 px-4 py-2 text-sm bg-elevated/60 text-muted"
       >
         <UIcon name="i-mingcute-lock-line" size="16" />
-        {{ $t('spaces.read_only.banner') }}
+        {{ $t("spaces.read_only.banner") }}
       </p>
       <main class="flex-1 px-4 pb-40 bg-default">
         <slot />
@@ -38,7 +38,7 @@ watch(user, () => {
     <!-- Desktop Layout  -->
     <div v-else class="min-h-screen">
       <div
-        class="fixed top-2 left-2 bottom-2 w-(--sidebar-width) bg-elevated/60 rounded-3xl p-2"
+        class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 md:p-6 border-r border-default"
       >
         <SidebarMenu />
       </div>
@@ -53,7 +53,7 @@ watch(user, () => {
           class="flex items-center gap-2 px-6 py-2 text-sm bg-elevated/60 text-muted"
         >
           <UIcon name="i-mingcute-lock-line" size="16" />
-          {{ $t('spaces.read_only.banner') }}
+          {{ $t("spaces.read_only.banner") }}
         </p>
         <main class="p-6 bg-default">
           <slot />

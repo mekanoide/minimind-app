@@ -16,6 +16,8 @@ const props = defineProps<{
   isOffline: boolean
   loading?: boolean
   error?: string | null
+  /* Delete opens the dialog straight into the danger section. */
+  dangerOpen?: boolean
 }>()
 
 const open = defineModel<boolean>()
@@ -104,12 +106,24 @@ const isDeleteOpen = ref(false)
       </section>
 
       <ShareDangerSection
-        v-if="isOwner && !onlyYou"
+        v-if="isOwner && (!onlyYou || dangerOpen)"
         :is-offline="isOffline"
+        :open="dangerOpen"
         @rotate-key="emit('rotate-key')"
         @delete-space="isDeleteOpen = true"
       />
     </section>
+
+    <footer class="flex justify-end pt-4">
+      <UButton
+        variant="outline"
+        color="neutral"
+        size="xl"
+        icon="i-mingcute-close-line"
+        :label="t('close')"
+        @click="open = false"
+      />
+    </footer>
 
     <ShareDeleteSpaceDialog
       v-model="isDeleteOpen"

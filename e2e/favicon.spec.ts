@@ -45,7 +45,9 @@ test.describe('favicon follows the active space', () => {
     await page.getByText('Accept', { exact: true }).click()
     await page.getByText('Use offline', { exact: true }).click()
     await expect(
-      page.getByRole('button', { name: 'Life', exact: true }).first()
+      page
+        .getByRole('button', { name: 'Select space', exact: true })
+        .filter({ hasText: 'Life' })
     ).toBeVisible()
   })
 
@@ -68,12 +70,13 @@ test.describe('favicon follows the active space', () => {
   test('repaints the icon when another space takes over', async ({ page }) => {
     const before = await faviconFills(page)
 
-    await page.getByRole('button', { name: 'Life', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Select space' }).first().click()
 
-    // Scope to the switcher: the welcome overlay is a dialog too.
+    // The selector is a dropdown on desktop; scope to its content so the list
+    // rows and the footer action stay distinguishable.
     const switcher = page
-      .getByRole('dialog')
-      .filter({ has: page.getByRole('heading', { name: 'Select space' }) })
+      .locator('[data-slot="content"]')
+      .filter({ hasText: 'New space' })
     await expect(switcher).toBeVisible()
 
     // The action lives in the switcher footer; the spaces themselves are list

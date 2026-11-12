@@ -78,6 +78,7 @@ contexts:
   context_edition: Edición de espacio
   add_context: Añadir nuevo espacio
   new_context: Nuevo espacio
+  context_name: Nombre del espacio
   pick_color: Seleccionar color
   finish_editing: Finalizar edición
   defaults:
@@ -460,6 +461,8 @@ spaces:
     owner: Propietario
     member: Miembro
     read_only: Solo lectura
+  more_actions: Más acciones
+  delete_confirm: '¿Eliminar “{space}”? No se puede deshacer.'
   pending_requests: '{count} solicitud(es) pendiente(s)'
   pending_invitations: Invitación pendiente
   move_shared_blocked: 'El contenido de un espacio compartido todavía no puede moverse a otro espacio.'

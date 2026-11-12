@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const props = defineProps<{
   isOffline: boolean
+  /* Opens the native disclosure on mount; the user may close it afterwards. */
+  open?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +29,7 @@ async function confirmRotateKey() {
 </script>
 
 <template>
-  <details class="p-4 rounded-3xl bg-elevated/40">
+  <details class="p-4 rounded-3xl bg-elevated/40" :open="props.open || undefined">
     <summary class="text-base font-bold text-error cursor-pointer">
       {{ t('sharing.advanced') }}
     </summary>

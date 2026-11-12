@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useContextsStore } from '../../stores/contexts'
 import { useScroll } from '@vueuse/core'
 
 const { directions } = useScroll(window, { behavior: 'smooth' })
@@ -13,12 +12,6 @@ const isOnline = computed(() => {
 })
 
 const isSidebarMenuOpen = ref<boolean>(false)
-const contextsStore = useContextsStore()
-
-const pendingRequests = computed(() => {
-  const id = contextsStore.currentContext?.id
-  return id ? contextsStore.pendingRequestsFor(id) : 0
-})
 
 watch(directions, (newValue) => {
   if (newValue.bottom) {
@@ -47,28 +40,8 @@ watch(directions, (newValue) => {
         <SidebarMenu />
       </template>
     </USlideover>
-    <!-- Title -->
-    <div class="flex justify-center">
-      <UButton
-        variant="solid"
-        class="w-full px-4 py-2 rounded-3xl text-ellipsis overflow-hidden"
-        color="primary"
-        icon="i-mingcute-classify-line"
-        :label="contextsStore.currentContext?.name"
-        size="lg"
-        @click="contextsStore.openContextSelector"
-      >
-        <template #trailing>
-          <span
-            v-if="pendingRequests > 0"
-            class="rounded-full bg-inverted text-primary text-xs px-2 py-0.5"
-            :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
-          >
-            {{ pendingRequests }}
-          </span>
-        </template>
-      </UButton>
-    </div>
+    <!-- Space selector and actions -->
+    <SpaceIndicator class="min-w-0 flex-1" />
     <!-- Sync status -->
     <MobileSyncButton :online="isOnline" />
   </header>

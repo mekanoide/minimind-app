@@ -1,15 +1,7 @@
 <script lang="ts" setup>
-import { useContextsStore } from '../stores/contexts'
-
 const user = useSupabaseUser()
 const { requestSignOut } = useLogout()
-const contextsStore = useContextsStore()
 const { isDesktop } = useDeviceType()
-
-const pendingRequests = computed(() => {
-  const id = contextsStore.currentContext?.id
-  return id ? contextsStore.pendingRequestsFor(id) : 0
-})
 
 const handleSignout = () => {
   requestSignOut()
@@ -20,31 +12,7 @@ const handleSignout = () => {
   <section class="flex flex-col gap-4 h-full content-between">
     <!-- Top -->
     <div class="flex-1">
-      <UButton
-        v-if="isDesktop"
-        variant="ghost"
-        class="p-2 w-full mb-4 overflow-hidden flex gap-2 items-center"
-        color="neutral"
-        size="lg"
-        @click="contextsStore.openContextSelector"
-      >
-        <UIcon
-          name="i-mingcute-classify-line"
-          size="24"
-          class="ml-auto text-primary"
-        />
-        <!--         <div class="bg-primary rounded-full w-6 h-6" /> -->
-        <span class="flex-1 text-left truncate">
-          {{ contextsStore.currentContext?.name }}
-        </span>
-        <span
-          v-if="pendingRequests > 0"
-          class="rounded-full bg-primary text-inverted text-xs px-2 py-0.5 shrink-0"
-          :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
-        >
-          {{ pendingRequests }}
-        </span>
-      </UButton>
+      <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
       <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />
     </div>
