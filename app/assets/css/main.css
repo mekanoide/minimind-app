@@ -29,7 +29,7 @@
 
   --ui-border: light-dark(
     oklch(from var(--ui-color-neutral-900) l c h / 0.3),
-    oklch(from var(--ui-color-neutral-100) l c h / 0.3)
+    oklch(from var(--ui-color-neutral-100) l c h / 0.14)
   );
   --color-outline: var(--ui-border);
 
