@@ -123,6 +123,38 @@ describe('pushSpaceLabels', () => {
     expect(await pushSpaceLabels(ctx)).toBe(0)
   })
 
+  it('re-seals a label after a rotation even when it did not change', async () => {
+    const { ctx, fake, dek } = await context()
+    await db.labels.put(makeLabel())
+    await pushSpaceLabels(ctx)
+
+    // A rotation bumps the epoch; a member who joins afterwards must still be
+    // able to read the label set.
+    const rotated = await generateSpaceDek()
+    const after = {
+      ...ctx,
+      epoch: 2,
+      keyring: new Map([
+        [1, dek],
+        [2, rotated]
+      ])
+    }
+    expect(await pushSpaceLabels(after)).toBe(1)
+
+    const row = [...fake.tables.get('labels')!.values()][0]!
+    expect(row.dek_epoch).toBe(2)
+    expect(
+      await openSpaceLabel<{ name: string }>(
+        rotated,
+        row.encrypted_data as string,
+        LABEL_ID,
+        2
+      )
+    ).toEqual({ name: 'work' })
+    // And once re-sealed, it settles: no write amplification per pass.
+    expect(await pushSpaceLabels(after)).toBe(0)
+  })
+
   it('publishes a soft delete as a tombstone', async () => {
     const { ctx, fake } = await context()
     await db.labels.put(makeLabel({ deletedAt: START + DAY, updatedAt: START + DAY }))

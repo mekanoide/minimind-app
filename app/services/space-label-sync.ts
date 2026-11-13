@@ -99,7 +99,15 @@ export async function pushSpaceLabels(
   let pushed = 0
   for (const label of await localLabels(ctx.database, ctx.spaceId)) {
     const marker = await loadMarker(ctx.database, label.id)
-    if (marker && label.updatedAt <= marker.pushedAt) continue
+    // Re-seal after a rotation even when the label did not change: labels are
+    // tiny, and a label left under an old epoch is invisible to a member who
+    // joined after the rotation (ADR-0012 lets documents wait for compaction;
+    // a label set has no reason to).
+    const unchanged =
+      marker !== null &&
+      marker.epoch === ctx.epoch &&
+      label.updatedAt <= marker.pushedAt
+    if (unchanged) continue
 
     const encrypted = await sealSpaceLabel(
       dek,
