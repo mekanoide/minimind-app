@@ -125,10 +125,25 @@ function handleMoveSelection() {
   contextsStore.openContextSwitcherForMove('lists', selectedLists.value)
 }
 
+// The switcher runs the move after the confirmation, so the menu is dropped
+// when the move happened, not when the dialog closes.
+watch(
+  () => contextsStore.lastMove,
+  (move) => {
+    if (move?.type !== 'lists') return
+    if (move.ids.some((id) => selectedLists.value.includes(id))) {
+      handleStopSelectionMode()
+    }
+  }
+)
+
 async function handleDeleteSelection() {
   if (selectedLists.value.length === 0) return
 
-  await listsStore.removeListsInBulk(selectedLists.value)
+  // The ids outlive the selection: the menu goes away, Undo still needs them.
+  const ids = [...selectedLists.value]
+  await listsStore.removeListsInBulk(ids)
+  handleStopSelectionMode()
 
   const toast = useToast()
   const toastInstance = toast.add({
@@ -140,7 +155,7 @@ async function handleDeleteSelection() {
         label: t('undo'),
         size: 'md',
         onClick: async () => {
-          await listsStore.restoreListsInBulk(selectedLists.value)
+          await listsStore.restoreListsInBulk(ids)
           toast.remove(toastInstance.id)
         }
       }

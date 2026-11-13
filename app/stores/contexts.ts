@@ -28,6 +28,10 @@ export const useContextsStore = defineStore('contexts', () => {
   const currentContext = ref<Context>()
   const isInitialized = ref<boolean>(false)
   const isSwitchingContexts = ref<boolean>(false)
+  // Last move that reached the stores. A page with a selection menu watches it
+  // to drop the selection once the move has run, not when the dialog closes
+  // (which also happens on cancel).
+  const lastMove = ref<{ type: ContentType; ids: string[] } | null>(null)
   const pendingMove = ref<{ type: ContentType; ids: string[] } | null>(null)
 
   // The v5 `contexts` table still carries sync; the v6 `spaces` table is the
@@ -140,6 +144,7 @@ export const useContextsStore = defineStore('contexts', () => {
     }
 
     await moveActions[type](ids, targetContext.id)
+    lastMove.value = { type, ids: [...ids] }
   }
 
   function clearPendingMove() {
@@ -466,6 +471,7 @@ export const useContextsStore = defineStore('contexts', () => {
     availableColors,
     isInitialized,
     isSwitchingContexts,
+    lastMove,
     pendingMove,
     spaceRoles,
     readOnlySpaceIds,
