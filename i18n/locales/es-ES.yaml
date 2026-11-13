@@ -263,8 +263,8 @@ onboarding:
   title: Hola!
   subtitle: Esto es Minimind
   description:
-    - Minimind te permite tomar notas, gestionar tareas y listas de manera sencilla en tu dispositivo. Funciona offline al 100%.
-    - También puedes sincronizar tus datos para tenerlos siempre disponibles desde cualquier dispositivo. Están cifrados de manera segura y no necesitas darnos ni un solo dato personal, ni siquiera tu correo electrónico.
+    - Con Minimind toma notas, gestiona tareas y haz listas de manera sencilla. 100% offline.
+    - Si quieres, puedes sincronizar tus datos para tenerlos siempre a mano donde estés. Todo se cifra y solo te pedimos un correo electrónico.
     - Tus datos son solo tuyos.
   start_offline: Usar offline
   start_cloud: Sincronizar datos

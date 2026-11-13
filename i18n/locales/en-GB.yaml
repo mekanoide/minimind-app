@@ -263,8 +263,8 @@ onboarding:
   title: Hi!
   subtitle: Welcome to Minimind
   description:
-    - Minimind allows you to take notes, manage tasks and lists in a simple way on your device. It works offline 100%.
-    - You can also synchronise your data to have it always available from any device. It's encrypted and you don't need to give us even a single piece of personal information, nor even your email.
+    - With Minimind, take notes, manage tasks and build lists the easy way. 100% offline.
+    - If you want, you can synchronise your data so it's always to hand wherever you are. Everything is encrypted and we only ask for an email address.
     - Your data is only yours.
   start_offline: Use offline
   start_cloud: Sync data
