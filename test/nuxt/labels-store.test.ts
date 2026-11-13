@@ -22,12 +22,16 @@ const mockAddItem = vi.fn().mockImplementation((_, item) =>
   Promise.resolve({ id: crypto.randomUUID(), ...item })
 )
 const mockDeleteItem = vi.fn().mockResolvedValue(undefined)
+const mockUpdateItem = vi
+  .fn()
+  .mockImplementation((_, item) => Promise.resolve(item))
 
 vi.mock('../../app/composables/useDatabase', () => ({
   useDatabase: () => ({
     getItemsByContext: vi.fn().mockResolvedValue([]),
     addItem: mockAddItem,
-    deleteItem: mockDeleteItem
+    deleteItem: mockDeleteItem,
+    updateItem: mockUpdateItem
   })
 }))
 
@@ -102,13 +106,19 @@ describe('useLabelsStore', () => {
       expect(store.labels).toHaveLength(1)
     })
 
-    it('calls the DB to persist the deletion', async () => {
+    it('soft deletes so the tombstone can reach the Space', async () => {
       const store = useLabelsStore()
       store.labels = [makeLabel({ id: 'label-1' })]
 
       await store.removeLabel('label-1')
 
-      expect(mockDeleteItem).toHaveBeenCalledWith('labels', 'label-1')
+      // A hard delete leaves nothing to publish: the other accounts would keep
+      // the label forever.
+      expect(mockDeleteItem).not.toHaveBeenCalled()
+      expect(mockUpdateItem).toHaveBeenCalledWith('labels', {
+        id: 'label-1',
+        deletedAt: expect.any(Number)
+      })
     })
   })
 })

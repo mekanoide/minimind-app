@@ -88,12 +88,18 @@ export const useLabelsStore = defineStore('labels', () => {
   }
 
   /**
-   * Removes a label by ID
+   * Removes a label by ID.
+   *
+   * This is a soft delete on purpose: a hard delete leaves nothing for the
+   * shared Space's label channel to publish, so the other accounts would keep
+   * the label forever. The views already filter `deletedAt` out.
    * @param {string} id - Label ID to remove
    * @returns {Promise<void>}
    */
   async function removeLabel(id: string): Promise<void> {
-    const result = await tryCatch(() => dbOps.deleteItem('labels', id))
+    const result = await tryCatch(() =>
+      dbOps.updateItem('labels', { id, deletedAt: Date.now() })
+    )
     if (!result.ok) {
       console.error('Failed to remove label:', result.error)
       return

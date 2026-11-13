@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
 import { watchSpaceDocuments } from '../services/sharing-realtime'
 import { loadSpaceContentKeys, syncSpaceContent } from '../services/space-content-sync'
+import { syncSpaceLabels } from '../services/space-label-sync'
 import type {
   SpaceContentContext,
   SpaceContentResult
@@ -90,13 +91,33 @@ export function useSpaceContentSync() {
       }
     }
 
-    return syncSpaceContent({
+    // Labels first: the documents that reference them become resolvable in the
+    // same pass, so a shared row never renders an empty chip in between.
+    const labels = await syncSpaceLabels({
       client,
       database,
       spaceId,
       keyring: keys.keyring,
       epoch: keys.epoch
     })
+    if (labels.skipped > 0) {
+      console.warn(
+        `[sharing] ${labels.skipped} label(s) sealed with an epoch this device cannot read in ${spaceId}`
+      )
+    }
+
+    const content = await syncSpaceContent({
+      client,
+      database,
+      spaceId,
+      keyring: keys.keyring,
+      epoch: keys.epoch
+    })
+
+    return {
+      pushed: content.pushed + labels.pushed,
+      applied: content.applied + labels.applied
+    }
   }
 
   /**

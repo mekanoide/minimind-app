@@ -1,0 +1,228 @@
+import type { MinimindDB } from '../../types/database'
+import type { Label as ContentLabel } from '../../types/content'
+import type { Label as V6Label } from '../../types/v6'
+import type { SharingSupabaseClient } from './sharing'
+import { openSpaceLabel, sealSpaceLabel } from '../utils/sharing-crypto'
+import { isoToMs, msToIso } from './space-content-sync'
+
+/**
+ * Labels are graph metadata, not content (ADR-0003), so they travel on their
+ * own sealed channel instead of as Documents. A Document's metadata carries
+ * label ids; those ids are uuids generated on the author's device, so without
+ * this pass every shared row renders as an empty chip on the other account
+ * (risk 4 in `mgmt/minimind/scratch/sharing-collaboration/map.md`).
+ *
+ * The local v5 `labels` row is the render surface the UI already reads, and the
+ * v6 `space_labels` row is the Space-scoped copy. Both are written with the
+ * same id, so a Document's label ids resolve without a mapping table.
+ *
+ * Conflict rule: last writer wins on the wall-clock timestamp, the same rule
+ * the content pass uses until the CRDT covers a body. A rename therefore
+ * travels as a newer `updatedAt`, and a removal as a soft-deleted row: hard
+ * deletes cannot spread.
+ */
+
+const LABEL_SYNC_PREFIX = 'label_sync:'
+
+/** What this device last pushed for one label. */
+type LabelMarker = { pushedAt: number; epoch: number }
+
+export type SpaceLabelContext = {
+  client: SharingSupabaseClient
+  database: MinimindDB
+  spaceId: string
+  /** epoch -> DEK, every epoch this device can read (after rotations too). */
+  keyring: Map<number, CryptoKey>
+  /** The Space's current epoch, the only one the server accepts for writes. */
+  epoch: number
+}
+
+export type SpaceLabelResult = {
+  pushed: number
+  applied: number
+  /** Remote labels sealed with an epoch this device holds no key for. */
+  skipped: number
+}
+
+/** Sealed, non-identifying fields of a label. */
+type SealedLabelPayload = { name: string }
+
+type RemoteLabel = {
+  id: string
+  encrypted_data: string
+  dek_epoch: number
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+/** Labels of the Space, softly deleted included: a removal has to spread. */
+async function localLabels(
+  database: MinimindDB,
+  spaceId: string
+): Promise<ContentLabel[]> {
+  return database.labels.where('contextId').equals(spaceId).toArray()
+}
+
+async function loadMarker(
+  database: MinimindDB,
+  labelId: string
+): Promise<LabelMarker | null> {
+  const row = await database.preferences.get(`${LABEL_SYNC_PREFIX}${labelId}`)
+  if (!row) return null
+  try {
+    return JSON.parse(row.value) as LabelMarker
+  } catch {
+    return null
+  }
+}
+
+async function saveMarker(
+  database: MinimindDB,
+  labelId: string,
+  marker: LabelMarker
+): Promise<void> {
+  const key = `${LABEL_SYNC_PREFIX}${labelId}`
+  await database.preferences.put({ key, value: JSON.stringify(marker) }, key)
+}
+
+/**
+ * Publishes every local label of the Space whose row changed since the last
+ * successful push, tombstone included.
+ */
+export async function pushSpaceLabels(
+  ctx: SpaceLabelContext
+): Promise<number> {
+  const dek = ctx.keyring.get(ctx.epoch)
+  if (!dek) throw new Error('missing_space_key')
+
+  let pushed = 0
+  for (const label of await localLabels(ctx.database, ctx.spaceId)) {
+    const marker = await loadMarker(ctx.database, label.id)
+    if (marker && label.updatedAt <= marker.pushedAt) continue
+
+    const encrypted = await sealSpaceLabel(
+      dek,
+      { name: label.name } satisfies SealedLabelPayload,
+      label.id,
+      ctx.epoch
+    )
+    const write = await ctx.client.from('labels').upsert(
+      {
+        id: label.id,
+        space_id: ctx.spaceId,
+        encrypted_data: encrypted,
+        dek_epoch: ctx.epoch,
+        created_at: msToIso(label.createdAt),
+        updated_at: msToIso(label.updatedAt),
+        deleted_at: label.deletedAt === null ? null : msToIso(label.deletedAt)
+      },
+      { onConflict: 'id' }
+    )
+    if (write.error) throw new Error(write.error.message ?? 'label_upsert')
+
+    await saveMarker(ctx.database, label.id, {
+      pushedAt: label.updatedAt,
+      epoch: ctx.epoch
+    })
+    pushed += 1
+  }
+  return pushed
+}
+
+/**
+ * Applies the Space's remote labels locally: the v5 row the views read and the
+ * v6 row the store reads, both keyed by the author's id. Rows sealed with an
+ * epoch this device cannot open are counted and skipped, never guessed
+ * (ADR-0012).
+ */
+export async function pullSpaceLabels(
+  ctx: SpaceLabelContext
+): Promise<{ applied: number; skipped: number }> {
+  const query = ctx.client
+    .from('labels')
+    .select(
+      'id, encrypted_data, dek_epoch, created_at, updated_at, deleted_at'
+    )
+    .eq('space_id', ctx.spaceId)
+  const read = await query
+  if (read.error) throw new Error(read.error.message ?? 'label_read')
+
+  const remote = (read.data ?? []) as RemoteLabel[]
+  let applied = 0
+  let skipped = 0
+
+  for (const row of remote) {
+    const dek = ctx.keyring.get(row.dek_epoch)
+    if (!dek) {
+      skipped += 1
+      continue
+    }
+
+    const local = await ctx.database.labels.get(row.id)
+    const remoteUpdatedAt = isoToMs(row.updated_at)
+    if (local && local.updatedAt >= remoteUpdatedAt) continue
+
+    let payload: SealedLabelPayload
+    try {
+      payload = await openSpaceLabel<SealedLabelPayload>(
+        dek,
+        row.encrypted_data,
+        row.id,
+        row.dek_epoch
+      )
+    } catch {
+      // A row this device cannot authenticate is not a row it may apply.
+      skipped += 1
+      continue
+    }
+
+    const createdAt = isoToMs(row.created_at) || remoteUpdatedAt
+    const deletedAt = row.deleted_at === null ? null : isoToMs(row.deleted_at)
+
+    const label: ContentLabel = {
+      id: row.id,
+      contextId: ctx.spaceId,
+      name: payload.name,
+      createdAt: local?.createdAt ?? createdAt,
+      updatedAt: remoteUpdatedAt,
+      deletedAt,
+      syncedAt: remoteUpdatedAt
+    }
+    const spaceLabel: V6Label = {
+      id: row.id,
+      spaceId: ctx.spaceId,
+      name: payload.name,
+      createdAt: label.createdAt,
+      updatedAt: remoteUpdatedAt,
+      deletedAt,
+      syncedAt: remoteUpdatedAt
+    }
+
+    await ctx.database.transaction(
+      'rw',
+      [ctx.database.labels, ctx.database.space_labels, ctx.database.preferences],
+      async () => {
+        await ctx.database.labels.put(label)
+        await ctx.database.space_labels.put(spaceLabel)
+        // Record what the server holds so the next pass does not echo it back.
+        await saveMarker(ctx.database, row.id, {
+          pushedAt: remoteUpdatedAt,
+          epoch: row.dek_epoch
+        })
+      }
+    )
+    applied += 1
+  }
+
+  return { applied, skipped }
+}
+
+/** One pass of the label channel: remote first, then local. */
+export async function syncSpaceLabels(
+  ctx: SpaceLabelContext
+): Promise<SpaceLabelResult> {
+  const pulled = await pullSpaceLabels(ctx)
+  const pushed = await pushSpaceLabels(ctx)
+  return { pushed, applied: pulled.applied, skipped: pulled.skipped }
+}

@@ -320,13 +320,13 @@ async function nextClientSeq(
   return next
 }
 
-function isoToMs(value: unknown): number {
+export function isoToMs(value: unknown): number {
   if (typeof value !== 'string') return 0
   const parsed = Date.parse(value)
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
-function msToIso(value: number): string {
+export function msToIso(value: number): string {
   return new Date(value).toISOString()
 }
 
