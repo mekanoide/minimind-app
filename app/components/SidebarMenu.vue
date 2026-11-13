@@ -3,8 +3,6 @@ const user = useSupabaseUser()
 const { requestSignOut } = useLogout()
 const { isDesktop } = useDeviceType()
 
-const email = computed(() => user.value?.email ?? '')
-
 const handleSignout = () => {
   requestSignOut()
 }
@@ -21,16 +19,7 @@ const handleSignout = () => {
     <!-- Bottom -->
     <div class="space-y-4">
       <SponsorButton />
-      <div v-if="user" class="space-y-2">
-        <!-- The mobile menu carries the account in its header instead, so the
-             address is not repeated above the same logout button. -->
-        <p
-          v-if="isDesktop && email"
-          class="px-1 text-xs text-muted truncate"
-          :title="email"
-        >
-          {{ email }}
-        </p>
+      <div v-if="user">
         <UButton
           variant="outline"
           class="w-full px-4 py-2 overflow-hidden"

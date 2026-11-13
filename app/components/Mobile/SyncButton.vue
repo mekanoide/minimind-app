@@ -4,8 +4,11 @@ const { online } = defineProps<{
 }>()
 
 const { requestSignOut } = useLogout()
+const user = useSupabaseUser()
 
 const isOpen = ref<boolean>(false)
+
+const email = computed(() => user.value?.email ?? '')
 
 const icon = computed(() => {
   if (!online) {
@@ -33,6 +36,11 @@ async function handleSignOut() {
     <template #content>
       <div v-if="online" class="space-y-4 max-w-xs">
         <p>{{ $t('auth.connected') }}</p>
+        <!-- The account this device is syncing with: the state line above only
+             says local or synced. -->
+        <p v-if="email" class="font-bold truncate" :title="email">
+          {{ email }}
+        </p>
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('sync.online_description') }}
         </p>
