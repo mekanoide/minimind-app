@@ -567,6 +567,33 @@ export async function getJoinRequest(
   return data as JoinRequestRow | null
 }
 
+/**
+ * The caller's own live request for an invitation, if one exists.
+ *
+ * `request_join` refuses a second request with `already_requested`: the invitee
+ * reloaded the link, or asked from another tab. That is a state to resume, not
+ * an error, so the page adopts the existing request and keeps waiting on it.
+ */
+export async function findOwnJoinRequest(
+  client: SharingSupabaseClient,
+  invitationId: string
+): Promise<JoinRequestRow | null> {
+  const columns =
+    'id, invitation_id, space_id, alias, fingerprint_hash, status, created_at'
+  for (const status of ['pending', 'approved'] as const) {
+    const data = unwrap(
+      await client
+        .from('join_requests')
+        .select(columns)
+        .eq('invitation_id', invitationId)
+        .eq('status', status)
+        .maybeSingle()
+    )
+    if (data) return data as JoinRequestRow
+  }
+  return null
+}
+
 export async function listInvitations(
   client: SharingSupabaseClient,
   spaceId: string

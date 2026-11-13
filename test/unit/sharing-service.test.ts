@@ -16,6 +16,7 @@ import {
   createSpaceWithDek,
   defaultInvitationExpiry,
   ensureSharingIdentity,
+  findOwnJoinRequest,
   getJoinRequest,
   getSpaceEpoch,
   getSpaceMetadataRecord,
@@ -161,6 +162,48 @@ describe('invitations and joins', () => {
         publicKey: 'public-key'
       })
     ).rejects.toThrow('alias_taken')
+  })
+
+  it('resumes the live request of an invitation, pending first', async () => {
+    const fake = new FakeSharingSupabase()
+    const row = {
+      id: 'request-1',
+      invitation_id: 'invitation-1',
+      space_id: 'space-1',
+      alias: 'green owl',
+      fingerprint_hash: 'hash',
+      status: 'pending',
+      created_at: '2026-01-01T00:00:00.000Z'
+    }
+
+    // Nothing to resume on a fresh invitation.
+    await expect(findOwnJoinRequest(fake, 'invitation-1')).resolves.toBeNull()
+
+    await fake.from('join_requests').upsert(row)
+    await expect(findOwnJoinRequest(fake, 'invitation-1')).resolves.toMatchObject(
+      { id: 'request-1', status: 'pending' }
+    )
+
+    // A finished or declined request is not a live one.
+    await fake.from('join_requests').upsert({ ...row, status: 'pending' })
+    await fake.from('join_requests').upsert({
+      ...row,
+      id: 'request-2',
+      invitation_id: 'invitation-2',
+      status: 'rejected'
+    })
+    await expect(findOwnJoinRequest(fake, 'invitation-2')).resolves.toBeNull()
+
+    // Approved requests still resume: the invitee has to finish the join.
+    await fake.from('join_requests').upsert({
+      ...row,
+      id: 'request-3',
+      invitation_id: 'invitation-3',
+      status: 'approved'
+    })
+    await expect(findOwnJoinRequest(fake, 'invitation-3')).resolves.toMatchObject(
+      { id: 'request-3', status: 'approved' }
+    )
   })
 })
 

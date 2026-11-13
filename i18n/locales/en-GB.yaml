@@ -544,6 +544,7 @@ join:
   title: Join a Space
   invited: You've been invited to a Space.
   sign_in: Sign in
+  sign_in_body: To join a shared Space you need to sign in to your account first.
   create_account: Create account
   alias: Your alias
   fingerprint: Your fingerprint
@@ -556,6 +557,8 @@ join:
   rejected: The owner declined this request. Ask them for a new link.
   expired: This link has expired. Ask the owner for a new one.
   revoked: This link was revoked.
+  exhausted: This link has no uses left. Ask the owner for a new one.
+  rate_limited: Too many attempts in a row. Wait a moment and try again.
   already_member: You're already a member of this space.
   invalid_link: This link is not valid.
   offline: You're offline — joining needs a connection.

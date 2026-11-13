@@ -7,6 +7,7 @@ import type {
 import {
   completeJoin,
   ensureSharingIdentity,
+  findOwnJoinRequest,
   getJoinRequest,
   openJoinEnvelope,
   parseJoinLink,
@@ -36,6 +37,8 @@ type JoinState =
   | 'rejected'
   | 'expired'
   | 'revoked'
+  | 'exhausted'
+  | 'rate_limited'
   | 'already_member'
   | 'invalid_link'
 
@@ -52,6 +55,8 @@ const MOCK_STATES: JoinState[] = [
   'rejected',
   'expired',
   'revoked',
+  'exhausted',
+  'rate_limited',
   'already_member',
   'invalid_link',
   'logged_out',
@@ -188,10 +193,35 @@ async function handleRequest() {
     startWatching()
     startPolling()
   } catch (error) {
-    handleSharingError(error)
+    const resumed = await resumeOwnRequest(error)
+    if (!resumed) handleSharingError(error)
   } finally {
     isRequesting.value = false
   }
+}
+
+/**
+ * A second request for the same invitation is a state to resume: the invitee
+ * reloaded the link or asked from another tab, so the pending request is
+ * adopted instead of showing an error.
+ */
+async function resumeOwnRequest(error: unknown): Promise<boolean> {
+  const code = error instanceof SharingError ? error.code : ''
+  const target = invitation.value
+  if (code !== 'already_requested' || !target) return false
+
+  const existing = await findOwnJoinRequest(client, target.invitationId).catch(
+    () => null
+  )
+  if (!existing) return false
+
+  requestId.value = existing.id
+  sessionStorage.setItem(JOIN_REQUEST_KEY, existing.id)
+  alias.value = existing.alias || alias.value
+  applyRequestStatus(existing)
+  startWatching()
+  if (existing.status === 'pending') startPolling()
+  return true
 }
 
 async function checkStatus() {
@@ -257,7 +287,23 @@ async function handleFinish() {
     sessionStorage.removeItem(JOIN_INTENT_KEY)
     clearPoll()
     state.value = 'completed'
-  } catch {
+  } catch (error) {
+    // A second click, or a reload right after the server committed, lands on a
+    // request the server already completed: that is success, not an error.
+    const request = await getJoinRequest(client, requestId.value).catch(
+      () => null
+    )
+    if (request?.status === 'completed') {
+      sessionStorage.removeItem(JOIN_REQUEST_KEY)
+      sessionStorage.removeItem(JOIN_INTENT_KEY)
+      clearPoll()
+      state.value = 'completed'
+      return
+    }
+    if (error instanceof SharingError) {
+      handleSharingError(error)
+      return
+    }
     errorMessage.value = t('sharing.error')
   }
 }
@@ -301,6 +347,10 @@ function handleSharingError(error: unknown) {
     state.value = 'expired'
   } else if (code === 'invitation_inactive') {
     state.value = 'revoked'
+  } else if (code === 'invitation_exhausted') {
+    state.value = 'exhausted'
+  } else if (code === 'rate_limited') {
+    state.value = 'rate_limited'
   } else if (code === 'already_member') {
     state.value = 'already_member'
   } else if (code === 'invitation_not_found') {
@@ -400,6 +450,7 @@ function setMockState(value: JoinState) {
     </section>
 
     <section v-else-if="state === 'logged_out'" class="space-y-4">
+      <p class="text-sm text-muted">{{ $t('join.sign_in_body') }}</p>
       <UButton
         block
         size="xl"
@@ -517,6 +568,8 @@ function setMockState(value: JoinState) {
       <p v-if="state === 'rejected'">{{ $t('join.rejected') }}</p>
       <p v-else-if="state === 'expired'">{{ $t('join.expired') }}</p>
       <p v-else-if="state === 'revoked'">{{ $t('join.revoked') }}</p>
+      <p v-else-if="state === 'exhausted'">{{ $t('join.exhausted') }}</p>
+      <p v-else-if="state === 'rate_limited'">{{ $t('join.rate_limited') }}</p>
       <p v-else-if="state === 'already_member'">
         {{ $t('join.already_member') }}
       </p>

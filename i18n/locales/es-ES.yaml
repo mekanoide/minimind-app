@@ -544,6 +544,7 @@ join:
   title: Unirse a un espacio
   invited: Te han invitado a un espacio.
   sign_in: Iniciar sesión
+  sign_in_body: Para unirte a un espacio compartido primero tienes que entrar en tu cuenta.
   create_account: Crear cuenta
   alias: Tu alias
   fingerprint: Tu huella
@@ -556,6 +557,8 @@ join:
   rejected: El propietario ha rechazado esta solicitud. Pídele un enlace nuevo.
   expired: Este enlace ha caducado. Pídele uno nuevo al propietario.
   revoked: Este enlace ha sido revocado.
+  exhausted: Este enlace ya no admite más usos. Pídele uno nuevo al propietario.
+  rate_limited: Demasiados intentos seguidos. Espera un poco y vuelve a probar.
   already_member: Ya eres miembro de este espacio.
   invalid_link: Este enlace no es válido.
   offline: 'Estás sin conexión: unirse necesita conexión.'
