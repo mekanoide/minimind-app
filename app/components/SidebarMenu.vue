@@ -3,6 +3,9 @@ const user = useSupabaseUser()
 const { requestSignOut } = useLogout()
 const { isDesktop } = useDeviceType()
 
+/** The email is the account identity, so it is shown as-is, legacy addresses included. */
+const userEmail = computed(() => user.value?.email ?? '')
+
 const handleSignout = () => {
   requestSignOut()
 }
@@ -18,15 +21,17 @@ const handleSignout = () => {
     </div>
     <!-- Bottom -->
     <div class="space-y-4">
-      <SponsorButton />
-      <div v-if="user">
+      <div v-if="user" class="space-y-2">
+        <p class="px-1 text-muted truncate" :title="userEmail">
+          {{ userEmail }}
+        </p>
         <UButton
-          variant="outline"
+          variant="ghost"
           class="w-full px-4 py-2 overflow-hidden"
           size="xl"
           color="neutral"
           icon="i-mingcute-exit-line"
-          :label="$t('auth.logout')"
+          :aria-label="$t('auth.logout')"
           @click="handleSignout()"
         />
       </div>
@@ -48,11 +53,7 @@ const handleSignout = () => {
         <ULink to="/privacy" target="_blank" class="text-xs underline">
           {{ $t('privacy.short_link') }}
         </ULink>
-        <ULink
-          to="mailto:hello@minimind.es"
-          target="_blank"
-          class="text-xs underline"
-        >
+        <ULink to="mailto:hello@minimind.es" target="_blank" class="text-xs underline">
           {{ $t('contact') }}
         </ULink>
       </footer>
