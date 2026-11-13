@@ -58,16 +58,15 @@ export default defineAppConfig({
     slideover: {
       slots: {
         overlay: "bg-neutral-200/20 dark:bg-neutral-900/20",
-        content:
-          "rounded-3xl shadow-lg p-4 bg-neutral-100/80 dark:bg-neutral-800/80 backdrop-blur-xl",
+        content: "rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl",
       },
       variants: {
         side: {
           left: {
-            content: "left-2 top-2 bottom-2 origin-left max-w-[80%]",
+            content: "left-0 top-0 bottom-0 origin-left max-w-[80%] rounded-l-none",
           },
           right: {
-            content: "right-2 top-2 bottom-2 origin-right max-w-[80%]",
+            content: "right-0 top-0 bottom-0 origin-right max-w-[80%] rounded-r-none",
           },
           top: {
             content: "left-2 right-2 top-2 origin-top",
@@ -100,7 +99,7 @@ export default defineAppConfig({
         {
           direction: "bottom",
           inset: true,
-          class: { content: "inset-x-2 bottom-2" },
+          class: { content: "inset-x-0 bottom-0 rounded-b-none", container: "rounded-b-none" },
         },
       ],
     },

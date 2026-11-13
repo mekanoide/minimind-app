@@ -1,56 +1,55 @@
 <script lang="ts" setup>
 const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+  (e: "close"): void;
+}>();
 
 /* Not destructured, so a `title` that arrives after mount still renders. */
 const props = withDefaults(
   defineProps<{
-    title?: string
-    dismissible?: boolean
+    title?: string;
+    dismissible?: boolean;
   }>(),
-  { dismissible: true }
-)
+  { dismissible: true },
+);
 
-const toolbarBottom = ref(0)
-const container = useTemplateRef<HTMLElement>('container')
+const toolbarBottom = ref(0);
+const container = useTemplateRef<HTMLElement>("container");
 
 /* A plain panel, unlike the desktop UModal, inherits no keyboard dismissal:
    give it the same Escape route while it is dismissible. */
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || !props.dismissible) return
-  emit('close')
+  if (event.key !== "Escape" || !props.dismissible) return;
+  emit("close");
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', handleKeydown)
-})
+  window.addEventListener("keydown", handleKeydown);
+});
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeydown)
-})
+  window.removeEventListener("keydown", handleKeydown);
+});
 
 onMounted(() => {
   if (window.visualViewport) {
     const updatePosition = () => {
-      if (!window.visualViewport) return
-      const viewport = window.visualViewport
-      const offsetBottom =
-        window.innerHeight - viewport.height - viewport.offsetTop
-      toolbarBottom.value = offsetBottom
-    }
+      if (!window.visualViewport) return;
+      const viewport = window.visualViewport;
+      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop;
+      toolbarBottom.value = offsetBottom;
+    };
 
-    window.visualViewport.addEventListener('resize', updatePosition)
-    window.visualViewport.addEventListener('scroll', updatePosition)
+    window.visualViewport.addEventListener("resize", updatePosition);
+    window.visualViewport.addEventListener("scroll", updatePosition);
 
-    updatePosition()
+    updatePosition();
 
     onBeforeUnmount(() => {
-      window.visualViewport?.removeEventListener('resize', updatePosition)
-      window.visualViewport?.removeEventListener('scroll', updatePosition)
-    })
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
+    });
   }
-})
+});
 </script>
 
 <template>
@@ -64,8 +63,8 @@ onMounted(() => {
         ref="container"
         role="dialog"
         aria-modal="true"
-        class="shadow-lg rounded-3xl fixed! left-2 right-2 p-4 bg-neutral-200/80 dark:bg-neutral-800/80 backdrop-blur-xl"
-        :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem) !important` }"
+        class="shadow-lg rounded-t-3xl fixed! left-0 right-0 p-4 bg-elevated/80 backdrop-blur-xl"
+        :style="{ bottom: `calc(${toolbarBottom}px) !important` }"
       >
         <h2 v-if="props.title" class="text-lg font-bold">
           {{ props.title }}

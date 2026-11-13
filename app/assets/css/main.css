@@ -26,6 +26,10 @@
   --ui-primary: var(--color-context-01);
   --ui-bg: light-dark(var(--ui-color-neutral-200), var(--ui-color-neutral-900));
   --ui-text: light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-200));
+  --ui-bg-elevated: light-dark(
+    color-mix(white 4%, var(--ui-color-neutral-200)),
+    color-mix(white 4%, var(--ui-color-neutral-900))
+  );
 
   --ui-border: light-dark(
     oklch(from var(--ui-color-neutral-900) l c h / 0.3),
@@ -33,7 +37,7 @@
   );
   --color-outline: var(--ui-border);
 
-  --sidebar-width: 16rem;
+  --sidebar-width: 20rem;
 }
 
 @theme {

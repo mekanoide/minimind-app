@@ -1,18 +1,18 @@
 <script setup lang="ts">
-const { items } = defineProps<{ items: string[] }>()
+const { items } = defineProps<{ items: string[] }>();
 
 const emit = defineEmits<{
-  (e: 'close' | 'fav' | 'download' | 'delete' | 'move' | 'labels'): void
-}>()
+  (e: "close" | "fav" | "download" | "delete" | "move" | "labels"): void;
+}>();
 
 const itemsCount = computed(() => {
-  return items.length
-})
+  return items.length;
+});
 </script>
 
 <template>
   <div
-    class="absolute bg-elevated/60 backdrop-blur-xl -inset-2 rounded-3xl flex gap-2 justify-between items-center p-2 shadow-lg z-20"
+    class="absolute bg-default backdrop-blur-xl -inset-t-2 -inset-x-4 flex gap-2 justify-between items-center p-2 shadow-lg z-20"
   >
     <div class="flex gap-1 items-center">
       <UTooltip :text="$t('exit_select_mode')">
@@ -24,7 +24,7 @@ const itemsCount = computed(() => {
           @click="emit('close')"
         />
       </UTooltip>
-      <span> {{ itemsCount }} {{ $t('selected') }} </span>
+      <span> {{ itemsCount }} {{ $t("selected") }} </span>
     </div>
     <div class="flex gap-1 items-center">
       <UTooltip :text="$t('manage_labels')">
@@ -78,5 +78,3 @@ const itemsCount = computed(() => {
     </div>
   </div>
 </template>
-
-<style scoped></style>
