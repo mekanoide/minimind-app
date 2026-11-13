@@ -39,6 +39,9 @@ export function useSpaceSharing() {
   const baseUrl = useAppBaseUrl()
   const online = useOnline()
   const contextsStore = useContextsStore()
+  const { t } = useI18n()
+  const toast = useToast()
+  const { openConfirmation } = useConfirmation()
 
   const isLoading = ref(false)
   const error = ref<string | null>(null)
@@ -237,6 +240,49 @@ export function useSpaceSharing() {
     }
   }
 
+  /**
+   * Leaving from the menu or from the members list: confirm, drop the
+   * membership and, when the left Space was the current one, land on the next
+   * Space. Callers only have to close what they opened.
+   */
+  async function leaveSpace(target: Context): Promise<boolean> {
+    const confirmed = await openConfirmation({
+      title: t('sharing.members.leave_confirm', { space: target.name }),
+      description: t('sharing.members.leave_body'),
+      confirmMessage: t('sharing.members.leave')
+    })
+    if (!confirmed) return false
+
+    // A device that has not opened the sharing view yet has no membership id.
+    if (space.value?.id !== target.id) await open(target)
+    if (error.value) {
+      notifyError()
+      return false
+    }
+
+    const left = await leave()
+    if (!left) {
+      notifyError()
+      return false
+    }
+
+    if (contextsStore.currentContext?.id === target.id) {
+      const next = contextsStore.contexts.find(
+        (context) => context.id !== target.id
+      )
+      if (next) await contextsStore.setCurrentContext(next)
+    }
+    return true
+  }
+
+  /** One toast per failure: the dialogs also show `error` inline. */
+  function notifyError(): void {
+    toast.add({
+      title: t(`sharing.errors.${error.value ?? 'failed'}`),
+      icon: 'i-mingcute-alert-line'
+    })
+  }
+
   return {
     isLoading: readonly(isLoading),
     error: readonly(error),
@@ -256,6 +302,8 @@ export function useSpaceSharing() {
     rotateKey,
     updateAlias,
     leave,
-    deleteSpace
+    leaveSpace,
+    deleteSpace,
+    notifyError
   }
 }

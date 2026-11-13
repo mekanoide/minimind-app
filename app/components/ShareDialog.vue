@@ -1,55 +1,79 @@
 <script setup lang="ts">
-import type {
-  SharingLinkView,
-  SharingMemberView,
-  SharingRequestView,
-  SharingRole
-} from '../../types/sharing'
+import type { Context } from '../../types/content'
+import { useSpaceSharing } from '../composables/useSpaceSharing'
 
+/**
+ * Everything about sharing one Space. The caller only says which Space and
+ * whether to open the danger section: members, requests, links and every
+ * mutation come from `useSpaceSharing`, so no prop or event has to be wired.
+ */
 const props = defineProps<{
-  spaceName: string
-  role: SharingRole
-  members: SharingMemberView[]
-  requests: SharingRequestView[]
-  activeLink: SharingLinkView | null
-  pastLinks: SharingLinkView[]
-  isOffline: boolean
-  loading?: boolean
-  error?: string | null
+  space: Context
   /* Delete opens the dialog straight into the danger section. */
   dangerOpen?: boolean
 }>()
 
 const open = defineModel<boolean>()
 
-const emit = defineEmits<{
-  approve: [requestId: string]
-  reject: [requestId: string]
-  remove: [membershipId: string]
-  leave: [membershipId: string]
-  'update-alias': [membershipId: string, alias: string]
-  'create-link': []
-  'revoke-link': []
-  'rotate-link': []
-  'rotate-key': []
-  'delete-space': []
-}>()
-
 const { t } = useI18n()
 
-const isOwner = computed(() => props.role === 'owner')
+const {
+  isLoading,
+  error,
+  members,
+  requests,
+  activeLink,
+  pastLinks,
+  isOwner,
+  isOffline,
+  open: loadSharing,
+  createLink,
+  revokeLink,
+  approve,
+  reject,
+  removeMember,
+  rotateKey,
+  updateAlias,
+  leaveSpace,
+  deleteSpace,
+  notifyError
+} = useSpaceSharing()
+
+// The dialog loads its own data: opening it is the only signal a caller gives.
+watch(
+  [open, () => props.space.id],
+  ([isOpen]) => {
+    if (isOpen) void loadSharing(props.space)
+  },
+  { immediate: true }
+)
+
+const spaceName = computed(() => props.space.name)
 const pending = computed(() =>
-  props.requests.filter((request) => request.status === 'pending')
+  requests.value.filter((request) => request.status === 'pending')
 )
 const approved = computed(() =>
-  props.requests.filter((request) => request.status === 'approved')
+  requests.value.filter((request) => request.status === 'approved')
 )
-const hasMembers = computed(() => props.members.length > 1)
-const hasRequests = computed(() => props.requests.length > 0)
+const hasMembers = computed(() => members.value.length > 1)
+const hasRequests = computed(() => requests.value.length > 0)
 const onlyYou = computed(
-  () => props.members.length <= 1 && props.requests.length === 0
+  () => members.value.length <= 1 && requests.value.length === 0
 )
 const isDeleteOpen = ref(false)
+
+async function handleLeave(): Promise<void> {
+  if (await leaveSpace(props.space)) open.value = false
+}
+
+async function handleDeleteSpace(): Promise<void> {
+  await deleteSpace()
+  if (error.value) {
+    notifyError()
+    return
+  }
+  open.value = false
+}
 </script>
 
 <template>
@@ -58,7 +82,7 @@ const isDeleteOpen = ref(false)
     :title="t('sharing.title', { space: spaceName })"
   >
     <div
-      v-if="loading"
+      v-if="isLoading"
       class="flex items-center justify-center gap-3 py-10 text-muted"
     >
       <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
@@ -73,9 +97,9 @@ const isDeleteOpen = ref(false)
         :active-link="activeLink"
         :past-links="pastLinks"
         :is-offline="isOffline"
-        @create="emit('create-link')"
-        @rotate="emit('rotate-link')"
-        @revoke="emit('revoke-link')"
+        @create="createLink"
+        @rotate="createLink"
+        @revoke="revokeLink"
       />
 
       <p v-if="isOwner && onlyYou" class="text-sm text-muted">
@@ -88,9 +112,9 @@ const isDeleteOpen = ref(false)
           :members="members"
           :is-owner="isOwner"
           :offline="isOffline"
-          @remove="emit('remove', $event)"
-          @leave="emit('leave', $event)"
-          @update-alias="(membershipId, alias) => emit('update-alias', membershipId, alias)"
+          @remove="removeMember"
+          @leave="handleLeave"
+          @update-alias="updateAlias"
         />
       </section>
 
@@ -100,8 +124,8 @@ const isDeleteOpen = ref(false)
           :pending="pending"
           :approved="approved"
           :offline="isOffline"
-          @approve="emit('approve', $event)"
-          @reject="emit('reject', $event)"
+          @approve="approve"
+          @reject="reject"
         />
       </section>
 
@@ -109,7 +133,7 @@ const isDeleteOpen = ref(false)
         v-if="isOwner && (!onlyYou || dangerOpen)"
         :is-offline="isOffline"
         :open="dangerOpen"
-        @rotate-key="emit('rotate-key')"
+        @rotate-key="rotateKey"
         @delete-space="isDeleteOpen = true"
       />
     </section>
@@ -130,7 +154,7 @@ const isDeleteOpen = ref(false)
       :space-name="spaceName"
       :member-count="members.length"
       :offline="isOffline"
-      @confirm="emit('delete-space')"
+      @confirm="handleDeleteSpace"
     />
   </ResponsiveDialog>
 </template>
