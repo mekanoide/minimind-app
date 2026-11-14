@@ -9,6 +9,8 @@ const searchQuery = ref('')
 
 onMounted(() => {
   labelsStore.loadLabels()
+  // The list is ordered by usage, so the counts are read when it opens.
+  labelsStore.refreshLabelUsage()
 })
 
 const filteredLabels = computed(() => {
@@ -16,12 +18,16 @@ const filteredLabels = computed(() => {
   const matches = q
     ? labelsStore.labels.filter((l) => l.name.toLowerCase().includes(q))
     : labelsStore.labels
-  // Applied labels first: the document's own labels are visible in the
-  // dropdown without scrolling past the rest of the Space's labels.
-  return [...matches].sort(
-    (a, b) =>
-      Number(model.value.includes(b.id)) - Number(model.value.includes(a.id))
-  )
+  // Applied first (the document's own labels stay visible without scrolling),
+  // then the most used ones, then alphabetical so the order never jitters.
+  const usage = labelsStore.labelUsage
+  return [...matches].sort((a, b) => {
+    const applied = Number(model.value.includes(b.id)) - Number(model.value.includes(a.id))
+    if (applied !== 0) return applied
+    const used = (usage[b.id] ?? 0) - (usage[a.id] ?? 0)
+    if (used !== 0) return used
+    return a.name.localeCompare(b.name)
+  })
 })
 
 const canCreateLabel = computed(() => {

@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import type { Label } from '../../types/content'
+import type { Label, List, Note, Task } from '../../types/content'
 import { useContextsStore } from './contexts'
 import { liveQuery } from 'dexie'
 import { tryCatch } from '../utils/result'
+import { countLabelUsage } from '../utils/labelUsage'
 
 export const useLabelsStore = defineStore('labels', () => {
   const dbOps = useDatabase()
@@ -10,6 +11,9 @@ export const useLabelsStore = defineStore('labels', () => {
 
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
+
+  /** labelId -> how many notes, tasks and lists reference it in this Space. */
+  const labelUsage = ref<Record<string, number>>({})
 
   /**
    * Label ids the content is filtered by. It lives in the store, not in a page,
@@ -135,8 +139,31 @@ export const useLabelsStore = defineStore('labels', () => {
     labels.value = labels.value.filter((label) => label.id !== id)
   }
 
+  /**
+   * Recomputes how many content rows use each label.
+   *
+   * Called when a picker opens rather than on every render: it reads three
+   * tables, and the numbers only matter at the moment they are shown.
+   */
+  async function refreshLabelUsage(): Promise<void> {
+    if (!contextsStore.currentContext) {
+      labelUsage.value = {}
+      return
+    }
+
+    const contextId = contextsStore.currentContext.id
+    const [notes, tasks, lists] = await Promise.all([
+      dbOps.getItemsByContext<Note>('notes', contextId),
+      dbOps.getItemsByContext<Task>('tasks', contextId),
+      dbOps.getItemsByContext<List>('lists', contextId)
+    ])
+    labelUsage.value = countLabelUsage([...notes, ...tasks, ...lists])
+  }
+
   return {
     labels,
+    labelUsage,
+    refreshLabelUsage,
     isLoaded,
     selectedLabelIds,
     isFiltering,
