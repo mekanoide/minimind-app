@@ -13,7 +13,7 @@ onMounted(() => {
 <template>
   <ResponsivePopover>
     <UButton
-      :aria-label="t('filter_by_labels')"
+      :aria-label="t('manage_labels')"
       icon="i-mingcute-tag-line"
       variant="ghost"
       color="neutral"

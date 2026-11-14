@@ -12,9 +12,16 @@ onMounted(() => {
 })
 
 const filteredLabels = computed(() => {
-  if (!searchQuery.value.trim()) return labelsStore.labels
   const q = searchQuery.value.trim().toLowerCase()
-  return labelsStore.labels.filter((l) => l.name.toLowerCase().includes(q))
+  const matches = q
+    ? labelsStore.labels.filter((l) => l.name.toLowerCase().includes(q))
+    : labelsStore.labels
+  // Applied labels first: the document's own labels are visible in the
+  // dropdown without scrolling past the rest of the Space's labels.
+  return [...matches].sort(
+    (a, b) =>
+      Number(model.value.includes(b.id)) - Number(model.value.includes(a.id))
+  )
 })
 
 const canCreateLabel = computed(() => {
