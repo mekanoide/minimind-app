@@ -101,6 +101,7 @@ settings:
   export_data: Export data
   export_data_description: Download all your data as a ZIP file with your notes, lists and tasks.
   color_mode: Color mode
+  legal: Legal and contact
   privacy: Privacy
   shared_device: Shared device
   shared_device_description: Signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.

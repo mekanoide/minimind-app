@@ -56,6 +56,32 @@ async function handleDeleteAccount() {
   <div class="space-y-12">
     <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
     <section class="space-y-4">
+      <h2 class="text-xl font-bold">{{ $t('settings.legal') }}</h2>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          variant="outline"
+          size="xl"
+          to="/terms"
+          target="_blank"
+          :label="$t('terms.short_link')"
+        />
+        <UButton
+          variant="outline"
+          size="xl"
+          to="/privacy"
+          target="_blank"
+          :label="$t('privacy.short_link')"
+        />
+        <UButton
+          variant="outline"
+          size="xl"
+          to="mailto:hello@minimind.es"
+          target="_blank"
+          :label="$t('contact')"
+        />
+      </div>
+    </section>
+    <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
       <ULocaleSelect
         :model-value="locale"
@@ -144,20 +170,9 @@ async function handleDeleteAccount() {
       <UButton size="xl" :label="$t('settings.delete_account')" @click="handleDeleteAccount" />
     </section>
     <USeparator />
-    <footer class="flex gap-4 flex-wrap justify-between text-sm">
-      <div class="flex gap-4">
-        <ULink to="/terms" target="_blank" class="underline">
-          {{ $t('terms.short_link') }}
-        </ULink>
-        <ULink to="/privacy" target="_blank" class="underline">
-          {{ $t('privacy.short_link') }}
-        </ULink>
-        <ULink to="mailto:hello@minimind.es" target="_blank" class="underline">
-          {{ $t('contact') }}
-        </ULink>
-      </div>
-      <div>{{ $t('version') }} {{ version }}</div>
-    </footer>
+    <div class="text-xs text-neutral-700 dark:text-neutral-400">
+      {{ $t('version') }} {{ version }}
+    </div>
 
     <!-- Dialogs -->
     <SeedRotationDialog v-model="showSeedRotation" />
