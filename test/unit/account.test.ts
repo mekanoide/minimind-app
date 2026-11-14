@@ -17,10 +17,7 @@ import {
   verifyEmailOtp
 } from '../../app/services/account'
 import { decryptWithKey, encryptWithKey } from '../../app/utils/crypto'
-import {
-  clearPassphraseKey,
-  loadPassphraseKey
-} from '../../app/utils/passphrase-cache'
+import { clearPassphraseKey, loadPassphraseKey } from '../../app/utils/passphrase-cache'
 import { FakeAccountSupabase } from '../helpers/fakeAccountSupabase'
 
 const USER_ID = 'user-1'
@@ -104,9 +101,7 @@ describe('unlockAccount', () => {
     const fake = new FakeAccountSupabase()
     await setupAccountKey(fake, USER_ID, PASSPHRASE)
 
-    await expect(
-      unlockAccount(fake, 'abandon ability able about above')
-    ).rejects.toThrow()
+    await expect(unlockAccount(fake, 'abandon ability able about above')).rejects.toThrow()
   })
 
   it('refuses to unlock a seed account until it is converted', async () => {
@@ -202,14 +197,8 @@ describe('seed conversion', () => {
 
   it('passes the post-confirmation redirect to the auth client', async () => {
     const fake = new FakeAccountSupabase()
-    await requestAccountEmailChange(
-      fake,
-      'real@example.com',
-      'https://app.example.com/migrate'
-    )
-    expect(fake.authCalls).toEqual([
-      'update:real@example.com:https://app.example.com/migrate'
-    ])
+    await requestAccountEmailChange(fake, 'real@example.com', 'https://app.example.com/migrate')
+    expect(fake.authCalls).toEqual(['update:real@example.com:https://app.example.com/migrate'])
   })
 
   it('detects a confirmed email change', async () => {

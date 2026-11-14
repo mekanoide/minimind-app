@@ -1,28 +1,27 @@
 <script setup lang="ts">
-import { useNotesStore } from "../../stores/notes";
-import { useBreakpoints, breakpointsTailwind } from "@vueuse/core";
-import type { SortByOption, SortConfig, SortOrder } from "../../../types/sorting";
+import { breakpointsTailwind } from '@vueuse/core'
+import type { SortByOption, SortConfig, SortOrder } from '../../../types/sorting'
 
-const breakpoints = useBreakpoints(breakpointsTailwind);
-const isDesktop = breakpoints.greaterOrEqual("lg");
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isDesktop = breakpoints.greaterOrEqual('lg')
 
 definePageMeta({
   layout: false,
-  alias: ["/", "/notes"],
-});
+  alias: ['/', '/notes']
+})
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-const notesStore = useNotesStore();
-const contextsStore = useContextsStore();
-const searchStore = useSearchStore();
-const importNote = useImportNote();
-const selectedNotes = ref<string[]>([]);
-const isSelectionMode = ref<boolean>(false);
-const selectedLabels = ref<string[]>([]);
-const isFilteringByLabels = computed(() => selectedLabels.value.length > 0);
+const notesStore = useNotesStore()
+const contextsStore = useContextsStore()
+const searchStore = useSearchStore()
+const importNote = useImportNote()
+const selectedNotes = ref<string[]>([])
+const isSelectionMode = ref<boolean>(false)
+const selectedLabels = ref<string[]>([])
+const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
 
-const isSearching = computed(() => searchStore.searchTerm.length > 0);
+const isSearching = computed(() => searchStore.searchTerm.length > 0)
 
 /**
  * Filters notes based on current search query or label filters
@@ -31,121 +30,121 @@ const isSearching = computed(() => searchStore.searchTerm.length > 0);
 const filteredNotes = computed(() => {
   // Search mode: filter all notes by search term
   if (isSearching.value) {
-    const q = searchStore.searchTerm.toLowerCase();
+    const q = searchStore.searchTerm.toLowerCase()
     const results = notesStore.notes.filter(
-      (note) => note.title?.toLowerCase().includes(q) || note.content?.toLowerCase().includes(q),
-    );
-    return { favourite: [], regular: results, total: results };
+      (note) => note.title?.toLowerCase().includes(q) || note.content?.toLowerCase().includes(q)
+    )
+    return { favourite: [], regular: results, total: results }
   }
 
   // Normal mode: filter by labels
   const filterByLabels = <T extends { labels?: string[] }>(items: T[]): T[] => {
-    if (!isFilteringByLabels.value) return items;
-    return items.filter((item) => item.labels?.some((id) => selectedLabels.value.includes(id)));
-  };
+    if (!isFilteringByLabels.value) return items
+    return items.filter((item) => item.labels?.some((id) => selectedLabels.value.includes(id)))
+  }
 
-  const favourite = filterByLabels(notesStore.sortedFavouriteNotes);
-  const regular = filterByLabels(notesStore.sortedRegularNotes);
-  const total = [...favourite, ...regular];
+  const favourite = filterByLabels(notesStore.sortedFavouriteNotes)
+  const regular = filterByLabels(notesStore.sortedRegularNotes)
+  const total = [...favourite, ...regular]
 
-  return { favourite, regular, total };
-});
+  return { favourite, regular, total }
+})
 
 async function handleAddNote() {
-  const newTitle = t("notes.new");
-  const note = await notesStore.addNewNote(newTitle);
-  navigateTo(`/notes/${note?.id}`);
+  const newTitle = t('notes.new')
+  const note = await notesStore.addNewNote(newTitle)
+  navigateTo(`/notes/${note?.id}`)
 }
 
 function handleStartSelectionMode(noteId: string) {
-  isSelectionMode.value = true;
-  toggleSelectItem(noteId);
+  isSelectionMode.value = true
+  toggleSelectItem(noteId)
 }
 
 function handleStopSelectionMode() {
-  selectedNotes.value = [];
-  isSelectionMode.value = false;
+  selectedNotes.value = []
+  isSelectionMode.value = false
 }
 
 function handlePreviewClick(noteId: string) {
   if (!isSelectionMode.value) {
-    navigateTo(`/notes/${noteId}`);
+    navigateTo(`/notes/${noteId}`)
   } else {
-    toggleSelectItem(noteId);
+    toggleSelectItem(noteId)
   }
 }
 
 function toggleSelectItem(noteId: string) {
   if (selectedNotes.value.includes(noteId)) {
-    selectedNotes.value = selectedNotes.value.filter((id) => id !== noteId);
+    selectedNotes.value = selectedNotes.value.filter((id) => id !== noteId)
   } else {
-    selectedNotes.value.push(noteId);
+    selectedNotes.value.push(noteId)
   }
 }
 
 const sortOptions = [
   {
-    label: t("sorting.by_title"),
-    value: "title",
+    label: t('sorting.by_title'),
+    value: 'title'
   },
   {
-    label: t("sorting.by_creation"),
-    value: "creation",
+    label: t('sorting.by_creation'),
+    value: 'creation'
   },
   {
-    label: t("sorting.by_modification"),
-    value: "modification",
-  },
-];
+    label: t('sorting.by_modification'),
+    value: 'modification'
+  }
+]
 
 const sortConfig = computed({
   get: (): SortConfig => ({
     by: notesStore.sortBy as SortByOption,
-    order: notesStore.sortOrder as SortOrder,
+    order: notesStore.sortOrder as SortOrder
   }),
   set: (value: SortConfig): void => {
     if (value.by !== notesStore.sortBy) {
-      notesStore.setSortBy(value.by as SortByOption);
+      notesStore.setSortBy(value.by as SortByOption)
     }
     if (value.order !== notesStore.sortOrder) {
-      notesStore.toggleSortOrder();
+      notesStore.toggleSortOrder()
     }
-  },
-});
+  }
+})
 
 async function handleDeleteSelection() {
-  if (selectedNotes.value.length === 0) return;
+  if (selectedNotes.value.length === 0) return
 
   // The ids outlive the selection: the menu goes away, Undo still needs them.
-  const ids = [...selectedNotes.value];
-  await notesStore.removeNotesInBulk(ids);
-  handleStopSelectionMode();
+  const ids = [...selectedNotes.value]
+  await notesStore.removeNotesInBulk(ids)
+  handleStopSelectionMode()
 
-  const toast = useToast();
+  const toast = useToast()
   const toastInstance = toast.add({
-    title: t("notes.deleted"),
-    icon: "i-mingcute-delete-line",
+    title: t('notes.deleted'),
+    icon: 'i-mingcute-delete-line',
     duration: 5000,
     actions: [
       {
-        label: t("undo"),
-        size: "md",
+        label: t('undo'),
+        size: 'md',
         onClick: async () => {
-          await notesStore.restoreNotesInBulk(ids);
-          toast.remove(toastInstance.id);
-        },
-      },
-    ],
-  });
+          await notesStore.restoreNotesInBulk(ids)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
 }
 
 async function handleFavSelection() {
-  await notesStore.toggleFavouriteNotesInBulk(selectedNotes.value);
+  await notesStore.toggleFavouriteNotesInBulk(selectedNotes.value)
 }
 
 function handleMoveSelection() {
-  if (selectedNotes.value.length === 0) return;
-  contextsStore.openContextSwitcherForMove("notes", selectedNotes.value);
+  if (selectedNotes.value.length === 0) return
+  contextsStore.openContextSwitcherForMove('notes', selectedNotes.value)
 }
 
 // The switcher runs the move after the confirmation, so the menu is dropped
@@ -153,45 +152,45 @@ function handleMoveSelection() {
 watch(
   () => contextsStore.lastMove,
   (move) => {
-    if (move?.type !== "notes") return;
+    if (move?.type !== 'notes') return
     if (move.ids.some((id) => selectedNotes.value.includes(id))) {
-      handleStopSelectionMode();
+      handleStopSelectionMode()
     }
-  },
-);
+  }
+)
 
-const isShowingSelectionLabels = ref(false);
-const selectionLabels = ref<string[]>([]);
+const isShowingSelectionLabels = ref(false)
+const selectionLabels = ref<string[]>([])
 
 function handleLabelsSelection() {
-  if (selectedNotes.value.length === 0) return;
-  selectionLabels.value = [];
-  isShowingSelectionLabels.value = true;
+  if (selectedNotes.value.length === 0) return
+  selectionLabels.value = []
+  isShowingSelectionLabels.value = true
 }
 
 watch(isShowingSelectionLabels, async (showing) => {
   if (!showing && selectionLabels.value.length > 0) {
     for (const id of selectedNotes.value) {
-      const note = notesStore.notes.find((n) => n.id === id);
+      const note = notesStore.notes.find((n) => n.id === id)
       if (note) {
-        const mergedLabels = [...new Set([...note.labels, ...selectionLabels.value])];
-        await notesStore.updateNote({ id, labels: mergedLabels });
+        const mergedLabels = [...new Set([...note.labels, ...selectionLabels.value])]
+        await notesStore.updateNote({ id, labels: mergedLabels })
       }
     }
   }
-});
+})
 
 // Update search results count
 watch(
   () => filteredNotes.value.total,
   (results) => {
-    searchStore.totalMatches = results.length;
-  },
-);
+    searchStore.totalMatches = results.length
+  }
+)
 
 onMounted(() => {
-  notesStore.loadSortPreferences();
-});
+  notesStore.loadSortPreferences()
+})
 </script>
 
 <template>
@@ -222,7 +221,7 @@ onMounted(() => {
             icon="i-mingcute-upload-line"
             @click="importNote.openFilePicker()"
           >
-            <span class="hidden md:inline">{{ $t("notes.import") }}</span>
+            <span class="hidden md:inline">{{ $t('notes.import') }}</span>
           </UButton>
           <UButton
             v-if="isDesktop"
@@ -254,7 +253,7 @@ onMounted(() => {
       <!-- Normal mode: show favourite/regular separation -->
       <template v-else>
         <h2 v-if="filteredNotes.favourite.length > 0" class="font-bold text-neutral-500">
-          {{ $t("notes.favourite_notes") }}
+          {{ $t('notes.favourite_notes') }}
         </h2>
         <CardContainer v-if="filteredNotes.favourite.length > 0">
           <NotePreview
@@ -270,7 +269,7 @@ onMounted(() => {
           v-if="filteredNotes.favourite.length > 0 && filteredNotes.regular.length > 0"
           class="font-bold text-neutral-500"
         >
-          {{ $t("notes.regular_notes") }}
+          {{ $t('notes.regular_notes') }}
         </h2>
         <CardContainer v-if="filteredNotes.regular.length > 0">
           <NotePreview
