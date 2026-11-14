@@ -317,6 +317,7 @@ labels_create: 'Create "{name}"'
 list_item_placeholder: New item...
 no_labels: No labels
 manage_labels: Manage labels
+remove_label: Remove label
 filter_by_labels: Filter by labels
 clear_label_filter: Clear filter
 show_all_labels: Show all ({count})
