@@ -4,11 +4,7 @@ const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 const { deleteAccount } = useAuth()
 const { isShared, setMode: setDeviceMode } = useDeviceMode()
-const {
-  needsMigration,
-  refresh: refreshMigration,
-  open: openMigration
-} = useSeedMigration()
+const { needsMigration, refresh: refreshMigration, open: openMigration } = useSeedMigration()
 
 const { t, locale, locales, setLocale } = useI18n()
 
@@ -96,20 +92,12 @@ async function handleDeleteAccount() {
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.clear_data_description') }}
       </p>
-      <UButton
-        size="xl"
-        :label="$t('settings.clear_local_data')"
-        @click="handleDeleteData"
-      />
+      <UButton size="xl" :label="$t('settings.clear_local_data')" @click="handleDeleteData" />
       <h3 class="font-bold">{{ $t('settings.export_data') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.export_data_description') }}
       </p>
-      <UButton
-        size="xl"
-        :label="$t('settings.export_data')"
-        @click="handleExportData"
-      />
+      <UButton size="xl" :label="$t('settings.export_data')" @click="handleExportData" />
     </section>
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
@@ -120,22 +108,14 @@ async function handleDeleteAccount() {
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('settings.convert_account_description') }}
         </p>
-        <UButton
-          size="xl"
-          :label="$t('settings.convert_account_cta')"
-          @click="openMigration"
-        />
+        <UButton size="xl" :label="$t('settings.convert_account_cta')" @click="openMigration" />
 
         <!-- Security: Seed rotation (legacy accounts only) -->
         <h3 class="font-bold">{{ $t('settings.rotate_seed') }}</h3>
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('settings.rotate_seed_description') }}
         </p>
-        <UButton
-          size="xl"
-          :label="$t('settings.rotate_seed')"
-          @click="showSeedRotation = true"
-        />
+        <UButton size="xl" :label="$t('settings.rotate_seed')" @click="showSeedRotation = true" />
 
         <!-- Recovery backup (legacy accounts only) -->
         <h3 class="font-bold">{{ $t('settings.recovery_backup') }}</h3>
@@ -161,14 +141,23 @@ async function handleDeleteAccount() {
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.delete_account_description') }}
       </p>
-      <UButton
-        size="xl"
-        :label="$t('settings.delete_account')"
-        @click="handleDeleteAccount"
-      />
+      <UButton size="xl" :label="$t('settings.delete_account')" @click="handleDeleteAccount" />
     </section>
     <USeparator />
-    <div class="text-xs">{{ $t('version') }} {{ version }}</div>
+    <footer class="flex gap-4 flex-wrap justify-between text-sm">
+      <div class="flex gap-4">
+        <ULink to="/terms" target="_blank" class="underline">
+          {{ $t('terms.short_link') }}
+        </ULink>
+        <ULink to="/privacy" target="_blank" class="underline">
+          {{ $t('privacy.short_link') }}
+        </ULink>
+        <ULink to="mailto:hello@minimind.es" target="_blank" class="underline">
+          {{ $t('contact') }}
+        </ULink>
+      </div>
+      <div>{{ $t('version') }} {{ version }}</div>
+    </footer>
 
     <!-- Dialogs -->
     <SeedRotationDialog v-model="showSeedRotation" />

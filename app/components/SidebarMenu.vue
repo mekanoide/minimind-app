@@ -21,14 +21,13 @@ const handleSignout = () => {
     </div>
     <!-- Bottom -->
     <div class="space-y-4">
-      <div v-if="user" class="space-y-2">
-        <p class="px-1 text-muted truncate" :title="userEmail">
+      <div v-if="user" class="flex gap-2 items-center">
+        <p class="flex-1" :title="userEmail">
           {{ userEmail }}
         </p>
         <UButton
           variant="ghost"
-          class="w-full px-4 py-2 overflow-hidden"
-          size="xl"
+          size="lg"
           color="neutral"
           icon="i-mingcute-exit-line"
           :aria-label="$t('auth.logout')"
@@ -46,17 +45,6 @@ const handleSignout = () => {
         :label="$t('sync.sync_data')"
       />
       <InstallPwaButton size="xl" class="w-full" />
-      <footer class="flex gap-2 flex-wrap">
-        <ULink to="/terms" target="_blank" class="text-xs underline">
-          {{ $t('terms.short_link') }}
-        </ULink>
-        <ULink to="/privacy" target="_blank" class="text-xs underline">
-          {{ $t('privacy.short_link') }}
-        </ULink>
-        <ULink to="mailto:hello@minimind.es" target="_blank" class="text-xs underline">
-          {{ $t('contact') }}
-        </ULink>
-      </footer>
     </div>
   </section>
 </template>
