@@ -372,6 +372,7 @@ watchDebounced(
             :aria-label="$t('document_search.open')"
             @click="searchStore.open()"
           />
+          <LabelSelectionButton v-if="note" v-model="note.labels" />
           <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
@@ -394,7 +395,6 @@ watchDebounced(
       <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
         {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
       </p>
-      <DocumentLabels v-if="note" v-model="note.labels" class="mb-3" />
       <MarkdownEditor
         v-if="note"
         v-model="note.content"
