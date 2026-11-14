@@ -11,6 +11,28 @@ export const useLabelsStore = defineStore('labels', () => {
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
 
+  /**
+   * Label ids the content is filtered by. It lives in the store, not in a page,
+   * so the sidebar and the page toolbar toggle the same filter.
+   */
+  const selectedLabelIds = ref<string[]>([])
+  const isFiltering = computed(() => selectedLabelIds.value.length > 0)
+
+  function setLabelFilter(ids: string[]): void {
+    selectedLabelIds.value = [...new Set(ids)]
+  }
+
+  /** Adds or removes one label from the filter. */
+  function toggleLabelFilter(id: string): void {
+    selectedLabelIds.value = selectedLabelIds.value.includes(id)
+      ? selectedLabelIds.value.filter((existing) => existing !== id)
+      : [...selectedLabelIds.value, id]
+  }
+
+  function clearLabelFilter(): void {
+    selectedLabelIds.value = []
+  }
+
   let subscription: { unsubscribe: () => void } | null = null
 
   function subscribe(contextId: string) {
@@ -31,6 +53,9 @@ export const useLabelsStore = defineStore('labels', () => {
   watch(
     () => contextsStore.currentContext?.id,
     (contextId) => {
+      // Label ids belong to a Space, so a filter from the previous one is
+      // meaningless here.
+      clearLabelFilter()
       if (contextId !== undefined) {
         subscribe(contextId)
       }
@@ -52,6 +77,9 @@ export const useLabelsStore = defineStore('labels', () => {
       contextsStore.currentContext.id
     )
     labels.value = loadedLabels
+    // A label deleted on another device must not keep filtering this one.
+    const live = new Set(loadedLabels.map((label) => label.id))
+    selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
     isLoaded.value = true
   }
 
@@ -110,6 +138,11 @@ export const useLabelsStore = defineStore('labels', () => {
   return {
     labels,
     isLoaded,
+    selectedLabelIds,
+    isFiltering,
+    setLabelFilter,
+    toggleLabelFilter,
+    clearLabelFilter,
     loadLabels,
     addNewLabel,
     removeLabel

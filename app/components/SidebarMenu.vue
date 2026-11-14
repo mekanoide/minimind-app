@@ -13,11 +13,14 @@ const handleSignout = () => {
 
 <template>
   <section class="flex flex-col gap-4 h-full content-between">
-    <!-- Top -->
-    <div class="flex-1">
+    <!-- Top: views and quick label filters. This area shrinks and scrolls, so
+         the account row below stays reachable however many labels exist. -->
+    <div class="flex-1 min-h-0 overflow-y-auto">
       <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
       <USeparator v-if="isDesktop" class="mb-4" />
       <GeneralNavigation />
+      <USeparator v-if="isDesktop" class="my-4" />
+      <SidebarLabels />
     </div>
     <!-- Bottom -->
     <div class="space-y-4">

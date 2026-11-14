@@ -121,4 +121,42 @@ describe('useLabelsStore', () => {
       })
     })
   })
+
+  describe('label filter', () => {
+    it('toggles a label in and out of the filter', async () => {
+      const store = useLabelsStore()
+
+      store.toggleLabelFilter('work')
+      store.toggleLabelFilter('home')
+      expect(store.selectedLabelIds).toEqual(['work', 'home'])
+      expect(store.isFiltering).toBe(true)
+
+      store.toggleLabelFilter('work')
+      expect(store.selectedLabelIds).toEqual(['home'])
+
+      store.toggleLabelFilter('home')
+      expect(store.selectedLabelIds).toEqual([])
+      expect(store.isFiltering).toBe(false)
+    })
+
+    it('replaces the filter wholesale when the page toolbar sets it', async () => {
+      const store = useLabelsStore()
+      store.toggleLabelFilter('work')
+
+      store.setLabelFilter(['home', 'home', 'clients'])
+
+      // Duplicates collapse: two chips pointing at one id would toggle twice.
+      expect(store.selectedLabelIds).toEqual(['home', 'clients'])
+    })
+
+    it('clears every filter at once', async () => {
+      const store = useLabelsStore()
+      store.setLabelFilter(['work', 'home'])
+
+      store.clearLabelFilter()
+
+      expect(store.selectedLabelIds).toEqual([])
+      expect(store.isFiltering).toBe(false)
+    })
+  })
 })

@@ -319,6 +319,7 @@ no_labels: No hay etiquetas
 manage_labels: Gestionar etiquetas
 filter_by_labels: Filtrar por etiquetas
 clear_label_filter: Limpiar filtro
+show_all_labels: Ver todas ({count})
 move_to_another_context: Mover a otro espacio
 move_confirmation_title: "Mover a {context}"
 move_confirmation_description: "Se moverán {count} elemento(s) a {context}"

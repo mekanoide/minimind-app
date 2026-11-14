@@ -18,8 +18,13 @@ const { t } = useI18n()
 
 const selectedLists = ref<string[]>([])
 const isSelectionMode = ref<boolean>(false)
-const selectedLabels = ref<string[]>([])
-const isFilteringByLabels = computed(() => selectedLabels.value.length > 0)
+const labelsStore = useLabelsStore()
+// The filter is shared with the sidebar, so both surfaces toggle the same state.
+const selectedLabels = computed({
+  get: () => labelsStore.selectedLabelIds,
+  set: (ids: string[]) => labelsStore.setLabelFilter(ids)
+})
+const isFilteringByLabels = computed(() => labelsStore.isFiltering)
 
 const isSearching = computed(() => searchStore.searchTerm.length > 0)
 
