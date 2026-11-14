@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "@nuxt/ui";
+@import 'tailwindcss';
+@import '@nuxt/ui';
 
 /* One declaration per colour, both modes inside `light-dark()`: it resolves
    against the used `color-scheme`, which the class-based dark mode flips below.
@@ -41,8 +41,8 @@
 }
 
 @theme {
-  --font-sans: "Atkinson Hyperlegible", sans-serif;
-  --font-mono: "Commit Mono", monospace;
+  --font-sans: 'Lexend', sans-serif;
+  --font-mono: 'Commit Mono', monospace;
   --shadow-lg:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
     0 0.5rem 2rem rgb(0 0 0 / 0.15);
@@ -79,7 +79,7 @@ html.dark {
 }
 
 html {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   scroll-behavior: initial;
 }
 
@@ -132,8 +132,8 @@ html {
     @apply list-disc;
   }
 
-  ul[data-type="taskList"] {
-    --task-check-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E");
+  ul[data-type='taskList'] {
+    --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
     @apply list-none pl-0;
     & > li {
       @apply flex items-start gap-2;
@@ -154,7 +154,7 @@ html {
       @apply bg-primary ring-primary text-inverted;
     }
     & > li > label > input:checked::after {
-      content: "";
+      content: '';
       @apply absolute inset-0 bg-current;
       -webkit-mask: var(--task-check-icon) center / 90% no-repeat;
       mask: var(--task-check-icon) center / 90% no-repeat;
@@ -202,11 +202,11 @@ html {
     white-space: pre-wrap;
   }
 
-  input[type="checkbox"] {
+  input[type='checkbox'] {
     @apply mr-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-3xl ring-0;
   }
 
-  input[type="checkbox"]:checked {
+  input[type='checkbox']:checked {
     @apply bg-primary text-inverted relative;
   }
 
