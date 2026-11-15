@@ -13,6 +13,11 @@ onMounted(() => {
   labelsStore.refreshLabelUsage()
 })
 
+/** How many notes, tasks and lists carry this label. */
+function usageOf(id: string): number {
+  return labelsStore.labelUsage[id] ?? 0
+}
+
 const filteredLabels = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const matches = q
@@ -73,16 +78,22 @@ async function handleCreateLabel() {
       <UButton
         v-for="label in filteredLabels"
         :key="label.id"
-        class="w-full justify-between truncate"
+        class="w-full justify-between"
         :class="{ 'text-primary': model.includes(label.id) }"
         variant="ghost"
         color="neutral"
         size="lg"
-        :label="label.name"
         :title="label.name"
         :trailing-icon="model.includes(label.id) ? 'i-mingcute-check-line' : ''"
         @click="toggleLabel(label.id)"
-      />
+      >
+        <span class="flex min-w-0 flex-1 items-center gap-1 text-left">
+          <span class="truncate">{{ label.name }}</span>
+          <span v-if="usageOf(label.id) > 0" class="text-muted shrink-0">
+            ({{ usageOf(label.id) }})
+          </span>
+        </span>
+      </UButton>
       <p
         v-if="filteredLabels.length === 0 && !canCreateLabel"
         class="text-sm text-neutral-500 px-2 py-1"
