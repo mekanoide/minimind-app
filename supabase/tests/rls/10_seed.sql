@@ -59,7 +59,7 @@ values
   ('dddddddd-dddd-dddd-dddd-dddddddd0001',
    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'encrypted-doc-s', 1);
 
-insert into public.labels (id, space_id, encrypted_data, dek_epoch)
+insert into public.space_labels (id, space_id, encrypted_data, dek_epoch)
 values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee0001',
    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'encrypted-label-s', 1);
