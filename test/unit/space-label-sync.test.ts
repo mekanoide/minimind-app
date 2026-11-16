@@ -74,7 +74,7 @@ async function seedRemoteLabel(
 ): Promise<void> {
   const id = input.id ?? LABEL_ID
   const epoch = input.epoch ?? 1
-  await fake.from('labels').upsert(
+  await fake.from('space_labels').upsert(
     {
       id,
       space_id: SPACE_ID,
@@ -109,7 +109,7 @@ describe('pushSpaceLabels', () => {
 
     expect(await pushSpaceLabels(ctx)).toBe(1)
 
-    const row = [...fake.tables.get('labels')!.values()][0]!
+    const row = [...fake.tables.get('space_labels')!.values()][0]!
     expect(row).toMatchObject({ id: LABEL_ID, space_id: SPACE_ID, dek_epoch: 1 })
     const payload = await openSpaceLabel<{ name: string }>(
       dek,
@@ -141,7 +141,7 @@ describe('pushSpaceLabels', () => {
     }
     expect(await pushSpaceLabels(after)).toBe(1)
 
-    const row = [...fake.tables.get('labels')!.values()][0]!
+    const row = [...fake.tables.get('space_labels')!.values()][0]!
     expect(row.dek_epoch).toBe(2)
     expect(
       await openSpaceLabel<{ name: string }>(
@@ -161,7 +161,7 @@ describe('pushSpaceLabels', () => {
 
     expect(await pushSpaceLabels(ctx)).toBe(1)
 
-    const row = [...fake.tables.get('labels')!.values()][0]!
+    const row = [...fake.tables.get('space_labels')!.values()][0]!
     expect(row.deleted_at).toBe(new Date(START + DAY).toISOString())
   })
 })
@@ -229,7 +229,7 @@ describe('pullSpaceLabels', () => {
     const { ctx, fake, dek } = await context()
     await seedRemoteLabel(fake, dek, { name: 'work', updatedAt: START })
     // Same DEK, wrong id: the AAD no longer matches the row.
-    const row = [...fake.tables.get('labels')!.values()][0]!
+    const row = [...fake.tables.get('space_labels')!.values()][0]!
     row.id = '22222222-2222-4222-8222-222222222222'
 
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 0, skipped: 1 })
@@ -250,7 +250,7 @@ describe('syncSpaceLabels', () => {
       applied: 1,
       skipped: 0
     })
-    const names = [...fake.tables.get('labels')!.values()]
+    const names = [...fake.tables.get('space_labels')!.values()]
       .map((row) => row.id)
       .sort()
     expect(names).toHaveLength(2)

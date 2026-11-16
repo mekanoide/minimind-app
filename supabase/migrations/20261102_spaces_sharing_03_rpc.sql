@@ -1036,7 +1036,7 @@ begin
     raise exception 'not_member' using errcode = 'P0001';
   end if;
 
-  delete from public.labels
+  delete from public.space_labels
   where space_id = p_space_id
     and deleted_at is not null
     and deleted_at < now() - interval '7 days';

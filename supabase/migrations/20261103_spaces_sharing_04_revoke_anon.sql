@@ -11,7 +11,7 @@ revoke all on public.spaces from anon;
 revoke all on public.memberships from anon;
 revoke all on public.membership_keys from anon;
 revoke all on public.documents from anon;
-revoke all on public.labels from anon;
+revoke all on public.space_labels from anon;
 revoke all on public.document_updates from anon;
 revoke all on public.document_snapshots from anon;
 revoke all on public.invitations from anon;

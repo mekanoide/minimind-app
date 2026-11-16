@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ .Lang }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>{{ .Title }}</title>
+  </head>
+  <body style="font-family: sans-serif; color: #242424">
+    <p>Confirm the new address for your Minimind account:</p>
+    <p style="text-align: center; margin: 1.5em 0">
+      <a
+        href="{{ .ConfirmationURL }}"
+        style="
+          display: inline-block;
+          font-weight: 600;
+          color: #ffffff;
+          background-color: #242424;
+          border-radius: 0.75em;
+          padding: 0.8em 1.6em;
+          text-decoration: none;
+        "
+        >Confirm this address</a
+      >
+    </p>
+    <p style="font-size: 0.875em; color: #6b7280">
+      The app checks for the confirmation on its own, so return to the
+      migration screen once you have opened this link. If you didn't request
+      the change, you can ignore this email.
+    </p>
+  </body>
+</html>

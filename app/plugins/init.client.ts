@@ -1,5 +1,5 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
-import { activateAccountDatabase } from '../services/db'
+import { activateAccountDatabase, carryOverLocalChanges } from '../services/db'
 import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import type { SharingSupabaseClient } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
@@ -18,6 +18,21 @@ export default defineNuxtPlugin({
     // before any store reads. Without a session the local-only DB is active.
     if (userId) {
       await activateAccountDatabase(userId)
+
+      // The account DB starts empty: an upgrade that happens while signed in
+      // would hide whichever edits were still waiting in the local outbox.
+      // Copy them before sync queues the (now complete) account DB.
+      try {
+        const carried = await carryOverLocalChanges()
+        if (carried) {
+          console.info('[storage] carried over pending local changes', carried)
+        }
+      } catch (cause) {
+        console.error(
+          '[storage] could not carry over pending local changes:',
+          cause
+        )
+      }
     }
 
     const appStore = useAppStore()

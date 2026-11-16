@@ -185,8 +185,11 @@ async function handleContinueLater() {
 async function handleContinueLocally() {
   isLoading.value = true
   try {
-    await auth.signOut()
-    await navigateTo('/')
+    // Signing out on a shared device deletes the account DB: go through the
+    // guard so pending changes are synced, exported or explicitly discarded.
+    const logout = useLogout()
+    await logout.requestSignOut()
+    if (!logout.open.value) await navigateTo('/')
   } finally {
     isLoading.value = false
   }

@@ -16,8 +16,17 @@ import {
   unlockAccount,
   verifyEmailOtp
 } from '../../app/services/account'
-import { decryptWithKey, encryptWithKey } from '../../app/utils/crypto'
-import { clearPassphraseKey, loadPassphraseKey } from '../../app/utils/passphrase-cache'
+import {
+  base64ToArrayBuffer,
+  decryptWithKey,
+  derivePassphraseKey,
+  encryptWithKey
+} from '../../app/utils/crypto'
+import {
+  cachePassphraseKey,
+  clearPassphraseKey,
+  loadPassphraseKey
+} from '../../app/utils/passphrase-cache'
 import { FakeAccountSupabase } from '../helpers/fakeAccountSupabase'
 
 const USER_ID = 'user-1'
@@ -95,6 +104,25 @@ describe('unlockAccount', () => {
     await clearPassphraseKey()
 
     await expect(unlockAccount(fake)).rejects.toThrow('passphrase_required')
+  })
+
+  it('requires the passphrase when the cache holds another account key', async () => {
+    const fake = new FakeAccountSupabase()
+    await setupAccountKey(fake, USER_ID, PASSPHRASE)
+
+    // A device that cached the wrapping key of a different passphrase: AES-KW
+    // fails its integrity check instead of returning a wrong DEK, and the login
+    // must fall back to asking for the passphrase.
+    const row = await fetchUserKey(fake)
+    const salt = base64ToArrayBuffer(row!.wrapped_key.split('.')[0]!)
+    await cachePassphraseKey(
+      await derivePassphraseKey('wrong horse battery staple', salt)
+    )
+
+    await expect(unlockAccount(fake)).rejects.toThrow('passphrase_required')
+    // And the passphrase still works on the same device.
+    const unlocked = await unlockAccount(fake, PASSPHRASE)
+    expect(unlocked.type).toBe('secret')
   })
 
   it('rejects a wrong passphrase', async () => {

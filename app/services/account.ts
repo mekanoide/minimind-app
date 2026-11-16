@@ -197,7 +197,14 @@ export async function unlockAccount(
 
   const cached = await loadPassphraseKey()
   if (!cached) throw new Error('passphrase_required')
-  return unwrapDekWithWrappingKey(row.wrapped_key, cached)
+  try {
+    return await unwrapDekWithWrappingKey(row.wrapped_key, cached)
+  } catch {
+    // The cached wrapping key belongs to another account or passphrase: AES-KW
+    // fails its integrity check. That is the same situation as having no cached
+    // key — ask for the passphrase instead of dead-ending the login.
+    throw new Error('passphrase_required')
+  }
 }
 
 /**

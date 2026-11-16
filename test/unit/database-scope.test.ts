@@ -5,6 +5,7 @@ import {
   accountDatabaseName,
   activateAccountDatabase,
   activateLocalDatabase,
+  carryOverLocalChanges,
   closeAccountDatabase,
   db,
   deleteAccountDatabase,
@@ -41,6 +42,11 @@ beforeEach(async () => {
   await activateLocalDatabase()
   await getLocalDatabase().contexts.clear()
   await getLocalDatabase().notes.clear()
+  await getLocalDatabase().labels.clear()
+  await getLocalDatabase().tasks.clear()
+  await getLocalDatabase().lists.clear()
+  await getLocalDatabase().entries.clear()
+  await getLocalDatabase().changes.clear()
   await getLocalDatabase().preferences.clear()
 })
 
@@ -158,6 +164,142 @@ describe('account-scoped databases', () => {
     // Idempotent: a second sign-up on the same device does not duplicate.
     expect(await absorbLocalContentIntoAccount()).toBeNull()
     expect(await db.contexts.count()).toBe(2)
+  })
+
+  it('carries queued local changes into the account database', async () => {
+    const local = getLocalDatabase()
+    await local.contexts.put({
+      id: 'ctx-local',
+      name: 'Life',
+      color: 'blue',
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    } as never)
+    await local.notes.put({
+      id: 'note-local',
+      contextId: 'ctx-local',
+      title: 'Offline note',
+      content: 'Body',
+      preview: 'Body',
+      favourite: false,
+      labels: [],
+      createdAt: 2,
+      updatedAt: 2,
+      deletedAt: null,
+      syncedAt: null
+    } as never)
+    await local.changes.add({
+      id: crypto.randomUUID(),
+      table: 'notes',
+      itemId: 'note-local',
+      timestamp: 3
+    })
+
+    await activateAccountDatabase(trackAccount('user-carry'))
+    const summary = await carryOverLocalChanges()
+
+    expect(summary).toMatchObject({ contexts: 1, notes: 1 })
+    expect(await db.contexts.count()).toBe(1)
+    expect(await db.notes.count()).toBe(1)
+
+    // The local tier stays the recovery copy.
+    expect(await countLocal('contexts')).toBe(1)
+    expect(await countLocal('notes')).toBe(1)
+
+    const marker = await local.preferences.get('carried_over_user-carry')
+    expect(marker).toBeDefined()
+    expect(JSON.parse(marker!.value)).toMatchObject({ notes: 1 })
+
+    // One-time: a reload must not copy again over newer account data.
+    expect(await carryOverLocalChanges()).toBeNull()
+  })
+
+  it('leaves local rows without queued changes behind', async () => {
+    const local = getLocalDatabase()
+    await local.contexts.put({
+      id: 'ctx-local',
+      name: 'Life',
+      color: 'blue',
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    } as never)
+    await local.notes.put({
+      id: 'note-synced',
+      contextId: 'ctx-local',
+      title: 'Already synced',
+      content: 'Body',
+      preview: 'Body',
+      favourite: false,
+      labels: [],
+      createdAt: 2,
+      updatedAt: 2,
+      deletedAt: null,
+      syncedAt: 2
+    } as never)
+
+    await activateAccountDatabase(trackAccount('user-no-outbox'))
+    const summary = await carryOverLocalChanges()
+
+    expect(summary).toMatchObject({ contexts: 1, notes: 0 })
+    expect(await db.contexts.count()).toBe(1)
+    expect(await db.notes.count()).toBe(0)
+  })
+
+  it('does not carry content that belongs to a shared Space', async () => {
+    const local = getLocalDatabase()
+    await local.preferences.put(
+      { key: 'space_role:space-1', value: 'owner' },
+      'space_role:space-1'
+    )
+    await local.contexts.put({
+      id: 'space-1',
+      name: 'Team',
+      color: 'green',
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    } as never)
+    await local.notes.put({
+      id: 'note-shared',
+      contextId: 'space-1',
+      title: 'Shared note',
+      content: 'Body',
+      preview: 'Body',
+      favourite: false,
+      labels: [],
+      createdAt: 2,
+      updatedAt: 2,
+      deletedAt: null,
+      syncedAt: null
+    } as never)
+    await local.changes.add({
+      id: crypto.randomUUID(),
+      table: 'notes',
+      itemId: 'note-shared',
+      timestamp: 3
+    })
+
+    await activateAccountDatabase(trackAccount('user-shared-context'))
+    const summary = await carryOverLocalChanges()
+
+    expect(summary).toMatchObject({ notes: 0 })
+    expect(await db.notes.count()).toBe(0)
+  })
+
+  it('does not carry over twice after an absorbed sign-up', async () => {
+    const local = getLocalDatabase()
+    await local.preferences.put(
+      { key: 'absorbed_into_user-absorbed', value: '{}' },
+      'absorbed_into_user-absorbed'
+    )
+
+    await activateAccountDatabase(trackAccount('user-absorbed'))
+    expect(await carryOverLocalChanges()).toBeNull()
   })
 
   it('opens a fresh account database with every store', async () => {

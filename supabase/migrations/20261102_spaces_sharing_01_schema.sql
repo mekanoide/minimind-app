@@ -27,7 +27,7 @@ begin
       and table_name = 'documents'
       and column_name = 'encrypted_data'
   ) then
-    raise exception 'legacy v6 tables found in public; drop spaces, memberships, documents and labels before applying this migration';
+    raise exception 'legacy v6 tables found in public; drop spaces, memberships and documents before applying this migration';
   end if;
 end;
 $$;
@@ -105,7 +105,7 @@ create table public.documents (
 create index documents_space_deleted_idx
   on public.documents (space_id, deleted_at);
 
-create table public.labels (
+create table public.space_labels (
   id uuid primary key,
   space_id uuid not null references public.spaces(id) on delete cascade,
   encrypted_data text not null,
@@ -115,8 +115,8 @@ create table public.labels (
   deleted_at timestamptz
 );
 
-create index labels_space_deleted_idx
-  on public.labels (space_id, deleted_at);
+create index space_labels_space_deleted_idx
+  on public.space_labels (space_id, deleted_at);
 
 create table public.document_updates (
   document_id uuid not null references public.documents(id) on delete cascade,
@@ -193,7 +193,7 @@ create index join_requests_user_created_idx
 -- drop table if exists public.invitations cascade;
 -- drop table if exists public.document_snapshots cascade;
 -- drop table if exists public.document_updates cascade;
--- drop table if exists public.labels cascade;
+-- drop table if exists public.space_labels cascade;
 -- drop table if exists public.documents cascade;
 -- drop table if exists public.membership_keys cascade;
 -- drop table if exists public.memberships cascade;

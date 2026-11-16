@@ -346,6 +346,113 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
   return summary
 }
 
+const CARRY_OVER_PREFIX = 'carried_over_'
+
+export type CarryOverSummary = {
+  contexts: number
+  labels: number
+  notes: number
+  tasks: number
+  lists: number
+  entries: number
+}
+
+/**
+ * Carries the local-only content that still has queued changes into the active
+ * account DB.
+ *
+ * `activateAccountDatabase` always starts from an empty DB, so a user who was
+ * signed in on v5 and had edits still waiting in the local outbox would see
+ * them vanish: nothing replays the local `changes` rows into the account DB.
+ * Only the items the outbox knows about are copied (a full copy is
+ * `absorbLocalContentIntoAccount`, which belongs to the first-account path);
+ * rows belonging to a shared Space are skipped because the Space, not the
+ * account, is their source of truth.
+ *
+ * Non-destructive: the local rows and the local outbox stay in place as the
+ * recovery copy, and a one-time marker keeps the copy from repeating.
+ */
+export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> {
+  const userId = activeUserId
+  if (!userId || activeDatabase === localDatabase) return null
+
+  const markerKey = `${CARRY_OVER_PREFIX}${userId}`
+  const seen = await localDatabase.preferences.bulkGet([
+    markerKey,
+    absorptionKey(userId)
+  ])
+  if (seen.some((row) => row !== undefined)) return null
+
+  const preferences = await localDatabase.preferences.toArray()
+  const sharedSpaceIds = new Set(
+    preferences
+      .filter((row) => row.key.startsWith('space_role:'))
+      .map((row) => row.key.slice('space_role:'.length))
+  )
+
+  const summary: CarryOverSummary = {
+    contexts: 0,
+    labels: 0,
+    notes: 0,
+    tasks: 0,
+    lists: 0,
+    entries: 0
+  }
+
+  const inSharedSpace = (row: unknown): boolean => {
+    if (typeof row !== 'object' || row === null || !('contextId' in row)) {
+      return false
+    }
+    const contextId = row.contextId
+    return typeof contextId === 'string' && sharedSpaceIds.has(contextId)
+  }
+
+  const contexts = await localDatabase.contexts.toArray()
+  if (contexts.length > 0) {
+    await activeDatabase.contexts.bulkPut(contexts)
+  }
+  summary.contexts = contexts.length
+
+  const labels = (await localDatabase.labels.toArray()).filter(
+    (row) => !inSharedSpace(row)
+  )
+  if (labels.length > 0) {
+    await activeDatabase.labels.bulkPut(labels)
+  }
+  summary.labels = labels.length
+
+  const queued = await localDatabase.changes.toArray()
+  const queuedIds = new Map<string, Set<string>>()
+  for (const change of queued) {
+    const ids = queuedIds.get(change.table) ?? new Set<string>()
+    ids.add(change.itemId)
+    queuedIds.set(change.table, ids)
+  }
+
+  for (const table of ['notes', 'tasks', 'lists', 'entries'] as const) {
+    const ids = [...(queuedIds.get(table) ?? [])]
+    if (ids.length === 0) continue
+    const rows = await localDatabase
+      .table<Record<string, unknown>>(table)
+      .bulkGet(ids)
+    const present = rows.filter(
+      (row): row is Record<string, unknown> =>
+        row !== undefined && !inSharedSpace(row)
+    )
+    if (present.length > 0) {
+      await activeDatabase.table<Record<string, unknown>>(table).bulkPut(present)
+    }
+    summary[table] = present.length
+  }
+
+  await localDatabase.preferences.put(
+    { key: markerKey, value: JSON.stringify(summary) },
+    markerKey
+  )
+
+  return summary
+}
+
 /**
  * Dexie proxy that always targets the active database. Existing stores and
  * services keep importing `db` while the scope changes underneath.
@@ -370,4 +477,20 @@ export const db = new Proxy({} as MinimindDB, {
   }
 })
 
-await openWithRetry(localDatabase)
+// Opening happens at module import, before Vue mounts: an error here leaves
+// the app on its loading template forever. Say what happened and how to fix it
+// instead — the app still cannot run without a DB, so the error is rethrown.
+try {
+  await openWithRetry(localDatabase)
+} catch (error) {
+  console.error('[minimind] Failed to open the local database', error)
+  if (typeof document !== 'undefined') {
+    document.body.innerHTML =
+      '<main style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">' +
+      '<h1 style="font-size:1.25rem">Minimind could not open its local database</h1>' +
+      '<p>The browser refused to open the storage, usually because it is full or blocked. ' +
+      'Free up space (or allow site data) and reload.</p>' +
+      '<button onclick="location.reload()">Reload</button></main>'
+  }
+  throw error
+}

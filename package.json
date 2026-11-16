@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build --prerender",
-    "start": "npx serve .output/public",
+    "start": "serve .output/public",
     "dev": "nuxt dev -p 3003 --host localhost --host",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
@@ -84,6 +84,7 @@
     "fake-indexeddb": "^6.2.7",
     "happy-dom": "^20.14.6",
     "markdown-it": "^14.3.3",
+    "serve": "14.2.8",
     "tailwindcss": "^4.3.4",
     "vite": "7.3.7",
     "vite-plus": "1.5.0"

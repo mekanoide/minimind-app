@@ -115,7 +115,7 @@ export async function pushSpaceLabels(
       label.id,
       ctx.epoch
     )
-    const write = await ctx.client.from('labels').upsert(
+    const write = await ctx.client.from('space_labels').upsert(
       {
         id: label.id,
         space_id: ctx.spaceId,
@@ -148,7 +148,7 @@ export async function pullSpaceLabels(
   ctx: SpaceLabelContext
 ): Promise<{ applied: number; skipped: number }> {
   const query = ctx.client
-    .from('labels')
+    .from('space_labels')
     .select(
       'id, encrypted_data, dek_epoch, created_at, updated_at, deleted_at'
     )

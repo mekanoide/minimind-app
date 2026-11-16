@@ -1,4 +1,9 @@
-import { db } from '../services/db'
+import {
+  activateAccountDatabase,
+  db,
+  getDatabaseScope
+} from '../services/db'
+import { supabaseUserId } from '../utils/auth'
 import { needsLogoutGuard } from '../utils/logout'
 import { syncNow } from './useSync'
 
@@ -20,10 +25,20 @@ export function useLogout() {
 
   const { isShared } = useDeviceMode()
   const { signOut } = useAuth()
+  const user = useSupabaseUser()
 
   async function requestSignOut(): Promise<void> {
     error.value = null
-    const count = await db.changes.count()
+
+    // Count the outbox of the account being signed out, not whichever DB is
+    // active: the headerless migrate layout reaches this before the account DB
+    // is active, and the guard would then read the anonymous tier and let a
+    // shared-device logout delete unsynced edits without asking.
+    const accountId = getDatabaseScope() ?? supabaseUserId(user.value)
+    if (accountId && getDatabaseScope() !== accountId) {
+      await activateAccountDatabase(accountId)
+    }
+    const count = accountId ? await db.changes.count() : 0
 
     if (!needsLogoutGuard(isShared.value, count)) {
       await signOut()

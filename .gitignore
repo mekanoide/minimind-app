@@ -30,6 +30,9 @@ test-results
 .env.*
 !.env.example
 
+# Local database dumps (production data, never committed)
+backups/
+
 # Supabase CLI
 supabase/.temp
 supabase/.branches

@@ -985,11 +985,15 @@ export function useSync() {
       // for items whose remote ID changed during the slot→ID migration).
       const hasLegacyKey = (await getLegacyKey()) !== null
       await queueAllLocalItems(hasLegacyKey)
-      await performFullSync()
+      const result = await performFullSync()
 
       const contextsStore = useContextsStore()
       const existingContexts = await dbOps.getItems<Context>('contexts')
-      if (existingContexts.length === 0) {
+      // Only seed the default Space when the download actually succeeded: an
+      // empty account DB after a failed first sync is indistinguishable from a
+      // new account, and a `Life` created here then uploads on reconnect next
+      // to the user's real contexts.
+      if (result.success && existingContexts.length === 0) {
         const { t } = useI18n()
         const defaultCtx = await contextsStore.addNewContext(
           t('contexts.defaults.life')

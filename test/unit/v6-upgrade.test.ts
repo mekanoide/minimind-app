@@ -142,22 +142,13 @@ describe('v5 → v6 Dexie upgrade', () => {
     expect(focus && 'contextId' in focus).toBe(false)
   })
 
-  it('copies every v5 content store into v5_backup before switching', async () => {
+  it('does not duplicate the v5 stores into v5_backup', async () => {
     const { db } = await upgradeFixture()
 
-    expect(await db.v5_backup.get('notes')).toMatchObject({
-      table: 'notes',
-      rows: expect.any(Array)
-    })
-    expect((await db.v5_backup.get('notes'))?.rows).toHaveLength(
-      v5Rows.notes.length
-    )
-    expect((await db.v5_backup.get('references'))?.rows).toHaveLength(
-      v5Rows.references.length
-    )
-    expect((await db.v5_backup.get('changes'))?.rows).toHaveLength(
-      v5Rows.changes.length
-    )
+    // The v5 stores are untouched by the upgrade, so they are the recovery
+    // copy: a second copy inside the same atomic upgrade only doubles the
+    // storage the browser must have free for the upgrade to commit.
+    expect(await db.v5_backup.count()).toBe(0)
   })
 
   it('leaves the v5 tables and outbox intact for the synced migration', async () => {

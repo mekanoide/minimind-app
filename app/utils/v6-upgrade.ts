@@ -7,7 +7,6 @@ import type {
   Note,
   Task
 } from '../../types/content'
-import type { V5BackupRow } from '../../types/database'
 import type {
   Document,
   Label,
@@ -27,9 +26,9 @@ import {
 /**
  * Local v5 → v6 Dexie upgrade (ADR-0010, ticket 08).
  *
- * The upgrade only adds v6 tables and a `v5_backup` copy. The v5 stores stay
- * intact so the running v5 UI and sync keep working until the account
- * conversion switches reads to v6.
+ * The upgrade only adds v6 tables. The v5 stores stay intact — the running v5
+ * UI and sync keep working until the account conversion switches reads to v6,
+ * and they are also the recovery copy: nothing here rewrites them.
  */
 
 export const V6_SCHEMA_VERSION = 12
@@ -43,18 +42,6 @@ export const V6_SCHEMA = {
 
 export const V6_MIGRATION_COMPLETED_KEY = 'v6_migration_completed'
 export const V6_MIGRATION_SUMMARY_KEY = 'v6_migration_summary'
-
-/** v5 stores copied for rollback; `preferences` is configuration, not content. */
-const V5_BACKUP_TABLES = [
-  'contexts',
-  'labels',
-  'notes',
-  'tasks',
-  'lists',
-  'entries',
-  'references',
-  'changes'
-] as const
 
 type PreferenceRow = { key: string; value: string }
 
@@ -114,14 +101,6 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
   const preferences = tx.table<PreferenceRow, string>('preferences')
   const completed = await preferences.get(V6_MIGRATION_COMPLETED_KEY)
   if (completed?.value === '1') return
-
-  const backup = tx.table<V5BackupRow, string>('v5_backup')
-  if ((await backup.count()) === 0) {
-    for (const table of V5_BACKUP_TABLES) {
-      const rows = await tx.table(table).toArray()
-      await backup.put({ table, rows })
-    }
-  }
 
   const contexts = await tx
     .table<Context, string>('contexts')

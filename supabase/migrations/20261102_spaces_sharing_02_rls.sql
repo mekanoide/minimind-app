@@ -107,11 +107,11 @@ create trigger documents_set_updated_at
 create trigger documents_immutable
   before insert or update on public.documents
   for each row execute function public.enforce_content_immutability();
-create trigger labels_set_updated_at
-  before update on public.labels
+create trigger space_labels_set_updated_at
+  before update on public.space_labels
   for each row execute function public.set_updated_at();
-create trigger labels_immutable
-  before insert or update on public.labels
+create trigger space_labels_immutable
+  before insert or update on public.space_labels
   for each row execute function public.enforce_content_immutability();
 
 -- ---------------------------------------------------------------------------
@@ -124,7 +124,7 @@ alter table public.spaces enable row level security;
 alter table public.memberships enable row level security;
 alter table public.membership_keys enable row level security;
 alter table public.documents enable row level security;
-alter table public.labels enable row level security;
+alter table public.space_labels enable row level security;
 alter table public.document_updates enable row level security;
 alter table public.document_snapshots enable row level security;
 alter table public.invitations enable row level security;
@@ -185,14 +185,14 @@ create policy documents_update_member on public.documents
     and dek_epoch = public.space_dek_epoch(space_id)
   );
 
-create policy labels_select_member on public.labels
+create policy space_labels_select_member on public.space_labels
   for select using (public.is_space_member(space_id));
-create policy labels_insert_member on public.labels
+create policy space_labels_insert_member on public.space_labels
   for insert with check (
     public.is_space_member(space_id)
     and dek_epoch = public.space_dek_epoch(space_id)
   );
-create policy labels_update_member on public.labels
+create policy space_labels_update_member on public.space_labels
   for update using (public.is_space_member(space_id))
   with check (
     public.is_space_member(space_id)
@@ -237,7 +237,7 @@ grant select on public.spaces to authenticated;
 grant select on public.memberships to authenticated;
 grant select on public.membership_keys to authenticated;
 grant select, insert, update on public.documents to authenticated;
-grant select, insert, update on public.labels to authenticated;
+grant select, insert, update on public.space_labels to authenticated;
 grant select on public.document_updates to authenticated;
 grant select on public.document_snapshots to authenticated;
 grant select on public.invitations to authenticated;
@@ -257,9 +257,9 @@ grant execute on function public.space_dek_epoch(uuid) to authenticated;
 -- drop policy if exists invitations_select_owner on public.invitations;
 -- drop policy if exists document_snapshots_select_member on public.document_snapshots;
 -- drop policy if exists document_updates_select_member on public.document_updates;
--- drop policy if exists labels_update_member on public.labels;
--- drop policy if exists labels_insert_member on public.labels;
--- drop policy if exists labels_select_member on public.labels;
+-- drop policy if exists space_labels_update_member on public.space_labels;
+-- drop policy if exists space_labels_insert_member on public.space_labels;
+-- drop policy if exists space_labels_select_member on public.space_labels;
 -- drop policy if exists documents_update_member on public.documents;
 -- drop policy if exists documents_insert_member on public.documents;
 -- drop policy if exists documents_select_member on public.documents;
@@ -272,8 +272,8 @@ grant execute on function public.space_dek_epoch(uuid) to authenticated;
 -- drop policy if exists profiles_update_own on public.profiles;
 -- drop policy if exists profiles_insert_own on public.profiles;
 -- drop policy if exists profiles_select_own on public.profiles;
--- drop trigger if exists labels_immutable on public.labels;
--- drop trigger if exists labels_set_updated_at on public.labels;
+-- drop trigger if exists space_labels_immutable on public.space_labels;
+-- drop trigger if exists space_labels_set_updated_at on public.space_labels;
 -- drop trigger if exists documents_immutable on public.documents;
 -- drop trigger if exists documents_set_updated_at on public.documents;
 -- drop trigger if exists memberships_set_updated_at on public.memberships;
