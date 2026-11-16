@@ -4,8 +4,9 @@ import type { TableKey } from '../../types/database'
 import type { SortOrder } from '../../types/sorting'
 import { useDatabase } from './useDatabase'
 import { useContextsStore } from '../stores/contexts'
-import { liveQuery } from 'dexie'
+import { dbLiveQuery } from '../services/dbLiveQuery'
 import { tryCatch } from '../utils/result'
+import { SharedSpaceMoveError } from '../utils/errors'
 
 /** Minimal shape required by the composable. All entity types satisfy this. */
 interface EntityBase {
@@ -68,7 +69,7 @@ export function useEntityStore<T extends EntityBase>(
       subscription.unsubscribe()
     }
 
-    const observable = liveQuery(() =>
+    const observable = dbLiveQuery(() =>
       dbOps.getItemsByContext<Content>(tableKey, contextId)
     )
 
@@ -227,6 +228,10 @@ export function useEntityStore<T extends EntityBase>(
 
   /**
    * Moves items to a different context.
+   *
+   * A shared Space is out of bounds on both sides: its documents live in the
+   * Space's server copy, and the sync cannot recreate them elsewhere (or adopt
+   * a local row into a shared Space).
    * @param ids - Array of item IDs to move
    * @param contextId - Target context ID
    */
@@ -234,6 +239,17 @@ export function useEntityStore<T extends EntityBase>(
     ids: string[],
     contextId: string
   ): Promise<void> {
+    const shared = (id: string) => contextsStore.isSpaceShared(id)
+    if (shared(contextId)) throw new SharedSpaceMoveError()
+    const rows = await Promise.all(
+      ids.map((id) => dbOps.getItemById<Content>(tableKey, id))
+    )
+    const sources = new Set(
+      rows
+        .map((row) => row?.contextId)
+        .filter((id): id is string => typeof id === 'string')
+    )
+    if ([...sources].some(shared)) throw new SharedSpaceMoveError()
     if (contextsStore.spaceKind(contextId) === 'read_only') return
     for (const id of ids) {
       await update({ id, contextId } as unknown as Partial<T & { id: string }>)

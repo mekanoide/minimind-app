@@ -52,6 +52,7 @@ function handleSelectContext(context: Context) {
     <span class="flex-1 truncate text-left">
       {{ context.name }}
     </span>
+    <SpaceSyncBadge :space-id="context.id" />
     <span
       v-if="badge"
       class="flex items-center gap-1 text-xs shrink-0 opacity-80"

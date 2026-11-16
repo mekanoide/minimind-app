@@ -468,6 +468,12 @@ spaces:
   pending_requests: "{count} solicitud(es) pendiente(s)"
   pending_invitations: Invitación pendiente
   move_shared_blocked: "El contenido de un espacio compartido todavía no puede moverse a otro espacio."
+  sync:
+    syncing: Sincronizando…
+    offline: "Sin conexión: los cambios se guardan en este dispositivo"
+    error: "No se pudo sincronizar este espacio. Se reintentará automáticamente."
+    unreadable: "{count} documento(s) están sellados con una clave que este dispositivo no tiene"
+    key_missing: "Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla."
   read_only:
     banner: "Ya no tienes acceso: solo lectura."
     delete_local: Eliminar copia local

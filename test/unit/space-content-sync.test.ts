@@ -8,9 +8,11 @@ import {
 } from '../../app/services/space-content-sync'
 import type {
   SpaceContentContext,
+  SpaceContentReport,
   DocumentBodyPayload,
   DocumentMetadataPayload
 } from '../../app/services/space-content-sync'
+import { createDocumentDoc, encodeState, sealCrdtPayload } from '../../app/services/document-crdt'
 import { getLocalDatabase } from '../../app/services/db'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 import {
@@ -488,8 +490,183 @@ describe('pullSpaceContent', () => {
       epoch: 2
     })
 
-    expect(await pullSpaceContent(ctx)).toBe(0)
+    const report: SpaceContentReport = { unreadable: new Set() }
+
+    expect(await pullSpaceContent(ctx, report)).toBe(0)
     expect(await db.notes.get('rotated-note')).toBeUndefined()
+    expect([...report.unreadable]).toEqual(['rotated-note'])
+  })
+
+  it('reports a document whose body update is sealed with a missing epoch', async () => {
+    const { ctx, fake, dek } = await context()
+    const metadata: DocumentMetadataPayload = {
+      kind: 'note',
+      title: 'Rotated body',
+      favourite: false,
+      labels: [],
+      createdAt: START,
+      updatedAt: START + 1000
+    }
+    await fake.from('documents').upsert(
+      {
+        id: 'rotated-body',
+        space_id: SPACE_ID,
+        encrypted_metadata: await sealDocumentContent(
+          dek,
+          metadata,
+          'rotated-body',
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START).toISOString(),
+        updated_at: new Date(START + 1000).toISOString(),
+        deleted_at: null
+      },
+      { onConflict: 'id' }
+    )
+    await fake.from('document_updates').upsert(
+      {
+        document_id: 'rotated-body',
+        server_seq: 1,
+        space_id: SPACE_ID,
+        encrypted_update: await sealDocumentContent(
+          dek,
+          { content: 'Hidden' },
+          'rotated-body',
+          2
+        ),
+        dek_epoch: 2,
+        created_at: new Date(START + 1000).toISOString()
+      },
+      { onConflict: 'document_id' }
+    )
+
+    const report: SpaceContentReport = { unreadable: new Set() }
+
+    expect(await pullSpaceContent(ctx, report)).toBe(0)
+    expect([...report.unreadable]).toEqual(['rotated-body'])
+  })
+
+  it('materialises a note from the projection a snapshot carries', async () => {
+    const { ctx, fake, dek } = await context()
+    const doc = createDocumentDoc()
+    doc.getText('body').insert(0, 'snapshot body')
+    const updatedAt = START + 2000
+
+    await fake.from('documents').upsert(
+      {
+        id: 'compacted-note',
+        space_id: SPACE_ID,
+        encrypted_metadata: await sealDocumentContent(
+          dek,
+          {
+            kind: 'note',
+            title: 'Compacted',
+            favourite: false,
+            labels: [],
+            createdAt: START,
+            updatedAt
+          },
+          'compacted-note',
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START).toISOString(),
+        updated_at: new Date(updatedAt).toISOString(),
+        deleted_at: null
+      },
+      { onConflict: 'id' }
+    )
+    // Compaction deleted every update it covered: only the snapshot is left.
+    await fake.from('document_snapshots').upsert(
+      {
+        document_id: 'compacted-note',
+        space_id: SPACE_ID,
+        encrypted_snapshot: await sealCrdtPayload(
+          dek,
+          encodeState(doc, { content: 'snapshot body' }),
+          'compacted-note',
+          1
+        ),
+        sequence: 5,
+        dek_epoch: 1,
+        updated_at: new Date(updatedAt).toISOString()
+      },
+      { onConflict: 'document_id' }
+    )
+
+    expect(await pullSpaceContent(ctx)).toBe(1)
+    expect(await db.notes.get('compacted-note')).toMatchObject({
+      content: 'snapshot body',
+      preview: 'snapshot body'
+    })
+  })
+
+  it('prefers a projection written after the snapshot over the sealed one', async () => {
+    const { ctx, fake, dek } = await context()
+    const doc = createDocumentDoc()
+    doc.getText('body').insert(0, 'old')
+    const updatedAt = START + 4000
+
+    await fake.from('documents').upsert(
+      {
+        id: 'edited-note',
+        space_id: SPACE_ID,
+        encrypted_metadata: await sealDocumentContent(
+          dek,
+          {
+            kind: 'note',
+            title: 'Edited after compaction',
+            favourite: false,
+            labels: [],
+            createdAt: START,
+            updatedAt
+          },
+          'edited-note',
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START).toISOString(),
+        updated_at: new Date(updatedAt).toISOString(),
+        deleted_at: null
+      },
+      { onConflict: 'id' }
+    )
+    await fake.from('document_snapshots').upsert(
+      {
+        document_id: 'edited-note',
+        space_id: SPACE_ID,
+        encrypted_snapshot: await sealCrdtPayload(
+          dek,
+          encodeState(doc, { content: 'old' }),
+          'edited-note',
+          1
+        ),
+        sequence: 5,
+        dek_epoch: 1,
+        updated_at: new Date(START + 2000).toISOString()
+      },
+      { onConflict: 'document_id' }
+    )
+    await fake.from('document_updates').upsert(
+      {
+        document_id: 'edited-note',
+        server_seq: 6,
+        space_id: SPACE_ID,
+        encrypted_update: await sealDocumentContent(
+          dek,
+          { content: 'new' },
+          'edited-note',
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START + 3000).toISOString()
+      },
+      { onConflict: 'document_id' }
+    )
+
+    expect(await pullSpaceContent(ctx)).toBe(1)
+    expect(await db.notes.get('edited-note')).toMatchObject({ content: 'new' })
   })
 })
 
@@ -513,7 +690,11 @@ describe('syncSpaceContent', () => {
       updatedAt: START + 60_000
     })
 
-    expect(await syncSpaceContent(ctx)).toEqual({ pushed: 0, applied: 1 })
+    expect(await syncSpaceContent(ctx)).toEqual({
+      pushed: 0,
+      applied: 1,
+      unreadable: 0
+    })
 
     expect((await db.notes.get(NOTE_ID))?.content).toBe('Newer remote')
     expect(
@@ -536,7 +717,11 @@ describe('syncSpaceContent', () => {
       updatedAt: START + 1000
     })
 
-    expect(await syncSpaceContent(ctx)).toEqual({ pushed: 2, applied: 1 })
+    expect(await syncSpaceContent(ctx)).toEqual({
+      pushed: 2,
+      applied: 1,
+      unreadable: 0
+    })
     expect(await db.notes.get(NOTE_ID)).toBeTruthy()
     expect(await db.notes.get('remote-note')).toBeTruthy()
   })

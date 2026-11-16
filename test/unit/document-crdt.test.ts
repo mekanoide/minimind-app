@@ -255,6 +255,47 @@ describe('catchUpDocumentCrdt', () => {
     expect(result).toEqual({ applied: 0, needsSeed: true })
   })
 
+  it('reports the sequence range of the log it read', async () => {
+    const { fake, dek, keyring } = await context()
+    const source = createDocumentDoc()
+    const updates: Uint8Array[] = []
+    source.on('update', (value: Uint8Array) => updates.push(value))
+    source.getText('body').insert(0, 'one')
+    source.getText('body').insert(3, ' two')
+
+    for (const [index, update] of updates.entries()) {
+      await fake.from('document_updates').upsert(
+        {
+          document_id: DOC_ID,
+          server_seq: index + 1,
+          space_id: SPACE_ID,
+          encrypted_update: await sealCrdtPayload(
+            dek,
+            encodeUpdate(update),
+            DOC_ID,
+            1
+          ),
+          dek_epoch: 1,
+          created_at: new Date(2026, 10, 8, 10, index).toISOString()
+        },
+        { onConflict: 'server_seq' }
+      )
+    }
+
+    const report = { skipped: 0, maxSeq: 0, snapshotSeq: 0 }
+    await catchUpDocumentCrdt(
+      {
+        client: fake,
+        documentId: DOC_ID,
+        keyring,
+        doc: createDocumentDoc()
+      },
+      report
+    )
+
+    expect(report).toEqual({ skipped: 0, maxSeq: 2, snapshotSeq: 0 })
+  })
+
   it('skips updates sealed with an epoch the device cannot open', async () => {
     const { fake, dek, keyring } = await context()
     const source = createDocumentDoc()
@@ -277,14 +318,19 @@ describe('catchUpDocumentCrdt', () => {
     )
 
     const doc = createDocumentDoc()
-    const result = await catchUpDocumentCrdt({
-      client: fake,
-      documentId: DOC_ID,
-      keyring,
-      doc
-    })
+    const report = { skipped: 0, maxSeq: 0, snapshotSeq: 0 }
+    const result = await catchUpDocumentCrdt(
+      {
+        client: fake,
+        documentId: DOC_ID,
+        keyring,
+        doc
+      },
+      report
+    )
 
     expect(result).toEqual({ applied: 0, needsSeed: true })
+    expect(report).toEqual({ skipped: 1, maxSeq: 1, snapshotSeq: 0 })
     // `needsSeed` already read the body fragment, so the doc has no content.
     expect(hasBodyContent(doc)).toBe(false)
   })
@@ -308,7 +354,7 @@ describe('appendCrdtUpdate', () => {
 
     expect(
       await appendCrdtUpdate(ctx(fake, dek), DOC_ID, { y: 'AAAA' })
-    ).toBe(true)
+    ).toBe(4)
 
     const call = fake.rpcCalls.find(
       (entry) => entry.fn === 'append_document_updates'
@@ -330,8 +376,18 @@ describe('appendCrdtUpdate', () => {
       await appendCrdtUpdate({ ...ctx(fake, dek), keyring: new Map() }, DOC_ID, {
         y: 'AAAA'
       })
-    ).toBe(false)
+    ).toBeNull()
     expect(fake.rpcCalls).toHaveLength(0)
+  })
+
+  it('rejects when the append returns no row', async () => {
+    const fake = new FakeSharingSupabase()
+    const dek = await generateSpaceDek()
+    fake.rpcResults.set('append_document_updates', [])
+
+    await expect(
+      appendCrdtUpdate(ctx(fake, dek), DOC_ID, { y: 'AAAA' })
+    ).rejects.toThrow('append_document_updates_empty')
   })
 
   it('refuses to publish a row that does not exist locally', async () => {

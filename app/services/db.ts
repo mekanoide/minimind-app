@@ -170,6 +170,36 @@ const accountDatabases = new Map<string, MinimindDB>()
 let activeDatabase: MinimindDB = localDatabase
 let activeUserId: string | null = null
 
+/**
+ * Listeners told whenever the active database changes.
+ *
+ * A Dexie `liveQuery` observes the database instance it was created on, so a
+ * subscription made before a switch goes silent for good while the app keeps
+ * reading and writing the new one: the UI stops updating until something
+ * re-subscribes it. Every live query goes through `dbLiveQuery`, which listens
+ * here and rebinds.
+ */
+const activeDatabaseListeners = new Set<() => void>()
+
+/** Notifies `listener` on every switch until the returned function is called. */
+export function onActiveDatabaseChange(listener: () => void): () => void {
+  activeDatabaseListeners.add(listener)
+  return () => {
+    activeDatabaseListeners.delete(listener)
+  }
+}
+
+function notifyActiveDatabaseChange(): void {
+  // A listener may unsubscribe on the way out: iterate over a snapshot.
+  for (const listener of Array.from(activeDatabaseListeners)) {
+    try {
+      listener()
+    } catch (error) {
+      console.warn('[minimind] database change listener failed:', error)
+    }
+  }
+}
+
 /** The signed-in account whose DB is active, or `null` for the local-only DB. */
 export function getDatabaseScope(): string | null {
   return activeUserId
@@ -201,13 +231,16 @@ export async function activateAccountDatabase(userId: string): Promise<void> {
   await openWithRetry(database)
   activeDatabase = database
   activeUserId = userId
+  notifyActiveDatabaseChange()
 }
 
 /** Switches back to the local-only database (logout, app start signed out). */
 export async function activateLocalDatabase(): Promise<void> {
+  const changed = activeUserId !== null
   await openWithRetry(localDatabase)
   activeDatabase = localDatabase
   activeUserId = null
+  if (changed) notifyActiveDatabaseChange()
 }
 
 /**
@@ -222,6 +255,7 @@ export async function closeAccountDatabase(userId: string): Promise<void> {
   if (activeDatabase === database) {
     activeDatabase = localDatabase
     activeUserId = null
+    notifyActiveDatabaseChange()
   }
 }
 

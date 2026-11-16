@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie'
+import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
 import { watchSpaceDocuments } from '../services/sharing-realtime'
 import { loadSpaceContentKeys, syncSpaceContent } from '../services/space-content-sync'
@@ -17,10 +17,20 @@ import { loadSpaceShare } from '../services/space-sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
 import { useContextsStore } from '../stores/contexts'
+import { useSpaceSyncStatusStore } from '../stores/spaceSyncStatus'
 import { useDatabase } from './useDatabase'
 
 /** Realtime is best effort; this keeps an idle device converging anyway. */
 const PERIODIC_SYNC_MS = 60_000
+
+/**
+ * Outcome of one Space's pass, for the status store: a Space that is not
+ * shared, one this device cannot read, or one that synced.
+ */
+type SpaceSyncOutcome =
+  | { kind: 'synced'; result: SpaceContentResult }
+  | { kind: 'unreadable' }
+  | { kind: 'not_shared' }
 
 /**
  * Keeps the content of shared Spaces in step.
@@ -36,6 +46,7 @@ export function useSpaceContentSync() {
   const user = useSupabaseUser()
   const database = useDatabase().db
   const contextsStore = useContextsStore()
+  const status = useSpaceSyncStatusStore()
 
   const client = supabase as unknown as SharingSupabaseClient
   const realtime = supabase as unknown as SharingRealtimeClient
@@ -70,9 +81,9 @@ export function useSpaceContentSync() {
   async function syncSpace(
     spaceId: string,
     session: { userId: string; wrappingKey: CryptoKey; privateKey: CryptoKey }
-  ): Promise<SpaceContentResult | null> {
+  ): Promise<SpaceSyncOutcome> {
     const share = await loadSpaceShare(database, spaceId)
-    if (!share) return null
+    if (!share) return { kind: 'not_shared' }
 
     let keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
     if (!keys.keyring.has(keys.epoch)) {
@@ -87,7 +98,7 @@ export function useSpaceContentSync() {
       keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
       if (!keys.keyring.has(keys.epoch)) {
         console.warn('[sharing] No key for the current epoch of', spaceId)
-        return null
+        return { kind: 'unreadable' }
       }
     }
 
@@ -115,8 +126,12 @@ export function useSpaceContentSync() {
     })
 
     return {
-      pushed: content.pushed + labels.pushed,
-      applied: content.applied + labels.applied
+      kind: 'synced',
+      result: {
+        pushed: content.pushed + labels.pushed,
+        applied: content.applied + labels.applied,
+        unreadable: content.unreadable + labels.skipped
+      }
     }
   }
 
@@ -131,13 +146,21 @@ export function useSpaceContentSync() {
     const userId = supabaseUserId(user.value)
     if (!userId) return null
     const wrappingKey = await loadPassphraseKey()
-    if (!wrappingKey) return null
+    if (!wrappingKey) {
+      status.setError(spaceId, 'sharing.errors.locked')
+      return null
+    }
     if (!(await loadSpaceShare(database, spaceId))) return null
 
     try {
       const identity = await unlockSharingIdentity(client, userId, wrappingKey)
       const keys = await loadSpaceContentKeys(client, spaceId, identity.privateKey)
-      if (!keys.keyring.has(keys.epoch)) return null
+      if (!keys.keyring.has(keys.epoch)) {
+        // The Space rotated its key and this device has not caught up: its
+        // content is unreadable until the next bootstrap refreshes the record.
+        status.markUnreadable(spaceId)
+        return null
+      }
       return {
         client,
         database,
@@ -147,6 +170,7 @@ export function useSpaceContentSync() {
       }
     } catch (cause) {
       console.warn('[sharing] Could not resolve the Space keys:', cause)
+      status.setError(spaceId, 'sharing.errors.locked')
       return null
     }
   }
@@ -154,10 +178,24 @@ export function useSpaceContentSync() {
   /** One pass over every shared Space. Safe to call concurrently. */
   async function syncAll(): Promise<void> {
     if (isSyncing || !import.meta.client) return
+    const spaceIds = await sharedSpaceIds()
+    if (spaceIds.length === 0) {
+      status.clear()
+      return
+    }
+    if (!navigator.onLine) {
+      status.setOffline(spaceIds)
+      return
+    }
     const userId = supabaseUserId(user.value)
     if (!userId) return
     const wrappingKey = await loadPassphraseKey()
-    if (!wrappingKey) return
+    if (!wrappingKey) {
+      for (const spaceId of spaceIds) {
+        status.setError(spaceId, 'sharing.errors.locked')
+      }
+      return
+    }
 
     isSyncing = true
     try {
@@ -166,36 +204,56 @@ export function useSpaceContentSync() {
         userId,
         wrappingKey
       )
-      const spaceIds = await sharedSpaceIds()
-      if (spaceIds.length === 0) return
-
       const memberships = new Set(
         (await listOwnMemberships(client)).map((row) => row.spaceId)
       )
 
       for (const spaceId of spaceIds) {
         // Access lost: the copy is read-only, there is nothing to sync.
-        if (!memberships.has(spaceId)) continue
+        if (!memberships.has(spaceId)) {
+          status.clear(spaceId)
+          continue
+        }
+        status.setSyncing(spaceId)
         try {
-          const result = await syncSpace(spaceId, {
+          const outcome = await syncSpace(spaceId, {
             userId,
             wrappingKey,
             privateKey: identity.privateKey
           })
-          if (result && (result.pushed > 0 || result.applied > 0)) {
+          if (outcome.kind === 'not_shared') {
+            status.clear(spaceId)
+            continue
+          }
+          if (outcome.kind === 'unreadable') {
+            status.markUnreadable(spaceId)
+            continue
+          }
+          const { result } = outcome
+          status.setSynced(spaceId, result.unreadable)
+          if (result.pushed > 0 || result.applied > 0) {
             console.info(
               `[sharing] Space ${spaceId}: pushed ${result.pushed}, applied ${result.applied}`
             )
           }
         } catch (cause) {
+          status.setError(spaceId, 'sharing.errors.failed')
           console.warn('[sharing] Sync failed for Space', spaceId, cause)
         }
       }
     } catch (cause) {
+      for (const spaceId of spaceIds) {
+        status.setError(spaceId, 'sharing.errors.failed')
+      }
       console.warn('[sharing] Could not sync Space content:', cause)
     } finally {
       isSyncing = false
     }
+  }
+
+  /** Losing the connection is known now, not at the next pass. */
+  const handleOffline = (): void => {
+    void sharedSpaceIds().then((ids) => status.setOffline(ids))
   }
 
   function start(): void {
@@ -206,10 +264,10 @@ export function useSpaceContentSync() {
     // Any local write to Space-synced content (create, edit, delete, favourite)
     // is a push candidate; the markers decide whether the server has it.
     contentWatches = [
-      liveQuery(() => database.notes.toArray()),
-      liveQuery(() => database.tasks.toArray()),
-      liveQuery(() => database.lists.toArray()),
-      liveQuery(() => database.entries.toArray())
+      dbLiveQuery(() => database.notes.toArray()),
+      dbLiveQuery(() => database.tasks.toArray()),
+      dbLiveQuery(() => database.lists.toArray()),
+      dbLiveQuery(() => database.entries.toArray())
     ].map((observable) =>
       observable.subscribe({ next: scheduleSync, error: () => {} })
     )
@@ -220,6 +278,8 @@ export function useSpaceContentSync() {
       () => scheduleSync()
     )
     periodicTimer = setInterval(() => void syncAll(), PERIODIC_SYNC_MS)
+    // `online` is handled by the shell, which syncs straight away.
+    window.addEventListener('offline', handleOffline)
   }
 
   function stop(): void {
@@ -237,6 +297,8 @@ export function useSpaceContentSync() {
       clearInterval(periodicTimer)
       periodicTimer = null
     }
+    window.removeEventListener('offline', handleOffline)
+    status.clear()
   }
 
   return { start, stop, syncAll, contextFor }

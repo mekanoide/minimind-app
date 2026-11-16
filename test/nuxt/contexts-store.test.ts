@@ -69,6 +69,7 @@ vi.mock('../../app/composables/useDatabase', () => ({
 }))
 
 import { useContextsStore } from '../../app/stores/contexts'
+import { SharedSpaceMoveError } from '../../app/utils/errors'
 import type { Context } from '../../types/content'
 
 function makeContext(overrides: Partial<Context>): Context {
@@ -205,6 +206,35 @@ describe('useContextsStore', () => {
         'space-a': 2,
         'space-b': 1
       })
+    })
+  })
+
+  describe('cross-Space move guard', () => {
+    it('only allows a move between personal Spaces', async () => {
+      const store = useContextsStore()
+      store.spaceRoles = { 'space-shared': 'member', 'space-target': 'member' }
+
+      await store.setCurrentContext(makeContext({ id: 'space-personal' }))
+      expect(store.canMoveContentToSpace('space-personal-2')).toBe(true)
+      expect(store.canMoveContentToSpace('space-target')).toBe(false)
+
+      await store.setCurrentContext(makeContext({ id: 'space-shared' }))
+      expect(store.canMoveContentToSpace('space-personal-2')).toBe(false)
+    })
+
+    it('rejects the move before any entity store is touched', async () => {
+      const store = useContextsStore()
+      store.spaceRoles = { 'space-shared': 'member' }
+      await store.setCurrentContext(makeContext({ id: 'space-shared' }))
+
+      await expect(
+        store.moveContentToContext(
+          'notes',
+          ['note-1'],
+          makeContext({ id: 'space-personal' })
+        )
+      ).rejects.toBeInstanceOf(SharedSpaceMoveError)
+      expect(store.lastMove).toBeNull()
     })
   })
 })

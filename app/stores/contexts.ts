@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie'
+import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { Context } from '../../types/content'
 import type { SharingRole } from '../../types/sharing'
 import type { Space } from '../../types/v6'
@@ -11,6 +11,7 @@ import {
   parseSharingPreferences
 } from '../services/space-sharing'
 import { contextToSpace } from '../utils/migration'
+import { SharedSpaceMoveError } from '../utils/errors'
 import { tryCatch } from '../utils/result'
 
 const LAST_SELECTED_CONTEXT_KEY = 'lastSelectedContext'
@@ -38,7 +39,7 @@ export const useContextsStore = defineStore('contexts', () => {
   // local source of truth for the navigation. Bridge v5 rows into Spaces, then
   // read the Spaces. Until ticket 08 lands, every local Space change is also
   // mirrored back into the v5 row so sync keeps working.
-  const contextObservable = liveQuery(() => database.contexts.toArray())
+  const contextObservable = dbLiveQuery(() => database.contexts.toArray())
 
   contextObservable.subscribe(async (storedContexts) => {
     const result = await tryCatch(() =>
@@ -49,7 +50,7 @@ export const useContextsStore = defineStore('contexts', () => {
     }
   })
 
-  const spaceObservable = liveQuery(async () =>
+  const spaceObservable = dbLiveQuery(async () =>
     (await database.spaces.toArray())
       .filter((space) => space.deletedAt === null)
       .sort((a, b) => a.position - b.position)
@@ -65,7 +66,7 @@ export const useContextsStore = defineStore('contexts', () => {
   const spaceRoles = ref<Record<string, SharingRole>>({})
   const readOnlySpaceIds = ref<Set<string>>(new Set())
 
-  const sharingObservable = liveQuery(() => database.preferences.toArray())
+  const sharingObservable = dbLiveQuery(() => database.preferences.toArray())
 
   sharingObservable.subscribe((rows) => {
     const { roles, readOnly } = parseSharingPreferences(rows)
@@ -83,6 +84,18 @@ export const useContextsStore = defineStore('contexts', () => {
     return (
       spaceRoles.value[spaceId] !== undefined ||
       readOnlySpaceIds.value.has(spaceId)
+    )
+  }
+
+  /**
+   * Content may only move between personal Spaces: a shared Space's content is
+   * a document in its server copy, and the sync cannot recreate it elsewhere.
+   */
+  function canMoveContentToSpace(targetId: string): boolean {
+    const source = currentContext.value?.id
+    return (
+      !isSpaceShared(targetId) &&
+      (source === undefined || !isSpaceShared(source))
     )
   }
 
@@ -127,6 +140,8 @@ export const useContextsStore = defineStore('contexts', () => {
     ids: string[],
     targetContext: Context
   ) {
+    if (!canMoveContentToSpace(targetContext.id)) throw new SharedSpaceMoveError()
+
     const notesStore = useNotesStore()
     const tasksStore = useTasksStore()
     const listsStore = useListsStore()
@@ -478,6 +493,7 @@ export const useContextsStore = defineStore('contexts', () => {
     isCurrentContextReadOnly,
     spaceKind,
     isSpaceShared,
+    canMoveContentToSpace,
     pendingRequestCounts,
     setPendingRequestCounts,
     pendingRequestsFor,

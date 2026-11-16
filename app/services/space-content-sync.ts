@@ -68,6 +68,21 @@ export type SpaceContentContext = {
 export type SpaceContentResult = {
   pushed: number
   applied: number
+  /** Documents the pass could not read: sealed with a key this device lacks. */
+  unreadable: number
+}
+
+/** Filled by a pass so the caller can surface what it could not read. */
+export type SpaceContentReport = { unreadable: Set<string> }
+
+/** Sequence bookkeeping of one document's catch-up, for the compaction timers. */
+export type CatchUpReport = {
+  /** Blobs skipped because this device has no key for their epoch. */
+  skipped: number
+  /** Highest sequence the log held when it was read (0 when empty). */
+  maxSeq: number
+  /** Sequence the current snapshot covers (0 without a snapshot). */
+  snapshotSeq: number
 }
 
 type ContentRow = Note | Task | List | JournalEntry
@@ -432,17 +447,19 @@ export async function pushDocumentById(
 }
 
 /**
- * Appends one Yjs update for a document. The `documents` row must exist, so a
- * first edit that races the bridge's own push retries once after publishing it.
+ * Appends one Yjs update for a document, and reports the server sequence it got
+ * so the editor can compact the log behind it. The `documents` row must exist,
+ * so a first edit that races the bridge's own push retries once after
+ * publishing it. `null` means there is no key for the current epoch.
  */
 export async function appendCrdtUpdate(
   ctx: SpaceContentContext,
   documentId: string,
   payload: CrdtPayload,
   table: TableKey = 'notes'
-): Promise<boolean> {
+): Promise<number | null> {
   const dek = ctx.keyring.get(ctx.epoch)
-  if (!dek) return false
+  if (!dek) return null
 
   const sealed = await sealCrdtPayload(dek, payload, documentId, ctx.epoch)
   const send = async () =>
@@ -457,23 +474,31 @@ export async function appendCrdtUpdate(
         }
       ]
     })
+  const sequenceOf = (
+    rows: Array<{ server_seq: number }>
+  ): number => {
+    const sequence = rows[0]?.server_seq
+    if (typeof sequence !== 'number') {
+      throw new Error('append_document_updates_empty')
+    }
+    return sequence
+  }
 
   try {
-    await send()
-    return true
+    return sequenceOf(await send())
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : ''
     if (!message.includes('document_not_found')) throw cause
     await pushDocumentById(ctx, table, documentId)
-    await send()
-    return true
+    return sequenceOf(await send())
   }
 }
 
 /**
  * Applies a document's CRDT blobs to a Y.Doc: the snapshot first, then every
  * update the snapshot does not cover, oldest first. Blobs that are projections
- * or sealed with an epoch this device cannot open are skipped.
+ * are passed over; blobs sealed with an epoch this device cannot open are
+ * skipped and counted, never guessed.
  */
 async function applyBlobsToDoc(
   keyring: Map<number, CryptoKey>,
@@ -481,11 +506,13 @@ async function applyBlobsToDoc(
   doc: Doc,
   snapshot: RemoteSnapshot | undefined,
   updates: RemoteUpdate[]
-): Promise<number> {
+): Promise<{ applied: number; skipped: number }> {
   let applied = 0
+  let skipped = 0
 
   if (snapshot) {
     const dek = keyring.get(snapshot.dek_epoch)
+    if (!dek) skipped++
     const payload = dek
       ? await openCrdtBlob(
           dek,
@@ -506,6 +533,7 @@ async function applyBlobsToDoc(
     const dek = keyring.get(update.dek_epoch)
     if (!dek) {
       console.warn('[sharing] No key for CRDT update epoch', update.dek_epoch)
+      skipped++
       continue
     }
     const payload = await openCrdtBlob(
@@ -519,7 +547,7 @@ async function applyBlobsToDoc(
     applied++
   }
 
-  return applied
+  return { applied, skipped }
 }
 
 /**
@@ -527,12 +555,15 @@ async function applyBlobsToDoc(
  * update it does not cover. Returns whether the local Markdown has to seed the
  * Y.Doc (no CRDT blob yet, e.g. content written before the CRDT landed).
  */
-export async function catchUpDocumentCrdt(ctx: {
-  client: SharingSupabaseClient
-  documentId: string
-  keyring: Map<number, CryptoKey>
-  doc: Doc
-}): Promise<{ applied: number; needsSeed: boolean }> {
+export async function catchUpDocumentCrdt(
+  ctx: {
+    client: SharingSupabaseClient
+    documentId: string
+    keyring: Map<number, CryptoKey>
+    doc: Doc
+  },
+  report?: CatchUpReport
+): Promise<{ applied: number; needsSeed: boolean }> {
   const [snapshotResult, updatesResult] = await Promise.all([
     ctx.client
       .from('document_snapshots')
@@ -547,13 +578,23 @@ export async function catchUpDocumentCrdt(ctx: {
   if (updatesResult.error) throw new Error('document_catch_up_failed')
 
   const snapshot = (snapshotResult.data as unknown as RemoteSnapshot | null) ?? undefined
-  const applied = await applyBlobsToDoc(
+  const updates = (updatesResult.data ?? []) as unknown as RemoteUpdate[]
+  const { applied, skipped } = await applyBlobsToDoc(
     ctx.keyring,
     ctx.documentId,
     ctx.doc,
     snapshot,
-    (updatesResult.data ?? []) as unknown as RemoteUpdate[]
+    updates
   )
+
+  if (report) {
+    report.skipped = skipped
+    report.snapshotSeq = snapshot?.sequence ?? 0
+    report.maxSeq = updates.reduce(
+      (max, update) => Math.max(max, update.server_seq),
+      report.snapshotSeq
+    )
+  }
 
   return { applied, needsSeed: applied === 0 && !hasBodyContent(ctx.doc) }
 }
@@ -587,30 +628,41 @@ export async function pushSpaceContent(
 }
 
 /**
- * Newest blob that is a body projection (not a CRDT envelope), walking the
- * snapshot and then the updates newest-first.
+ * Newest blob that carries a body projection: the updates newest-first, then
+ * the snapshot.
+ *
+ * Compaction deletes the projection rows it covers, so a snapshot carries the
+ * projection of the state it seals (a combined `{ y, projection }` envelope).
+ * Walking the log first keeps a projection written after the snapshot winning
+ * over the older one, and the snapshot closing the walk covers the compacted
+ * case.
  */
 async function findProjectionBlob(
   keyring: Map<number, CryptoKey>,
   documentId: string,
   snapshot: RemoteSnapshot | undefined,
-  updatesNewestFirst: RemoteUpdate[]
+  updatesNewestFirst: RemoteUpdate[],
+  report?: SpaceContentReport
 ): Promise<{ payload: DocumentBodyPayload; epoch: number } | null> {
   const candidates: Array<{ sealed: string; epoch: number }> = []
+  for (const update of updatesNewestFirst) {
+    if (snapshot && update.server_seq <= snapshot.sequence) continue
+    candidates.push({ sealed: update.encrypted_update, epoch: update.dek_epoch })
+  }
   if (snapshot) {
     candidates.push({
       sealed: snapshot.encrypted_snapshot,
       epoch: snapshot.dek_epoch
     })
   }
-  for (const update of updatesNewestFirst) {
-    if (snapshot && update.server_seq <= snapshot.sequence) continue
-    candidates.push({ sealed: update.encrypted_update, epoch: update.dek_epoch })
-  }
 
   for (const candidate of candidates) {
     const dek = keyring.get(candidate.epoch)
-    if (!dek) continue
+    if (!dek) {
+      console.warn('[sharing] No key for document projection epoch', candidate.epoch)
+      report?.unreadable.add(documentId)
+      continue
+    }
     try {
       const payload = await openDocumentContent<unknown>(
         dek,
@@ -618,7 +670,17 @@ async function findProjectionBlob(
         documentId,
         candidate.epoch
       )
-      if (isCrdtPayload(payload)) continue
+      if (isCrdtPayload(payload)) {
+        // A combined snapshot: the projection of the state the log was
+        // compacted into.
+        if (payload.projection) {
+          return {
+            payload: payload.projection as DocumentBodyPayload,
+            epoch: candidate.epoch
+          }
+        }
+        continue
+      }
       return {
         payload: (payload ?? {}) as DocumentBodyPayload,
         epoch: candidate.epoch
@@ -662,7 +724,8 @@ type RemoteSnapshot = {
  * equal timestamps keep the local copy.
  */
 export async function pullSpaceContent(
-  ctx: SpaceContentContext
+  ctx: SpaceContentContext,
+  report?: SpaceContentReport
 ): Promise<number> {
   const [docsResult, updatesResult, snapshotsResult] = await Promise.all([
     ctx.client
@@ -725,6 +788,7 @@ export async function pullSpaceContent(
     const metadataDek = ctx.keyring.get(remote.dek_epoch)
     if (!metadataDek) {
       console.warn('[sharing] No key for document metadata epoch', remote.dek_epoch)
+      report?.unreadable.add(remote.id)
       continue
     }
 
@@ -752,13 +816,14 @@ export async function pullSpaceContent(
     // the transport until the Broadcast channel lands.
     const openDoc = getOpenDocument(remote.id)
     if (openDoc) {
-      await applyBlobsToDoc(
+      const blobs = await applyBlobsToDoc(
         ctx.keyring,
         remote.id,
         openDoc,
         snapshot,
         updatesByDocument.get(remote.id) ?? []
       )
+      if (blobs.skipped > 0) report?.unreadable.add(remote.id)
     }
 
     // The v5 row is a projection of the body. With the CRDT on, every save
@@ -768,7 +833,8 @@ export async function pullSpaceContent(
       ctx.keyring,
       remote.id,
       snapshot,
-      updatesByDocument.get(remote.id) ?? []
+      updatesByDocument.get(remote.id) ?? [],
+      report
     )
     const body: DocumentBodyPayload = projection?.payload ?? {}
     const markerEpoch = projection?.epoch ?? remote.dek_epoch
@@ -834,7 +900,8 @@ export async function loadSpaceContentKeys(
 export async function syncSpaceContent(
   ctx: SpaceContentContext
 ): Promise<SpaceContentResult> {
-  const applied = await pullSpaceContent(ctx)
+  const report: SpaceContentReport = { unreadable: new Set<string>() }
+  const applied = await pullSpaceContent(ctx, report)
   const pushed = await pushSpaceContent(ctx)
-  return { pushed, applied }
+  return { pushed, applied, unreadable: report.unreadable.size }
 }

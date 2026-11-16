@@ -19,8 +19,15 @@ import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypt
 /** Fragment the TipTap collaboration extension binds to. */
 export const DOCUMENT_BODY_FIELD = 'body'
 
+/**
+ * Markdown projection of the body, carried by a snapshot next to the Yjs state.
+ * Compaction deletes the projection rows it covers, so the snapshot has to keep
+ * one for the v5 row to materialise from.
+ */
+export type CrdtProjection = { content?: string }
+
 /** Envelope of a Yjs update inside the encrypted log. */
-export type CrdtPayload = { y: string }
+export type CrdtPayload = { y: string; projection?: CrdtProjection }
 
 /** Creates the Y.Doc a document's body lives in. */
 export function createDocumentDoc(): Y.Doc {
@@ -32,9 +39,20 @@ export function encodeUpdate(update: Uint8Array): CrdtPayload {
   return { y: arrayBufferToBase64(update) }
 }
 
-/** Encodes the full state, for the first push of a document or a snapshot. */
-export function encodeState(doc: Y.Doc): CrdtPayload {
-  return { y: arrayBufferToBase64(Y.encodeStateAsUpdate(doc)) }
+/**
+ * Encodes the full state, for the first push of a document or a snapshot. A
+ * snapshot also carries the body projection: compaction deletes the projection
+ * rows it covers.
+ */
+export function encodeState(
+  doc: Y.Doc,
+  projection?: CrdtProjection
+): CrdtPayload {
+  const payload: CrdtPayload = {
+    y: arrayBufferToBase64(Y.encodeStateAsUpdate(doc))
+  }
+  if (projection) payload.projection = projection
+  return payload
 }
 
 /** True when a decrypted blob carries a CRDT update instead of a projection. */

@@ -58,7 +58,16 @@ const filteredNotes = computed(() => {
 async function handleAddNote() {
   const newTitle = t('notes.new')
   const note = await notesStore.addNewNote(newTitle)
-  navigateTo(`/notes/${note?.id}`)
+  if (!note) {
+    // A read-only Space refuses the write and returns null: say so instead of
+    // navigating to `/notes/undefined` and leaving the click looking ignored.
+    useToast().add({
+      title: t('sharing.error'),
+      icon: 'i-mingcute-alert-line'
+    })
+    return
+  }
+  navigateTo(`/notes/${note.id}`)
 }
 
 function handleStartSelectionMode(noteId: string) {
@@ -234,6 +243,12 @@ onMounted(() => {
             size="xl"
             icon="i-mingcute-sticker-line"
             class="px-6"
+            :disabled="contextsStore.isCurrentContextReadOnly"
+            :title="
+              contextsStore.isCurrentContextReadOnly
+                ? $t('spaces.badge.read_only')
+                : undefined
+            "
             @click="handleAddNote"
           />
         </template>

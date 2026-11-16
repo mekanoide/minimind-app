@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import type { Label, List, Note, Task } from '../../types/content'
 import { useContextsStore } from './contexts'
-import { liveQuery } from 'dexie'
+import { dbLiveQuery } from '../services/dbLiveQuery'
 import { tryCatch } from '../utils/result'
 import { countLabelUsage } from '../utils/labelUsage'
 
@@ -44,7 +44,7 @@ export const useLabelsStore = defineStore('labels', () => {
       subscription.unsubscribe()
     }
 
-    const observable = liveQuery(() =>
+    const observable = dbLiveQuery(() =>
       dbOps.getItemsByContext<Label>('labels', contextId)
     )
 

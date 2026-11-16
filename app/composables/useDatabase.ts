@@ -2,7 +2,7 @@ import type { Change, HookCallback, TableKey } from '../../types/database'
 import type { Content } from '../../types/content'
 import { db } from '../services/db'
 import type Dexie from 'dexie'
-import { liveQuery } from 'dexie'
+import { dbLiveQuery } from '../services/dbLiveQuery'
 
 export function useDatabase() {
   const subscriptions: Array<() => void> = []
@@ -202,7 +202,7 @@ export function useDatabase() {
     table: TableKey,
     contextId: string | null = null
   ) {
-    const observable = liveQuery(async () => {
+    const observable = dbLiveQuery(async () => {
       if (contextId !== null) {
         return db[table]
           .where('contextId')

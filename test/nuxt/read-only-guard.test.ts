@@ -31,12 +31,14 @@ vi.mock('../../app/stores/contexts', () => ({
   useContextsStore: () => ({
     currentContext: { id: 'test-ctx-id', slot: 1, name: 'Read-only Space' },
     isCurrentContextReadOnly: true,
+    isSpaceShared: () => true,
     spaceKind: () => 'read_only'
   })
 }))
 
 import { useNotesStore } from '../../app/stores/notes'
 import { useEntityStore } from '../../app/composables/useEntityStore'
+import { SharedSpaceMoveError } from '../../app/utils/errors'
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -70,7 +72,11 @@ describe('read-only Space write guard', () => {
       contextId: string
     }>({ table: 'notes' })
 
-    await store.moveToContext(['note-1'], 'frozen-space')
+    // A read-only Space is a shared Space: the move guard rejects before the
+    // read-only no-op can hide the call.
+    await expect(
+      store.moveToContext(['note-1'], 'frozen-space')
+    ).rejects.toBeInstanceOf(SharedSpaceMoveError)
 
     expect(dbOps.updateItem).not.toHaveBeenCalled()
   })

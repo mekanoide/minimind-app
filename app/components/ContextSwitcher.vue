@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { Context } from '../../types/content'
+import { SharedSpaceMoveError } from '../utils/errors'
 
 const contextsStore = useContextsStore()
 
@@ -25,11 +26,9 @@ async function handleSelectContext(context: Context) {
   const pending = contextsStore.pendingMove
   if (!pending) return
 
-  // Content of a shared Space lives in the Space's server copy; moving it to
-  // another Space would have to recreate the document there, which the sync
-  // does not support yet.
-  const source = contextsStore.currentContext?.id ?? ''
-  if (contextsStore.isSpaceShared(context.id) || contextsStore.isSpaceShared(source)) {
+  // A shared Space is out of bounds on both sides; the store throws for the
+  // same reason, so a second caller cannot desync a document either.
+  if (!contextsStore.canMoveContentToSpace(context.id)) {
     toast.add({
       title: t('spaces.move_shared_blocked'),
       icon: 'i-mingcute-alert-line'
@@ -53,14 +52,23 @@ async function handleSelectContext(context: Context) {
     return
   }
 
-  await contextsStore.moveContentToContext(pending.type, pending.ids, context)
-
-  toast.add({
-    title: t('moved_successfully'),
-    icon: 'i-mingcute-check-line'
-  })
-
-  contextsStore.clearPendingMove()
+  try {
+    await contextsStore.moveContentToContext(pending.type, pending.ids, context)
+    toast.add({
+      title: t('moved_successfully'),
+      icon: 'i-mingcute-check-line'
+    })
+  } catch (cause) {
+    toast.add({
+      title:
+        cause instanceof SharedSpaceMoveError
+          ? t('spaces.move_shared_blocked')
+          : t('sharing.error'),
+      icon: 'i-mingcute-alert-line'
+    })
+  } finally {
+    contextsStore.clearPendingMove()
+  }
 }
 </script>
 

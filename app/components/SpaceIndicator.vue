@@ -161,6 +161,10 @@ async function handleDeleteConfirmed() {
         <span class="flex-1 text-left truncate">
           {{ currentContext?.name }}
         </span>
+        <SpaceSyncBadge
+          v-if="currentContext"
+          :space-id="currentContext.id"
+        />
         <span
           v-if="pendingRequests > 0"
           class="rounded-full bg-primary text-inverted text-xs px-2 py-0.5 shrink-0"

@@ -14,7 +14,16 @@ import {
   appendCrdtUpdate,
   catchUpDocumentCrdt
 } from '../../services/space-content-sync'
-import type { SpaceContentContext } from '../../services/space-content-sync'
+import type {
+  CatchUpReport,
+  SpaceContentContext
+} from '../../services/space-content-sync'
+import {
+  COMPACT_AFTER_UPDATES,
+  COMPACT_IDLE_MS,
+  compactDocumentFromEditor
+} from '../../services/document-compaction'
+import { useSpaceSyncStatusStore } from '../../stores/spaceSyncStatus'
 import { useSpaceContentSync } from '../../composables/useSpaceContentSync'
 import {
   applyAwarenessUpdate,
@@ -56,6 +65,7 @@ const isInitialLoad = ref<boolean>(true)
  */
 const { contextFor } = useSpaceContentSync()
 const supabase = useSupabaseClient()
+const spaceSync = useSpaceSyncStatusStore()
 const crdtDoc = shallowRef<Y.Doc | null>(null)
 const crdtAwareness = shallowRef<Awareness | null>(null)
 const crdtSeed = ref('')
@@ -64,6 +74,18 @@ let crdtContext: SpaceContentContext | null = null
 let broadcast: SpaceBroadcast | null = null
 let pendingUpdates: Uint8Array[] = []
 let pushTimer: ReturnType<typeof setTimeout> | null = null
+/** Highest server sequence this device appended or read. */
+let lastKnownSeq = 0
+/** Sequence the current snapshot covers: everything up to it is compacted. */
+let lastCompactedSeq = 0
+let updatesSinceCompaction = 0
+let compactTimer: ReturnType<typeof setTimeout> | null = null
+/**
+ * The log holds an entry sealed with an epoch this device cannot open. Sealing
+ * a snapshot now would cover it with a state that lacks its content and delete
+ * it for everyone, so this document is never compacted from here.
+ */
+let compactionBlocked = false
 
 const collab = computed(() =>
   crdtDoc.value
@@ -86,20 +108,86 @@ function scheduleCrdtPush(): void {
   }, 800)
 }
 
-/** Merges the queued Yjs updates into one log entry. */
+/** Merges the queued Yjs updates into one log entry, then bounds the log. */
 async function flushCrdtUpdates(): Promise<void> {
   if (!crdtContext || !note.value || pendingUpdates.length === 0) return
+  const context = crdtContext
+  const spaceId = note.value.contextId
+  const documentId = note.value.id
   const merged = Y.mergeUpdates(pendingUpdates)
   pendingUpdates = []
   try {
-    await appendCrdtUpdate(
-      crdtContext,
-      note.value.id,
+    const seq = await appendCrdtUpdate(
+      context,
+      documentId,
       encodeUpdate(merged),
       'notes'
     )
+    if (seq === null) {
+      // No key for the current epoch: this device cannot publish or read.
+      spaceSync.markUnreadable(spaceId)
+      return
+    }
+    lastKnownSeq = Math.max(lastKnownSeq, seq)
+    updatesSinceCompaction++
+    if (updatesSinceCompaction >= COMPACT_AFTER_UPDATES) {
+      void compactIfNeeded()
+    } else {
+      scheduleCompaction()
+    }
   } catch (cause) {
     console.warn('[sharing] Could not append the CRDT update:', cause)
+    spaceSync.setError(spaceId, 'sharing.errors.failed')
+  }
+}
+
+/** Compacts the log once editing has been idle for `COMPACT_IDLE_MS`. */
+function scheduleCompaction(): void {
+  if (compactTimer) clearTimeout(compactTimer)
+  compactTimer = setTimeout(() => {
+    compactTimer = null
+    void compactIfNeeded()
+  }, COMPACT_IDLE_MS)
+}
+
+/**
+ * Seals the merged body and lets the server drop the entries it covers.
+ *
+ * Safe against remote updates this device has not seen: the server deletes only
+ * entries `<= coveredSeq`, the newer ones stay in the log, and applying a Yjs
+ * update twice is a no-op. It is *not* safe over an entry this device cannot
+ * open: that content is missing from the `Y.Doc`, so covering it would delete
+ * it for the members who can read it.
+ */
+async function compactIfNeeded(force = false): Promise<void> {
+  const context = crdtContext
+  const current = note.value
+  const doc = crdtDoc.value
+  if (!context || !current || !doc) return
+  if (compactionBlocked) return
+  const dek = context.keyring.get(context.epoch)
+  if (!dek) return
+  if (!force && updatesSinceCompaction === 0) return
+  if (lastKnownSeq <= lastCompactedSeq) return
+
+  const coveredSeq = lastKnownSeq
+  try {
+    const outcome = await compactDocumentFromEditor({
+      client: context.client,
+      documentId: current.id,
+      doc,
+      dek,
+      epoch: context.epoch,
+      projection: { content: current.content },
+      coveredSeq
+    })
+    if (outcome === 'compacted' || outcome === 'stale') {
+      lastCompactedSeq = coveredSeq
+      updatesSinceCompaction = 0
+    }
+  } catch (cause) {
+    // Storage only: the log stays longer and the next pass retries.
+    console.warn('[sharing] Could not compact the update log:', cause)
   }
 }
 
@@ -110,18 +198,29 @@ async function setupCrdt(loadedNote: Note): Promise<void> {
   if (!context) return
 
   const doc = createDocumentDoc()
+  const report: CatchUpReport = { skipped: 0, maxSeq: 0, snapshotSeq: 0 }
   try {
-    const result = await catchUpDocumentCrdt({
-      client: context.client,
-      documentId: loadedNote.id,
-      keyring: context.keyring,
-      doc
-    })
+    const result = await catchUpDocumentCrdt(
+      {
+        client: context.client,
+        documentId: loadedNote.id,
+        keyring: context.keyring,
+        doc
+      },
+      report
+    )
+    lastKnownSeq = report.maxSeq
+    lastCompactedSeq = report.snapshotSeq
+    if (report.skipped > 0) {
+      compactionBlocked = true
+      spaceSync.markUnreadable(loadedNote.contextId, report.skipped)
+    }
     if (result.needsSeed) crdtSeed.value = loadedNote.content
   } catch (cause) {
     // Offline or the Space is unreadable: keep the plain editor on the
     // projection instead of blocking the note.
     console.warn('[sharing] Could not load the collaborative body:', cause)
+    spaceSync.setError(loadedNote.contextId, 'sharing.errors.failed')
     return
   }
 
@@ -282,12 +381,19 @@ onBeforeUnmount(() => {
     clearTimeout(pushTimer)
     pushTimer = null
   }
+  if (compactTimer) {
+    clearTimeout(compactTimer)
+    compactTimer = null
+  }
   void flushCrdtUpdates()
   broadcast?.close()
   broadcast = null
   crdtAwareness.value?.destroy()
   crdtAwareness.value = null
   if (note.value) unregisterOpenDocument(note.value.id, crdtDoc.value ?? undefined)
+  // Compact the log this session wrote, before the Y.Doc goes: the state is
+  // encoded synchronously, the seal and the RPC finish on their own.
+  void compactIfNeeded(true)
   crdtDoc.value?.destroy()
   crdtDoc.value = null
 })
