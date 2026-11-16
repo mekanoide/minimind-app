@@ -121,7 +121,7 @@ begin
   perform public.assert_count('outsider spaces', n, 0);
   select count(*) into n from public.documents;
   perform public.assert_count('outsider documents', n, 0);
-  select count(*) into n from public.labels;
+  select count(*) into n from public.space_labels;
   perform public.assert_count('outsider labels', n, 0);
   select count(*) into n from public.document_updates;
   perform public.assert_count('outsider document_updates', n, 0);
@@ -184,7 +184,7 @@ begin
   perform public.assert_count('member spaces (S only)', n, 1);
   select count(*) into n from public.documents;
   perform public.assert_count('member documents (S only)', n, 1);
-  select count(*) into n from public.labels;
+  select count(*) into n from public.space_labels;
   perform public.assert_count('member labels', n, 1);
   select count(*) into n from public.document_updates;
   perform public.assert_count('member document_updates', n, 1);
@@ -422,7 +422,7 @@ begin
   end;
 
   begin
-    insert into public.labels (id, space_id, encrypted_data, dek_epoch)
+    insert into public.space_labels (id, space_id, encrypted_data, dek_epoch)
     values (gen_random_uuid(), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001',
             'stale', 2);
     raise exception 'FAIL member wrote a stale label epoch';
@@ -481,7 +481,7 @@ begin
   where id = 'dddddddd-dddd-dddd-dddd-dddddddd0001';
   raise notice 'PASS member updates a document at the current epoch';
 
-  insert into public.labels (id, space_id, encrypted_data, dek_epoch)
+  insert into public.space_labels (id, space_id, encrypted_data, dek_epoch)
   values ('eeeeeeee-eeee-eeee-eeee-eeeeeeee0002',
           'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'member-label', 1);
   raise notice 'PASS member inserts a label at the current epoch';
