@@ -60,6 +60,7 @@ async function handleDeleteAccount() {
       <div class="flex flex-wrap gap-2">
         <UButton
           variant="outline"
+          color="neutral"
           size="xl"
           to="/terms"
           target="_blank"
@@ -67,6 +68,7 @@ async function handleDeleteAccount() {
         />
         <UButton
           variant="outline"
+          color="neutral"
           size="xl"
           to="/privacy"
           target="_blank"
@@ -74,6 +76,7 @@ async function handleDeleteAccount() {
         />
         <UButton
           variant="outline"
+          color="neutral"
           size="xl"
           to="mailto:hello@minimind.es"
           target="_blank"
@@ -96,19 +99,17 @@ async function handleDeleteAccount() {
     </section>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.privacy') }}</h2>
-      <div class="flex items-start justify-between gap-4">
-        <div class="space-y-1">
-          <h3 class="font-bold">{{ $t('settings.shared_device') }}</h3>
-          <p class="text-neutral-700 dark:text-neutral-400">
-            {{ $t('settings.shared_device_description') }}
-          </p>
-        </div>
+      <div class="flex gap-4 items-center">
+        <h3 class="font-bold">{{ $t('settings.shared_device') }}</h3>
         <USwitch
           :model-value="isShared"
           :aria-label="$t('settings.shared_device')"
           @update:model-value="handleSharedDevice"
         />
       </div>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.shared_device_description') }}
+      </p>
     </section>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">
