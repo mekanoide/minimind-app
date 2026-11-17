@@ -32,9 +32,9 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
     verifyOtp: async (input: {
       email: string
       token: string
-      type: 'email'
+      type: 'email' | 'email_change'
     }) => {
-      this.authCalls.push(`verify:${input.email}:${input.token}`)
+      this.authCalls.push(`verify:${input.type}:${input.email}:${input.token}`)
       return { data: {}, error: null }
     },
     updateUser: async (

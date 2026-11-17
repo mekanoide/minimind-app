@@ -60,7 +60,7 @@ export type AccountSupabaseClient = {
     verifyOtp: (input: {
       email: string
       token: string
-      type: 'email'
+      type: 'email' | 'email_change'
     }) => Promise<AccountResult>
     updateUser: (
       input: { email: string },
@@ -123,6 +123,23 @@ export async function verifyEmailOtp(
     email,
     token,
     type: 'email'
+  })
+  return { error: errorMessage(error) }
+}
+
+/**
+ * Confirms an email change with the six-digit code from the email, so a link
+ * that opens on the wrong host (or in another browser) is not the only way in.
+ */
+export async function confirmAccountEmailChange(
+  client: AccountSupabaseClient,
+  email: string,
+  token: string
+): Promise<{ error: string | null }> {
+  const { error } = await client.auth.verifyOtp({
+    email: email.trim(),
+    token: token.trim(),
+    type: 'email_change'
   })
   return { error: errorMessage(error) }
 }

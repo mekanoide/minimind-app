@@ -8,6 +8,7 @@ import {
   rewrapDekForConversion,
   requestAccountEmailChange,
   emailChangeStatus,
+  confirmAccountEmailChange,
   isEmailChangeConfirmed,
   finalizeAccountConversion
 } from '~/services/account'
@@ -246,6 +247,11 @@ export function useAuth() {
     return emailChangeStatus(accountClient, email)
   }
 
+  /** Confirms the email change with the six-digit code instead of the link. */
+  async function confirmEmailChange(email: string, token: string) {
+    return confirmAccountEmailChange(accountClient, email, token)
+  }
+
   /**
    * Conversion step 2: re-wrap the DEK currently in the session under the new
    * passphrase and clear the derived password so the account becomes
@@ -371,6 +377,7 @@ export function useAuth() {
     requestEmailChange,
     isEmailConfirmed,
     emailChangeState,
+    confirmEmailChange,
     finalizeConversion,
     activateAccountStorage,
     signOut,

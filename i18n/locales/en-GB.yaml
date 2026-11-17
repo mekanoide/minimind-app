@@ -230,8 +230,10 @@ migration:
   email_description: Enter the email address you want to use to sign in from now on. We will send you a confirmation link.
   email_continue: Send confirmation
   email_change: Use another email
-  confirm_description: We sent a confirmation link to {email}. Open it, then come back and confirm.
-  confirm_check: I have confirmed my email
+  confirm_description: We sent a code and a confirmation link to {email}. Enter the six-digit code here, or open the link and then use the check below.
+  confirm_code_label: Confirmation code
+  confirm_code: Confirm with the code
+  confirm_check: I have opened the link
   passphrase_description: Save these six words. They will unlock your data on a new device. We cannot recover them for you.
   finish: Finish migration
   done_title: Account migrated
@@ -247,6 +249,8 @@ migration:
     email_change_failed: We could not request the email change. Please try again.
     not_confirmed: We could not confirm your email yet. Open the link in your inbox and try again.
     change_pending: Your new address is still waiting for confirmation. Open the link we sent to it, then try again.
+    code_invalid: The code has six digits.
+    code_rejected: That code is not valid or has expired. Request a new one.
     finalize_failed: We could not finish the migration. Please try again.
     seed_failed: We could not sign in with that seed phrase. Check all 12 words.
 

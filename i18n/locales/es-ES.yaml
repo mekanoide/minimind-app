@@ -230,8 +230,10 @@ migration:
   email_description: Introduce el correo con el que quieres acceder a partir de ahora. Te enviaremos un enlace de confirmación.
   email_continue: Enviar confirmación
   email_change: Usar otro correo
-  confirm_description: Hemos enviado un enlace de confirmación a {email}. Ábrelo, vuelve aquí y confirma.
-  confirm_check: He confirmado mi correo
+  confirm_description: Hemos enviado un código y un enlace de confirmación a {email}. Escribe aquí el código de seis dígitos, o abre el enlace y usa la comprobación de abajo.
+  confirm_code_label: Código de confirmación
+  confirm_code: Confirmar con el código
+  confirm_check: He abierto el enlace
   passphrase_description: Guarda estas seis palabras. Desbloquearán tus datos en un dispositivo nuevo. No podemos recuperarlas por ti.
   finish: Terminar migración
   done_title: Cuenta migrada
@@ -247,6 +249,8 @@ migration:
     email_change_failed: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
     not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
     change_pending: Tu nueva dirección sigue esperando confirmación. Abre el enlace que te hemos enviado y vuelve a intentarlo.
+    code_invalid: El código tiene seis dígitos.
+    code_rejected: Ese código no es válido o ha caducado. Pide uno nuevo.
     finalize_failed: No hemos podido terminar la migración. Inténtalo de nuevo.
     seed_failed: No hemos podido acceder con esa frase semilla. Comprueba las 12 palabras.
 

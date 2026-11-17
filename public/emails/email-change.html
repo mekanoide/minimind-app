@@ -11,6 +11,23 @@
   <body style="font-family: sans-serif; color: #242424">
     <p>Confirm the new address for your Minimind account:</p>
     <p style="text-align: center; margin: 1.5em 0">
+      <span
+        style="
+          display: inline-block;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 2.5em;
+          font-weight: 700;
+          letter-spacing: 0.3em;
+          line-height: 1.2;
+          color: #242424;
+          background-color: #f4f4f5;
+          border-radius: 0.75em;
+          padding: 0.6em 1em;
+        "
+      >{{ .Token }}</span>
+    </p>
+    <p>Enter that code in the migration screen.</p>
+    <p style="text-align: center; margin: 1.5em 0">
       <a
         href="{{ .ConfirmationURL }}"
         style="
@@ -22,13 +39,12 @@
           padding: 0.8em 1.6em;
           text-decoration: none;
         "
-        >Confirm this address</a
+        >Or confirm this address</a
       >
     </p>
     <p style="font-size: 0.875em; color: #6b7280">
-      The app checks for the confirmation on its own, so return to the
-      migration screen once you have opened this link. If you didn't request
-      the change, you can ignore this email.
+      The link opens the app; you can also type the code there. If you didn't
+      request the change, you can ignore this email.
     </p>
   </body>
 </html>

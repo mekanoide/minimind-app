@@ -8,6 +8,7 @@ import {
   finalizeAccountConversion,
   isEmailChangeConfirmed,
   emailChangeStatus,
+  confirmAccountEmailChange,
   isSeedAccount,
   requestAccountEmailChange,
   requestEmailOtp,
@@ -56,7 +57,7 @@ describe('email OTP', () => {
     expect(await verifyEmailOtp(fake, 'a@b.c', '123456')).toEqual({
       error: null
     })
-    expect(fake.authCalls).toEqual(['verify:a@b.c:123456'])
+    expect(fake.authCalls).toEqual(['verify:email:a@b.c:123456'])
   })
 })
 
@@ -266,6 +267,16 @@ describe('seed conversion', () => {
     }
     expect(await emailChangeStatus(fake, 'real@example.com')).toBe('pending')
     expect(await isEmailChangeConfirmed(fake, 'real@example.com')).toBe(false)
+  })
+
+  it('confirms the change with the emailed code', async () => {
+    const fake = new FakeAccountSupabase()
+    expect(
+      await confirmAccountEmailChange(fake, ' real@example.com ', ' 815402 ')
+    ).toEqual({ error: null })
+    // Same endpoint as the link, told it is an email change: a link that opens
+    // on the wrong host is no longer the only way to finish the migration.
+    expect(fake.authCalls).toEqual(['verify:email_change:real@example.com:815402'])
   })
 
   it('matches the address case-insensitively', async () => {

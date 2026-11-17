@@ -32,6 +32,7 @@ const isSeedValid = ref(false)
 const showRecovery = ref(false)
 
 const email = ref('')
+const code = ref('')
 const generatedPassphrase = ref('')
 const hasSavedPassphrase = ref(false)
 
@@ -134,14 +135,45 @@ async function handleRequestEmailChange() {
   step.value = 'confirm'
 }
 
+async function handleConfirmCode() {
+  if (isLoading.value) return
+  errorMessage.value = null
+
+  const token = code.value.replace(/\s/g, '')
+  if (!/^\d{6}$/.test(token)) {
+    errorMessage.value = t('migration.errors.code_invalid')
+    return
+  }
+
+  isLoading.value = true
+  const { error } = await auth.confirmEmailChange(email.value.trim(), token)
+  isLoading.value = false
+
+  if (error) {
+    errorMessage.value = t('migration.errors.code_rejected')
+    return
+  }
+
+  await afterEmailConfirmed()
+}
+
+/** Shared tail of both confirmation paths: refresh the session, then the
+ * passphrase step. The token still carries the derived address until then. */
+async function afterEmailConfirmed() {
+  await supabase.auth.refreshSession()
+  generatedPassphrase.value = await generatePassphrase()
+  hasSavedPassphrase.value = false
+  step.value = 'passphrase'
+}
+
 async function handleCheckConfirmed() {
   if (isLoading.value) return
   errorMessage.value = null
   isLoading.value = true
 
   const state = await auth.emailChangeState(email.value.trim())
+  isLoading.value = false
   if (state !== 'confirmed') {
-    isLoading.value = false
     errorMessage.value =
       state === 'pending'
         ? t('migration.errors.change_pending')
@@ -149,15 +181,7 @@ async function handleCheckConfirmed() {
     return
   }
 
-  // The session token still carries the address it was minted with (the
-  // derived one, from the seed sign-in). Refresh it before moving on, or the
-  // header and settings keep showing the old address after the change.
-  await supabase.auth.refreshSession()
-  isLoading.value = false
-
-  generatedPassphrase.value = await generatePassphrase()
-  hasSavedPassphrase.value = false
-  step.value = 'passphrase'
+  await afterEmailConfirmed()
 }
 
 async function handleFinalize() {
@@ -345,11 +369,32 @@ function showError(error: unknown) {
 
       <div v-else-if="step === 'confirm'" class="space-y-6">
         <p>{{ $t('migration.confirm_description', { email }) }}</p>
+        <form class="space-y-4" @submit.prevent="handleConfirmCode">
+          <UInput
+            v-model="code"
+            size="xl"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            class="w-full"
+            :placeholder="'000000'"
+            :aria-label="$t('migration.confirm_code_label')"
+            :ui="{ base: 'text-center text-2xl tracking-[0.4em] font-mono' }"
+          />
+          <UButton
+            type="submit"
+            block
+            size="xl"
+            :label="$t('migration.confirm_code')"
+            :loading="isLoading"
+            :disabled="code.replace(/\s/g, '').length !== 6"
+          />
+        </form>
         <UButton
+          variant="link"
+          color="neutral"
           block
-          size="xl"
           :label="$t('migration.confirm_check')"
-          :loading="isLoading"
           @click="handleCheckConfirmed"
         />
         <UButton
