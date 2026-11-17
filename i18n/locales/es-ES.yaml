@@ -246,6 +246,7 @@ migration:
     email_taken: Ese correo ya lo usa otra cuenta.
     email_change_failed: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
     not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
+    change_pending: Tu nueva dirección sigue esperando confirmación. Abre el enlace que te hemos enviado y vuelve a intentarlo.
     finalize_failed: No hemos podido terminar la migración. Inténtalo de nuevo.
     seed_failed: No hemos podido acceder con esa frase semilla. Comprueba las 12 palabras.
 

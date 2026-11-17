@@ -246,6 +246,7 @@ migration:
     email_taken: That email is already used by another account.
     email_change_failed: We could not request the email change. Please try again.
     not_confirmed: We could not confirm your email yet. Open the link in your inbox and try again.
+    change_pending: Your new address is still waiting for confirmation. Open the link we sent to it, then try again.
     finalize_failed: We could not finish the migration. Please try again.
     seed_failed: We could not sign in with that seed phrase. Check all 12 words.
 

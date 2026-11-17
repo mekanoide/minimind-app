@@ -68,9 +68,14 @@ export type AccountSupabaseClient = {
     ) => Promise<AccountResult>
     getUser: () => Promise<{
       data: {
-        user: { email?: string; email_confirmed_at?: string | null } | null
+        user: {
+          email?: string
+          email_confirmed_at?: string | null
+          new_email?: string | null
+        } | null
       } | null
     }>
+    refreshSession: () => Promise<unknown>
     signOut: () => Promise<AccountResult>
   }
   from: (table: string) => AccountPostgrestBuilder
@@ -236,6 +241,36 @@ export async function requestAccountEmailChange(
   return { error: errorMessage(error) }
 }
 
+/** Where a requested address stands for the signed-in account. */
+export type EmailChangeStatus = 'confirmed' | 'pending' | 'none'
+
+/**
+ * Reads the requested address's state from the account itself.
+ *
+ * `pending` is the state that used to be invisible: GoTrue keeps the target in
+ * `new_email` until the confirmation lands, and a link that opened on the wrong
+ * host (or a second confirmation still owed) leaves the account on its old
+ * address. Reporting it separately lets the UI say "still pending" instead of
+ * claiming the confirmation failed.
+ */
+export async function emailChangeStatus(
+  client: AccountSupabaseClient,
+  email: string
+): Promise<EmailChangeStatus> {
+  const target = email.trim().toLowerCase()
+  if (!target) return 'none'
+
+  const { data } = await client.auth.getUser()
+  const user = data?.user
+  if (!user) return 'none'
+
+  if (user.email?.toLowerCase() === target) {
+    return user.email_confirmed_at ? 'confirmed' : 'pending'
+  }
+  if (user.new_email?.toLowerCase() === target) return 'pending'
+  return 'none'
+}
+
 /**
  * Whether the email change has been applied and confirmed.
  */
@@ -243,11 +278,7 @@ export async function isEmailChangeConfirmed(
   client: AccountSupabaseClient,
   email: string
 ): Promise<boolean> {
-  const { data } = await client.auth.getUser()
-  const user = data?.user
-  return (
-    user?.email === email && user?.email_confirmed_at !== null && user?.email_confirmed_at !== undefined
-  )
+  return (await emailChangeStatus(client, email)) === 'confirmed'
 }
 
 /**

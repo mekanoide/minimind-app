@@ -7,6 +7,7 @@ import {
   unlockAccount as unlockAccountService,
   rewrapDekForConversion,
   requestAccountEmailChange,
+  emailChangeStatus,
   isEmailChangeConfirmed,
   finalizeAccountConversion
 } from '~/services/account'
@@ -239,6 +240,12 @@ export function useAuth() {
     return isEmailChangeConfirmed(accountClient, email)
   }
 
+  /** Whether the requested address is already this account's, or still owed a
+   * confirmation click. */
+  async function emailChangeState(email: string) {
+    return emailChangeStatus(accountClient, email)
+  }
+
   /**
    * Conversion step 2: re-wrap the DEK currently in the session under the new
    * passphrase and clear the derived password so the account becomes
@@ -363,6 +370,7 @@ export function useAuth() {
     unlockAccount,
     requestEmailChange,
     isEmailConfirmed,
+    emailChangeState,
     finalizeConversion,
     activateAccountStorage,
     signOut,

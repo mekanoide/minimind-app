@@ -7,6 +7,7 @@ import {
   fetchUserKey,
   finalizeAccountConversion,
   isEmailChangeConfirmed,
+  emailChangeStatus,
   isSeedAccount,
   requestAccountEmailChange,
   requestEmailOtp,
@@ -243,6 +244,37 @@ describe('seed conversion', () => {
       email_confirmed_at: '2026-10-19T12:00:00Z'
     }
     expect(await isEmailChangeConfirmed(fake, 'real@example.com')).toBe(true)
+  })
+
+  it('reports a pending change separately from a failed one', async () => {
+    const fake = new FakeAccountSupabase()
+
+    // The seed account before the change is requested.
+    fake.currentUser = {
+      email: 'derived@anon.minimind.es',
+      email_confirmed_at: '2026-02-18T00:00:00Z'
+    }
+    expect(await emailChangeStatus(fake, 'real@example.com')).toBe('none')
+
+    // GoTrue holds the target in `new_email` until the confirmation lands: the
+    // account still shows the derived address, which is what the UI must say
+    // instead of claiming the change failed.
+    fake.currentUser = {
+      email: 'derived@anon.minimind.es',
+      email_confirmed_at: '2026-02-18T00:00:00Z',
+      new_email: 'real@example.com'
+    }
+    expect(await emailChangeStatus(fake, 'real@example.com')).toBe('pending')
+    expect(await isEmailChangeConfirmed(fake, 'real@example.com')).toBe(false)
+  })
+
+  it('matches the address case-insensitively', async () => {
+    const fake = new FakeAccountSupabase()
+    fake.currentUser = {
+      email: 'Real@Example.com',
+      email_confirmed_at: '2026-10-19T12:00:00Z'
+    }
+    expect(await emailChangeStatus(fake, ' real@example.com ')).toBe('confirmed')
   })
 
   it('makes the account OTP-only', async () => {

@@ -13,8 +13,11 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
   tables = new Map<string, Map<string, unknown>>()
   authCalls: string[] = []
   rpcCalls: string[] = []
-  currentUser: { email?: string; email_confirmed_at?: string | null } | null =
-    null
+  currentUser: {
+    email?: string
+    email_confirmed_at?: string | null
+    new_email?: string | null
+  } | null = null
 
   auth = {
     signInWithOtp: async (input: {
@@ -44,6 +47,10 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
       return { data: {}, error: null }
     },
     getUser: async () => ({ data: { user: this.currentUser } }),
+    refreshSession: async () => {
+      this.authCalls.push('refresh')
+      return { data: {}, error: null }
+    },
     signOut: async () => {
       this.authCalls.push('signout')
       return { data: {}, error: null }

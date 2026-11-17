@@ -139,13 +139,21 @@ async function handleCheckConfirmed() {
   errorMessage.value = null
   isLoading.value = true
 
-  const confirmed = await auth.isEmailConfirmed(email.value.trim())
-  isLoading.value = false
-
-  if (!confirmed) {
-    errorMessage.value = t('migration.errors.not_confirmed')
+  const state = await auth.emailChangeState(email.value.trim())
+  if (state !== 'confirmed') {
+    isLoading.value = false
+    errorMessage.value =
+      state === 'pending'
+        ? t('migration.errors.change_pending')
+        : t('migration.errors.not_confirmed')
     return
   }
+
+  // The session token still carries the address it was minted with (the
+  // derived one, from the seed sign-in). Refresh it before moving on, or the
+  // header and settings keep showing the old address after the change.
+  await supabase.auth.refreshSession()
+  isLoading.value = false
 
   generatedPassphrase.value = await generatePassphrase()
   hasSavedPassphrase.value = false
