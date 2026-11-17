@@ -44,7 +44,7 @@ alter table public.profiles
 alter table public.profiles
   add column if not exists updated_at timestamptz not null default now();
 
-create table public.user_identity_keys (
+create table if not exists public.user_identity_keys (
   user_id uuid primary key references auth.users(id) on delete cascade,
   wrapped_private_key text not null,
   algorithm text not null default 'X25519-PBKDF2-AES-KW',
@@ -53,7 +53,7 @@ create table public.user_identity_keys (
   updated_at timestamptz not null default now()
 );
 
-create table public.spaces (
+create table if not exists public.spaces (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   encrypted_metadata text not null,
@@ -62,7 +62,7 @@ create table public.spaces (
   updated_at timestamptz not null default now()
 );
 
-create table public.memberships (
+create table if not exists public.memberships (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.spaces(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -75,11 +75,11 @@ create table public.memberships (
   unique (space_id, user_id)
 );
 
-create unique index memberships_space_alias_key
+create unique index if not exists memberships_space_alias_key
   on public.memberships (space_id, lower(alias));
-create index memberships_space_id_idx on public.memberships (space_id);
+create index if not exists memberships_space_id_idx on public.memberships (space_id);
 
-create table public.membership_keys (
+create table if not exists public.membership_keys (
   space_id uuid not null,
   user_id uuid not null,
   dek_epoch integer not null check (dek_epoch > 0),
@@ -92,7 +92,7 @@ create table public.membership_keys (
     on delete cascade
 );
 
-create table public.documents (
+create table if not exists public.documents (
   id uuid primary key,
   space_id uuid not null references public.spaces(id) on delete cascade,
   encrypted_metadata text not null,
@@ -102,10 +102,10 @@ create table public.documents (
   deleted_at timestamptz
 );
 
-create index documents_space_deleted_idx
+create index if not exists documents_space_deleted_idx
   on public.documents (space_id, deleted_at);
 
-create table public.space_labels (
+create table if not exists public.space_labels (
   id uuid primary key,
   space_id uuid not null references public.spaces(id) on delete cascade,
   encrypted_data text not null,
@@ -115,10 +115,10 @@ create table public.space_labels (
   deleted_at timestamptz
 );
 
-create index space_labels_space_deleted_idx
+create index if not exists space_labels_space_deleted_idx
   on public.space_labels (space_id, deleted_at);
 
-create table public.document_updates (
+create table if not exists public.document_updates (
   document_id uuid not null references public.documents(id) on delete cascade,
   server_seq bigint not null,
   space_id uuid not null references public.spaces(id) on delete cascade,
@@ -135,10 +135,10 @@ create table public.document_updates (
   unique (document_id, membership_id, client_id, client_seq)
 );
 
-create index document_updates_space_idx
+create index if not exists document_updates_space_idx
   on public.document_updates (space_id);
 
-create table public.document_snapshots (
+create table if not exists public.document_snapshots (
   document_id uuid primary key references public.documents(id) on delete cascade,
   space_id uuid not null references public.spaces(id) on delete cascade,
   encrypted_snapshot text not null,
@@ -147,7 +147,7 @@ create table public.document_snapshots (
   updated_at timestamptz not null default now()
 );
 
-create table public.invitations (
+create table if not exists public.invitations (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.spaces(id) on delete cascade,
   created_by uuid not null references auth.users(id) on delete cascade,
@@ -162,10 +162,10 @@ create table public.invitations (
   revoked_at timestamptz
 );
 
-create index invitations_space_status_idx
+create index if not exists invitations_space_status_idx
   on public.invitations (space_id, status);
 
-create table public.join_requests (
+create table if not exists public.join_requests (
   id uuid primary key default gen_random_uuid(),
   invitation_id uuid not null references public.invitations(id) on delete cascade,
   space_id uuid not null references public.spaces(id) on delete cascade,
@@ -180,12 +180,12 @@ create table public.join_requests (
   completed_at timestamptz
 );
 
-create unique index join_requests_open_per_invitation
+create unique index if not exists join_requests_open_per_invitation
   on public.join_requests (invitation_id, user_id)
   where status in ('pending', 'approved');
-create index join_requests_space_status_idx
+create index if not exists join_requests_space_status_idx
   on public.join_requests (space_id, status);
-create index join_requests_user_created_idx
+create index if not exists join_requests_user_created_idx
   on public.join_requests (user_id, created_at);
 
 -- down:

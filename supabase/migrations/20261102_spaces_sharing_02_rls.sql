@@ -88,7 +88,16 @@ begin
 end;
 $$;
 
+-- `create trigger` fails on a second run, so every trigger is dropped first.
 drop trigger if exists profiles_set_updated_at on public.profiles;
+drop trigger if exists user_identity_keys_set_updated_at on public.user_identity_keys;
+drop trigger if exists spaces_set_updated_at on public.spaces;
+drop trigger if exists memberships_set_updated_at on public.memberships;
+drop trigger if exists documents_set_updated_at on public.documents;
+drop trigger if exists documents_immutable on public.documents;
+drop trigger if exists space_labels_set_updated_at on public.space_labels;
+drop trigger if exists space_labels_immutable on public.space_labels;
+
 create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
@@ -131,17 +140,26 @@ alter table public.invitations enable row level security;
 alter table public.join_requests enable row level security;
 
 -- `profiles` may come from the discarded v6 schema (with an "anyone reads"
--- policy). Replace every old policy before installing the owner-only set.
+-- policy), and an interrupted earlier run may have left some of the policies
+-- below. Drop every policy on the sharing tables first: `create policy` is not
+-- conditional in PostgreSQL, so this migration must clear its own names.
 do $$
 declare
   p record;
 begin
   for p in
-    select polname
-    from pg_policy
-    where polrelid = 'public.profiles'::regclass
+    select c.relname as tbl, pol.polname as pol
+    from pg_policy pol
+    join pg_class c on c.oid = pol.polrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname in (
+        'profiles', 'user_identity_keys', 'spaces', 'memberships',
+        'membership_keys', 'documents', 'space_labels', 'document_updates',
+        'document_snapshots', 'invitations', 'join_requests'
+      )
   loop
-    execute format('drop policy %I on public.profiles', p.polname);
+    execute format('drop policy %I on public.%I', p.pol, p.tbl);
   end loop;
 end;
 $$;
@@ -217,7 +235,7 @@ create policy join_requests_select_own_or_owner on public.join_requests
 -- ---------------------------------------------------------------------------
 
 drop view if exists public.space_members;
-create view public.space_members with (security_invoker = false) as
+create or replace view public.space_members with (security_invoker = false) as
 select
   m.id as membership_id,
   m.space_id,

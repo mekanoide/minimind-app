@@ -11,7 +11,7 @@
 -- 1. USER_KEYS: Stores the wrapped (encrypted) encryption key
 -- ============================================================
 
-CREATE TABLE public.user_keys (
+CREATE TABLE IF NOT EXISTS public.user_keys (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE UNIQUE,
   wrapped_key text NOT NULL,
@@ -22,6 +22,25 @@ CREATE TABLE public.user_keys (
 );
 
 ALTER TABLE public.user_keys ENABLE ROW LEVEL SECURITY;
+
+-- `create policy` fails on a second run: clear this file's names first so the
+-- migration can be applied again (partially applied environments, retries).
+DO $$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT c.relname AS tbl, pol.polname AS pol
+    FROM pg_policy pol
+    JOIN pg_class c ON c.oid = pol.polrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('user_keys', 'recovery_backups', 'user_sessions')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.pol, p.tbl);
+  END LOOP;
+END;
+$$;
 
 CREATE POLICY "user_keys_select"
   ON public.user_keys FOR SELECT
@@ -40,7 +59,7 @@ CREATE POLICY "user_keys_update"
 -- 2. RECOVERY_BACKUPS: Encrypted seed backups (no user_id)
 -- ============================================================
 
-CREATE TABLE public.recovery_backups (
+CREATE TABLE IF NOT EXISTS public.recovery_backups (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   recovery_id text NOT NULL UNIQUE,
   encrypted_seed text NOT NULL,
@@ -69,7 +88,7 @@ CREATE POLICY "recovery_update"
 -- 3. USER_SESSIONS: Device tracking and revocation
 -- ============================================================
 
-CREATE TABLE public.user_sessions (
+CREATE TABLE IF NOT EXISTS public.user_sessions (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   device_name text NOT NULL,
@@ -79,7 +98,7 @@ CREATE TABLE public.user_sessions (
   revoked_at timestamptz DEFAULT NULL
 );
 
-CREATE INDEX idx_user_sessions_user_id ON public.user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON public.user_sessions(user_id);
 
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 
