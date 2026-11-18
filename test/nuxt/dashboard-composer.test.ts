@@ -121,6 +121,27 @@ describe('DashboardComposer', () => {
     wrapper.unmount()
   })
 
+  it('expands the draft to the full note page instead of creating in place', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+    await wrapper.find('input').setValue('Lista de la compra')
+
+    // `$t` renders keys verbatim in this environment.
+    await wrapper
+      .find('button[aria-label="open_full_screen"]')
+      .trigger('click')
+
+    expect(wrapper.emitted('expand')?.[0]?.[0]).toEqual({
+      title: 'Lista de la compra',
+      content: 'Comprar pan',
+      labels: []
+    })
+    expect(wrapper.emitted('create')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('is not editable in a read-only Space', async () => {
     const wrapper = await mountComposer({ disabled: true })
     await nextTick()

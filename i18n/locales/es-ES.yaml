@@ -309,6 +309,7 @@ content: Contenido
 logout: Cerrar sesión
 open_menu: Abrir menú
 open: Abrir
+open_full_screen: Abrir a pantalla completa
 clear_data: Borrar datos
 title_label: Título
 title_placeholder: Título...

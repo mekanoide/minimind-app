@@ -14,11 +14,17 @@ const props = withDefaults(
   { disabled: false }
 )
 
+/** What the composer hands to the page, whether it stays or expands. */
+interface ComposerPayload {
+  title: string
+  content: string
+  labels: string[]
+}
+
 const emit = defineEmits<{
-  (
-    e: 'create',
-    payload: { title: string; content: string; labels: string[] }
-  ): void
+  (e: 'create', payload: ComposerPayload): void
+  /** Same draft, but the page should open the note instead of staying. */
+  (e: 'expand', payload: ComposerPayload): void
 }>()
 
 const title = ref('')
@@ -71,6 +77,12 @@ function handleContentKeydown(event: KeyboardEvent): void {
   }
 }
 
+const draft = computed<ComposerPayload>(() => ({
+  title: title.value.trim(),
+  content: content.value,
+  labels: [...labels.value]
+}))
+
 function reset(): void {
   title.value = ''
   content.value = ''
@@ -79,14 +91,20 @@ function reset(): void {
 
 async function handleSubmit(): Promise<void> {
   if (!canSubmit.value) return
-  emit('create', {
-    title: title.value.trim(),
-    content: content.value,
-    labels: [...labels.value]
-  })
+  emit('create', draft.value)
   reset()
   await nextTick()
   focusContent()
+}
+
+/**
+ * Persisting and opening is the page's job; the draft leaves with the event.
+ * No refocus: the page is about to show the note itself.
+ */
+function handleExpand(): void {
+  if (!canSubmit.value) return
+  emit('expand', draft.value)
+  reset()
 }
 </script>
 
@@ -97,16 +115,26 @@ async function handleSubmit(): Promise<void> {
     :title="disabled ? $t('spaces.badge.read_only') : undefined"
     @click.self="focusContent"
   >
-    <div v-if="isExpanded" class="border-b border-default">
+    <div v-if="isExpanded" class="flex items-center border-b border-default pe-1">
       <UInput
         v-model="title"
         variant="none"
         size="xl"
-        class="w-full"
+        class="min-w-0 flex-1"
         :placeholder="titlePlaceholder"
         :disabled="disabled"
         :aria-label="$t('title')"
         @keydown="handleTitleKeydown"
+      />
+      <UButton
+        icon="i-mingcute-fullscreen-2-line"
+        variant="ghost"
+        color="neutral"
+        size="lg"
+        class="shrink-0"
+        :disabled="!canSubmit"
+        :aria-label="$t('open_full_screen')"
+        @click="handleExpand"
       />
     </div>
     <div

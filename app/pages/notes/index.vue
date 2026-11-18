@@ -55,25 +55,37 @@ const filteredNotes = computed(() => {
   return { favourite, regular, total }
 })
 
-async function handleCreateNote(payload: {
+/**
+ * Persists a composer draft and reports the failure itself: a read-only Space
+ * returns null instead of throwing.
+ */
+async function createNoteFromDraft(payload: {
   title: string
   content: string
   labels: string[]
-}): Promise<void> {
+}) {
   const note = await notesStore.createNote({
     title: payload.title || t('notes.new'),
     content: payload.content,
     labels: payload.labels
   })
   if (!note) {
-    // A read-only Space refuses the write and returns null: say so instead of
-    // showing a success toast for a note that does not exist.
     useToast().add({
       title: t('sharing.error'),
       icon: 'i-mingcute-alert-line'
     })
-    return
   }
+  return note
+}
+
+async function handleCreateNote(payload: {
+  title: string
+  content: string
+  labels: string[]
+}): Promise<void> {
+  const note = await createNoteFromDraft(payload)
+  if (!note) return
+
   // Stay in the list: the composer is cleared and refocused, the card shows the
   // note. Opening it is one click away in the toast.
   const toast = useToast()
@@ -92,6 +104,17 @@ async function handleCreateNote(payload: {
       }
     ]
   })
+}
+
+/** Full-screen button: the note is saved and opened in its own page. */
+async function handleExpandNote(payload: {
+  title: string
+  content: string
+  labels: string[]
+}): Promise<void> {
+  const note = await createNoteFromDraft(payload)
+  if (!note) return
+  await navigateTo(`/notes/${note.id}`)
 }
 
 function handleStartSelectionMode(noteId: string) {
@@ -271,6 +294,7 @@ onMounted(() => {
         :title-placeholder="$t('title_placeholder')"
         :disabled="contextsStore.isCurrentContextReadOnly"
         @create="handleCreateNote"
+        @expand="handleExpandNote"
       />
     </template>
     <!-- Notes List -->
