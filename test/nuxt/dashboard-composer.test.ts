@@ -17,12 +17,14 @@ const i18nStub = {
   }
 }
 
-function mountComposer(props: { disabled?: boolean } = {}) {
-  setActivePinia(createPinia())
+function mountComposer(
+  props: { disabled?: boolean; draftKey?: string } = {}
+) {
   return mountSuspended(DashboardComposer, {
     props: {
       contentPlaceholder: 'content_markdown_placeholder',
       titlePlaceholder: 'title_placeholder',
+      draftKey: 'notes',
       ...props
     },
     global: {
@@ -140,6 +142,57 @@ describe('DashboardComposer', () => {
     expect(wrapper.emitted('create')).toBeUndefined()
 
     wrapper.unmount()
+  })
+
+  it('keeps the draft when the layout remounts the composer', async () => {
+    const first = await mountComposer()
+    await nextTick()
+    await typeContent(first, 'Comprar pan')
+    await first.find('input').setValue('Lista de la compra')
+    // The mobile and desktop layouts mount different headers, so crossing the
+    // breakpoint destroys this instance and mounts a new one.
+    first.unmount()
+
+    const second = await mountComposer()
+    await nextTick()
+
+    expect(
+      (second.find('input').element as HTMLInputElement).value
+    ).toBe('Lista de la compra')
+    expect(second.find('.tiptap').text()).toContain('Comprar pan')
+
+    second.unmount()
+  })
+
+  it('does not resurrect the draft after it was created', async () => {
+    const first = await mountComposer()
+    await nextTick()
+    await typeContent(first, 'Comprar pan')
+    await first.find('.tiptap').trigger('keydown', { key: 'Enter', ctrlKey: true })
+    first.unmount()
+
+    const second = await mountComposer()
+    await nextTick()
+
+    expect(second.find('input').exists()).toBe(false)
+    expect(second.find('.tiptap').text()).toBe('')
+
+    second.unmount()
+  })
+
+  it('starts empty when another page claims the draft slot', async () => {
+    const notes = await mountComposer()
+    await nextTick()
+    await typeContent(notes, 'Comprar pan')
+    notes.unmount()
+
+    const tasks = await mountComposer({ draftKey: 'tasks' })
+    await nextTick()
+
+    expect(tasks.find('input').exists()).toBe(false)
+    expect(tasks.find('.tiptap').text()).toBe('')
+
+    tasks.unmount()
   })
 
   it('is not editable in a read-only Space', async () => {

@@ -9,6 +9,12 @@ const props = withDefaults(
   defineProps<{
     contentPlaceholder: string
     titlePlaceholder: string
+    /**
+     * Which page owns the draft slot. The draft outlives this component (the
+     * mobile and desktop layouts mount different headers), so it lives in the
+     * store and the key keeps pages from sharing it.
+     */
+    draftKey: string
     disabled?: boolean
   }>(),
   { disabled: false }
@@ -27,9 +33,9 @@ const emit = defineEmits<{
   (e: 'expand', payload: ComposerPayload): void
 }>()
 
-const title = ref('')
-const content = ref('')
-const labels = ref<string[]>([])
+const draftStore = useComposerDraftStore()
+const { title, content, labels } = storeToRefs(draftStore)
+watch(() => props.draftKey, (key) => draftStore.begin(key), { immediate: true })
 
 const contentEditor = useTemplateRef<{ focusStart: () => void } | null>(
   'contentEditor'
@@ -84,9 +90,7 @@ const draft = computed<ComposerPayload>(() => ({
 }))
 
 function reset(): void {
-  title.value = ''
-  content.value = ''
-  labels.value = []
+  draftStore.clear()
 }
 
 async function handleSubmit(): Promise<void> {
