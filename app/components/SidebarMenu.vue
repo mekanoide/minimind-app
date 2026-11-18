@@ -25,7 +25,7 @@ const handleSignout = () => {
     <!-- Bottom -->
     <div class="space-y-4">
       <div v-if="user" class="flex gap-2 items-center">
-        <p class="flex-1" :title="userEmail">
+        <p class="flex-1 truncate" :title="userEmail">
           {{ userEmail }}
         </p>
         <UButton

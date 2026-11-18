@@ -153,10 +153,10 @@ html {
       @apply flex-1 min-w-0;
     }
     & > li > label > input {
-      @apply relative w-5 h-5 rounded-md appearance-none ring-1 ring-default bg-transparent;
+      @apply relative w-5 h-5 rounded-md appearance-none border border-default bg-transparent;
     }
     & > li > label > input:checked {
-      @apply bg-primary ring-primary text-inverted;
+      @apply bg-primary border-primary text-inverted;
     }
     & > li > label > input:checked::after {
       content: '';

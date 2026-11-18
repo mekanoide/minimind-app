@@ -35,24 +35,21 @@ const emit = defineEmits<{
 
 const draftStore = useComposerDraftStore()
 const { title, content, labels } = storeToRefs(draftStore)
-watch(() => props.draftKey, (key) => draftStore.begin(key), { immediate: true })
-
-const contentEditor = useTemplateRef<{ focusStart: () => void } | null>(
-  'contentEditor'
+watch(
+  () => props.draftKey,
+  (key) => draftStore.begin(key),
+  { immediate: true }
 )
+
+const contentEditor = useTemplateRef<{ focusStart: () => void } | null>('contentEditor')
 
 /** The panel opens once there is something worth saving. */
 const isExpanded = computed(
-  () =>
-    content.value.trim().length > 0 ||
-    title.value.trim().length > 0 ||
-    labels.value.length > 0
+  () => content.value.trim().length > 0 || title.value.trim().length > 0 || labels.value.length > 0
 )
 
 const canSubmit = computed(
-  () =>
-    !props.disabled &&
-    (content.value.trim().length > 0 || title.value.trim().length > 0)
+  () => !props.disabled && (content.value.trim().length > 0 || title.value.trim().length > 0)
 )
 
 function focusContent(): void {
@@ -113,7 +110,7 @@ function handleExpand(): void {
 </script>
 
 <template>
-  <div
+  <section
     class="rounded-2xl border border-default bg-elevated/40 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40"
     :class="disabled ? 'opacity-60 cursor-not-allowed' : ''"
     :title="disabled ? $t('spaces.badge.read_only') : undefined"
@@ -142,7 +139,7 @@ function handleExpand(): void {
       />
     </div>
     <div
-      class="composer-editor px-3 py-2"
+      class="composer-editor p-4"
       @click.self="focusContent"
       @keydown.capture="handleContentKeydown"
     >
@@ -154,10 +151,7 @@ function handleExpand(): void {
         :placeholder="contentPlaceholder"
       />
     </div>
-    <div
-      v-if="isExpanded"
-      class="flex flex-wrap items-center gap-2 border-t border-default p-2"
-    >
+    <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">
       <LabelSelectionButton v-model="labels" />
       <LabelList :labels="labels" />
       <div class="ms-auto flex items-center gap-2">
@@ -166,24 +160,18 @@ function handleExpand(): void {
           :label="$t('create')"
           :disabled="!canSubmit"
           @click="handleSubmit"
+          class="min-w-20"
         />
-        <UButton
-          icon="i-mingcute-close-line"
-          variant="ghost"
-          color="neutral"
-          size="lg"
-          :aria-label="$t('cancel')"
-          @click="reset"
-        />
+        <UButton variant="outline" color="neutral" size="lg" :label="$t('cancel')" @click="reset" />
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .composer-editor :deep(.tiptap) {
-  min-height: 1.5rem;
-  max-height: 16rem;
+  min-block-size: 1.5rem;
+  max-block-size: 16rem;
   overflow-y: auto;
 }
 

@@ -38,9 +38,7 @@ const filteredLabels = computed(() => {
 const canCreateLabel = computed(() => {
   const name = searchQuery.value.trim()
   if (!name) return false
-  return !labelsStore.labels.some(
-    (l) => l.name.toLowerCase() === name.toLowerCase()
-  )
+  return !labelsStore.labels.some((l) => l.name.toLowerCase() === name.toLowerCase())
 })
 
 function toggleLabel(labelId: string) {
@@ -63,18 +61,27 @@ async function handleCreateLabel() {
 </script>
 
 <template>
-  <div class="min-w-56 grid gap-2">
+  <div class="min-w-24 grid space-y-2">
     <UInput
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
       icon="i-mingcute-search-line"
       size="lg"
-      class="w-full col-1 row-2 md:row-1"
+      class="w-full"
       autofocus
       variant="subtle"
       :maxlength="128"
     />
-    <div class="max-h-[50dvh] overflow-y-auto col-1 row-1 md:row-2">
+    <UButton
+      v-if="canCreateLabel"
+      variant="outline"
+      color="neutral"
+      icon="i-mingcute-add-line"
+      size="lg"
+      :label="t('labels_create', { name: searchQuery.trim() })"
+      @click="handleCreateLabel"
+    />
+    <div class="max-h-[50dvh] overflow-y-auto">
       <UButton
         v-for="label in filteredLabels"
         :key="label.id"
@@ -101,15 +108,5 @@ async function handleCreateLabel() {
         {{ t('no_labels') }}
       </p>
     </div>
-    <UButton
-      v-if="canCreateLabel"
-      class="w-full col-1 row-1 md:row-2"
-      variant="outline"
-      color="neutral"
-      icon="i-mingcute-add-line"
-      size="lg"
-      :label="t('labels_create', { name: searchQuery.trim() })"
-      @click="handleCreateLabel"
-    />
   </div>
 </template>
