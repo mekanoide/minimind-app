@@ -7,6 +7,7 @@ notes:
   created: Note created
   edit: Edit note
   new_note_placeholder: New note...
+  add_placeholder: Add a note
   no_notes: No notes
   export: Export note
   import: Import

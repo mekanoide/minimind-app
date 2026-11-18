@@ -267,7 +267,7 @@ onMounted(() => {
       <DashboardComposer
         v-show="!searchStore.isOpen"
         class="mb-2"
-        :content-placeholder="$t('content_markdown_placeholder')"
+        :content-placeholder="$t('notes.add_placeholder')"
         :title-placeholder="$t('title_placeholder')"
         :disabled="contextsStore.isCurrentContextReadOnly"
         @create="handleCreateNote"
