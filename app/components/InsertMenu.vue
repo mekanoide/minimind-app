@@ -59,7 +59,6 @@ onBeforeUnmount(() => {
     class="z-10"
     :options="{
       placement: 'right-start',
-      offset: { mainAxis: -30, crossAxis: 0 },
       onShow: () => setPlaceholderHidden(true),
       onHide: () => {
         setPlaceholderHidden(false)
