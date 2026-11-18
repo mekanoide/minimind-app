@@ -23,10 +23,7 @@ import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import type { Doc } from 'yjs'
 import type { Awareness } from 'y-protocols/awareness'
-import {
-  DOCUMENT_BODY_FIELD,
-  hasBodyContent
-} from '../services/document-crdt'
+import { DOCUMENT_BODY_FIELD, hasBodyContent } from '../services/document-crdt'
 
 const props = withDefaults(
   defineProps<{
@@ -133,13 +130,17 @@ const editor = useEditor({
                   // colour renders every caret transparent.
                   user: {
                     name:
-                      (props.collab.awareness.getLocalState()?.user as
-                        | { name?: string }
-                        | undefined)?.name ?? '',
+                      (
+                        props.collab.awareness.getLocalState()?.user as
+                          | { name?: string }
+                          | undefined
+                      )?.name ?? '',
                     color:
-                      (props.collab.awareness.getLocalState()?.user as
-                        | { color?: string }
-                        | undefined)?.color ?? ''
+                      (
+                        props.collab.awareness.getLocalState()?.user as
+                          | { color?: string }
+                          | undefined
+                      )?.color ?? ''
                   }
                 })
               ]
@@ -188,13 +189,12 @@ const editor = useEditor({
           if (html.includes('data-pm-slice')) return false
           const dom = document.createElement('div')
           dom.innerHTML = html
-          const content = DOMParser.fromSchema(
-            view.state.schema
-          ).parseSlice(dom, { preserveWhitespace: false }).content
+          const content = DOMParser.fromSchema(view.state.schema).parseSlice(dom, {
+            preserveWhitespace: false
+          }).content
           if (content.childCount === 0) return false
           const child = content.firstChild
-          const single =
-            content.childCount === 1 && child?.type.name === 'paragraph'
+          const single = content.childCount === 1 && child?.type.name === 'paragraph'
           activeEditor.commands.insertContent(
             single && child ? child.content.toJSON() : content.toJSON()
           )
@@ -223,11 +223,7 @@ const editor = useEditor({
     // A collaborative document that only has a Markdown projection (content
     // written before the CRDT landed) is seeded once, here, where a ProseMirror
     // view exists to turn Markdown into Yjs operations.
-    if (
-      props.collab?.doc &&
-      props.seedMarkdown &&
-      !hasBodyContent(props.collab.doc)
-    ) {
+    if (props.collab?.doc && props.seedMarkdown && !hasBodyContent(props.collab.doc)) {
       editor.commands.setContent(props.seedMarkdown, {
         contentType: 'markdown'
       })
@@ -315,11 +311,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <EditorContent :editor="editor" />
-    <ResponsiveBubbleMenu
-      v-if="editor"
-      :editor="editor"
-      :teleport-target="editorContainer"
-    />
+    <ResponsiveBubbleMenu v-if="editor" :editor="editor" :teleport-target="editorContainer" />
     <InsertMenu v-if="editor" :editor="editor" />
   </section>
 </template>
