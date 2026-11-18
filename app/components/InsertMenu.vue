@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { FloatingMenu } from '@tiptap/vue-3/menus'
 import type { Editor } from '@tiptap/vue-3'
+import { PluginKey } from '@tiptap/pm/state'
 import { shouldShowInsertMenu } from '../utils/editor/insertMenu'
 
 const props = defineProps<{ editor: Editor }>()
 
 /**
- * `FloatingMenu` here has no usable `pluginKey` prop, so it runs under its
- * default key; the reposition meta has to name that same key.
+ * The component's own key, so `setMeta` below reaches the same plugin: the
+ * menu's default key is a `PluginKey` instance whose string is generated, and a
+ * plain `'floatingMenu'` name never matches it.
  */
-const FLOATING_MENU_KEY = 'floatingMenu'
+const pluginKey = new PluginKey('insertMenu')
 
 const isMenuOpen = ref(false)
 
@@ -27,12 +29,17 @@ function closeMenu(): void {
   isMenuOpen.value = false
 }
 
+/** Keeps the floating element centred on the line while it grows and shrinks. */
+function reposition(): void {
+  if (!isMenuOpen.value || props.editor.isDestroyed) return
+  props.editor.commands.setMeta(pluginKey, 'updatePosition')
+}
+
 function openMenu(): void {
   isMenuOpen.value = true
-  // Widening the wrapper does not move the floating element by itself.
-  nextTick(() => {
-    props.editor.commands.setMeta(FLOATING_MENU_KEY, 'updatePosition')
-  })
+  // The wrapper only changes size after the next frame: reposition once the new
+  // toolbar has been laid out, and again when its width settles.
+  nextTick(reposition)
 }
 
 onMounted(() => {
@@ -55,10 +62,11 @@ onBeforeUnmount(() => {
   -->
   <FloatingMenu
     :editor="editor"
+    :plugin-key="pluginKey"
     :should-show="shouldShowInsertMenu"
     class="z-10"
     :options="{
-      placement: 'right-start',
+      placement: 'right',
       onShow: () => setPlaceholderHidden(true),
       onHide: () => {
         setPlaceholderHidden(false)
@@ -67,8 +75,9 @@ onBeforeUnmount(() => {
     }"
   >
     <div
-      class="menu-wrapper flex flex-col md:flex-row items-center gap-1 bg-default rounded-3xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
+      class="menu-wrapper flex flex-row flex-wrap justify-center items-center gap-1 bg-default rounded-3xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
       :class="isMenuOpen ? 'is-open' : ''"
+      @transitionend="reposition"
     >
       <UButton
         v-if="!isMenuOpen"
@@ -170,6 +179,8 @@ onBeforeUnmount(() => {
 }
 
 .menu-wrapper.is-open {
-  max-width: 100vw;
+  /* Leaves room for the toolbar to start after the caret and still fit on a
+     narrow screen; wider viewports never reach this cap. */
+  max-width: calc(100vw - 3rem);
 }
 </style>
