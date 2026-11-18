@@ -292,6 +292,7 @@ onMounted(() => {
         class="mb-2"
         :content-placeholder="$t('notes.add_placeholder')"
         :title-placeholder="$t('title_placeholder')"
+        draft-key="notes"
         :disabled="contextsStore.isCurrentContextReadOnly"
         @create="handleCreateNote"
         @expand="handleExpandNote"
