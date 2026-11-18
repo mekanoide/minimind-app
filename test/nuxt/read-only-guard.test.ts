@@ -50,7 +50,7 @@ describe('read-only Space write guard', () => {
   it('does not create a note in a read-only Space', async () => {
     const store = useNotesStore()
 
-    expect(await store.addNewNote('Read-only title')).toBeNull()
+    expect(await store.createNote({ title: 'Read-only title' })).toBeNull()
     expect(dbOps.addItem).not.toHaveBeenCalled()
   })
 

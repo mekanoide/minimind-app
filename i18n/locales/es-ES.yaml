@@ -4,6 +4,7 @@ notes:
   new: Nueva nota
   delete: Eliminar nota
   deleted: Nota eliminada
+  created: Nota creada
   edit: Editar nota
   new_note_placeholder: Nueva nota...
   no_notes: No hay notas
@@ -290,6 +291,7 @@ support:
 home: Inicio
 back_home: Volver a inicio
 add: Añadir
+create: Crear
 edit: Editar
 delete: Eliminar
 cancel: Cancelar
@@ -305,6 +307,7 @@ title: Título
 content: Contenido
 logout: Cerrar sesión
 open_menu: Abrir menú
+open: Abrir
 clear_data: Borrar datos
 title_label: Título
 title_placeholder: Título...

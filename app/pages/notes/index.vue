@@ -55,19 +55,43 @@ const filteredNotes = computed(() => {
   return { favourite, regular, total }
 })
 
-async function handleAddNote() {
-  const newTitle = t('notes.new')
-  const note = await notesStore.addNewNote(newTitle)
+async function handleCreateNote(payload: {
+  title: string
+  content: string
+  labels: string[]
+}): Promise<void> {
+  const note = await notesStore.createNote({
+    title: payload.title || t('notes.new'),
+    content: payload.content,
+    labels: payload.labels
+  })
   if (!note) {
     // A read-only Space refuses the write and returns null: say so instead of
-    // navigating to `/notes/undefined` and leaving the click looking ignored.
+    // showing a success toast for a note that does not exist.
     useToast().add({
       title: t('sharing.error'),
       icon: 'i-mingcute-alert-line'
     })
     return
   }
-  navigateTo(`/notes/${note.id}`)
+  // Stay in the list: the composer is cleared and refocused, the card shows the
+  // note. Opening it is one click away in the toast.
+  const toast = useToast()
+  const toastInstance = toast.add({
+    title: t('notes.created'),
+    icon: 'i-mingcute-check-line',
+    duration: 5000,
+    actions: [
+      {
+        label: t('open'),
+        size: 'md',
+        onClick: () => {
+          toast.remove(toastInstance.id)
+          navigateTo(`/notes/${note.id}`)
+        }
+      }
+    ]
+  })
 }
 
 function handleStartSelectionMode(noteId: string) {
@@ -237,22 +261,17 @@ onMounted(() => {
           >
             <span class="hidden md:inline">{{ $t('notes.import') }}</span>
           </UButton>
-          <UButton
-            v-if="isDesktop"
-            :label="$t('notes.add')"
-            size="xl"
-            icon="i-mingcute-sticker-line"
-            class="px-6"
-            :disabled="contextsStore.isCurrentContextReadOnly"
-            :title="
-              contextsStore.isCurrentContextReadOnly
-                ? $t('spaces.badge.read_only')
-                : undefined
-            "
-            @click="handleAddNote"
-          />
         </template>
       </DashboardHeader>
+      <!-- `v-show`: a draft survives the header being replaced by search. -->
+      <DashboardComposer
+        v-show="!searchStore.isOpen"
+        class="mb-2"
+        :content-placeholder="$t('content_markdown_placeholder')"
+        :title-placeholder="$t('title_placeholder')"
+        :disabled="contextsStore.isCurrentContextReadOnly"
+        @create="handleCreateNote"
+      />
     </template>
     <!-- Notes List -->
     <div class="space-y-4">
@@ -307,13 +326,5 @@ onMounted(() => {
     <ResponsiveDialog v-model="isShowingSelectionLabels">
       <LabelSelector v-model="selectionLabels" />
     </ResponsiveDialog>
-    <template #button>
-      <AddButton
-        v-if="!isDesktop"
-        icon="i-mingcute-sticker-line"
-        :label="$t('notes.add')"
-        @add="handleAddNote"
-      />
-    </template>
   </NuxtLayout>
 </template>

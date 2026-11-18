@@ -1,0 +1,133 @@
+import { describe, expect, it, beforeEach } from 'vite-plus/test'
+import type { App } from 'vue'
+import { nextTick } from 'vue'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import DashboardComposer from '../../app/components/DashboardComposer.vue'
+import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
+
+/**
+ * `mountSuspended` mounts the component without the Nuxt app plugins, so `$t`
+ * (provided in production by @nuxtjs/i18n) is missing. Render keys verbatim.
+ */
+const i18nStub = {
+  install(app: App) {
+    app.config.globalProperties.$t = (key: string) => key
+  }
+}
+
+function mountComposer(props: { disabled?: boolean } = {}) {
+  setActivePinia(createPinia())
+  return mountSuspended(DashboardComposer, {
+    props: {
+      contentPlaceholder: 'content_markdown_placeholder',
+      titlePlaceholder: 'title_placeholder',
+      ...props
+    },
+    global: {
+      plugins: [i18nStub],
+      // The label picker is not what these cases exercise.
+      stubs: { LabelSelectionButton: true, LabelList: true }
+    }
+  })
+}
+
+/** Types content the way the real editor does: through its model. */
+async function typeContent(wrapper: VueWrapper, content: string) {
+  wrapper.findComponent(MarkdownEditor).vm.$emit('update:modelValue', content)
+  await nextTick()
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
+
+describe('DashboardComposer', () => {
+  it('starts as a bare content line and reveals the title once there is content', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+
+    expect(wrapper.find('.tiptap').exists()).toBe(true)
+    // A quick capture asks for content, not for a title.
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    await typeContent(wrapper, 'Comprar pan')
+
+    expect(wrapper.find('input').exists()).toBe(true)
+    expect(wrapper.text()).toContain('create')
+
+    wrapper.unmount()
+  })
+
+  it('creates on Mod-Enter without a title and collapses again', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    await wrapper
+      .find('.tiptap')
+      .trigger('keydown', { key: 'Enter', ctrlKey: true })
+
+    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: []
+    })
+
+    await nextTick()
+    // Submission clears the draft, so the title field goes away again.
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('creates on Enter in the title with the typed title', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    const title = wrapper.find('input')
+    await title.setValue('Lista de la compra')
+    await title.trigger('keydown', { key: 'Enter' })
+
+    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
+      title: 'Lista de la compra',
+      content: 'Comprar pan',
+      labels: []
+    })
+
+    wrapper.unmount()
+  })
+
+  it('creates from the explicit button', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    const createButton = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'create')
+    expect(createButton).toBeDefined()
+
+    await createButton!.trigger('click')
+
+    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: []
+    })
+
+    wrapper.unmount()
+  })
+
+  it('is not editable in a read-only Space', async () => {
+    const wrapper = await mountComposer({ disabled: true })
+    await nextTick()
+
+    expect(wrapper.find('.tiptap').attributes('contenteditable')).toBe('false')
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+})

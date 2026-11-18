@@ -39,11 +39,20 @@ const props = withDefaults(
     collab?: { doc: Doc; field?: string; awareness?: Awareness | null } | null
     /** Markdown written into an empty collaborative document on first open. */
     seedMarkdown?: string
+    /**
+     * Focus the body on mount. Off for editors that are always on screen (the
+     * dashboard composer), which must not steal the focus of the page.
+     */
+    autofocus?: boolean
+    /** Whether the body accepts edits. Off in a read-only Space. */
+    editable?: boolean
   }>(),
   {
     placeholder: '',
     collab: null,
-    seedMarkdown: ''
+    seedMarkdown: '',
+    autofocus: true,
+    editable: true
   }
 )
 
@@ -71,6 +80,7 @@ interface CustomStorage extends Storage {
 const isCollaborative = computed(() => props.collab?.doc != null)
 
 const editor = useEditor({
+  editable: props.editable,
   // With collaboration the content comes from the Y.Doc; passing Markdown here
   // would insert a second copy of the body on merge.
   content: isCollaborative.value ? undefined : (content.value ?? ''),
@@ -222,7 +232,7 @@ const editor = useEditor({
         contentType: 'markdown'
       })
     }
-    editor.commands.focus('start')
+    if (props.autofocus) editor.commands.focus('start')
   },
   onUpdate: ({ editor }) => {
     // No trimming: `getMarkdown()` spells a leading or trailing empty
@@ -243,6 +253,20 @@ watch(content, (newValue) => {
     })
   }
 })
+
+watch(
+  () => props.editable,
+  (editable) => {
+    editor.value?.setEditable(editable)
+  }
+)
+
+/** Focus command for hosts that focus the body themselves (composer). */
+function focusStart(): void {
+  editor.value?.commands.focus('start')
+}
+
+defineExpose({ focusStart })
 
 watch(
   () => searchStore.searchTerm,

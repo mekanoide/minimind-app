@@ -100,6 +100,24 @@ describe('useNotesStore', () => {
     })
   })
 
+  describe('createNote', () => {
+    it('creates a note with content, labels and a stripped preview', async () => {
+      const store = useNotesStore()
+      const note = await store.createNote({
+        title: 'Groceries',
+        content: '<p>Milk &amp; eggs</p>',
+        labels: ['label-1']
+      })
+
+      expect(note?.title).toBe('Groceries')
+      expect(note?.content).toBe('<p>Milk &amp; eggs</p>')
+      expect(note?.labels).toEqual(['label-1'])
+      // `add` skips `beforeUpdate`, so the preview has to come from here.
+      expect(note?.preview).toContain('Milk &amp; eggs')
+      expect(note?.preview).not.toContain('<p>')
+    })
+  })
+
   describe('toggleFavouriteNotesInBulk', () => {
     it('unfavourites all when every selected note is already a favourite', async () => {
       const store = useNotesStore()

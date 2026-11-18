@@ -64,12 +64,24 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Adds a new note with the given title in the current context.
-   * @param newTitle - The title of the new note
+   * Adds a note with its content, labels and preview in the current context.
+   * The preview is computed here because `add` does not run `beforeUpdate`:
+   * without it the freshly created card would render without preview text.
+   * @param input - Title, optional Markdown content and optional label ids
    * @returns The created note or null on failure
    */
-  async function addNewNote(newTitle: string): Promise<Note | null> {
-    return add({ title: newTitle, labels: [] } as Partial<Note>)
+  async function createNote(input: {
+    title: string
+    content?: string
+    labels?: string[]
+  }): Promise<Note | null> {
+    const content = input.content ?? ''
+    return add({
+      title: input.title,
+      content,
+      preview: createPreview(content),
+      labels: input.labels ?? []
+    } as Partial<Note>)
   }
 
   async function importNote(
@@ -165,7 +177,7 @@ export const useNotesStore = defineStore('notes', () => {
     sortedFavouriteNotes,
     sortedRegularNotes,
     getNoteById,
-    addNewNote,
+    createNote,
     importNote,
     updateNote,
     removeNote,
