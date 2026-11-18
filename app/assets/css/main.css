@@ -99,6 +99,11 @@ html {
   & :is(h1, h2, h3, h4) {
     @apply font-bold;
   }
+  /* The per-line block button lands where the hint starts: drop the hint while
+     it is on screen, and bring it back as soon as the line stops being empty. */
+  &.insert-menu-visible .is-editor-empty:first-child::before {
+    content: none;
+  }
   h1 {
     @apply text-4xl;
   }

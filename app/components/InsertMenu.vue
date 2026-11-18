@@ -13,6 +13,16 @@ const FLOATING_MENU_KEY = 'floatingMenu'
 
 const isMenuOpen = ref(false)
 
+/** The button sits where the placeholder starts, so the hint steps aside. */
+const PLACEHOLDER_HIDDEN_CLASS = 'insert-menu-visible'
+
+function setPlaceholderHidden(hidden: boolean): void {
+  // Reading `editor.view` throws once the view is gone (not mounted yet, or
+  // already destroyed), and `isDestroyed` is true in exactly those cases.
+  if (props.editor.isDestroyed) return
+  props.editor.view.dom.classList.toggle(PLACEHOLDER_HIDDEN_CLASS, hidden)
+}
+
 function closeMenu(): void {
   isMenuOpen.value = false
 }
@@ -33,6 +43,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   props.editor.off('update', closeMenu)
   props.editor.off('selectionUpdate', closeMenu)
+  setPlaceholderHidden(false)
 })
 </script>
 
@@ -49,7 +60,11 @@ onBeforeUnmount(() => {
     :options="{
       placement: 'right-start',
       offset: { mainAxis: -30, crossAxis: 0 },
-      onHide: closeMenu
+      onShow: () => setPlaceholderHidden(true),
+      onHide: () => {
+        setPlaceholderHidden(false)
+        closeMenu()
+      }
     }"
   >
     <div
