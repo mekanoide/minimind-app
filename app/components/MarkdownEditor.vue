@@ -46,13 +46,20 @@ const props = withDefaults(
     autofocus?: boolean
     /** Whether the body accepts edits. Off in a read-only Space. */
     editable?: boolean
+    /**
+     * Per-line block menu. Off in the capture line of the dashboard composer,
+     * where blocks belong to the note the expand button opens, not to the line
+     * that creates it.
+     */
+    insertMenu?: boolean
   }>(),
   {
     placeholder: '',
     collab: null,
     seedMarkdown: '',
     autofocus: true,
-    editable: true
+    editable: true,
+    insertMenu: true
   }
 )
 
@@ -320,5 +327,6 @@ onBeforeUnmount(() => {
       :editor="editor"
       :teleport-target="editorContainer"
     />
+    <InsertMenu v-if="editor && insertMenu" :editor="editor" />
   </section>
 </template>

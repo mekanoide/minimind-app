@@ -151,6 +151,7 @@ function handleExpand(): void {
         v-model="content"
         :autofocus="false"
         :editable="!disabled"
+        :insert-menu="false"
         :placeholder="contentPlaceholder"
       />
     </div>

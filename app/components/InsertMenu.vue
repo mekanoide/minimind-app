@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { FloatingMenu } from '@tiptap/vue-3/menus'
+import type { Editor } from '@tiptap/vue-3'
+import { shouldShowInsertMenu } from '../utils/editor/insertMenu'
+
+const props = defineProps<{ editor: Editor }>()
+
+/**
+ * `FloatingMenu` here has no usable `pluginKey` prop, so it runs under its
+ * default key; the reposition meta has to name that same key.
+ */
+const FLOATING_MENU_KEY = 'floatingMenu'
+
+const isMenuOpen = ref(false)
+
+function closeMenu(): void {
+  isMenuOpen.value = false
+}
+
+function openMenu(): void {
+  isMenuOpen.value = true
+  // Widening the wrapper does not move the floating element by itself.
+  nextTick(() => {
+    props.editor.commands.setMeta(FLOATING_MENU_KEY, 'updatePosition')
+  })
+}
+
+onMounted(() => {
+  props.editor.on('update', closeMenu)
+  props.editor.on('selectionUpdate', closeMenu)
+})
+
+onBeforeUnmount(() => {
+  props.editor.off('update', closeMenu)
+  props.editor.off('selectionUpdate', closeMenu)
+})
+</script>
+
+<template>
+  <!--
+    No `Teleport`: `FloatingMenu` appends its own element next to the editor
+    when it shows, so its wrapper needs no target here. Rendering it in place
+    also keeps it independent of the section ref being resolved at mount time.
+  -->
+  <FloatingMenu
+    :editor="editor"
+    :should-show="shouldShowInsertMenu"
+    class="z-10"
+    :options="{
+      placement: 'right-start',
+      offset: { mainAxis: -30, crossAxis: 0 },
+      onHide: closeMenu
+    }"
+  >
+    <div
+      class="menu-wrapper flex flex-col md:flex-row items-center gap-1 bg-default rounded-3xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
+      :class="isMenuOpen ? 'is-open' : ''"
+    >
+      <UButton
+        v-if="!isMenuOpen"
+        icon="i-mingcute-add-line"
+        :aria-label="$t('editor.insert_block')"
+        aria-haspopup="true"
+        variant="outline"
+        color="neutral"
+        @mousedown.prevent
+        @click="openMenu"
+      />
+      <template v-else>
+        <section class="flex gap-1">
+          <ToolbarButton
+            icon="i-mingcute-heading-1-line"
+            :label="$t('editor.headings.h1')"
+            :active="editor.isActive('heading', { level: 1 })"
+            @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
+          />
+          <ToolbarButton
+            icon="i-mingcute-heading-2-line"
+            :label="$t('editor.headings.h2')"
+            :active="editor.isActive('heading', { level: 2 })"
+            @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
+          />
+          <ToolbarButton
+            icon="i-mingcute-heading-3-line"
+            :label="$t('editor.headings.h3')"
+            :active="editor.isActive('heading', { level: 3 })"
+            @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
+          />
+        </section>
+        <div
+          role="separator"
+          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
+        />
+        <section class="flex gap-1">
+          <ToolbarButton
+            icon="i-mingcute-list-check-line"
+            :label="$t('editor.bullet_list')"
+            :active="editor.isActive('bulletList')"
+            @click="editor.chain().focus().toggleBulletList().run()"
+          />
+          <ToolbarButton
+            icon="i-mingcute-list-ordered-line"
+            :label="$t('editor.ordered_list')"
+            :active="editor.isActive('orderedList')"
+            @click="editor.chain().focus().toggleOrderedList().run()"
+          />
+          <ToolbarButton
+            icon="i-mingcute-list-check-2-line"
+            :label="$t('editor.check_list')"
+            :active="editor.isActive('taskList')"
+            @click="editor.chain().focus().toggleTaskList().run()"
+          />
+        </section>
+        <div
+          role="separator"
+          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
+        />
+        <section class="flex gap-1">
+          <ToolbarButton
+            icon="i-mingcute-code-line"
+            :label="$t('editor.code_block')"
+            :active="editor.isActive('codeBlock')"
+            @click="editor.chain().focus().toggleCodeBlock().run()"
+          />
+          <ToolbarButton
+            icon="i-mingcute-quote-left-line"
+            :label="$t('editor.blockquote')"
+            :active="editor.isActive('blockquote')"
+            @click="editor.chain().focus().toggleBlockquote().run()"
+          />
+        </section>
+        <div
+          role="separator"
+          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
+        />
+        <ToolbarButton
+          icon="i-mingcute-close-line"
+          :label="$t('close')"
+          :active="false"
+          @click="closeMenu"
+        />
+      </template>
+    </div>
+  </FloatingMenu>
+</template>
+
+<style scoped>
+/*
+ * `max-width` instead of `width`: the open width depends on the toolbar, and
+ * `width: auto` cannot be transitioned.
+ */
+.menu-wrapper {
+  max-width: 2.5rem;
+  overflow: hidden;
+  transition: max-width 240ms ease;
+}
+
+.menu-wrapper.is-open {
+  max-width: 100vw;
+}
+</style>

@@ -398,6 +398,8 @@ editor:
   link_url: URL
   link_apply: Apply
   link_remove: Remove link
+  insert_block: Insert block
+  blockquote: Quote
 
 priority:
   label: Priority
