@@ -50,4 +50,11 @@ describe('useMarkdown', () => {
     const result = useMarkdown('`inline code`')
     expect(result).toContain('<code>')
   })
+
+  it('renders a table', () => {
+    const result = useMarkdown('| a | b |\n| --- | --- |\n| 1 | 2 |')
+    expect(result).toContain('<table>')
+    expect(result).toContain('<th>a</th>')
+    expect(result).toContain('<td>1</td>')
+  })
 })

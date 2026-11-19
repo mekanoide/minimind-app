@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { Editor } from '@tiptap/vue-3'
+import type { EditorState } from '@tiptap/pm/state'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
 const { editor } = defineProps<{
@@ -13,7 +14,40 @@ const isDesktop = breakpoints.greaterOrEqual('md')
 
 const isTextSelected = computed(() => !editor.state.selection.empty)
 
+const isTableMenuDismissed = ref(false)
+const isTableSelected = computed(() => editor.isEditable && editor.isActive('table'))
+const isTableActive = computed(() => isTableSelected.value && !isTableMenuDismissed.value)
+
+function isInsideTable(state: EditorState): boolean {
+  const { $from } = state.selection
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name === 'table') return true
+  }
+  return false
+}
+
+function shouldShowBubbleMenu({
+  editor: current,
+  state
+}: {
+  editor: Editor
+  state: EditorState
+}): boolean {
+  return current.isEditable && (!state.selection.empty || isInsideTable(state))
+}
+
+function handleSelectionUpdate() {
+  isTableMenuDismissed.value = false
+}
+
+onMounted(() => editor.on('selectionUpdate', handleSelectionUpdate))
+onBeforeUnmount(() => editor.off('selectionUpdate', handleSelectionUpdate))
+
 function handleDeselectText() {
+  if (isTableSelected.value) {
+    isTableMenuDismissed.value = true
+    return
+  }
   editor.commands.setTextSelection(editor.state.selection.to)
 }
 
@@ -78,6 +112,7 @@ function handleRemoveLink(): void {
     <BubbleMenu
       v-show="isDesktop"
       :editor="editor"
+      :should-show="shouldShowBubbleMenu"
       class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
       :options="{ placement: 'bottom' }"
     >
@@ -85,7 +120,7 @@ function handleRemoveLink(): void {
     </BubbleMenu>
   </Teleport>
   <MobileBubbleContainer
-    v-if="isTextSelected && !isDesktop"
+    v-if="(isTextSelected || isTableActive) && !isDesktop"
     class="overflow-y-auto"
     @close="handleDeselectText"
   >

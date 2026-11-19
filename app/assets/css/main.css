@@ -194,6 +194,39 @@ html {
     @apply border-neutral-300 dark:border-neutral-700 my-6;
   }
 
+  .tableWrapper {
+    @apply overflow-x-auto;
+  }
+
+  table {
+    @apply my-6 w-full border-collapse text-sm;
+  }
+
+  th,
+  td {
+    @apply border border-neutral-300 px-3 py-2 align-top text-start dark:border-neutral-700;
+  }
+
+  th {
+    @apply bg-neutral-100 font-semibold dark:bg-neutral-800;
+  }
+
+  th > p,
+  td > p {
+    @apply m-0;
+  }
+
+  td.selectedCell,
+  th.selectedCell {
+    @apply relative;
+  }
+
+  td.selectedCell::after,
+  th.selectedCell::after {
+    content: '';
+    @apply absolute inset-0 bg-primary/15 pointer-events-none;
+  }
+
   pre {
     @apply p-4 rounded-3xl bg-neutral-800 dark:bg-neutral-700/30 text-neutral-300;
   }
@@ -267,6 +300,21 @@ html {
   .hljs-strong {
     font-weight: 700;
   }
+}
+
+.markdown-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.markdown-preview th,
+.markdown-preview td {
+  border: 1px solid var(--ui-border);
+  padding: 0.125rem 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-highlight {

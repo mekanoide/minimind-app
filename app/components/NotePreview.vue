@@ -71,7 +71,7 @@ const preview = computed(() => useMarkdown(note.preview));
       <h3 v-if="note.title" class="font-bold">
         {{ note.title }}
       </h3>
-      <div v-if="preview" class="text-sm line-clamp-3 mt-2" v-html="preview" />
+      <div v-if="preview" class="markdown-preview text-sm line-clamp-3 mt-2" v-html="preview" />
       <LabelList v-if="note.labels?.length > 0" :labels="note.labels" class="mt-2" />
       <footer class="mt-2">
         <span class="text-xs text-neutral-500">

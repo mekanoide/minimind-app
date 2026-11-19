@@ -222,3 +222,48 @@ describe('MarkdownClipboard', () => {
     editor.destroy()
   })
 })
+
+describe('Markdown tables', () => {
+  it('renders a table from stored Markdown', async () => {
+    const wrapper = await mountEditor('| a | b |\n| --- | --- |\n| 1 | 2 |')
+    await tick()
+
+    expect(wrapper.find('table').exists()).toBe(true)
+    expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['a', 'b'])
+    expect(wrapper.findAll('tbody td').map((td) => td.text())).toEqual(['1', '2'])
+
+    wrapper.unmount()
+  })
+
+  it('pastes a GFM table', async () => {
+    const wrapper = await mountEditor('')
+    await tick()
+
+    paste(wrapper.find('.ProseMirror').element, '| a | b |\n| --- | --- |\n| 1 | 2 |')
+    await tick()
+
+    expect(wrapper.find('table').exists()).toBe(true)
+    expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['a', 'b'])
+    expect(wrapper.findAll('tbody td').map((td) => td.text())).toEqual(['1', '2'])
+
+    wrapper.unmount()
+  })
+
+  it('pastes an HTML table', async () => {
+    const wrapper = await mountEditor('')
+    await tick()
+
+    paste(
+      wrapper.find('.ProseMirror').element,
+      'a\tb\n1\t2',
+      '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>'
+    )
+    await tick()
+
+    expect(wrapper.find('table').exists()).toBe(true)
+    expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['a', 'b'])
+    expect(wrapper.findAll('tbody td').map((td) => td.text())).toEqual(['1', '2'])
+
+    wrapper.unmount()
+  })
+})

@@ -8,6 +8,7 @@ import { CustomCodeBlock } from '../utils/editor/extensions/CustomCodeBlock'
 import Typography from '@tiptap/extension-typography'
 import Link from '@tiptap/extension-link'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
+import { TableKit } from '@tiptap/extension-table'
 import { all, createLowlight } from 'lowlight'
 import css from 'highlight.js/lib/languages/css'
 import js from 'highlight.js/lib/languages/javascript'
@@ -17,6 +18,7 @@ import python from 'highlight.js/lib/languages/python'
 import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
+import { MarkdownTableInput } from '../utils/editor/extensions/MarkdownTableInput'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -110,9 +112,14 @@ const editor = useEditor({
     TabExtension,
     SearchHighlight,
     CharacterCount,
-    Typography,
+    // The em-dash input rule turns the `--` of a GFM separator row into `—`
+    // while it is typed, so the typed-table handler could never see
+    // `| --- | --- |`. Paste and import are unaffected.
+    Typography.configure({ emDash: false }),
     TaskList,
     TaskItem.configure({ nested: true }),
+    TableKit,
+    MarkdownTableInput,
     ...(props.collab
       ? [
           Collaboration.configure({

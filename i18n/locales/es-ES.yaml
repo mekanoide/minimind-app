@@ -398,6 +398,13 @@ editor:
   link_remove: Eliminar enlace
   insert_block: Insertar bloque
   blockquote: Cita
+  insert_table: Insertar tabla
+  table:
+    add_row: Añadir fila debajo
+    add_column: Añadir columna a la derecha
+    delete_row: Eliminar fila
+    delete_column: Eliminar columna
+    delete: Eliminar tabla
 
 priority:
   label: Prioridad
