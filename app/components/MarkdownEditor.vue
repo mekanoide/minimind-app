@@ -19,6 +19,7 @@ import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
 import { MarkdownTableInput } from '../utils/editor/extensions/MarkdownTableInput'
+import { TableMenu } from '../utils/editor/extensions/TableMenu'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -56,6 +57,13 @@ const props = withDefaults(
 )
 
 const content = defineModel<string>()
+const instance = getCurrentInstance()
+const translate = (key: string): string => {
+  const t = instance?.appContext.config.globalProperties.$t as
+    | ((key: string) => string)
+    | undefined
+  return t ? t.call(instance?.proxy, key) : key
+}
 const editorContainer = useTemplateRef('editorContainer')
 const searchStore = useSearchStore()
 
@@ -120,6 +128,16 @@ const editor = useEditor({
     TaskItem.configure({ nested: true }),
     TableKit,
     MarkdownTableInput,
+    TableMenu.configure({
+      labels: {
+        menu: translate('editor.table.menu'),
+        addRow: translate('editor.table.add_row'),
+        addColumn: translate('editor.table.add_column'),
+        deleteRow: translate('editor.table.delete_row'),
+        deleteColumn: translate('editor.table.delete_column'),
+        deleteTable: translate('editor.table.delete')
+      }
+    }),
     ...(props.collab
       ? [
           Collaboration.configure({

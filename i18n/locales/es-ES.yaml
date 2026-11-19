@@ -400,6 +400,7 @@ editor:
   blockquote: Cita
   insert_table: Insertar tabla
   table:
+    menu: Acciones de tabla
     add_row: Añadir fila debajo
     add_column: Añadir columna a la derecha
     delete_row: Eliminar fila

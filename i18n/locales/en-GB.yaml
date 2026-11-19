@@ -400,6 +400,7 @@ editor:
   blockquote: Quote
   insert_table: Insert table
   table:
+    menu: Table actions
     add_row: Add row below
     add_column: Add column right
     delete_row: Delete row
