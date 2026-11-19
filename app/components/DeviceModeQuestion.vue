@@ -1,21 +1,21 @@
 <script setup lang="ts">
-const user = useSupabaseUser()
-const { hasAnswered, setMode } = useDeviceMode()
+/**
+ * The device question, asked during sign-out.
+ *
+ * It used to block the start of a session, long before anything depended on the
+ * answer. Here the consequence is the next thing that happens: a shared device
+ * deletes this account's copy from the browser, a private one keeps it.
+ */
+const { modeQuestionOpen, answerDeviceMode, cancelDeviceMode } = useLogout()
 
 const { t } = useI18n()
-
-const open = computed(() => Boolean(user.value) && !hasAnswered.value)
-
-function choose(mode: 'personal' | 'shared') {
-  setMode(mode)
-}
 </script>
 
 <template>
   <ResponsiveDialog
-    :model-value="open"
+    v-model="modeQuestionOpen"
     :title="t('device_mode.title')"
-    :dismissible="false"
+    @close="cancelDeviceMode"
   >
     <div class="space-y-6">
       <p class="text-sm text-muted">{{ t('device_mode.body') }}</p>
@@ -24,7 +24,7 @@ function choose(mode: 'personal' | 'shared') {
           block
           size="xl"
           :label="t('device_mode.personal')"
-          @click="choose('personal')"
+          @click="answerDeviceMode('personal')"
         />
         <UButton
           block
@@ -32,7 +32,7 @@ function choose(mode: 'personal' | 'shared') {
           variant="outline"
           color="neutral"
           :label="t('device_mode.shared')"
-          @click="choose('shared')"
+          @click="answerDeviceMode('shared')"
         />
       </div>
       <p class="text-xs text-muted">{{ t('device_mode.hint') }}</p>

@@ -142,7 +142,7 @@ useDynamicFavicon()
     <NuxtRouteAnnouncer />
     <NuxtLoadingIndicator color="var(--ui-primary)" :height="4" />
     <ConfirmationDialog />
-    <DeviceModeDialog />
+    <DeviceModeQuestion />
     <LogoutPendingDialog />
     <DonationReminder />
     <ContextSwitcher />

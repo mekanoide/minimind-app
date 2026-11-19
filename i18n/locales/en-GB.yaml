@@ -417,11 +417,11 @@ logout_guard:
     changes_remaining: Some changes are still pending. Try again or export your data.
 
 device_mode:
-  title: Is this device shared with other people?
+  title: Is this a private device?
   body: On a shared device, signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.
-  personal: No, it's mine
-  shared: Yes, it's shared
-  hint: You can change this later in Settings > Privacy.
+  personal: Yes, it's private
+  shared: No, it's a shared device
+  hint: We remember this for the next sign-out; you can change it in Settings > Privacy.
 
 privacy:
   link: Privacy policy

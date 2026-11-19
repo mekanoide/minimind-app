@@ -417,11 +417,11 @@ logout_guard:
     changes_remaining: Quedan cambios pendientes. Inténtalo de nuevo o exporta tus datos.
 
 device_mode:
-  title: ¿Este dispositivo lo comparte más gente?
+  title: ¿Es un dispositivo privado?
   body: En un dispositivo compartido, al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.
-  personal: No, es solo mío
-  shared: Sí, es compartido
-  hint: Puedes cambiarlo más tarde en Ajustes > Privacidad.
+  personal: Sí, es privado
+  shared: No, es un dispositivo compartido
+  hint: Lo recordamos para el próximo cierre de sesión; puedes cambiarlo en Ajustes > Privacidad.
 
 privacy:
   link: Política de privacidad

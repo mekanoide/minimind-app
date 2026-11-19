@@ -5,31 +5,64 @@ import {
 } from '../services/db'
 import { supabaseUserId } from '../utils/auth'
 import { needsLogoutGuard } from '../utils/logout'
+import type { DeviceMode } from './useDeviceMode'
 import { syncNow } from './useSync'
 
 /**
  * Sign-out flow with the shared-device guard (ticket 13).
  *
+ * The device question is part of the sign-out, not of the session: its answer
+ * decides whether this browser keeps the account copy, so it is asked at the
+ * moment the consequence is about to happen, and never again afterwards
+ * (Settings owns the stored answer from then on).
+ *
  * On a personal device, sign-out keeps the account DB, so it proceeds
  * directly. On a shared device the account DB is deleted, so pending queued
- * changes open a dialog offering sync, export or an explicit discard.
+ * changes open a second dialog offering sync, export or an explicit discard.
  *
  * State is shared through `useState` because the entry points (sidebar, mobile
- * sync menu) and the dialog live in different components.
+ * sync menu) and the dialogs live in different components.
  */
 export function useLogout() {
   const open = useState<boolean>('logoutGuardOpen', () => false)
   const pending = useState<number>('logoutGuardPending', () => 0)
   const error = useState<string | null>('logoutGuardError', () => null)
   const syncing = useState<boolean>('logoutGuardSyncing', () => false)
+  const modeQuestionOpen = useState<boolean>('logoutModeQuestionOpen', () => false)
 
-  const { isShared } = useDeviceMode()
+  const { hasAnswered, isShared, setMode } = useDeviceMode()
   const { signOut } = useAuth()
   const user = useSupabaseUser()
 
+  /**
+   * Entry point for every sign-out. A device that was never answered stops
+   * here: the answer is what decides whether the account copy survives, so it
+   * cannot be guessed.
+   */
   async function requestSignOut(): Promise<void> {
     error.value = null
 
+    if (!hasAnswered.value) {
+      modeQuestionOpen.value = true
+      return
+    }
+
+    await signOutWithDevicePolicy()
+  }
+
+  /** Stores the answer and carries on with the sign-out it interrupted. */
+  async function answerDeviceMode(mode: DeviceMode): Promise<void> {
+    setMode(mode)
+    modeQuestionOpen.value = false
+    await signOutWithDevicePolicy()
+  }
+
+  function cancelDeviceMode(): void {
+    modeQuestionOpen.value = false
+    error.value = null
+  }
+
+  async function signOutWithDevicePolicy(): Promise<void> {
     // Count the outbox of the account being signed out, not whichever DB is
     // active: the headerless migrate layout reaches this before the account DB
     // is active, and the guard would then read the anonymous tier and let a
@@ -94,7 +127,10 @@ export function useLogout() {
     pending: readonly(pending),
     error: readonly(error),
     syncing: readonly(syncing),
+    modeQuestionOpen,
     requestSignOut,
+    answerDeviceMode,
+    cancelDeviceMode,
     syncAndSignOut,
     exportPendingData,
     discardAndSignOut,
