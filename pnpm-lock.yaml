@@ -280,6 +280,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.5.15
         version: 0.5.15
+      '@iconify-json/coolicons':
+        specifier: 1.2.5
+        version: 1.2.5
       '@iconify-json/mingcute':
         specifier: ^1.2.9
         version: 1.2.9
@@ -1427,6 +1430,9 @@ packages:
     resolution: {integrity: sha512-043dyEKD9TDSfz080YH2vobubgg+NIo/9Fw4RAl7sEMpD8Am1DNrrSTl/GpMBjyGHoD/FbJY2QLawY+HSQsEIA==}
     peerDependencies:
       vue: '>=3.3.0'
+
+  '@iconify-json/coolicons@1.2.5':
+    resolution: {integrity: sha512-As4rDbDNHZNq6gHfEHDE1L9MyNKWbJi4NZz6fqQRX5klDv3e4QdbMwfPDRyDOAHC8pY6Lj5Dtt3sd1MivtOcGg==}
 
   '@iconify-json/mingcute@1.2.9':
     resolution: {integrity: sha512-YASrrlFAn+4uLF3xV7DpZhB06ZOP+H1i0sKvm7P75Kl+RkjYntefbG+m8iNaBCjlDdcUxhj1/3kVlrdFTLlVrQ==}
@@ -8882,6 +8888,10 @@ snapshots:
       '@floating-ui/dom': 1.8.0
       '@floating-ui/utils': 0.2.12
       vue: 3.5.45(typescript@5.9.3)
+
+  '@iconify-json/coolicons@1.2.5':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify-json/mingcute@1.2.9':
     dependencies:

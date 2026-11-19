@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
             @click="editor.chain().focus().toggleBlockquote().run()"
           />
           <ToolbarButton
-            icon="i-mingcute-table-line"
+            icon="i-coolicons:table"
             :label="$t('editor.insert_table')"
             :active="editor.isActive('table')"
             @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
