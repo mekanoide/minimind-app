@@ -4,7 +4,6 @@ notes:
   new: New note
   delete: Delete note
   deleted: Deleted note
-  created: Note created
   edit: Edit note
   new_note_placeholder: New note...
   add_placeholder: Add a note
@@ -308,7 +307,6 @@ title: Title
 content: Content
 logout: Logout
 open_menu: Open menu
-open: Open
 open_full_screen: Open full screen
 clear_data: Clear data
 title_label: Title

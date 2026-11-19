@@ -78,43 +78,78 @@ async function createNoteFromDraft(payload: {
   return note
 }
 
-async function handleCreateNote(payload: {
+type ComposerPayload = {
   title: string
   content: string
   labels: string[]
-}): Promise<void> {
-  const note = await createNoteFromDraft(payload)
-  if (!note) return
+}
 
-  // Stay in the list: the composer is cleared and refocused, the card shows the
-  // note. Opening it is one click away in the toast.
-  const toast = useToast()
-  const toastInstance = toast.add({
-    title: t('notes.created'),
-    icon: 'i-mingcute-check-line',
-    duration: 5000,
-    actions: [
-      {
-        label: t('open'),
-        size: 'md',
-        onClick: () => {
-          toast.remove(toastInstance.id)
-          navigateTo(`/notes/${note.id}`)
-        }
-      }
-    ]
+const draftStore = useComposerDraftStore()
+
+/**
+ * The composer writes while the user types and emits again when it closes, so
+ * both reach the same note. A promise chain keeps the order: a close has to see
+ * the note its own debounced save created instead of racing it into an orphan.
+ */
+let composerQueue: Promise<void> = Promise.resolve()
+
+function draftHasContent(payload: ComposerPayload): boolean {
+  return payload.title.length > 0 || payload.content.trim().length > 0
+}
+
+/** Creates the note on the first write and updates it from then on. */
+async function persistComposerDraft(payload: ComposerPayload): Promise<void> {
+  if (!draftHasContent(payload)) return
+
+  /* Same fallback as `createNoteFromDraft`: the composer keeps its title field
+     empty for a quick capture, and an update that sent `''` would strip the
+     placeholder title off a note the user never named. */
+  const noteId = draftStore.noteId
+  if (noteId) {
+    await notesStore.updateNote({
+      id: noteId,
+      title: payload.title || t('notes.new'),
+      content: payload.content,
+      labels: payload.labels
+    })
+    return
+  }
+
+  const note = await createNoteFromDraft(payload)
+  if (note) draftStore.setNoteId(note.id)
+}
+
+/** Closing an emptied draft drops the note it had already created. */
+async function discardComposerNote(): Promise<void> {
+  const noteId = draftStore.noteId
+  if (noteId) await notesStore.removeNote(noteId)
+  draftStore.setNoteId(null)
+}
+
+function handleComposerSave(payload: ComposerPayload): void {
+  composerQueue = composerQueue.then(() => persistComposerDraft(payload))
+}
+
+function handleComposerClose(payload: ComposerPayload): void {
+  composerQueue = composerQueue.then(async () => {
+    if (!draftHasContent(payload)) {
+      await discardComposerNote()
+      return
+    }
+
+    await persistComposerDraft(payload)
+    draftStore.setNoteId(null)
   })
 }
 
 /** Full-screen button: the note is saved and opened in its own page. */
-async function handleExpandNote(payload: {
-  title: string
-  content: string
-  labels: string[]
-}): Promise<void> {
-  const note = await createNoteFromDraft(payload)
-  if (!note) return
-  await navigateTo(`/notes/${note.id}`)
+function handleExpandNote(payload: ComposerPayload): void {
+  composerQueue = composerQueue.then(async () => {
+    await persistComposerDraft(payload)
+    const noteId = draftStore.noteId
+    draftStore.setNoteId(null)
+    if (noteId) await navigateTo(`/notes/${noteId}`)
+  })
 }
 
 function handleStartSelectionMode(noteId: string) {
@@ -294,7 +329,8 @@ onMounted(() => {
         :title-placeholder="$t('title_placeholder')"
         draft-key="notes"
         :disabled="contextsStore.isCurrentContextReadOnly"
-        @create="handleCreateNote"
+        @save="handleComposerSave"
+        @close="handleComposerClose"
         @expand="handleExpandNote"
       />
     </template>

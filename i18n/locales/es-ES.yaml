@@ -4,7 +4,6 @@ notes:
   new: Nueva nota
   delete: Eliminar nota
   deleted: Nota eliminada
-  created: Nota creada
   edit: Editar nota
   new_note_placeholder: Nueva nota...
   add_placeholder: Añade una nota
@@ -308,7 +307,6 @@ title: Título
 content: Contenido
 logout: Cerrar sesión
 open_menu: Abrir menú
-open: Abrir
 open_full_screen: Abrir a pantalla completa
 clear_data: Borrar datos
 title_label: Título

@@ -14,20 +14,35 @@ export const useComposerDraftStore = defineStore('composerDraft', () => {
   const title = ref('')
   const content = ref('')
   const labels = ref<string[]>([])
+  /**
+   * Note the draft has already created. The composer writes as the user types,
+   * so the id has to sit here: the page persists from an async handler that
+   * runs after the draft was cleared.
+   */
+  const noteId = ref<string | null>(null)
 
   /** Binds the slot to a page; another page starts from an empty draft. */
   function begin(nextKey: string): void {
     if (key.value === nextKey) return
     key.value = nextKey
     clear()
+    noteId.value = null
   }
 
-  /** Drops the draft: after it was stored, or when the user cancels it. */
+  /**
+   * Drops the text. The note it already created is kept on purpose: closing a
+   * draft finishes it unless the page decides the note is empty and removes it,
+   * which is why `noteId` survives until the page clears it.
+   */
   function clear(): void {
     title.value = ''
     content.value = ''
     labels.value = []
   }
 
-  return { title, content, labels, begin, clear }
+  function setNoteId(next: string | null): void {
+    noteId.value = next
+  }
+
+  return { title, content, labels, noteId, begin, clear, setNoteId }
 })

@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vite-plus/test'
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vite-plus/test'
 import type { App } from 'vue'
 import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
@@ -6,6 +6,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import DashboardComposer from '../../app/components/DashboardComposer.vue'
 import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
+import { useComposerDraftStore } from '../../app/stores/composerDraft'
 
 /**
  * `mountSuspended` mounts the component without the Nuxt app plugins, so `$t`
@@ -41,8 +42,18 @@ async function typeContent(wrapper: VueWrapper, content: string) {
   await nextTick()
 }
 
+/** Lets the autosave debounce elapse. */
+async function runAutosave() {
+  vi.advanceTimersByTime(600)
+  await nextTick()
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('DashboardComposer', () => {
@@ -57,12 +68,100 @@ describe('DashboardComposer', () => {
     await typeContent(wrapper, 'Comprar pan')
 
     expect(wrapper.find('input').exists()).toBe(true)
-    expect(wrapper.text()).toContain('create')
+    expect(wrapper.text()).toContain('close')
 
     wrapper.unmount()
   })
 
-  it('creates on Mod-Enter without a title and collapses again', async () => {
+  it('has no create button: the draft is stored while typing', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    expect(wrapper.findAll('button').some((button) => button.text() === 'create')).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('autosaves the draft once there is content', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountComposer()
+    await nextTick()
+
+    await typeContent(wrapper, 'Comprar pan')
+    await runAutosave()
+
+    expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: []
+    })
+
+    wrapper.unmount()
+  })
+
+  it('does not autosave a draft with no content and no title', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountComposer()
+    await nextTick()
+
+    await typeContent(wrapper, '   ')
+    await runAutosave()
+
+    expect(wrapper.emitted('save')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('closes an emptied draft when focus leaves the composer', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+    await typeContent(wrapper, '')
+
+    await wrapper.find('section').trigger('focusout', { relatedTarget: null })
+
+    expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
+      title: '',
+      content: '',
+      labels: []
+    })
+
+    wrapper.unmount()
+  })
+
+  it('saves instead of closing when focus leaves with content', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    await wrapper.find('section').trigger('focusout', { relatedTarget: null })
+
+    expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: []
+    })
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('keeps the draft open when focus moves between its own fields', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    await wrapper
+      .find('section')
+      .trigger('focusout', { relatedTarget: wrapper.find('.tiptap').element })
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('closes on Mod-Enter and collapses again', async () => {
     const wrapper = await mountComposer()
     await nextTick()
     await typeContent(wrapper, 'Comprar pan')
@@ -71,20 +170,20 @@ describe('DashboardComposer', () => {
       .find('.tiptap')
       .trigger('keydown', { key: 'Enter', ctrlKey: true })
 
-    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
+    expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
       title: '',
       content: 'Comprar pan',
       labels: []
     })
 
     await nextTick()
-    // Submission clears the draft, so the title field goes away again.
+    // Closing clears the draft, so the title field goes away again.
     expect(wrapper.find('input').exists()).toBe(false)
 
     wrapper.unmount()
   })
 
-  it('creates on Enter in the title with the typed title', async () => {
+  it('moves to the body on Enter in the title instead of finishing', async () => {
     const wrapper = await mountComposer()
     await nextTick()
     await typeContent(wrapper, 'Comprar pan')
@@ -93,37 +192,13 @@ describe('DashboardComposer', () => {
     await title.setValue('Lista de la compra')
     await title.trigger('keydown', { key: 'Enter' })
 
-    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
-      title: 'Lista de la compra',
-      content: 'Comprar pan',
-      labels: []
-    })
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.find('input').exists()).toBe(true)
 
     wrapper.unmount()
   })
 
-  it('creates from the explicit button', async () => {
-    const wrapper = await mountComposer()
-    await nextTick()
-    await typeContent(wrapper, 'Comprar pan')
-
-    const createButton = wrapper
-      .findAll('button')
-      .find((button) => button.text() === 'create')
-    expect(createButton).toBeDefined()
-
-    await createButton!.trigger('click')
-
-    expect(wrapper.emitted('create')?.[0]?.[0]).toEqual({
-      title: '',
-      content: 'Comprar pan',
-      labels: []
-    })
-
-    wrapper.unmount()
-  })
-
-  it('expands the draft to the full note page instead of creating in place', async () => {
+  it('expands the draft to the full note page instead of finishing it', async () => {
     const wrapper = await mountComposer()
     await nextTick()
     await typeContent(wrapper, 'Comprar pan')
@@ -139,7 +214,7 @@ describe('DashboardComposer', () => {
       content: 'Comprar pan',
       labels: []
     })
-    expect(wrapper.emitted('create')).toBeUndefined()
+    expect(wrapper.emitted('close')).toBeUndefined()
 
     wrapper.unmount()
   })
@@ -164,7 +239,24 @@ describe('DashboardComposer', () => {
     second.unmount()
   })
 
-  it('does not resurrect the draft after it was created', async () => {
+  it('keeps the created note id when the layout remounts', async () => {
+    const store = useComposerDraftStore()
+    const first = await mountComposer()
+    await nextTick()
+    await typeContent(first, 'Comprar pan')
+    // The page sets this once the first autosave lands.
+    store.setNoteId('note-1')
+    first.unmount()
+
+    const second = await mountComposer()
+    await nextTick()
+
+    expect(store.noteId).toBe('note-1')
+
+    second.unmount()
+  })
+
+  it('does not resurrect the draft after it was closed', async () => {
     const first = await mountComposer()
     await nextTick()
     await typeContent(first, 'Comprar pan')
@@ -181,9 +273,11 @@ describe('DashboardComposer', () => {
   })
 
   it('starts empty when another page claims the draft slot', async () => {
+    const store = useComposerDraftStore()
     const notes = await mountComposer()
     await nextTick()
     await typeContent(notes, 'Comprar pan')
+    store.setNoteId('note-1')
     notes.unmount()
 
     const tasks = await mountComposer({ draftKey: 'tasks' })
@@ -191,6 +285,8 @@ describe('DashboardComposer', () => {
 
     expect(tasks.find('input').exists()).toBe(false)
     expect(tasks.find('.tiptap').text()).toBe('')
+    // The other page must not inherit the binding to a note of this one.
+    expect(store.noteId).toBeNull()
 
     tasks.unmount()
   })
