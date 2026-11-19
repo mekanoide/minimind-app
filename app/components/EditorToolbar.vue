@@ -89,38 +89,4 @@ const emit = defineEmits<{
     :active="editor.isActive('paragraph')"
     @click="editor.chain().focus().setParagraph().run()"
   />
-  <template v-if="editor.isEditable && editor.isActive('table')">
-    <div role="separator" class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10" />
-    <ToolbarButton
-      icon="i-mingcute-rows-3-line"
-      :label="$t('editor.table.add_row')"
-      :active="false"
-      @click="editor.chain().focus().addRowAfter().run()"
-    />
-    <ToolbarButton
-      icon="i-mingcute-columns-3-line"
-      :label="$t('editor.table.add_column')"
-      :active="false"
-      @click="editor.chain().focus().addColumnAfter().run()"
-    />
-    <div role="separator" class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10" />
-    <ToolbarButton
-      icon="i-mingcute-delete-2-line"
-      :label="$t('editor.table.delete_row')"
-      :active="false"
-      @click="editor.chain().focus().deleteRow().run()"
-    />
-    <ToolbarButton
-      icon="i-mingcute-delete-3-line"
-      :label="$t('editor.table.delete_column')"
-      :active="false"
-      @click="editor.chain().focus().deleteColumn().run()"
-    />
-    <ToolbarButton
-      icon="i-mingcute-delete-line"
-      :label="$t('editor.table.delete')"
-      :active="false"
-      @click="editor.chain().focus().deleteTable().run()"
-    />
-  </template>
 </template>

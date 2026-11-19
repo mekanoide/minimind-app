@@ -113,10 +113,17 @@ function handleRemoveLink(): void {
       v-show="isDesktop"
       :editor="editor"
       :should-show="shouldShowBubbleMenu"
-      class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
+      class="flex flex-col gap-1 bg-elevated/80 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
       :options="{ placement: 'bottom' }"
     >
-      <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+      <div class="flex items-stretch gap-1">
+        <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+      </div>
+      <TableToolbar
+        v-if="editor.isEditable"
+        :editor="editor"
+        class="border-t border-neutral-900/10 pt-1 dark:border-neutral-100/10"
+      />
     </BubbleMenu>
   </Teleport>
   <MobileBubbleContainer
@@ -124,7 +131,16 @@ function handleRemoveLink(): void {
     class="overflow-y-auto"
     @close="handleDeselectText"
   >
-    <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+    <div class="flex w-full min-w-0 flex-col gap-1">
+      <div class="flex items-center gap-1 overflow-x-auto">
+        <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+      </div>
+      <TableToolbar
+        v-if="editor.isEditable"
+        :editor="editor"
+        class="overflow-x-auto border-t border-neutral-900/10 pt-1 dark:border-neutral-100/10"
+      />
+    </div>
   </MobileBubbleContainer>
   <ResponsiveDialog v-model="linkDialogOpen" :title="$t('editor.link')">
     <form class="grid gap-3" @submit.prevent="handleApplyLink">
