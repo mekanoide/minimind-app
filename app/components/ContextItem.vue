@@ -13,9 +13,7 @@ const emit = defineEmits<{
 }>()
 
 const kind = computed(() => contextsStore.spaceKind(context.id))
-const pendingRequests = computed(() =>
-  contextsStore.pendingRequestsFor(context.id)
-)
+const pendingRequests = computed(() => contextsStore.pendingRequestsFor(context.id))
 
 const badge = computed(() => {
   if (kind.value === 'read_only') {
@@ -41,22 +39,23 @@ function handleSelectContext(context: Context) {
 
 <template>
   <UButton
-    variant="solid"
+    variant="ghost"
     size="xl"
-    class="w-full flex text-inverted items-center justify-between gap-2"
-    :style="{
-      backgroundColor: `var(--color-context-${context.color})`
-    }"
+    color="neutral"
+    class="w-full flex items-center justify-between gap-2"
     @click="handleSelectContext(context)"
   >
+    <div
+      class="w-5 h-5 rounded-3xl"
+      :style="{
+        backgroundColor: `var(--color-context-${context.color})`
+      }"
+    ></div>
     <span class="flex-1 truncate text-left">
       {{ context.name }}
     </span>
     <SpaceSyncBadge :space-id="context.id" />
-    <span
-      v-if="badge"
-      class="flex items-center gap-1 text-xs shrink-0 opacity-80"
-    >
+    <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0 opacity-80">
       <UIcon :name="badge.icon" size="16" />
       {{ badge.label }}
     </span>

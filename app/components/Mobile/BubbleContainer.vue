@@ -11,8 +11,7 @@ onMounted(() => {
     const updatePosition = () => {
       if (!window.visualViewport) return
       const viewport = window.visualViewport
-      const offsetBottom =
-        window.innerHeight - viewport.height - viewport.offsetTop
+      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop
       toolbarBottom.value = offsetBottom
     }
 
@@ -30,20 +29,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    class="fixed inset-0 bg-transparent"
-    @click.stop="emit('close')"
-  />
-  <Transition
-    name="slide"
-    appear
-  >
+  <div class="fixed inset-0 bg-transparent" @click.stop="emit('close')" />
+  <Transition name="slide" appear>
     <section
       ref="container"
       role="dialog"
       aria-modal="true"
-      class="shadow-lg rounded-3xl fixed left-2 right-2 z-30 p-2 bg-elevated/60 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
-      :style="{ bottom: `calc(${toolbarBottom}px + 0.5rem)` }"
+      class="shadow-lg rounded-t-3xl fixed left-0 right-0 z-30 p-2 bg-elevated/80 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
+      :style="{ bottom: `calc(${toolbarBottom}px)` }"
     >
       <slot @click.stop />
     </section>

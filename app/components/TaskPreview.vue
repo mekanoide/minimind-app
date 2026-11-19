@@ -54,10 +54,6 @@ const priorityColor = computed(() => {
   if (task.priority === 'high') return 'text-primary'
   return 'text-neutral-500'
 })
-
-function handleEditTask() {
-  navigateTo(`/tasks/${task.id}`)
-}
 </script>
 
 <template>
@@ -66,7 +62,10 @@ function handleEditTask() {
       class="flex items-start gap-4 border-b border-neutral-900/10 dark:border-neutral-100/10 py-4 last:border-b-0 select-none"
     >
       <TaskProgress v-model="completed" />
-      <div class="flex-1 cursor-pointer" @click="handleEditTask">
+      <NuxtLink
+        :to="`/tasks/${task.id}`"
+        class="flex-1 cursor-pointer text-left"
+      >
         <div class="flex-1">
           <p
             :class="{
@@ -103,7 +102,7 @@ function handleEditTask() {
             class="mt-2"
           />
         </div>
-      </div>
+      </NuxtLink>
     </div>
   </UContextMenu>
   <ResponsiveDialog v-model="isShowingLabels">

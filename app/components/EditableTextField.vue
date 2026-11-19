@@ -46,7 +46,7 @@ const linesCountClass = computed(() => {
       ref="textarea"
       v-model="model"
       variant="outline"
-      class="w-full"
+      class="w-full growable"
       :placeholder="placeholder"
       :size="size"
       :autofocus="true"

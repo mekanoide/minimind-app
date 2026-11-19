@@ -467,6 +467,8 @@ watchDebounced(
             class="flex-1 font-bold"
             :placeholder="$t('title_placeholder')"
             tag="h1"
+            tabindex="-1"
+            data-page-title
           />
         </template>
         <template #right>

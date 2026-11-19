@@ -27,13 +27,13 @@
   --ui-bg: light-dark(var(--ui-color-neutral-200), var(--ui-color-neutral-900));
   --ui-text: light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-200));
   --ui-bg-elevated: light-dark(
-    color-mix(white 4%, var(--ui-color-neutral-200)),
+    color-mix(white 20%, var(--ui-color-neutral-200)),
     color-mix(white 4%, var(--ui-color-neutral-900))
   );
 
   --ui-border: light-dark(
-    oklch(from var(--ui-color-neutral-900) l c h / 0.3),
-    oklch(from var(--ui-color-neutral-100) l c h / 0.14)
+    oklch(from var(--ui-color-neutral-900) l c h / 0.24),
+    oklch(from var(--ui-color-neutral-100) l c h / 0.24)
   );
   --color-outline: var(--ui-border);
 
@@ -337,6 +337,42 @@ html {
 }
 
 /*
+ * Reduced motion, for the transitions above.
+ *
+ * Only the spatial part is dropped: the fade stays, because an instant 2rem
+ * jump to the final position reads worse than a cross-fade. A blanket
+ * `animation-duration: 0.01ms` on `*` is deliberately avoided — it makes
+ * exactly this kind of animation more jarring, freezes the loading spinners,
+ * and still leaves the sibling rules to fight over specificity.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active,
+  .pop-enter-active,
+  .pop-leave-active,
+  .slide-up-enter-active,
+  .slide-up-leave-active,
+  .slide-left-enter-active,
+  .slide-left-leave-active,
+  .slide-right-enter-active,
+  .slide-right-leave-active {
+    transition-property: opacity;
+  }
+
+  .pop-enter-from,
+  .pop-leave-to,
+  .slide-up-enter-from,
+  .slide-up-leave-to,
+  .slide-left-enter-from,
+  .slide-left-leave-to,
+  .slide-right-enter-from,
+  .slide-right-leave-to {
+    translate: none;
+    scale: none;
+  }
+}
+
+/*
  * Presence carets in a shared document (ADR-0005).
  *
  * The label is the "flag" on the peer's cursor: absolutely positioned above the
@@ -368,4 +404,68 @@ html {
 
 .collaboration-carets__selection {
   opacity: 0.25;
+}
+
+/*
+ * Typography.
+ *
+ * `balance` only pays off on short, multi-line blocks: the algorithm is a
+ * binary search per box, so it stays on the headings and never on body copy.
+ * Paragraphs get the cheaper `pretty`, which Firefox does not implement — it
+ * ignores the declaration and wraps normally.
+ */
+@layer base {
+  :is(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  :is(p, li, blockquote) {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /*
+   * Height follows the content without the JS autoresize. `field-sizing` is
+   * ignored where it is unsupported, and the field keeps its fixed height.
+   * `inline-size` must stay explicit: with `content` sizing a long placeholder
+   * makes the box shrink to the first keystroke.
+   */
+  .growable {
+    field-sizing: content;
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: 2lh;
+    max-block-size: 40lvh;
+  }
+
+  /*
+   * Skip layout and paint for feed groups that start off-screen. `auto` in
+   * `contain-intrinsic-size` makes the browser remember the real size after the
+   * first render instead of trusting the 12rem estimate on every scroll back.
+   */
+  .defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 12rem;
+  }
+}
+
+/*
+ * Route transitions (`experimental.viewTransition`). The default cross-fade
+ * runs long enough to read as latency on a note app, so it is shortened, and
+ * dropped entirely under reduced motion: `*` does not reach these
+ * pseudo-elements, so they need their own rule.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) {
+    animation-duration: 180ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

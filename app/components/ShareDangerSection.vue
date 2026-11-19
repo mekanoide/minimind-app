@@ -29,7 +29,7 @@ async function confirmRotateKey() {
 </script>
 
 <template>
-  <details class="p-4 rounded-3xl bg-elevated/40" :open="props.open || undefined">
+  <details class="p-4 rounded-3xl bg-elevated/80" :open="props.open || undefined">
     <summary class="text-base font-bold text-error cursor-pointer">
       {{ t('sharing.advanced') }}
     </summary>

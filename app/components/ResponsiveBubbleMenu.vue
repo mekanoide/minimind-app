@@ -57,12 +57,7 @@ function handleApplyLink(): void {
       })
       .run()
   } else {
-    editor
-      .chain()
-      .focus()
-      .setTextSelection({ from, to })
-      .setLink({ href: linkUrl.value })
-      .run()
+    editor.chain().focus().setTextSelection({ from, to }).setLink({ href: linkUrl.value }).run()
   }
 
   linkDialogOpen.value = false
@@ -83,7 +78,7 @@ function handleRemoveLink(): void {
     <BubbleMenu
       v-show="isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/60 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
+      class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
       :options="{ placement: 'bottom' }"
     >
       <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
@@ -99,12 +94,7 @@ function handleRemoveLink(): void {
   <ResponsiveDialog v-model="linkDialogOpen" :title="$t('editor.link')">
     <form class="grid gap-3" @submit.prevent="handleApplyLink">
       <UFormField :label="$t('editor.link_text')">
-        <UInput
-          v-model="linkText"
-          :placeholder="$t('editor.link_text')"
-          size="xl"
-          class="w-full"
-        />
+        <UInput v-model="linkText" :placeholder="$t('editor.link_text')" size="xl" class="w-full" />
       </UFormField>
       <UFormField :label="$t('editor.link_url')">
         <UInput
@@ -116,12 +106,7 @@ function handleRemoveLink(): void {
         />
       </UFormField>
       <div class="flex gap-2">
-        <UButton
-          type="submit"
-          color="primary"
-          size="xl"
-          :disabled="!linkUrl.trim()"
-        >
+        <UButton type="submit" color="primary" size="xl" :disabled="!linkUrl.trim()">
           {{ $t('editor.link_apply') }}
         </UButton>
         <UButton

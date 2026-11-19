@@ -26,16 +26,13 @@ function handleToggle() {
     </template>
   </UPopover>
   <div v-else>
+    <!-- The slot is always a trigger button, which activates on Enter and
+         Space on its own and bubbles the click here; wrapping it in another
+         button would nest two interactive elements. -->
     <span @click="handleToggle">
       <slot />
     </span>
-    <StickyContainer
-      v-if="open"
-      v-model:open="open"
-      side="bottom"
-      dismissable
-      @close="handleClose"
-    >
+    <StickyContainer v-if="open" @close="handleClose">
       <slot name="content" />
     </StickyContainer>
   </div>

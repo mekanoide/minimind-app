@@ -16,9 +16,7 @@ const { t } = useI18n()
 const toast = useToast()
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-    new Date(value)
-  )
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
 }
 
 async function copyFingerprint(fingerprint: string) {
@@ -33,10 +31,7 @@ async function copyFingerprint(fingerprint: string) {
 
 <template>
   <section class="space-y-5">
-    <p
-      v-if="pending.length === 0 && approved.length === 0"
-      class="text-sm text-muted"
-    >
+    <p v-if="pending.length === 0 && approved.length === 0" class="text-sm text-muted">
       {{ t('sharing.requests.empty') }}
     </p>
 
@@ -46,7 +41,7 @@ async function copyFingerprint(fingerprint: string) {
         <li
           v-for="request in pending"
           :key="request.id"
-          class="space-y-3 p-4 rounded-3xl bg-elevated/60"
+          class="space-y-3 p-4 rounded-3xl bg-elevated/80"
         >
           <div class="flex flex-wrap items-center gap-2">
             <UIcon
@@ -108,11 +103,7 @@ async function copyFingerprint(fingerprint: string) {
           :key="request.id"
           class="flex items-center gap-2 p-4 rounded-3xl bg-elevated/40"
         >
-          <UIcon
-            name="i-mingcute-time-line"
-            class="text-muted shrink-0"
-            aria-hidden="true"
-          />
+          <UIcon name="i-mingcute-time-line" class="text-muted shrink-0" aria-hidden="true" />
           <span class="text-base font-bold truncate">{{ request.alias }}</span>
         </li>
       </ul>

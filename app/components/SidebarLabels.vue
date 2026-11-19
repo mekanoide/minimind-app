@@ -27,9 +27,7 @@ const sortedLabels = computed<Label[]>(() =>
 
 const isFiltering = computed(() => labelsStore.isFiltering)
 
-const hiddenCount = computed(() =>
-  Math.max(sortedLabels.value.length - props.limit, 0)
-)
+const hiddenCount = computed(() => Math.max(sortedLabels.value.length - props.limit, 0))
 
 /** Collapsed: the most recent few. Expanded: all of them, inside a scroll box. */
 const visibleLabels = computed<Label[]>(() => {
@@ -42,10 +40,7 @@ const visibleLabels = computed<Label[]>(() => {
     const rest = sortedLabels.value.filter(
       (label) => !labelsStore.selectedLabelIds.includes(label.id)
     )
-    return [...selected, ...rest].slice(
-      0,
-      Math.max(props.limit, selected.length)
-    )
+    return [...selected, ...rest].slice(0, Math.max(props.limit, selected.length))
   }
   return sortedLabels.value.slice(0, props.limit)
 })
@@ -60,18 +55,14 @@ function isSelected(id: string): boolean {
     <div class="flex items-center justify-between gap-2">
       <button
         type="button"
-        class="flex flex-1 items-center gap-2 rounded-3xl p-2 font-bold text-left transition-all duration-300 hover:bg-elevated/50"
+        class="flex flex-1 items-center gap-2 rounded-3xl p-2 font-bold text-left transition-all duration-300 hover:bg-elevated/40"
         :aria-expanded="isExpanded"
         @click="isExpanded = !isExpanded"
       >
         <UIcon name="i-mingcute-tag-line" size="24" />
         <span>{{ t('labels') }}</span>
         <UIcon
-          :name="
-            isExpanded
-              ? 'i-mingcute-up-line'
-              : 'i-mingcute-down-line'
-          "
+          :name="isExpanded ? 'i-mingcute-up-line' : 'i-mingcute-down-line'"
           size="16"
           class="ml-auto opacity-60"
         />
@@ -88,25 +79,18 @@ function isSelected(id: string): boolean {
       />
     </div>
 
-    <div
-      class="flex flex-col gap-1"
-      :class="{ 'max-h-64 overflow-y-auto pr-1': isExpanded }"
-    >
+    <div class="flex flex-col gap-1" :class="{ 'max-h-64 overflow-y-auto pr-1': isExpanded }">
       <button
         v-for="label in visibleLabels"
         :key="label.id"
         type="button"
-        class="flex items-center gap-2 rounded-3xl px-3 py-1.5 text-sm text-left transition-all duration-200 hover:bg-elevated/50"
+        class="flex items-center gap-2 rounded-3xl px-3 py-1.5 text-sm text-left transition-all duration-200 hover:bg-elevated/40"
         :class="isSelected(label.id) ? 'bg-elevated font-bold text-primary' : ''"
         :aria-pressed="isSelected(label.id)"
         @click="labelsStore.toggleLabelFilter(label.id)"
       >
         <UIcon
-          :name="
-            isSelected(label.id)
-              ? 'i-mingcute-check-line'
-              : 'i-mingcute-tag-line'
-          "
+          :name="isSelected(label.id) ? 'i-mingcute-check-line' : 'i-mingcute-tag-line'"
           size="16"
           class="shrink-0 opacity-60"
         />
@@ -116,7 +100,7 @@ function isSelected(id: string): boolean {
       <button
         v-if="!isExpanded && hiddenCount > 0"
         type="button"
-        class="rounded-3xl px-3 py-1.5 text-sm text-left opacity-60 hover:bg-elevated/50"
+        class="rounded-3xl px-3 py-1.5 text-sm text-left opacity-60 hover:bg-elevated/40"
         @click="isExpanded = true"
       >
         {{ t('show_all_labels', { count: sortedLabels.length }) }}

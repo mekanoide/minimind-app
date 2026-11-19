@@ -84,7 +84,7 @@ const emit = defineEmits<{
     @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
   />
   <ToolbarButton
-    icon="i-mingcute-text-line"
+    icon="i-mingcute-paragraph-line"
     :label="$t('editor.normal_text')"
     :active="editor.isActive('paragraph')"
     @click="editor.chain().focus().setParagraph().run()"

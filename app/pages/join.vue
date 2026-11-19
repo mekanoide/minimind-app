@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import type {
-  Invitation,
-  JoinRequestRow,
-  SharingSupabaseClient
-} from '../services/sharing'
+import type { Invitation, JoinRequestRow, SharingSupabaseClient } from '../services/sharing'
 import {
   completeJoin,
   ensureSharingIdentity,
@@ -71,9 +67,7 @@ const supabase = useSupabaseClient()
 const client = supabase as unknown as SharingSupabaseClient
 const database = useDatabase().db
 
-const isMock = computed(
-  () => import.meta.dev && route.query.mock !== undefined
-)
+const isMock = computed(() => import.meta.dev && route.query.mock !== undefined)
 const state = ref<JoinState>('loading')
 const invitation = ref<Invitation | null>(null)
 const alias = ref(MOCK_ALIAS)
@@ -152,11 +146,7 @@ async function prepareIdentity(): Promise<boolean> {
   wrappingKey = key
 
   try {
-    const resolved = await ensureSharingIdentity(
-      client,
-      userId,
-      key
-    )
+    const resolved = await ensureSharingIdentity(client, userId, key)
     identity.value = resolved
     const hash = await fingerprintHash(resolved.publicKey)
     fingerprint.value = fingerprintWords(hash).join(' ')
@@ -210,9 +200,7 @@ async function resumeOwnRequest(error: unknown): Promise<boolean> {
   const target = invitation.value
   if (code !== 'already_requested' || !target) return false
 
-  const existing = await findOwnJoinRequest(client, target.invitationId).catch(
-    () => null
-  )
+  const existing = await findOwnJoinRequest(client, target.invitationId).catch(() => null)
   if (!existing) return false
 
   requestId.value = existing.id
@@ -290,9 +278,7 @@ async function handleFinish() {
   } catch (error) {
     // A second click, or a reload right after the server committed, lands on a
     // request the server already completed: that is success, not an error.
-    const request = await getJoinRequest(client, requestId.value).catch(
-      () => null
-    )
+    const request = await getJoinRequest(client, requestId.value).catch(() => null)
     if (request?.status === 'completed') {
       sessionStorage.removeItem(JOIN_REQUEST_KEY)
       sessionStorage.removeItem(JOIN_INTENT_KEY)
@@ -451,12 +437,7 @@ function setMockState(value: JoinState) {
 
     <section v-else-if="state === 'logged_out'" class="space-y-4">
       <p class="text-sm text-muted">{{ $t('join.sign_in_body') }}</p>
-      <UButton
-        block
-        size="xl"
-        :label="$t('join.sign_in')"
-        @click="handleGoToAuth"
-      />
+      <UButton block size="xl" :label="$t('join.sign_in')" @click="handleGoToAuth" />
       <UButton
         block
         size="xl"
@@ -470,32 +451,17 @@ function setMockState(value: JoinState) {
     <section v-else-if="state === 'locked'" class="space-y-4">
       <h2 class="text-lg font-bold">{{ $t('join.locked') }}</h2>
       <p class="text-sm text-muted">{{ $t('join.locked_body') }}</p>
-      <UButton
-        block
-        size="xl"
-        :label="$t('join.sign_in')"
-        @click="handleGoToAuth"
-      />
+      <UButton block size="xl" :label="$t('join.sign_in')" @click="handleGoToAuth" />
     </section>
 
-    <form
-      v-else-if="state === 'request'"
-      class="space-y-4"
-      @submit.prevent="handleRequest"
-    >
+    <form v-else-if="state === 'request'" class="space-y-4" @submit.prevent="handleRequest">
       <UFormField name="alias" :label="$t('join.alias')">
-        <UInput
-          v-model="alias"
-          size="xl"
-          class="w-full"
-          :maxlength="64"
-          autocomplete="off"
-        />
+        <UInput v-model="alias" size="xl" class="w-full" :maxlength="64" autocomplete="off" />
       </UFormField>
 
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/60"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/80"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>
@@ -524,7 +490,7 @@ function setMockState(value: JoinState) {
       <p class="text-sm text-muted">{{ $t('join.waiting_body') }}</p>
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/60"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/80"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>
@@ -549,12 +515,7 @@ function setMockState(value: JoinState) {
 
     <section v-else-if="state === 'approved'" class="space-y-4">
       <h2 class="text-lg font-bold">{{ $t('join.approved') }}</h2>
-      <UButton
-        block
-        size="xl"
-        :label="$t('join.finish')"
-        @click="handleFinish"
-      />
+      <UButton block size="xl" :label="$t('join.finish')" @click="handleFinish" />
     </section>
 
     <section v-else-if="state === 'completed'" class="space-y-4">

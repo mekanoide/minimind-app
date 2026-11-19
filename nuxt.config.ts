@@ -4,6 +4,11 @@ import pkg from './package.json' with { type: 'json' }
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-06',
   ssr: false,
+  /* Fades the page between routes; the duration and the reduced-motion
+     opt-out live in `app/assets/css/main.css`. */
+  experimental: {
+    viewTransition: true
+  },
   devServer: {
     https: true
   },

@@ -28,7 +28,7 @@ watch(user, () => {
     </div>
 
     <!-- Desktop Layout  -->
-    <div v-else class="min-h-screen">
+    <div v-else class="min-h-dvh">
       <div
         class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 md:p-6 border-r border-default"
       >

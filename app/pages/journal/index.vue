@@ -326,12 +326,14 @@ async function handleDeleteEntry(id: string): Promise<void> {
         :title="$t('search_no_results')"
       />
 
-      <!-- Grouped entries -->
+      <!-- Grouped entries. Every group but the first starts off-screen, so only
+           those skip layout and paint until they scroll close to the viewport. -->
       <div
-        v-for="group in groupedEntries"
+        v-for="(group, index) in groupedEntries"
         v-else
         :key="group.dateKey"
         class="space-y-2 overflow-x-hidden"
+        :class="{ 'defer-render': index > 0 }"
       >
         <USeparator :label="group.label" />
         <JournalEntry

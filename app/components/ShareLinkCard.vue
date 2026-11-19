@@ -18,15 +18,11 @@ const toast = useToast()
 const { openConfirmation } = useConfirmation()
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-    new Date(value)
-  )
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
 }
 
 function statusLabel(link: SharingLinkView): string {
-  return link.status === 'expired'
-    ? t('sharing.links.expired')
-    : t('sharing.links.revoked')
+  return link.status === 'expired' ? t('sharing.links.expired') : t('sharing.links.revoked')
 }
 
 async function copyLink() {
@@ -61,7 +57,7 @@ async function confirmRevoke() {
 </script>
 
 <template>
-  <section class="space-y-4 p-4 rounded-3xl bg-elevated/60">
+  <section class="space-y-4 p-4 rounded-3xl bg-elevated/80">
     <h3 class="text-base font-bold">{{ t('sharing.links.title') }}</h3>
 
     <p v-if="isOffline" class="text-sm text-error">

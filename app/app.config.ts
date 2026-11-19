@@ -52,12 +52,12 @@ export default defineAppConfig({
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl ring-0'
+        content: 'rounded-3xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl'
       }
     },
     slideover: {
       slots: {
-        overlay: 'bg-neutral-200/20 dark:bg-neutral-900/20',
+        overlay: 'bg-default/40',
         content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
       },
       variants: {
@@ -79,12 +79,12 @@ export default defineAppConfig({
     },
     checkbox: {
       slots: {
-        base: 'rounded-3xl ring-neutral-700 dark:ring-neutral-300'
+        base: 'rounded-3xl border border-default'
       }
     },
     drawer: {
       slots: {
-        overlay: 'bg-neutral-200/40 dark:bg-neutral-900/40',
+        overlay: 'bg-default/40',
         content: 'bg-elevated/80 backdrop-blur-xl ring-0 shadow-lg',
         container: 'rounded-3xl shadow-lg'
       },
