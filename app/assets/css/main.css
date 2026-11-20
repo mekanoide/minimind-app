@@ -321,14 +321,6 @@ html {
   @apply mx-auto -mt-6 mb-6 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default bg-elevated/80 p-1 shadow-md;
 }
 
-.table-menu__button {
-  @apply inline-flex size-8 items-center justify-center rounded-full text-default transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
-}
-
-.table-menu__button[aria-pressed='true'] {
-  @apply bg-primary/10 text-primary;
-}
-
 .table-menu__separator {
   @apply mx-1 h-5 w-px bg-neutral-900/10 dark:bg-neutral-100/10;
 }

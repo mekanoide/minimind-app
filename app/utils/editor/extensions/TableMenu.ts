@@ -26,7 +26,7 @@ export const TableMenu = Extension.create({
   addDecorations() {
     return {
       create({ editor, state }) {
-        if (!editor.isEditable) return []
+        if (!editor.isEditable || !editor.appContext) return []
 
         const table = getActiveTable(state)
         if (!table) return []
