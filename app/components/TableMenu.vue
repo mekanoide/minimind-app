@@ -23,7 +23,7 @@ const t = (key: string): string => {
   <section
     role="toolbar"
     :aria-label="t('editor.table.menu')"
-    class="mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default p-1"
+    class="mt-2 mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default p-1"
   >
     <template v-if="canAlign">
       <ToolbarButton

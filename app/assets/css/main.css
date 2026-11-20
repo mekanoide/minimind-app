@@ -199,16 +199,16 @@ html {
   }
 
   table {
-    @apply my-6 w-full border-collapse text-sm;
+    @apply my-6 w-full border-collapse;
   }
 
   th,
   td {
-    @apply border border-neutral-300 px-3 py-2 align-top text-start dark:border-neutral-700;
+    @apply border border-default px-3 py-2 align-top text-start;
   }
 
   th {
-    @apply bg-neutral-100 font-semibold dark:bg-neutral-800;
+    @apply bg-elevated font-semibold;
   }
 
   th > p,
@@ -224,7 +224,7 @@ html {
   td.selectedCell::after,
   th.selectedCell::after {
     content: '';
-    @apply absolute inset-0 bg-primary/15 pointer-events-none;
+    @apply absolute inset-0 ring ring-primary pointer-events-none;
   }
 
   pre {

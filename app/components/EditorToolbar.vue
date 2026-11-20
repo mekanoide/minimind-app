@@ -39,7 +39,7 @@ const emit = defineEmits<{
     :active="editor.isActive('link')"
     @click="emit('open-link-dialog')"
   />
-  <div role="separator" class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10" />
+  <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
   <ToolbarButton
     icon="i-mingcute-list-check-line"
     :label="$t('editor.bullet_list')"
@@ -64,7 +64,7 @@ const emit = defineEmits<{
     :active="editor.isActive('codeBlock')"
     @click="editor.chain().focus().toggleCodeBlock().run()"
   />
-  <div role="separator" class="mx-2 border-r border-neutral-900/10 dark:border-neutral-100/10" />
+  <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
   <ToolbarButton
     icon="i-mingcute-heading-1-line"
     :label="$t('editor.headings.h1')"
