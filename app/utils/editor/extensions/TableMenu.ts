@@ -1,53 +1,28 @@
 import { Extension } from '@tiptap/core'
-import type { EditorState } from '@tiptap/pm/state'
-import { VueWidgetRenderer } from '@tiptap/vue-3'
-import TableMenuWidget from '../../../components/TableMenu.vue'
-import { getTableCellInfo } from '../table-alignment'
-
-function getActiveTable(state: EditorState): { from: number; to: number } | null {
-  const { selection } = state
-
-  if (selection.node?.type.name === 'table') {
-    return { from: selection.from, to: selection.to }
-  }
-
-  const { $from } = selection
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    if ($from.node(depth).type.name === 'table') {
-      return { from: $from.before(depth), to: $from.after(depth) }
-    }
-  }
-
-  return null
-}
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import {
+  registerEditorView,
+  unregisterEditorView
+} from '../table-menu-registry'
 
 export const TableMenu = Extension.create({
   name: 'tableMenu',
-  addDecorations() {
-    return {
-      create({ editor, state }) {
-        if (!editor.isEditable || !editor.appContext) return []
+  addProseMirrorPlugins() {
+    const editor = this.editor
 
-        const table = getActiveTable(state)
-        if (!table) return []
+    return [
+      new Plugin({
+        key: new PluginKey('tableMenuRegistry'),
+        view(view) {
+          registerEditorView(view, editor)
 
-        const cell = getTableCellInfo(state)
-        return [
-          VueWidgetRenderer(TableMenuWidget, {
-            editor,
-            pos: table.to,
-            key: `table-menu-${table.from}`,
-            side: 1,
-            props: {
-              alignment: cell?.align ?? null,
-              canAlign: cell !== null
+          return {
+            destroy() {
+              unregisterEditorView(view)
             }
-          })
-        ]
-      },
-      shouldUpdate({ tr }) {
-        return tr.docChanged || tr.selectionSet
-      }
-    }
+          }
+        }
+      })
+    ]
   }
 })

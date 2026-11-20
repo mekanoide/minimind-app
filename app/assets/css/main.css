@@ -317,12 +317,9 @@ html {
   white-space: nowrap;
 }
 
-.table-menu {
-  @apply mx-auto -mt-6 mb-6 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default bg-elevated/80 p-1 shadow-md;
-}
-
-.table-menu__separator {
-  @apply mx-1 h-5 w-px bg-neutral-900/10 dark:bg-neutral-100/10;
+.table-menu-slot {
+  @apply flex justify-center;
+  margin-block: -1.5rem 1.5rem;
 }
 
 .search-highlight {

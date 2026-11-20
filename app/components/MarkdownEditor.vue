@@ -20,6 +20,7 @@ import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
 import { MarkdownTableInput } from '../utils/editor/extensions/MarkdownTableInput'
 import { TableMenu } from '../utils/editor/extensions/TableMenu'
+import { TableMenuView } from '../utils/editor/extensions/TableMenuView'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -119,7 +120,7 @@ const editor = useEditor({
     Typography.configure({ emDash: false }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    TableKit,
+    TableKit.configure({ table: { View: TableMenuView } }),
     MarkdownTableInput,
     TableMenu,
     ...(props.collab

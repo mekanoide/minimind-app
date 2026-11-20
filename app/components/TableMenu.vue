@@ -20,114 +20,80 @@ const t = (key: string): string => {
 </script>
 
 <template>
-  <div
-    class="table-menu"
-    contenteditable="false"
+  <section
     role="toolbar"
     :aria-label="t('editor.table.menu')"
+    class="mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default p-1"
   >
-    <UButton
-      icon="i-coolicons:row-plus"
-      size="sm"
-      square
-      variant="ghost"
-      class="text-default hover:bg-primary/10 hover:text-primary"
-      :aria-label="t('editor.table.add_row')"
-      :title="t('editor.table.add_row')"
-      @mousedown.prevent
-      @click="editor.chain().focus().addRowAfter().run()"
-    />
-    <UButton
-      icon="i-coolicons:column-plus"
-      size="sm"
-      square
-      variant="ghost"
-      class="text-default hover:bg-primary/10 hover:text-primary"
-      :aria-label="t('editor.table.add_column')"
-      :title="t('editor.table.add_column')"
-      @mousedown.prevent
-      @click="editor.chain().focus().addColumnAfter().run()"
-    />
-
     <template v-if="canAlign">
-      <span class="table-menu__separator" role="separator" aria-orientation="vertical" />
-      <UButton
+      <ToolbarButton
         icon="i-coolicons:align-left"
-        size="sm"
-        square
         variant="ghost"
-        class="text-default hover:bg-primary/10 hover:text-primary"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'left'"
         :aria-pressed="alignment === 'left'"
-        :aria-label="t('editor.table.align_left')"
+        :label="t('editor.table.align_left')"
         :title="t('editor.table.align_left')"
-        @mousedown.prevent
         @click="setColumnAlignment(editor, 'left')"
       />
-      <UButton
+      <ToolbarButton
         icon="i-coolicons:align-center-horizontal"
-        size="sm"
-        square
         variant="ghost"
-        class="text-default hover:bg-primary/10 hover:text-primary"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'center'"
         :aria-pressed="alignment === 'center'"
-        :aria-label="t('editor.table.align_center')"
+        :label="t('editor.table.align_center')"
         :title="t('editor.table.align_center')"
-        @mousedown.prevent
         @click="setColumnAlignment(editor, 'center')"
       />
-      <UButton
+      <ToolbarButton
         icon="i-coolicons:align-right"
-        size="sm"
-        square
         variant="ghost"
-        class="text-default hover:bg-primary/10 hover:text-primary"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'right'"
         :aria-pressed="alignment === 'right'"
-        :aria-label="t('editor.table.align_right')"
+        :label="t('editor.table.align_right')"
         :title="t('editor.table.align_right')"
-        @mousedown.prevent
         @click="setColumnAlignment(editor, 'right')"
       />
+      <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
     </template>
-
-    <span class="table-menu__separator" role="separator" aria-orientation="vertical" />
-    <UButton
+    <ToolbarButton
+      icon="i-coolicons:row-plus"
+      :label="t('editor.table.add_row')"
+      :title="t('editor.table.add_row')"
+      :active="false"
+      @click="editor.chain().focus().addRowAfter().run()"
+    />
+    <ToolbarButton
+      icon="i-coolicons:column-plus"
+      :label="t('editor.table.add_column')"
+      :title="t('editor.table.add_column')"
+      :active="false"
+      @click="editor.chain().focus().addColumnAfter().run()"
+    />
+    <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
+    <ToolbarButton
       icon="i-coolicons:row-minus"
-      size="sm"
-      square
-      variant="ghost"
-      class="text-default hover:bg-primary/10 hover:text-primary"
-      :aria-label="t('editor.table.delete_row')"
+      :label="t('editor.table.delete_row')"
       :title="t('editor.table.delete_row')"
-      @mousedown.prevent
+      :active="false"
       @click="editor.chain().focus().deleteRow().run()"
     />
-    <UButton
+    <ToolbarButton
       icon="i-coolicons:column-minus"
-      size="sm"
-      square
-      variant="ghost"
-      class="text-default hover:bg-primary/10 hover:text-primary"
-      :aria-label="t('editor.table.delete_column')"
+      :label="t('editor.table.delete_column')"
       :title="t('editor.table.delete_column')"
-      @mousedown.prevent
+      :active="false"
       @click="editor.chain().focus().deleteColumn().run()"
     />
-    <UButton
-      icon="i-coolicons:table-minus-corner"
-      size="sm"
-      square
-      variant="ghost"
-      class="text-default hover:bg-primary/10 hover:text-primary"
-      :aria-label="t('editor.table.delete')"
+    <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
+    <ToolbarButton
+      icon="i-coolicons:trash"
+      :label="t('editor.table.delete')"
       :title="t('editor.table.delete')"
-      @mousedown.prevent
+      :active="false"
       @click="editor.chain().focus().deleteTable().run()"
     />
-  </div>
+  </section>
 </template>
