@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { Editor } from '@tiptap/core'
+import { TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { TableKit } from '@tiptap/extension-table'
 import { MarkdownTableInput } from '../../app/utils/editor/extensions/MarkdownTableInput'
+import { setColumnAlignment } from '../../app/utils/editor/table-alignment'
 
 const extensions = [StarterKit, Markdown, TableKit, MarkdownTableInput]
 
@@ -21,6 +23,36 @@ describe('Markdown tables', () => {
     })
 
     expect(alignments(editor)).toEqual(['left', 'center', 'right'])
+
+    editor.destroy()
+  })
+
+  it('aligns only the selected column', () => {
+    const editor = new Editor({
+      extensions,
+      content: '| a | b |\n| --- | --- |\n| 1 | 2 |',
+      contentType: 'markdown'
+    })
+
+    const table = editor.state.doc.firstChild!
+    const firstRow = table.firstChild!
+    const secondCellPos = 2 + firstRow.child(0).nodeSize
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.near(editor.state.doc.resolve(secondCellPos + 1))
+      )
+    )
+
+    setColumnAlignment(editor, 'right')
+
+    const updated = editor.state.doc.firstChild!
+    const columnAlignments = (column: number) =>
+      Array.from({ length: updated.childCount }, (_, row) =>
+        updated.child(row).child(column).attrs.align
+      )
+
+    expect(columnAlignments(0)).toEqual([null, null])
+    expect(columnAlignments(1)).toEqual(['right', 'right'])
 
     editor.destroy()
   })

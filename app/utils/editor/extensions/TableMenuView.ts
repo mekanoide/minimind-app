@@ -74,7 +74,6 @@ export class TableMenuView extends TableView {
     if (this.renderer.element) this.menuSlot.append(this.renderer.element)
 
     editor.on('selectionUpdate', this.updateMenu)
-    editor.on('transaction', this.updateMenu)
     this.updateMenu()
   }
 
@@ -109,7 +108,6 @@ export class TableMenuView extends TableView {
     this.setupTimer = null
 
     this.editor?.off('selectionUpdate', this.updateMenu)
-    this.editor?.off('transaction', this.updateMenu)
     this.renderer?.destroy()
     this.renderer = null
     this.editor = null

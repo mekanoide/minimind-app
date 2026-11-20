@@ -33,7 +33,8 @@ export function getTableCellInfo(state: EditorState): TableCellInfo | null {
       table: $from.node(tableDepth),
       tableFrom: $from.before(tableDepth),
       cellDepth: depth,
-      cellIndex: $from.index(depth),
+      // The index into the cell's parent (the row), not into the cell content.
+      cellIndex: $from.index(depth - 1),
       align: normalizeAlign(node.attrs.align)
     }
   }
