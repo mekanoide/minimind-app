@@ -329,10 +329,6 @@ html {
   @apply bg-primary/10 text-primary;
 }
 
-.table-menu__button svg {
-  @apply size-5;
-}
-
 .table-menu__separator {
   @apply mx-1 h-5 w-px bg-neutral-900/10 dark:bg-neutral-100/10;
 }

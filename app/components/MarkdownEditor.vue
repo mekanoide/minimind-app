@@ -57,13 +57,6 @@ const props = withDefaults(
 )
 
 const content = defineModel<string>()
-const instance = getCurrentInstance()
-const translate = (key: string): string => {
-  const t = instance?.appContext.config.globalProperties.$t as
-    | ((key: string) => string)
-    | undefined
-  return t ? t.call(instance?.proxy, key) : key
-}
 const editorContainer = useTemplateRef('editorContainer')
 const searchStore = useSearchStore()
 
@@ -128,19 +121,7 @@ const editor = useEditor({
     TaskItem.configure({ nested: true }),
     TableKit,
     MarkdownTableInput,
-    TableMenu.configure({
-      labels: {
-        menu: translate('editor.table.menu'),
-        addRow: translate('editor.table.add_row'),
-        addColumn: translate('editor.table.add_column'),
-        alignLeft: translate('editor.table.align_left'),
-        alignCenter: translate('editor.table.align_center'),
-        alignRight: translate('editor.table.align_right'),
-        deleteRow: translate('editor.table.delete_row'),
-        deleteColumn: translate('editor.table.delete_column'),
-        deleteTable: translate('editor.table.delete')
-      }
-    }),
+    TableMenu,
     ...(props.collab
       ? [
           Collaboration.configure({
