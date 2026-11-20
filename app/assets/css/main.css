@@ -318,7 +318,7 @@ html {
 }
 
 .table-menu {
-  @apply my-2 flex w-fit items-center gap-1 rounded-3xl border border-default bg-elevated/80 p-1 shadow-md;
+  @apply mx-auto -mt-6 mb-6 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-3xl border border-default bg-elevated/80 p-1 shadow-md;
 }
 
 .table-menu__button {
