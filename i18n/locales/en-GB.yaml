@@ -403,6 +403,9 @@ editor:
     menu: Table actions
     add_row: Add row below
     add_column: Add column right
+    align_left: Align left
+    align_center: Align center
+    align_right: Align right
     delete_row: Delete row
     delete_column: Delete column
     delete: Delete table

@@ -133,6 +133,9 @@ const editor = useEditor({
         menu: translate('editor.table.menu'),
         addRow: translate('editor.table.add_row'),
         addColumn: translate('editor.table.add_column'),
+        alignLeft: translate('editor.table.align_left'),
+        alignCenter: translate('editor.table.align_center'),
+        alignRight: translate('editor.table.align_right'),
         deleteRow: translate('editor.table.delete_row'),
         deleteColumn: translate('editor.table.delete_column'),
         deleteTable: translate('editor.table.delete')

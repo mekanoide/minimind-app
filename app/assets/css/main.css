@@ -325,6 +325,10 @@ html {
   @apply inline-flex size-8 items-center justify-center rounded-full text-default transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
 }
 
+.table-menu__button[aria-pressed='true'] {
+  @apply bg-primary/10 text-primary;
+}
+
 .table-menu__button svg {
   @apply size-5;
 }
