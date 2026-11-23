@@ -7,7 +7,7 @@ const props = defineProps<{ initialCode: string }>()
 const open = defineModel<boolean>()
 
 const emit = defineEmits<{
-  save: [code: string]
+  update: [code: string]
 }>()
 
 const code = ref(props.initialCode)
@@ -17,14 +17,51 @@ const previewEl = useTemplateRef<HTMLElement>('previewEl')
 /** Discards renders that resolve after the code changed again. */
 let generation = 0
 
+/**
+ * Debounced: every write makes the editor render the diagram again, and a
+ * Mermaid render is ~100 ms of parsing plus layout. The preview is awaited
+ * first so the editor's render hits the cache instead of repeating the work.
+ */
+const PREVIEW_DEBOUNCE_MS = 250
+
+/** Last source handed to the editor, so closing does not replay it. */
+let emitted = props.initialCode.trim()
+
+function emitUpdate(value: string): void {
+  if (value === emitted) return
+  emitted = value
+  emit('update', value)
+}
+
+/**
+ * The host drops this dialog from the tree as soon as it closes, so a change
+ * still inside the debounce window is flushed here — before the state that
+ * applies it is gone.
+ */
+const dialogOpen = computed({
+  get: () => open.value ?? false,
+  set: (value) => {
+    if (!value) emitUpdate(code.value.trim())
+    open.value = value
+  }
+})
+
 watch(open, (value) => {
   if (!value) return
   code.value = props.initialCode
+  emitted = props.initialCode.trim()
   error.value = false
   nextTick(() => void renderPreview())
 })
 
-watchDebounced(code, () => void renderPreview(), { debounce: 250 })
+watchDebounced(
+  code,
+  async () => {
+    await renderPreview()
+    if (open.value) emitUpdate(code.value.trim())
+  },
+  { debounce: PREVIEW_DEBOUNCE_MS }
+)
 
 async function renderPreview(): Promise<void> {
   const current = ++generation
@@ -48,18 +85,11 @@ async function renderPreview(): Promise<void> {
     error.value = true
   }
 }
-
-function submit(): void {
-  const trimmed = code.value.trim()
-  if (!trimmed) return
-  emit('save', trimmed)
-  open.value = false
-}
 </script>
 
 <template>
-  <ResponsiveDialog v-model="open" :title="$t('editor.diagram_dialog.title')">
-    <form class="grid gap-3" @submit.prevent="submit">
+  <ResponsiveDialog v-model="dialogOpen" :title="$t('editor.diagram_dialog.title')">
+    <div class="grid gap-3">
       <label class="grid gap-1">
         <span class="text-sm text-muted">{{ $t('editor.diagram_dialog.code_label') }}</span>
         <UTextarea
@@ -76,8 +106,6 @@ function submit(): void {
         <div ref="previewEl" class="mermaid-block" />
         <p v-if="error" class="text-sm text-error">{{ $t('editor.diagram_dialog.invalid') }}</p>
       </section>
-
-      <UButton type="submit" block size="xl" :label="$t('save')" :disabled="!code.trim()" />
-    </form>
+    </div>
   </ResponsiveDialog>
 </template>

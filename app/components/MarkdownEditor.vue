@@ -407,15 +407,44 @@ function applyMath(latex: string): void {
   else active.commands.updateBlockMath({ latex, pos: state.pos })
 }
 
-function saveDiagram(code: string): void {
+/**
+ * Writes the dialog's source into the document. The dialog debounces this: each
+ * write re-renders the diagram in the editor.
+ *
+ * An empty source removes the diagram and points the dialog back at the place
+ * where it stood.
+ */
+function applyDiagram(code: string): void {
   const state = diagramDialog.value
   const active = editor.value
   if (!state || !active) return
 
-  const pos = state.pos ?? state.insertAt
-  if (state.pos === null) active.chain().focus().insertMermaid({ code, pos }).run()
-  else active.chain().focus().updateMermaid({ code, pos }).run()
-  diagramDialog.value = null
+  if (!code) {
+    if (state.pos === null) return
+    const node = active.state.doc.nodeAt(state.pos)
+    if (node) {
+      const tr = active.state.tr.delete(state.pos, state.pos + node.nodeSize)
+      active.view.dispatch(tr)
+    }
+    state.insertAt = state.pos
+    state.pos = null
+    return
+  }
+
+  if (state.pos === null) {
+    const pos = state.insertAt
+    if (!active.commands.insertMermaid({ code, pos })) return
+    state.pos = pos
+    const node = active.state.doc.nodeAt(pos)
+    const after = node
+      ? TextSelection.near(active.state.doc.resolve(pos + node.nodeSize), 1)
+      : null
+    if (after) active.commands.setTextSelection({ from: after.from, to: after.to })
+    return
+  }
+
+  if (active.state.doc.nodeAt(state.pos)?.attrs.code === code) return
+  active.commands.updateMermaid({ code, pos: state.pos })
 }
 
 watch(
@@ -483,7 +512,7 @@ onBeforeUnmount(() => {
       v-if="diagramDialog"
       v-model="diagramOpen"
       :initial-code="diagramDialog.code"
-      @save="saveDiagram"
+      @update="applyDiagram"
     />
   </section>
 </template>
