@@ -399,6 +399,25 @@ editor:
   insert_block: Insertar bloque
   blockquote: Cita
   insert_table: Insertar tabla
+  inline_math: Fórmula en línea
+  block_math: Fórmula en bloque
+  convert_math: Convertir en fórmula
+  diagram: Diagrama
+  math_dialog:
+    title_inline: Fórmula en línea
+    title_block: Fórmula en bloque
+    latex_label: Código LaTeX
+    latex_placeholder: 'E = mc^2'
+    preview: Vista previa
+    invalid: No se pudo representar la fórmula
+  diagram_dialog:
+    title: Diagrama
+    code_label: Código Mermaid
+    code_placeholder: |
+      flowchart TD
+        A --> B
+    preview: Vista previa
+    invalid: No se pudo representar el diagrama
   table:
     menu: Acciones de tabla
     add_row: Añadir fila debajo

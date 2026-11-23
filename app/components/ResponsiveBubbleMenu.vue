@@ -2,6 +2,7 @@
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { Editor } from '@tiptap/vue-3'
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
+import { convertSelectionToMath } from '../utils/editor/convertToMath'
 
 const { editor } = defineProps<{
   editor: Editor
@@ -81,7 +82,11 @@ function handleRemoveLink(): void {
       class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-xl rounded-3xl p-2 shadow-lg z-10"
       :options="{ placement: 'bottom' }"
     >
-      <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+      <EditorToolbar
+        :editor="editor"
+        @open-link-dialog="handleOpenLinkDialog"
+        @convert-math="convertSelectionToMath(editor)"
+      />
     </BubbleMenu>
   </Teleport>
   <MobileBubbleContainer
@@ -89,7 +94,11 @@ function handleRemoveLink(): void {
     class="overflow-y-auto"
     @close="handleDeselectText"
   >
-    <EditorToolbar :editor="editor" @open-link-dialog="handleOpenLinkDialog" />
+    <EditorToolbar
+      :editor="editor"
+      @open-link-dialog="handleOpenLinkDialog"
+      @convert-math="convertSelectionToMath(editor)"
+    />
   </MobileBubbleContainer>
   <ResponsiveDialog v-model="linkDialogOpen" :title="$t('editor.link')">
     <form class="grid gap-3" @submit.prevent="handleApplyLink">

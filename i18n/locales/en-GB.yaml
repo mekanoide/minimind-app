@@ -399,6 +399,25 @@ editor:
   insert_block: Insert block
   blockquote: Quote
   insert_table: Insert table
+  inline_math: Inline formula
+  block_math: Block formula
+  convert_math: Convert to formula
+  diagram: Diagram
+  math_dialog:
+    title_inline: Inline formula
+    title_block: Block formula
+    latex_label: LaTeX source
+    latex_placeholder: 'E = mc^2'
+    preview: Preview
+    invalid: Could not render the formula
+  diagram_dialog:
+    title: Diagram
+    code_label: Mermaid source
+    code_placeholder: |
+      flowchart TD
+        A --> B
+    preview: Preview
+    invalid: Could not render the diagram
   table:
     menu: Table actions
     add_row: Add row below

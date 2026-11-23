@@ -6,6 +6,11 @@ import { shouldShowInsertMenu } from '../utils/editor/insertMenu'
 
 const props = defineProps<{ editor: Editor }>()
 
+const emit = defineEmits<{
+  'insert-math': [kind: 'inline' | 'block']
+  'insert-diagram': []
+}>()
+
 /**
  * The component's own key, so `setMeta` below reaches the same plugin: the
  * menu's default key is a `PluginKey` instance whose string is generated, and a
@@ -156,6 +161,30 @@ onBeforeUnmount(() => {
             :label="$t('editor.insert_table')"
             :active="editor.isActive('table')"
             @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
+          />
+        </section>
+        <div
+          role="separator"
+          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
+        />
+        <section class="flex gap-1">
+          <ToolbarButton
+            icon="i-mingcute-formula-line"
+            :label="$t('editor.inline_math')"
+            :active="false"
+            @click="emit('insert-math', 'inline')"
+          />
+          <ToolbarButton
+            icon="i-mingcute-formula-line"
+            :label="$t('editor.block_math')"
+            :active="false"
+            @click="emit('insert-math', 'block')"
+          />
+          <ToolbarButton
+            icon="i-coolicons:workflow"
+            :label="$t('editor.diagram')"
+            :active="false"
+            @click="emit('insert-diagram')"
           />
         </section>
         <div

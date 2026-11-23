@@ -216,6 +216,23 @@ html {
     @apply m-0;
   }
 
+  /*
+   * KaTeX output is a live node view: it re-renders on click through the
+   * editor's dialog. Block formulas are centred and scroll sideways instead of
+   * widening the column.
+   */
+  .tiptap-mathematics-render {
+    cursor: pointer;
+  }
+
+  .tiptap-mathematics-render--editable:hover {
+    @apply rounded-md bg-primary/10;
+  }
+
+  .tiptap-mathematics-render[data-type='block-math'] {
+    @apply overflow-x-auto text-center;
+  }
+
   td.selectedCell,
   th.selectedCell {
     @apply relative;
@@ -300,6 +317,63 @@ html {
   .hljs-strong {
     font-weight: 700;
   }
+}
+
+/*
+ * Formulas and diagrams also appear outside the editor (the journal's read
+ * mode), so these rules live at the top level.
+ *
+ * KaTeX positions every glyph from the boxes its own stylesheet builds, so the
+ * editor's `white-space: pre-wrap` on every descendant (see `:is(.tiptap) *`)
+ * must not reach inside: the wrapper takes `normal` and its subtree goes back
+ * to plain inheritance, which is what lets `.katex-base`'s `nowrap` reach the
+ * `min-content` boxes below it. Setting `normal` on the subtree instead
+ * collapses every atom to one character wide and stacks the formula.
+ */
+.math-inline,
+.math-block,
+.tiptap-mathematics-render {
+  white-space: normal;
+}
+
+.math-inline *,
+.math-block *,
+.tiptap-mathematics-render * {
+  white-space: inherit;
+}
+
+/*
+ * The block wrappers scroll sideways for wide formulas, and KaTeX's taller
+ * glyphs (a fraction's numerator and denominator) stick out of its own line
+ * box. Its `1em` block margins are what keep them inside the scroll port, so
+ * they must not be trimmed here — clipping them leaves just the fraction bar.
+ */
+.math-block {
+  @apply overflow-x-auto text-center;
+}
+
+.mermaid-block,
+.mermaid-block *:not(.mermaid-block__error) {
+  white-space: normal;
+}
+
+.mermaid-block {
+  @apply my-4 overflow-x-auto text-center rounded-xl;
+  cursor: pointer;
+}
+
+.mermaid-block svg {
+  @apply mx-auto h-auto max-w-full;
+}
+
+.mermaid-block[data-error='true'] {
+  @apply text-error;
+  white-space: pre-wrap;
+}
+
+.mermaid-block__error {
+  @apply overflow-x-auto rounded-xl border border-error/40 p-4 text-start font-mono text-sm;
+  white-space: pre-wrap;
 }
 
 .markdown-preview table {

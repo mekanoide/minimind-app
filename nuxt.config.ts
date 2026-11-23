@@ -34,7 +34,7 @@ export default defineNuxtConfig({
     '@nuxtjs/supabase',
     '@nuxt/test-utils/module'
   ],
-  css: ['@/assets/css/main.css'],
+  css: ['@/assets/css/main.css', 'katex/dist/katex.min.css'],
   app: {
     head: {
       title: 'Minimind | A simple backup for your brain',
@@ -106,6 +106,7 @@ export default defineNuxtConfig({
         '@tiptap/extension-code-block-lowlight',
         '@tiptap/extension-link',
         '@tiptap/extension-list',
+        '@tiptap/extension-mathematics',
         '@tiptap/extension-typography',
         '@tiptap/markdown',
         '@tiptap/pm/model',
@@ -119,6 +120,7 @@ export default defineNuxtConfig({
         'dexie',
         'highlight.js',
         'jszip',
+        'katex',
         'lowlight',
         'markdown-it',
         'marked',
@@ -183,6 +185,9 @@ export default defineNuxtConfig({
       clientsClaim: true,
       skipWaiting: true,
       globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
+      // The Mermaid import() chunk is ~3 MB. Without a higher cap Workbox
+      // refuses to precache it and diagrams break offline.
+      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       navigateFallback: '/',
       navigateFallbackDenylist: [/^\/api/, /^\/auth/],
       runtimeCaching: [

@@ -5,6 +5,7 @@ defineProps<{ editor: Editor }>()
 
 const emit = defineEmits<{
   (e: 'open-link-dialog'): void
+  (e: 'convert-math'): void
 }>()
 </script>
 
@@ -38,6 +39,12 @@ const emit = defineEmits<{
     :label="$t('editor.link')"
     :active="editor.isActive('link')"
     @click="emit('open-link-dialog')"
+  />
+  <ToolbarButton
+    icon="i-mingcute-formula-line"
+    :label="$t('editor.convert_math')"
+    :active="editor.isActive('inlineMath')"
+    @click="emit('convert-math')"
   />
   <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
   <ToolbarButton

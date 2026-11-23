@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { marked } from 'marked'
 import type { JournalEntry } from '../../types/content'
 
 const { locale } = useI18n()
@@ -18,16 +17,6 @@ const emit = defineEmits<{
 }>()
 
 const content = defineModel<string>('content')
-
-/**
- * Renders markdown content to HTML.
- * @param markdown - Raw markdown string
- * @returns Rendered HTML string
- */
-function renderMarkdown(markdown: string): string {
-  const html = marked.parse(markdown, { async: false }) as string
-  return html.replace(/>\n+</g, '><')
-}
 
 /**
  * Submits the current changes and exits edit mode.
@@ -70,10 +59,10 @@ watch(content, (value) => {
     <!-- Read mode -->
     <Transition name="fade" mode="out-in">
       <div v-if="!isEditing" class="flex-1 truncate">
-        <div
+        <MarkdownContent
+          :content="entry.content || ''"
           class="tiptap prose min-h-8"
           @click="emit('click')"
-          v-html="renderMarkdown(entry.content || '')"
         />
       </div>
       <!-- Edit mode -->

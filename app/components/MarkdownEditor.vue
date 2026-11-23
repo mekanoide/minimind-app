@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
+import type { Editor } from '@tiptap/vue-3'
 import type { Storage } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
@@ -19,6 +20,9 @@ import { TabExtension } from '../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../utils/editor/extensions/SearchHighlight'
 import { MarkdownClipboard } from '../utils/editor/extensions/MarkdownClipboard'
 import { MarkdownTableInput } from '../utils/editor/extensions/MarkdownTableInput'
+import { SafeBlockMath, SafeInlineMath } from '../utils/editor/extensions/Mathematics'
+import { MermaidBlock } from '../utils/editor/extensions/MermaidBlock'
+import { KATEX_OPTIONS } from '../utils/math'
 import { TableMenu } from '../utils/editor/extensions/TableMenu'
 import { TableMenuView } from '../utils/editor/extensions/TableMenuView'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
@@ -122,6 +126,19 @@ const editor = useEditor({
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { View: TableMenuView } }),
     MarkdownTableInput,
+    // Each node is configured on its own (not through the container
+    // `Mathematics` extension) so the display mode is fixed per node.
+    SafeInlineMath.configure({
+      katexOptions: { ...KATEX_OPTIONS, displayMode: false },
+      onClick: (node, pos) => openMathEditor('inline', pos, String(node.attrs.latex ?? ''))
+    }),
+    SafeBlockMath.configure({
+      katexOptions: { ...KATEX_OPTIONS, displayMode: true },
+      onClick: (node, pos) => openMathEditor('block', pos, String(node.attrs.latex ?? ''))
+    }),
+    MermaidBlock.configure({
+      onClick: (node, pos) => openDiagramEditor(pos, String(node.attrs.code ?? ''))
+    }),
     TableMenu,
     ...(props.collab
       ? [
@@ -274,6 +291,103 @@ function focusStart(): void {
 
 defineExpose({ focusStart })
 
+type MathDialogState = {
+  kind: 'inline' | 'block'
+  latex: string
+  /** Position of the node being edited; `null` when the dialog inserts one. */
+  pos: number | null
+  insertAt: number
+}
+
+type DiagramDialogState = {
+  code: string
+  /** Position of the node being edited; `null` when the dialog inserts one. */
+  pos: number | null
+  insertAt: number
+}
+
+const mathDialog = ref<MathDialogState | null>(null)
+const diagramDialog = ref<DiagramDialogState | null>(null)
+
+const mathOpen = computed({
+  get: () => mathDialog.value !== null,
+  set: open => {
+    if (!open) mathDialog.value = null
+  }
+})
+
+const diagramOpen = computed({
+  get: () => diagramDialog.value !== null,
+  set: open => {
+    if (!open) diagramDialog.value = null
+  }
+})
+
+/**
+ * Where a block can land: before the empty top-level line the insert menu is
+ * anchored to, or at the cursor when that line is nested in a list or quote.
+ */
+function blockInsertPos(active: Editor): number {
+  const { $from } = active.state.selection
+  return $from.depth === 1 ? $from.before(1) : $from.pos
+}
+
+function openMathFromMenu(kind: 'inline' | 'block'): void {
+  const active = editor.value
+  if (!active || !props.editable) return
+  mathDialog.value = {
+    kind,
+    latex: '',
+    pos: null,
+    insertAt: kind === 'inline' ? active.state.selection.from : blockInsertPos(active)
+  }
+}
+
+function openDiagramFromMenu(): void {
+  const active = editor.value
+  if (!active || !props.editable) return
+  diagramDialog.value = { code: '', pos: null, insertAt: blockInsertPos(active) }
+}
+
+function openMathEditor(kind: 'inline' | 'block', pos: number, latex: string): void {
+  if (!props.editable) return
+  mathDialog.value = { kind, latex, pos, insertAt: pos }
+}
+
+function openDiagramEditor(pos: number, code: string): void {
+  if (!props.editable) return
+  diagramDialog.value = { code, pos, insertAt: pos }
+}
+
+function saveMath(latex: string): void {
+  const state = mathDialog.value
+  const active = editor.value
+  if (!state || !active) return
+
+  const pos = state.pos ?? state.insertAt
+  const chain = active.chain().focus()
+  if (state.pos === null) {
+    if (state.kind === 'inline') chain.insertInlineMath({ latex, pos }).run()
+    else chain.insertBlockMath({ latex, pos }).run()
+  } else if (state.kind === 'inline') {
+    chain.updateInlineMath({ latex, pos }).run()
+  } else {
+    chain.updateBlockMath({ latex, pos }).run()
+  }
+  mathDialog.value = null
+}
+
+function saveDiagram(code: string): void {
+  const state = diagramDialog.value
+  const active = editor.value
+  if (!state || !active) return
+
+  const pos = state.pos ?? state.insertAt
+  if (state.pos === null) active.chain().focus().insertMermaid({ code, pos }).run()
+  else active.chain().focus().updateMermaid({ code, pos }).run()
+  diagramDialog.value = null
+}
+
 watch(
   () => searchStore.searchTerm,
   (term) => {
@@ -322,6 +436,24 @@ onBeforeUnmount(() => {
   <section ref="editorContainer">
     <EditorContent :editor="editor" />
     <ResponsiveBubbleMenu v-if="editor" :editor="editor" :teleport-target="editorContainer" />
-    <InsertMenu v-if="editor" :editor="editor" />
+    <InsertMenu
+      v-if="editor"
+      :editor="editor"
+      @insert-math="openMathFromMenu"
+      @insert-diagram="openDiagramFromMenu"
+    />
+    <MathDialog
+      v-if="mathDialog"
+      v-model="mathOpen"
+      :kind="mathDialog.kind"
+      :initial-latex="mathDialog.latex"
+      @save="saveMath"
+    />
+    <DiagramDialog
+      v-if="diagramDialog"
+      v-model="diagramOpen"
+      :initial-code="diagramDialog.code"
+      @save="saveDiagram"
+    />
   </section>
 </template>
