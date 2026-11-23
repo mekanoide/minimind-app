@@ -27,6 +27,7 @@ import { TableMenu } from '../utils/editor/extensions/TableMenu'
 import { TableMenuView } from '../utils/editor/extensions/TableMenuView'
 import { htmlCarriesMarkdownStyles } from '../utils/editor/markdown'
 import { DOMParser } from '@tiptap/pm/model'
+import { TextSelection } from '@tiptap/pm/state'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import type { Doc } from 'yjs'
@@ -359,22 +360,51 @@ function openDiagramEditor(pos: number, code: string): void {
   diagramDialog.value = { code, pos, insertAt: pos }
 }
 
-function saveMath(latex: string): void {
+/**
+ * Writes the dialog's source into the document as it changes, like any other
+ * edit in the editor: nothing is waiting for a confirm step.
+ *
+ * An empty source means the formula is gone, so the node is removed and the
+ * dialog goes back to inserting one where it stood.
+ */
+function applyMath(latex: string): void {
   const state = mathDialog.value
   const active = editor.value
   if (!state || !active) return
 
-  const pos = state.pos ?? state.insertAt
-  const chain = active.chain().focus()
-  if (state.pos === null) {
-    if (state.kind === 'inline') chain.insertInlineMath({ latex, pos }).run()
-    else chain.insertBlockMath({ latex, pos }).run()
-  } else if (state.kind === 'inline') {
-    chain.updateInlineMath({ latex, pos }).run()
-  } else {
-    chain.updateBlockMath({ latex, pos }).run()
+  const { kind } = state
+
+  if (!latex) {
+    if (state.pos === null) return
+    if (kind === 'inline') active.commands.deleteInlineMath({ pos: state.pos })
+    else active.commands.deleteBlockMath({ pos: state.pos })
+    state.insertAt = state.pos
+    state.pos = null
+    return
   }
-  mathDialog.value = null
+
+  if (state.pos === null) {
+    const pos = state.insertAt
+    const inserted =
+      kind === 'inline'
+        ? active.commands.insertInlineMath({ latex, pos })
+        : active.commands.insertBlockMath({ latex, pos })
+    if (!inserted) return
+    state.pos = pos
+    // The command leaves the caret on the new node, and the next keystroke
+    // would replace (delete) the formula. Park the caret right after it.
+    const node = active.state.doc.nodeAt(pos)
+    const after = node
+      ? TextSelection.near(active.state.doc.resolve(pos + node.nodeSize), 1)
+      : null
+    if (after) active.commands.setTextSelection({ from: after.from, to: after.to })
+    return
+  }
+
+  // Opening the dialog re-emits the source it already has: skip that write.
+  if (active.state.doc.nodeAt(state.pos)?.attrs.latex === latex) return
+  if (kind === 'inline') active.commands.updateInlineMath({ latex, pos: state.pos })
+  else active.commands.updateBlockMath({ latex, pos: state.pos })
 }
 
 function saveDiagram(code: string): void {
@@ -447,7 +477,7 @@ onBeforeUnmount(() => {
       v-model="mathOpen"
       :kind="mathDialog.kind"
       :initial-latex="mathDialog.latex"
-      @save="saveMath"
+      @update="applyMath"
     />
     <DiagramDialog
       v-if="diagramDialog"

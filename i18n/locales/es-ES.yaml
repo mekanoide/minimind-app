@@ -409,7 +409,6 @@ editor:
     latex_label: Código LaTeX
     latex_placeholder: 'E = mc^2'
     preview: Vista previa
-    invalid: No se pudo representar la fórmula
   diagram_dialog:
     title: Diagrama
     code_label: Código Mermaid

@@ -409,7 +409,6 @@ editor:
     latex_label: LaTeX source
     latex_placeholder: 'E = mc^2'
     preview: Preview
-    invalid: Could not render the formula
   diagram_dialog:
     title: Diagram
     code_label: Mermaid source

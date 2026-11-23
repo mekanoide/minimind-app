@@ -9,7 +9,7 @@ const props = defineProps<{
 const open = defineModel<boolean>()
 
 const emit = defineEmits<{
-  save: [latex: string]
+  update: [latex: string]
 }>()
 
 const latex = ref(props.initialLatex)
@@ -34,16 +34,16 @@ const preview = computed(() =>
   normalizedLatex.value ? renderMathHtml(normalizedLatex.value, props.kind === 'block') : ''
 )
 
-function submit(): void {
-  if (!normalizedLatex.value) return
-  emit('save', normalizedLatex.value)
-  open.value = false
-}
+/* No confirm step: the document holds the formula as it is typed, like every
+   other edit in the editor. Closing the dialog just stops editing it. */
+watch(normalizedLatex, (value) => {
+  if (open.value) emit('update', value)
+})
 </script>
 
 <template>
   <ResponsiveDialog v-model="open" :title="$t(title)">
-    <form class="space-y-4" @submit.prevent="submit">
+    <div class="space-y-4">
       <UFormField :label="$t('editor.math_dialog.latex_label')">
         <UTextarea
           v-model="latex"
@@ -56,20 +56,9 @@ function submit(): void {
       <section class="space-y-4 p-4 border border-default/40 rounded-xl">
         <h3 class="sr-only">{{ $t('editor.math_dialog.preview') }}</h3>
         <!-- KaTeX output with `trust: false`: generated from the source, never
-             raw user HTML. -->
+             raw user HTML. Empty source: nothing to preview yet. -->
         <div v-if="preview" v-html="preview" class="text-xl" />
-        <p v-else class="text-muted">{{ $t('editor.math_dialog.invalid') }}</p>
       </section>
-      <footer class="flex gap-2 mt-4">
-        <UButton type="submit" size="lg" :label="$t('save')" :disabled="!normalizedLatex" />
-        <UButton
-          variant="outline"
-          color="neutral"
-          size="lg"
-          :label="$t('close')"
-          @click="open = false"
-        />
-      </footer>
-    </form>
+    </div>
   </ResponsiveDialog>
 </template>
