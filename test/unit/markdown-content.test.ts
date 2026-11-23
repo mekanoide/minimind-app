@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vite-plus/test'
-import { renderMarkdownToHtml } from '../../app/utils/markdown-content'
+import {
+  renderMarkdownPreview,
+  renderMarkdownToHtml
+} from '../../app/utils/markdown-content'
 
 describe('renderMarkdownToHtml', () => {
   it('renders an inline formula with KaTeX', () => {
@@ -37,5 +40,37 @@ describe('renderMarkdownToHtml', () => {
     const html = renderMarkdownToHtml('```js\nconst x = 1\n```')
     expect(html).toContain('<code class="language-js">')
     expect(html).not.toContain('mermaid-block')
+  })
+})
+
+describe('renderMarkdownPreview', () => {
+  it('renders an inline formula like the note body does', () => {
+    const html = renderMarkdownPreview('Euler: $e^{i\\pi}$')
+    expect(html).toContain('<span class="math-inline">')
+    expect(html).toContain('class="katex"')
+    expect(html).not.toContain('$e^')
+  })
+
+  it('keeps a block formula on the card line instead of centring it', () => {
+    const html = renderMarkdownPreview('$$\n\\frac{a}{b}\n$$')
+    expect(html).toContain('class="katex"')
+    expect(html).not.toContain('math-block')
+    expect(html).not.toContain('katex-display')
+  })
+
+  it('leaves a mermaid fence as code: the card has no room for a diagram', () => {
+    const html = renderMarkdownPreview('```mermaid\nflowchart TD\n  A-->B\n```')
+    expect(html).not.toContain('mermaid-block')
+    expect(html).toContain('language-mermaid')
+  })
+
+  it('caches by source text', () => {
+    expect(renderMarkdownPreview('$x$')).toBe(renderMarkdownPreview('$x$'))
+  })
+
+  it('keeps raw HTML as text', () => {
+    const html = renderMarkdownPreview('texto <span>hola</span>')
+    expect(html).toContain('&lt;span&gt;')
+    expect(html).not.toContain('<span>')
   })
 })

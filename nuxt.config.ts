@@ -122,7 +122,6 @@ export default defineNuxtConfig({
         'jszip',
         'katex',
         'lowlight',
-        'markdown-it',
         'marked',
         'vue-draggable-plus'
       ],

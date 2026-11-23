@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Note } from "../../types/content";
+import { renderMarkdownPreview } from "../utils/markdown-content";
 
 const { t, locale } = useI18n();
 const { isDesktop } = useDeviceType();
@@ -56,7 +57,7 @@ const contextMenuItems = computed(() => [
   },
 ]);
 
-const preview = computed(() => useMarkdown(note.preview));
+const preview = computed(() => renderMarkdownPreview(note.preview));
 </script>
 
 <template>
