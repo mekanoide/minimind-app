@@ -57,7 +57,9 @@ const contextMenuItems = computed(() => [
   },
 ]);
 
-const preview = computed(() => renderMarkdownPreview(note.preview));
+const preview = computed(() =>
+  renderMarkdownPreview(note.preview || note.content || "")
+);
 </script>
 
 <template>

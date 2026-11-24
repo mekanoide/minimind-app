@@ -88,7 +88,12 @@ export const useNotesStore = defineStore('notes', () => {
     title: string,
     content: string
   ): Promise<Note | null> {
-    return add({ title, content, labels: [] } as Partial<Note>)
+    return add({
+      title,
+      content,
+      preview: createPreview(content),
+      labels: []
+    } as Partial<Note>)
   }
 
   /**

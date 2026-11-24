@@ -36,6 +36,11 @@ describe('renderMarkdownToHtml', () => {
     expect(html).not.toContain('language-mermaid')
   })
 
+  it('treats missing content as empty', () => {
+    expect(renderMarkdownToHtml(undefined)).toBe('')
+    expect(renderMarkdownToHtml(null)).toBe('')
+  })
+
   it('keeps other fenced code blocks highlighted', () => {
     const html = renderMarkdownToHtml('```js\nconst x = 1\n```')
     expect(html).toContain('<code class="language-js">')
@@ -72,5 +77,10 @@ describe('renderMarkdownPreview', () => {
     const html = renderMarkdownPreview('texto <span>hola</span>')
     expect(html).toContain('&lt;span&gt;')
     expect(html).not.toContain('<span>')
+  })
+
+  it('treats missing content as an empty preview', () => {
+    expect(renderMarkdownPreview(undefined)).toBe('')
+    expect(renderMarkdownPreview(null)).toBe('')
   })
 })
