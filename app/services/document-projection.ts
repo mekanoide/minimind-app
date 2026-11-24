@@ -21,8 +21,15 @@ import {
 export const PROJECTED_TABLES = ['notes', 'tasks', 'lists', 'entries'] as const
 export type ProjectedTable = (typeof PROJECTED_TABLES)[number]
 
+/**
+ * A Document plus the v5 table it was projected from. `sourceTable` is local
+ * only: it lets the temporary dashboard open the right editor and is dropped
+ * when Documents become authoritative.
+ */
+export type ProjectedDocument = Document & { sourceTable: ProjectedTable }
+
 /** Forces a rebuild when the transform changes. */
-export const DOCUMENTS_MIRROR_VERSION = 1
+export const DOCUMENTS_MIRROR_VERSION = 2
 const MIRROR_VERSION_KEY = 'v6_documents_mirror_version'
 
 /** Maps one v5 row to its Document. Pure: no I/O. */
@@ -54,7 +61,10 @@ export async function projectDocument(
     return null
   }
 
-  const document = toDocument(table, row)
+  const document: ProjectedDocument = {
+    ...toDocument(table, row),
+    sourceTable: table
+  }
   await database.documents.put(document)
   return document
 }
@@ -68,13 +78,13 @@ export async function projectDocument(
  * wiped from the local table.
  */
 export async function rebuildDocuments(database: MinimindDB): Promise<number> {
-  const documents: Document[] = []
+  const documents: ProjectedDocument[] = []
   for (const table of PROJECTED_TABLES) {
     const rows = await database
       .table<Note | Task | List | JournalEntry, string>(table)
       .toArray()
     for (const row of rows) {
-      documents.push(toDocument(table, row))
+      documents.push({ ...toDocument(table, row), sourceTable: table })
     }
   }
 

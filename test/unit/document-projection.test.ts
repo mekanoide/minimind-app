@@ -88,7 +88,8 @@ describe('documents projection (ticket 08, phase 0)', () => {
       labels: ['label-1'],
       status: null,
       due: null,
-      priority: null
+      priority: null,
+      sourceTable: 'notes'
     })
   })
 
@@ -141,7 +142,8 @@ describe('documents projection (ticket 08, phase 0)', () => {
       status: 'done',
       due: 1_700_000_000_000,
       priority: 'high',
-      position: 4
+      position: 4,
+      sourceTable: 'tasks'
     })
   })
 
