@@ -6,6 +6,11 @@ import {
   migrateV5ToV6,
   populateV6
 } from '../utils/v6-upgrade'
+import {
+  ensureDocumentsMirror,
+  installDocumentProjectionHooks,
+  rebuildDocuments
+} from './document-projection'
 
 /** The anonymous tier: local-only content, never deleted by account actions. */
 export const LOCAL_DATABASE_NAME = 'minimind'
@@ -118,6 +123,10 @@ function configureDatabase(name: string): MinimindDB {
     .upgrade(migrateV5ToV6)
   database.on('populate', populateV6)
 
+  // Tickets 08 phase 0: keep the local Document mirror in step with the v5
+  // tables while the v5 pages are still the write path.
+  installDocumentProjectionHooks(database)
+
   return database
 }
 
@@ -229,6 +238,7 @@ export async function activateAccountDatabase(userId: string): Promise<void> {
   }
 
   await openWithRetry(database)
+  await ensureDocumentsMirror(database)
   activeDatabase = database
   activeUserId = userId
   notifyActiveDatabaseChange()
@@ -343,6 +353,10 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
     absorptionKey(userId)
   )
 
+  // The copy is a migration event: rebuild rather than rely on the per-row
+  // hooks of a bulk write.
+  await rebuildDocuments(activeDatabase)
+
   return summary
 }
 
@@ -450,6 +464,10 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
     markerKey
   )
 
+  // Carry-over is a migration event: rebuild the Documents from the rows that
+  // just moved, including any row the per-row hooks did not see.
+  await rebuildDocuments(activeDatabase)
+
   return summary
 }
 
@@ -493,4 +511,13 @@ try {
       '<button onclick="location.reload()">Reload</button></main>'
   }
   throw error
+}
+
+// Repair the one-shot Documents snapshot left by earlier upgrades and set the
+// mirror marker. A failure here must not block the app: the v5 pages still
+// work, and the next activation retries.
+try {
+  await ensureDocumentsMirror(localDatabase)
+} catch (error) {
+  console.warn('[minimind] Failed to rebuild the local Documents mirror', error)
 }

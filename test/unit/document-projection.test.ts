@@ -1,0 +1,239 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import type { MinimindDB } from '../../types/database'
+import {
+  DOCUMENTS_MIRROR_VERSION,
+  ensureDocumentsMirror,
+  installDocumentProjectionHooks,
+  rebuildDocuments
+} from '../../app/services/document-projection'
+import { V6_SCHEMA, V6_SCHEMA_VERSION } from '../../app/utils/v6-upgrade'
+import { V5_SCHEMA, V5_SCHEMA_VERSION } from '../fixtures/v5-database'
+
+const openDatabases: MinimindDB[] = []
+
+afterEach(async () => {
+  for (const database of openDatabases.splice(0)) {
+    database.close()
+    await Dexie.delete(database.name)
+  }
+})
+
+async function createProjectionDatabase(): Promise<MinimindDB> {
+  const name = `minimind-projection-${crypto.randomUUID()}`
+  const database = new Dexie(name) as MinimindDB
+  database.version(V5_SCHEMA_VERSION).stores(V5_SCHEMA)
+  database.version(V6_SCHEMA_VERSION).stores(V6_SCHEMA)
+  installDocumentProjectionHooks(database)
+  await database.open()
+  openDatabases.push(database)
+  return database
+}
+
+const context = {
+  id: 'ctx-life',
+  name: 'Life',
+  color: 'blue',
+  position: 0,
+  createdAt: 1,
+  updatedAt: 1,
+  deletedAt: null,
+  syncedAt: null
+}
+
+const note = {
+  id: 'note-1',
+  contextId: context.id,
+  title: 'A note',
+  content: 'Body text',
+  preview: 'Body text',
+  favourite: true,
+  labels: ['label-1'],
+  createdAt: 2,
+  updatedAt: 2,
+  deletedAt: null,
+  syncedAt: null
+}
+
+async function seedContext(database: MinimindDB): Promise<void> {
+  await database.contexts.add(context)
+}
+
+/** The projection runs after the write transaction commits. */
+async function waitForDocument(
+  database: MinimindDB,
+  id: string,
+  predicate: (document: Record<string, unknown> | undefined) => boolean
+): Promise<void> {
+  await vi.waitFor(async () => {
+    expect(predicate(await database.documents.get(id))).toBe(true)
+  })
+}
+
+describe('documents projection (ticket 08, phase 0)', () => {
+  it('projects a new note with its Space, title, body, favourite and labels', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+
+    await database.notes.add(note)
+
+    await waitForDocument(database, note.id, (document) => document?.title === 'A note')
+    expect(await database.documents.get(note.id)).toMatchObject({
+      id: note.id,
+      spaceId: context.id,
+      title: 'A note',
+      body: 'Body text',
+      favourite: true,
+      labels: ['label-1'],
+      status: null,
+      due: null,
+      priority: null
+    })
+  })
+
+  it('updates the Document on edit and on soft delete, and removes it on hard delete', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+    await database.notes.add(note)
+    await waitForDocument(database, note.id, (document) => document?.title === 'A note')
+
+    await database.notes.update(note.id, { title: 'Edited', content: 'New body' })
+    await waitForDocument(database, note.id, (document) => document?.title === 'Edited')
+    expect(await database.documents.get(note.id)).toMatchObject({
+      title: 'Edited',
+      body: 'New body'
+    })
+
+    const deletedAt = Date.now()
+    await database.notes.update(note.id, { deletedAt })
+    await waitForDocument(database, note.id, (document) => document?.deletedAt === deletedAt)
+
+    await database.notes.delete(note.id)
+    await vi.waitFor(async () => {
+      expect(await database.documents.get(note.id)).toBeUndefined()
+    })
+  })
+
+  it('maps a task to status, due, priority and position', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+
+    await database.tasks.add({
+      id: 'task-1',
+      contextId: context.id,
+      title: 'Ship it',
+      description: 'Details',
+      priority: 'high',
+      completed: true,
+      dueDate: 1_700_000_000_000,
+      position: 4,
+      labels: ['label-1'],
+      createdAt: 3,
+      updatedAt: 3,
+      deletedAt: null,
+      syncedAt: null
+    })
+
+    await waitForDocument(database, 'task-1', (document) => document?.title === 'Ship it')
+    expect(await database.documents.get('task-1')).toMatchObject({
+      body: 'Details',
+      status: 'done',
+      due: 1_700_000_000_000,
+      priority: 'high',
+      position: 4
+    })
+  })
+
+  it('serialises a list as an escaped Markdown checklist', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+
+    await database.lists.add({
+      id: 'list-1',
+      contextId: context.id,
+      title: 'Shopping',
+      items: [
+        { id: 'i1', title: 'Milk', checked: true, position: 0 },
+        { id: 'i2', title: 'A *star*', description: 'note', position: 1 }
+      ],
+      preview: '',
+      favourite: false,
+      labels: [],
+      createdAt: 4,
+      updatedAt: 4,
+      deletedAt: null,
+      syncedAt: null
+    })
+
+    await waitForDocument(database, 'list-1', (document) => document?.title === 'Shopping')
+    expect(await database.documents.get('list-1')).toMatchObject({
+      body: '- [x] Milk\n- [ ] A \\*star\\*\n  - note'
+    })
+  })
+
+  it('rebuilds every v5 row and removes orphan Documents only in local Spaces', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+    await database.notes.add(note)
+    await database.entries.add({
+      id: 'entry-1',
+      contextId: context.id,
+      content: 'Journal body',
+      createdAt: 5,
+      updatedAt: 5,
+      deletedAt: null,
+      syncedAt: null
+    })
+    await database.documents.put({
+      id: 'orphan-local',
+      spaceId: context.id,
+      title: '',
+      body: '',
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
+      favourite: false,
+      labels: [],
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    })
+    await database.documents.put({
+      id: 'server-only',
+      spaceId: 'space-not-on-this-device',
+      title: '',
+      body: '',
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
+      favourite: false,
+      labels: [],
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    })
+
+    const projected = await rebuildDocuments(database)
+
+    expect(projected).toBe(2)
+    expect(await database.documents.get(note.id)).toBeDefined()
+    expect(await database.documents.get('entry-1')).toBeDefined()
+    expect(await database.documents.get('orphan-local')).toBeUndefined()
+    expect(await database.documents.get('server-only')).toBeDefined()
+  })
+
+  it('skips the rebuild when the mirror marker is current', async () => {
+    const database = await createProjectionDatabase()
+    await database.preferences.put({
+      key: 'v6_documents_mirror_version',
+      value: String(DOCUMENTS_MIRROR_VERSION)
+    })
+
+    expect(await ensureDocumentsMirror(database)).toBe(0)
+  })
+})

@@ -104,9 +104,14 @@ describe('upgrading a signed-in v5 user', () => {
     }
     expect(await db.contexts.count()).toBe(v5Rows.contexts.length)
 
-    // The account DB is otherwise empty: the rest of the user's content comes
-    // from the server on the first sync, not from a second local copy.
-    expect(await db.documents.count()).toBe(0)
+    // The account DB holds only the carried rows, and the Document mirror
+    // accounts for exactly those rows.
+    const carriedDocuments =
+      (summary?.notes ?? 0) +
+      (summary?.tasks ?? 0) +
+      (summary?.lists ?? 0) +
+      (summary?.entries ?? 0)
+    expect(await db.documents.count()).toBe(carriedDocuments)
 
     // Nothing was removed from the local tier, outbox included.
     expect(await local.notes.count()).toBe(v5Rows.notes.length)
