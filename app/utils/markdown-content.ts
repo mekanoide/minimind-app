@@ -112,15 +112,18 @@ function createMarked({
 const documentRenderer = createMarked({ displayMode: true, diagrams: true })
 const previewRenderer = createMarked({ displayMode: false, diagrams: false, escapeRawHtml: true })
 
-function parseWith(instance: Marked, content: string): string {
-  const html = instance.parse(content, { async: false }) as string
+function parseWith(instance: Marked, content: string | null | undefined): string {
+  const source = content ?? ''
+  const html = instance.parse(source, { async: false }) as string
   // marked leaves whitespace-only text nodes between block tags; collapse them
   // so the output can sit inside a single element.
   return html.replace(/>\n+</g, '><')
 }
 
 /** Journal read mode: block formulas in display mode, diagrams as containers. */
-export function renderMarkdownToHtml(content: string): string {
+export function renderMarkdownToHtml(
+  content: string | null | undefined
+): string {
   return parseWith(documentRenderer, content)
 }
 
@@ -132,10 +135,13 @@ export function renderMarkdownToHtml(content: string): string {
  */
 const previewCache = new Map<string, string>()
 
-export function renderMarkdownPreview(content: string): string {
-  const cached = previewCache.get(content)
+export function renderMarkdownPreview(
+  content: string | null | undefined
+): string {
+  const source = content ?? ''
+  const cached = previewCache.get(source)
   if (cached !== undefined) return cached
-  const html = parseWith(previewRenderer, content)
-  previewCache.set(content, html)
+  const html = parseWith(previewRenderer, source)
+  previewCache.set(source, html)
   return html
 }

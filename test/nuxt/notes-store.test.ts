@@ -118,6 +118,15 @@ describe('useNotesStore', () => {
     })
   })
 
+  describe('importNote', () => {
+    it('computes the preview so a freshly imported card renders', async () => {
+      const store = useNotesStore()
+      const note = await store.importNote('Imported', '# Hello\nBody')
+
+      expect(note?.preview).toContain('Hello')
+    })
+  })
+
   describe('toggleFavouriteNotesInBulk', () => {
     it('unfavourites all when every selected note is already a favourite', async () => {
       const store = useNotesStore()
