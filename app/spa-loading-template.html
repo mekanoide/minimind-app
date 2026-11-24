@@ -36,13 +36,104 @@
     </style>
   </head>
   <body>
-    <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M0 18C0 13.5817 3.58172 10 8 10C12.4183 10 16 13.5817 16 18L21.6569 12.3431C23.1571 10.8429 25.192 10 27.3137 10H28C32.4183 10 36 13.5817 36 18L41.6569 12.3431C43.1571 10.8429 45.192 10 47.3137 10H48C52.4183 10 56 13.5817 56 18V38C56 42.4183 52.4183 46 48 46C43.5817 46 40 42.4183 40 38V23.4242C40 21.4225 37.5799 20.4201 36.1645 21.8355C36.0592 21.9408 36 22.0837 36 22.2327V34C36 38.4183 32.4183 42 28 42C23.5817 42 20 38.4183 20 34V23.4242C20 21.4225 17.5799 20.4201 16.1645 21.8355C16.0592 21.9408 16 22.0837 16 22.2327V30C16 34.4183 12.4183 38 8 38C3.58172 38 0 34.4183 0 30V18Z"
-        fill="#80808040"
-      />
-    </svg>
+    <main class="boot" role="status" aria-live="polite">
+      <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+        <path
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M0 18C0 13.5817 3.58172 10 8 10C12.4183 10 16 13.5817 16 18L21.6569 12.3431C23.1571 10.8429 25.192 10 27.3137 10H28C32.4183 10 36 13.5817 36 18L41.6569 12.3431C43.1571 10.8429 45.192 10 47.3137 10H48C52.4183 10 56 13.5817 56 18V38C56 42.4183 52.4183 46 48 46C43.5817 46 40 42.4183 40 38V23.4242C40 21.4225 37.5799 20.4201 36.1645 21.8355C36.0592 21.9408 36 22.0837 36 22.2327V34C36 38.4183 32.4183 42 28 42C23.5817 42 20 38.4183 20 34V23.4242C20 21.4225 17.5799 20.4201 16.1645 21.8355C16.0592 21.9408 16 22.0837 16 22.2327V30C16 34.4183 12.4183 38 8 38C3.58172 38 0 34.4183 0 30V18Z"
+          fill="#80808040"
+        />
+      </svg>
+      <span class="spinner" aria-hidden="true"></span>
+      <p id="boot-title" class="boot-title">Preparing Minimind</p>
+      <p id="boot-model" class="boot-detail" hidden>
+        Updating the content model on this device. This only happens once and your content stays here.
+      </p>
+    </main>
+
+    <style>
+      .boot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        max-width: 24rem;
+        padding: 1rem;
+        text-align: center;
+      }
+      .boot-title {
+        margin: 0;
+        font: 500 1rem/1.5 system-ui, sans-serif;
+        color: oklch(45% 0.006 285.885);
+      }
+      .boot-detail {
+        margin: 0;
+        font: 400 0.875rem/1.5 system-ui, sans-serif;
+        color: oklch(55% 0.006 285.885);
+      }
+      .spinner {
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 0.15rem solid oklch(55% 0.006 285.885 / 30%);
+        border-top-color: oklch(45% 0.006 285.885);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot-title {
+          color: oklch(90% 0.006 285.885);
+        }
+        .boot-detail {
+          color: oklch(75% 0.006 285.885);
+        }
+        .spinner {
+          border-color: oklch(75% 0.006 285.885 / 30%);
+          border-top-color: oklch(90% 0.006 285.885);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation-duration: 2s;
+        }
+      }
+    </style>
+
+    <script>
+      /*
+       * The Dexie upgrade runs before Nuxt mounts, so this static shell is the
+       * only surface available while it happens. Show the model-change copy
+       * only when the local database is still on the v5 schema (version < 12);
+       * otherwise it is a normal boot and the generic line is enough.
+       */
+      ;(() => {
+        const spanish = (navigator.language || '').toLowerCase().startsWith('es')
+        const title = document.getElementById('boot-title')
+        const detail = document.getElementById('boot-model')
+        if (spanish) {
+          document.documentElement.lang = 'es'
+          if (title) title.textContent = 'Preparando Minimind'
+          if (detail) {
+            detail.textContent =
+              'Estamos actualizando el modelo de contenido en este dispositivo. Ocurre una sola vez y tu contenido sigue aquí.'
+          }
+        }
+
+        if (!indexedDB.databases) return
+        indexedDB
+          .databases()
+          .then((databases) => {
+            const local = databases.find((database) => database.name === 'minimind')
+            if (local && local.version < 12 && detail) detail.hidden = false
+          })
+          .catch(() => {})
+      })()
+    </script>
   </body>
+
 </html>

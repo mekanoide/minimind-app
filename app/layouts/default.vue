@@ -21,6 +21,7 @@ watch(user, () => {
         <template #subheader><slot name="subheader" /></template>
       </MobileHeader>
       <main class="flex-1 px-4 pb-40 bg-default">
+        <MigrationNotice class="mb-4" />
         <slot />
       </main>
       <MobileMenu />
@@ -40,6 +41,7 @@ watch(user, () => {
           <slot name="subheader" />
         </div>
         <main class="p-6 bg-default">
+          <MigrationNotice class="mb-4" />
           <slot />
         </main>
       </div>

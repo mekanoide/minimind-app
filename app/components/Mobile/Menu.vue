@@ -3,28 +3,10 @@ const { t } = useI18n();
 
 const menuItems = [
   {
-    value: "journal",
-    label: t("journal.title"),
-    icon: "i-mingcute-diary-line",
-    to: "/journal",
-  },
-  {
-    value: "notes",
-    label: t("notes.title"),
-    icon: "i-mingcute-sticker-line",
-    to: "/notes",
-  },
-  {
-    value: "lists",
-    label: t("lists.title"),
-    icon: "i-mingcute-list-check-line",
-    to: "/lists",
-  },
-  {
-    value: "tasks",
-    label: t("tasks.title"),
-    icon: "i-mingcute-checkbox-line",
-    to: "/tasks",
+    value: "dashboard",
+    label: t("dashboard.title"),
+    icon: "i-mingcute-home-4-line",
+    to: "/",
   },
 ];
 </script>

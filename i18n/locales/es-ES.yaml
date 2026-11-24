@@ -1,3 +1,23 @@
+dashboard:
+  title: Todo el contenido
+  add_placeholder: Añade algo
+  empty: Aún no hay contenido
+
+untitled: Sin título
+
+migrationNotice:
+  region: Aviso de migración
+  title: Tu contenido ya está en el nuevo modelo
+  success: "{documents} y {spaces} ya están en el nuevo modelo en este dispositivo."
+  document_one: 1 documento
+  document_many: "{count} documentos"
+  space_one: 1 espacio
+  space_many: "{count} espacios"
+  warning_title: La migración necesita atención
+  warning: "No se han podido verificar {rows}. Tu contenido original sigue en este dispositivo."
+  row_one: 1 fila
+  row_many: "{count} filas"
+
 notes:
   title: Notas
   add: Añadir nota

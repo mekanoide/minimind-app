@@ -7,24 +7,9 @@ const emit = defineEmits<{
 
 const menuItems = [
   {
-    label: t('journal.title'),
-    icon: 'i-mingcute-diary-line',
-    to: '/journal'
-  },
-  {
-    label: t('notes.title'),
-    icon: 'i-mingcute-sticker-line',
-    to: '/notes'
-  },
-  {
-    label: t('lists.title'),
-    icon: 'i-mingcute-list-check-line',
-    to: '/lists'
-  },
-  {
-    label: t('tasks.title'),
-    icon: 'i-mingcute-checkbox-line',
-    to: '/tasks'
+    label: t('dashboard.title'),
+    icon: 'i-mingcute-home-4-line',
+    to: '/'
   }
 ]
 

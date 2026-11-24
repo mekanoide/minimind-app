@@ -1,3 +1,23 @@
+dashboard:
+  title: All content
+  add_placeholder: Add something
+  empty: No content yet
+
+untitled: Untitled
+
+migrationNotice:
+  region: Migration notice
+  title: Your content is in the new model
+  success: "{documents} and {spaces} are now in the new model on this device."
+  document_one: 1 document
+  document_many: "{count} documents"
+  space_one: 1 space
+  space_many: "{count} spaces"
+  warning_title: Migration needs attention
+  warning: "{rows} could not be verified. Your original content is still on this device."
+  row_one: 1 row
+  row_many: "{count} rows"
+
 notes:
   title: Notes
   add: Add note
