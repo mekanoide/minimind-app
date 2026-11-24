@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import {
-  generatePassphrase,
-  validatePassphrase
-} from '~/utils/passphrase'
+import { generatePassphrase, validatePassphrase } from '~/utils/passphrase'
 
 definePageMeta({
   layout: 'headerless'
@@ -36,9 +33,7 @@ const passphraseInput = ref('')
 const generatedPassphrase = ref('')
 const hasSavedPassphrase = ref(false)
 
-const showMigrationHint = computed(
-  () => step.value === 'email' || step.value === 'code'
-)
+const showMigrationHint = computed(() => step.value === 'email' || step.value === 'code')
 
 function resetFlow() {
   step.value = 'email'
@@ -209,12 +204,7 @@ function showError(error: unknown) {
     <section class="space-y-8">
       <h1 class="text-xl font-bold">{{ $t('auth.login') }}</h1>
 
-      <form
-        v-if="step === 'email'"
-        class="space-y-6"
-        novalidate
-        @submit.prevent="handleSendCode"
-      >
+      <form v-if="step === 'email'" class="space-y-6" novalidate @submit.prevent="handleSendCode">
         <p>{{ $t('auth.login_description') }}</p>
         <UFormField name="email" :label="$t('auth.email')">
           <UInput
@@ -227,13 +217,7 @@ function showError(error: unknown) {
             :placeholder="$t('auth.email_placeholder')"
           />
         </UFormField>
-        <UButton
-          block
-          size="xl"
-          type="submit"
-          :label="$t('auth.send_code')"
-          :loading="isLoading"
-        />
+        <UButton block size="xl" type="submit" :label="$t('auth.send_code')" :loading="isLoading" />
         <footer class="flex justify-center gap-4">
           <ULink to="/terms" target="_blank" class="text-primary underline">
             {{ $t('terms.link') }}
@@ -244,11 +228,7 @@ function showError(error: unknown) {
         </footer>
       </form>
 
-      <form
-        v-else-if="step === 'code'"
-        class="space-y-6"
-        @submit.prevent="handleVerifyCode"
-      >
+      <form v-else-if="step === 'code'" class="space-y-6" @submit.prevent="handleVerifyCode">
         <p>{{ $t('auth.code_sent', { email }) }}</p>
         <UFormField name="code" :label="$t('auth.code')">
           <UInput
@@ -260,13 +240,7 @@ function showError(error: unknown) {
             :placeholder="$t('auth.code_placeholder')"
           />
         </UFormField>
-        <UButton
-          block
-          size="xl"
-          type="submit"
-          :label="$t('auth.verify')"
-          :loading="isLoading"
-        />
+        <UButton block size="xl" type="submit" :label="$t('auth.verify')" :loading="isLoading" />
         <UButton
           variant="link"
           color="primary"
@@ -276,11 +250,7 @@ function showError(error: unknown) {
         />
       </form>
 
-      <form
-        v-else-if="step === 'unlock'"
-        class="space-y-6"
-        @submit.prevent="handleUnlock"
-      >
+      <form v-else-if="step === 'unlock'" class="space-y-6" @submit.prevent="handleUnlock">
         <h2 class="text-lg font-bold">{{ $t('auth.unlock_title') }}</h2>
         <p>{{ $t('auth.unlock_description') }}</p>
         <UFormField name="passphrase" :label="$t('auth.passphrase_label')">
@@ -293,13 +263,7 @@ function showError(error: unknown) {
             :placeholder="$t('auth.passphrase_placeholder')"
           />
         </UFormField>
-        <UButton
-          block
-          size="xl"
-          type="submit"
-          :label="$t('auth.unlock')"
-          :loading="isLoading"
-        />
+        <UButton block size="xl" type="submit" :label="$t('auth.unlock')" :loading="isLoading" />
       </form>
 
       <form
@@ -309,9 +273,7 @@ function showError(error: unknown) {
       >
         <h2 class="text-lg font-bold">{{ $t('auth.passphrase_title') }}</h2>
         <p>{{ $t('auth.passphrase_description') }}</p>
-        <div
-          class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl"
-        >
+        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl">
           <p class="text-xl font-bold text-primary">
             {{ generatedPassphrase }}
           </p>
@@ -339,10 +301,7 @@ function showError(error: unknown) {
       </form>
     </section>
 
-    <section
-      v-if="showMigrationHint"
-      class="mt-12 border-t pt-6 border-default space-y-4"
-    >
+    <section v-if="showMigrationHint" class="mt-12 border-t pt-6 border-default space-y-4">
       <p class="text-sm text-muted">{{ $t('auth.migrate_hint') }}</p>
       <UButton
         block

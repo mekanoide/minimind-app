@@ -8,10 +8,7 @@ const appStore = useAppStore()
 const contextsStore = useContextsStore()
 const currentContext = computed(() => contextsStore.currentContext)
 const user = useSupabaseUser()
-const {
-  start: startSharingRealtime,
-  stop: stopSharingRealtime
-} = useSharingRealtime()
+const { start: startSharingRealtime, stop: stopSharingRealtime } = useSharingRealtime()
 const {
   start: startContentSync,
   stop: stopContentSync,
@@ -75,9 +72,12 @@ watch(consentStatus, (status) => {
 })
 
 // Persist color mode preference only when accepted
-watch(() => colorMode.preference, () => {
-  if (!hasAccepted.value) localStorage.removeItem('nuxt-color-mode')
-})
+watch(
+  () => colorMode.preference,
+  () => {
+    if (!hasAccepted.value) localStorage.removeItem('nuxt-color-mode')
+  }
+)
 
 // Persist locale preference only when accepted
 watch(locale, (newLocale) => {
@@ -116,10 +116,7 @@ onMounted(() => {
  */
 function applyTheme(color: string) {
   // Update CSS Variable
-  document.documentElement.style.setProperty(
-    '--ui-primary',
-    `var(--color-context-${color})`
-  )
+  document.documentElement.style.setProperty('--ui-primary', `var(--color-context-${color})`)
 }
 
 watch(

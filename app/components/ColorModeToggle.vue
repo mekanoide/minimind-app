@@ -5,11 +5,7 @@
     @click="toggleColorMode"
   >
     <Icon
-      :name="
-        colorMode.value === 'dark'
-          ? 'i-mingcute-sun-line'
-          : 'i-mingcute-moon-line'
-      "
+      :name="colorMode.value === 'dark' ? 'i-mingcute-sun-line' : 'i-mingcute-moon-line'"
       class="w-5 h-5"
     />
   </button>

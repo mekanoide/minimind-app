@@ -1,63 +1,63 @@
 <script setup lang="ts">
-import type { SharingMemberView } from "../../types/sharing";
+import type { SharingMemberView } from '../../types/sharing'
 
 const props = defineProps<{
-  member: SharingMemberView;
-  canRemove: boolean;
-  canLeave: boolean;
-  canEditAlias: boolean;
-  showFingerprint: boolean;
-  offline: boolean;
-}>();
+  member: SharingMemberView
+  canRemove: boolean
+  canLeave: boolean
+  canEditAlias: boolean
+  showFingerprint: boolean
+  offline: boolean
+}>()
 
 const emit = defineEmits<{
-  (event: "remove", membershipId: string): void;
-  (event: "leave", membershipId: string): void;
-  (event: "update-alias", membershipId: string, alias: string): void;
-}>();
+  (event: 'remove', membershipId: string): void
+  (event: 'leave', membershipId: string): void
+  (event: 'update-alias', membershipId: string, alias: string): void
+}>()
 
-const { t } = useI18n();
-const toast = useToast();
+const { t } = useI18n()
+const toast = useToast()
 
-const isEditingAlias = ref(false);
-const aliasDraft = ref(props.member.alias);
-const isFingerprintVisible = ref(false);
+const isEditingAlias = ref(false)
+const aliasDraft = ref(props.member.alias)
+const isFingerprintVisible = ref(false)
 
 const displayAlias = computed(() =>
-  props.member.isYou ? t("sharing.members.you", { alias: props.member.alias }) : props.member.alias,
-);
+  props.member.isYou ? t('sharing.members.you', { alias: props.member.alias }) : props.member.alias
+)
 const roleLabel = computed(() =>
-  props.member.role === "owner" ? t("spaces.badge.owner") : t("spaces.badge.member"),
-);
+  props.member.role === 'owner' ? t('spaces.badge.owner') : t('spaces.badge.member')
+)
 const joinedLabel = computed(() =>
-  t("sharing.members.joined", {
+  t('sharing.members.joined', {
     date: new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-    }).format(new Date(props.member.joinedAt)),
-  }),
-);
+      dateStyle: 'medium'
+    }).format(new Date(props.member.joinedAt))
+  })
+)
 const disabledReason = computed(() =>
-  props.offline ? t("sharing.requires_connection") : undefined,
-);
+  props.offline ? t('sharing.requires_connection') : undefined
+)
 
 function startEditingAlias() {
-  aliasDraft.value = props.member.alias;
-  isEditingAlias.value = true;
+  aliasDraft.value = props.member.alias
+  isEditingAlias.value = true
 }
 
 function saveAlias() {
-  const alias = aliasDraft.value.trim();
-  if (!alias) return;
-  emit("update-alias", props.member.membershipId, alias);
-  isEditingAlias.value = false;
+  const alias = aliasDraft.value.trim()
+  if (!alias) return
+  emit('update-alias', props.member.membershipId, alias)
+  isEditingAlias.value = false
 }
 
 async function copyFingerprint() {
   try {
-    await navigator.clipboard.writeText(props.member.fingerprint);
-    toast.add({ title: t("sharing.copied"), icon: "i-mingcute-check-line" });
+    await navigator.clipboard.writeText(props.member.fingerprint)
+    toast.add({ title: t('sharing.copied'), icon: 'i-mingcute-check-line' })
   } catch {
-    toast.add({ title: t("sharing.error"), icon: "i-mingcute-alert-line" });
+    toast.add({ title: t('sharing.error'), icon: 'i-mingcute-alert-line' })
   }
 }
 </script>

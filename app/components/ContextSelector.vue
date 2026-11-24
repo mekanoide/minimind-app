@@ -31,10 +31,7 @@ async function openPendingInvitation() {
 }
 
 const contexts = computed({
-  get: () =>
-    [...contextsStore.contexts].toSorted(
-      (a, b) => (a.position ?? 0) - (b.position ?? 0)
-    ),
+  get: () => [...contextsStore.contexts].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   set: (value) => contextsStore.updateContextOrder(value as Context[])
 })
 

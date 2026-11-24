@@ -13,14 +13,7 @@ const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 const { refresh, dismiss } = useSeedMigration()
 
-type Step =
-  | 'loading'
-  | 'seed'
-  | 'email'
-  | 'confirm'
-  | 'passphrase'
-  | 'done'
-  | 'not-needed'
+type Step = 'loading' | 'seed' | 'email' | 'confirm' | 'passphrase' | 'done' | 'not-needed'
 
 const step = ref<Step>('loading')
 const needsSeed = ref(true)
@@ -37,9 +30,7 @@ const generatedPassphrase = ref('')
 const hasSavedPassphrase = ref(false)
 
 const stepperItems = computed(() => [
-  ...(needsSeed.value
-    ? [{ value: 'seed', label: t('migration.step_seed') }]
-    : []),
+  ...(needsSeed.value ? [{ value: 'seed', label: t('migration.step_seed') }] : []),
   { value: 'email', label: t('migration.step_email') },
   { value: 'confirm', label: t('migration.step_confirm') },
   { value: 'passphrase', label: t('migration.step_passphrase') }
@@ -54,9 +45,7 @@ onMounted(initialize)
 
 watch(seedInput, async (value) => {
   isSeedValid.value =
-    value.trim().split(/\s+/).length === 12
-      ? await seed.validateSeed(value)
-      : false
+    value.trim().split(/\s+/).length === 12 ? await seed.validateSeed(value) : false
 })
 
 async function initialize() {
@@ -274,10 +263,7 @@ function showError(error: unknown) {
         <p class="text-sm text-muted">{{ $t('migration.description') }}</p>
       </header>
 
-      <ol
-        class="flex flex-wrap gap-3 text-sm"
-        :aria-label="$t('migration.steps_label')"
-      >
+      <ol class="flex flex-wrap gap-3 text-sm" :aria-label="$t('migration.steps_label')">
         <li
           v-for="(item, index) in stepperItems"
           :key="item.value"
@@ -306,11 +292,7 @@ function showError(error: unknown) {
         {{ errorMessage }}
       </p>
 
-      <form
-        v-if="step === 'seed'"
-        class="space-y-6"
-        @submit.prevent="handleSeedLogin"
-      >
+      <form v-if="step === 'seed'" class="space-y-6" @submit.prevent="handleSeedLogin">
         <p>{{ $t('migration.seed_description') }}</p>
         <UFormField name="seed" :label="$t('migration.seed_label')">
           <UTextarea
@@ -406,15 +388,9 @@ function showError(error: unknown) {
         />
       </div>
 
-      <form
-        v-else-if="step === 'passphrase'"
-        class="space-y-6"
-        @submit.prevent="handleFinalize"
-      >
+      <form v-else-if="step === 'passphrase'" class="space-y-6" @submit.prevent="handleFinalize">
         <p>{{ $t('migration.passphrase_description') }}</p>
-        <div
-          class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl"
-        >
+        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl">
           <p class="text-xl font-bold text-primary">
             {{ generatedPassphrase }}
           </p>

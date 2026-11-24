@@ -73,10 +73,7 @@ function handleClose() {
 </script>
 
 <template>
-  <ResponsiveDialog
-    v-model="open"
-    :title="$t('auth.recover')"
-  >
+  <ResponsiveDialog v-model="open" :title="$t('auth.recover')">
     <div class="space-y-6">
       <!-- Step 1: Enter passphrase -->
       <template v-if="step === 'input'">
@@ -118,12 +115,7 @@ function handleClose() {
             @click="handleCopySeed"
           />
         </div>
-        <UButton
-          block
-          size="xl"
-          :label="$t('auth.sign_in')"
-          @click="handleProceed"
-        />
+        <UButton block size="xl" :label="$t('auth.sign_in')" @click="handleProceed" />
       </template>
     </div>
   </ResponsiveDialog>

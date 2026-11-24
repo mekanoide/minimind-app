@@ -86,10 +86,7 @@ function handleClose() {
 </script>
 
 <template>
-  <ResponsiveDialog
-    v-model="open"
-    :title="$t('settings.rotate_seed')"
-  >
+  <ResponsiveDialog v-model="open" :title="$t('settings.rotate_seed')">
     <div class="space-y-6">
       <!-- Step 1: Verify current seed -->
       <template v-if="step === 'verify'">
@@ -156,12 +153,7 @@ function handleClose() {
       <!-- Step 4: Done -->
       <template v-if="step === 'done'">
         <p class="text-center py-4">{{ $t('settings.rotate_seed_success') }}</p>
-        <UButton
-          block
-          size="xl"
-          :label="$t('close')"
-          @click="handleClose"
-        />
+        <UButton block size="xl" :label="$t('close')" @click="handleClose" />
       </template>
     </div>
   </ResponsiveDialog>

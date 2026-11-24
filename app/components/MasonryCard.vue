@@ -1,16 +1,16 @@
 <script lang="ts" setup>
-const cardRef = ref<HTMLElement | null>(null);
-const cardHeight = ref<number>(0);
+const cardRef = ref<HTMLElement | null>(null)
+const cardHeight = ref<number>(0)
 
 const { selected } = defineProps<{
-  selected: boolean;
-}>();
+  selected: boolean
+}>()
 
 onMounted(() => {
   nextTick(() => {
-    cardHeight.value = cardRef.value?.offsetHeight ?? 0;
-  });
-});
+    cardHeight.value = cardRef.value?.offsetHeight ?? 0
+  })
+})
 </script>
 
 <template>

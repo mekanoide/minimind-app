@@ -160,7 +160,9 @@ onBeforeUnmount(() => {
             icon="i-coolicons:table"
             :label="$t('editor.insert_table')"
             :active="editor.isActive('table')"
-            @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
+            @click="
+              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+            "
           />
         </section>
         <div
