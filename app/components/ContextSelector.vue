@@ -65,7 +65,7 @@ function handleAddNewContext() {
       <UButton
         color="neutral"
         size="lg"
-        class="self-center rounded-3xl"
+        class="self-center rounded-xl"
         variant="outline"
         :disabled="!canAddNewContext"
         :label="$t('contexts.new_context')"
@@ -76,7 +76,7 @@ function handleAddNewContext() {
         v-if="hasPendingInvitation"
         color="primary"
         size="lg"
-        class="self-center rounded-3xl"
+        class="self-center rounded-xl"
         variant="ghost"
         :label="$t('spaces.pending_invitations')"
         icon="i-mingcute-mail-line"

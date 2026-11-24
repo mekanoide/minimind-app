@@ -42,7 +42,7 @@ function handleClose() {
         :to="item.to"
         size="xl"
         exact-active-class="text-primary"
-        class="flex items-center gap-2 p-2 rounded-3xl font-bold transition-all duration-300"
+        class="flex items-center gap-2 p-2 rounded-xl font-bold transition-all duration-300"
         @click="handleClose"
       >
         <UIcon :name="item.icon" size="24" />
@@ -53,7 +53,7 @@ function handleClose() {
     <NuxtLink
       to="/settings"
       size="xl"
-      class="flex items-center gap-2 rounded-3xl p-2 font-bold transition-all duration-300"
+      class="flex items-center gap-2 rounded-xl p-2 font-bold transition-all duration-300"
       @click="handleClose"
     >
       <UIcon name="i-mingcute-settings-3-line" size="24" />

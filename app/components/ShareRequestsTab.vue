@@ -41,7 +41,7 @@ async function copyFingerprint(fingerprint: string) {
         <li
           v-for="request in pending"
           :key="request.id"
-          class="space-y-3 p-4 rounded-3xl bg-elevated/80"
+          class="space-y-3 p-4 rounded-xl bg-elevated/80"
         >
           <div class="flex flex-wrap items-center gap-2">
             <UIcon
@@ -101,7 +101,7 @@ async function copyFingerprint(fingerprint: string) {
         <li
           v-for="request in approved"
           :key="request.id"
-          class="flex items-center gap-2 p-4 rounded-3xl bg-elevated/40"
+          class="flex items-center gap-2 p-4 rounded-xl bg-elevated/40"
         >
           <UIcon name="i-mingcute-time-line" class="text-muted shrink-0" aria-hidden="true" />
           <span class="text-base font-bold truncate">{{ request.alias }}</span>

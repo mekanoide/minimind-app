@@ -16,7 +16,7 @@ onMounted(() => {
 <template>
   <div
     ref="cardRef"
-    class="block cursor-pointer border border-default rounded-3xl hover:bg-elevated/10 transition-all duration-200 p-4 select-none"
+    class="block cursor-pointer border border-default rounded-xl hover:bg-elevated/10 transition-all duration-200 p-4 select-none"
     :style="`grid-row-end: span ${Math.ceil(cardHeight / 24)}`"
     :class="{ 'border-primary': selected }"
   >

@@ -1,6 +1,6 @@
 <template>
   <button
-    class="p-2 rounded-3xl hover:bg-gray-100 dark:hover:bg-gray-800"
+    class="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800"
     :aria-label="$t('toggleColorMode')"
     @click="toggleColorMode"
   >

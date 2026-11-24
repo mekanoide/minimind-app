@@ -28,7 +28,7 @@ const iconStyle = computed(() => {
 <template>
   <button
     type="button"
-    class="rounded-3xl flex items-center justify-center w-6 h-6 transition-all duration-400"
+    class="rounded-xl flex items-center justify-center w-6 h-6 transition-all duration-400"
     :class="buttonClasses"
     @click="toggleProgress"
   >

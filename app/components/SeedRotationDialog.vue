@@ -118,7 +118,7 @@ function handleClose() {
           {{ $t('settings.rotate_seed_save_warning') }}
         </p>
         <h3 class="font-bold">{{ $t('settings.rotate_seed_new') }}</h3>
-        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl">
+        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl">
           <div class="text-xl font-bold text-primary">
             {{ newSeed }}
           </div>

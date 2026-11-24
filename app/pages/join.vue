@@ -461,7 +461,7 @@ function setMockState(value: JoinState) {
 
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/80"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/80"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>
@@ -490,7 +490,7 @@ function setMockState(value: JoinState) {
       <p class="text-sm text-muted">{{ $t('join.waiting_body') }}</p>
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-3xl bg-elevated/80"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/80"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>

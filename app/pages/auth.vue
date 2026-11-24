@@ -310,7 +310,7 @@ function showError(error: unknown) {
         <h2 class="text-lg font-bold">{{ $t('auth.passphrase_title') }}</h2>
         <p>{{ $t('auth.passphrase_description') }}</p>
         <div
-          class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl"
+          class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl"
         >
           <p class="text-xl font-bold text-primary">
             {{ generatedPassphrase }}

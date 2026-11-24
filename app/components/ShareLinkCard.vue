@@ -57,7 +57,7 @@ async function confirmRevoke() {
 </script>
 
 <template>
-  <section class="space-y-4 p-4 rounded-3xl bg-elevated/80">
+  <section class="space-y-4 p-4 rounded-xl bg-elevated/80">
     <h3 class="text-base font-bold">{{ t('sharing.links.title') }}</h3>
 
     <p v-if="isOffline" class="text-sm text-error">

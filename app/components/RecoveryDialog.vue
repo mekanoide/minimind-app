@@ -105,7 +105,7 @@ function handleClose() {
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('auth.recovery_found') }}
         </p>
-        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-3xl">
+        <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl">
           <div class="text-xl font-bold text-primary">
             {{ recoveredSeed }}
           </div>

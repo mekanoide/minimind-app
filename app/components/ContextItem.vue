@@ -46,7 +46,7 @@ function handleSelectContext(context: Context) {
     @click="handleSelectContext(context)"
   >
     <div
-      class="w-5 h-5 rounded-3xl"
+      class="w-5 h-5 rounded-xl"
       :style="{
         backgroundColor: `var(--color-context-${context.color})`
       }"

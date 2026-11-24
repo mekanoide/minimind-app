@@ -69,7 +69,7 @@ watch(content, (value) => {
       <div v-else class="flex-1 min-w-0 truncate">
         <MarkdownEditor
           v-model="content"
-          class="min-h-4 border border-muted px-4 py-2 rounded-3xl"
+          class="min-h-4 border border-muted px-4 py-2 rounded-xl"
           :placeholder="$t('journal.placeholder')"
         />
         <footer class="flex gap-2 items-center justify-between mt-2">

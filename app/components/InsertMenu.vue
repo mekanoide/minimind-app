@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
     }"
   >
     <div
-      class="menu-wrapper flex flex-row flex-wrap justify-center items-center gap-1 bg-default rounded-3xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
+      class="menu-wrapper flex flex-row flex-wrap justify-center items-center gap-1 bg-default rounded-xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
       :class="isMenuOpen ? 'is-open' : ''"
       @transitionend="reposition"
     >

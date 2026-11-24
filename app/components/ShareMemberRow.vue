@@ -63,7 +63,7 @@ async function copyFingerprint() {
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 p-4 rounded-3xl">
+  <li class="flex flex-col gap-3 p-4 rounded-xl">
     <div class="flex flex-wrap items-center gap-2">
       <UIcon name="i-mingcute-user-3-line" class="text-primary shrink-0" aria-hidden="true" />
       <div class="flex-1 min-w-0">

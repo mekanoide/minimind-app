@@ -11,7 +11,7 @@ export default defineAppConfig({
     },
     badge: {
       slots: {
-        base: 'text-xs px-2 py-1 gap-1 rounded-3xl',
+        base: 'text-xs px-2 py-1 gap-1 rounded-xl',
         leadingIcon: 'size-4',
         leadingAvatarSize: '3xs',
         trailingIcon: 'size-4'
@@ -19,7 +19,7 @@ export default defineAppConfig({
     },
     button: {
       slots: {
-        base: 'font-bold rounded-3xl justify-center'
+        base: 'font-bold rounded-xl justify-center'
       },
       variants: {
         outline: {
@@ -47,18 +47,18 @@ export default defineAppConfig({
     },
     card: {
       slots: {
-        root: 'rounded-3xl'
+        root: 'rounded-xl'
       }
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl'
+        content: 'rounded-xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl'
       }
     },
     slideover: {
       slots: {
         overlay: 'bg-default/40',
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
       },
       variants: {
         side: {
@@ -79,19 +79,19 @@ export default defineAppConfig({
     },
     checkbox: {
       slots: {
-        base: 'rounded-3xl border border-default'
+        base: 'rounded-xl border border-default'
       }
     },
     drawer: {
       slots: {
         overlay: 'bg-default/40',
         content: 'bg-elevated/80 backdrop-blur-xl ring-0 shadow-lg',
-        container: 'rounded-3xl shadow-lg'
+        container: 'rounded-xl shadow-lg'
       },
       variants: {
         inset: {
           true: {
-            content: 'rounded-3xl'
+            content: 'rounded-xl'
           }
         }
       },
@@ -105,18 +105,18 @@ export default defineAppConfig({
     },
     contextMenu: {
       slots: {
-        content: 'rounded-3xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2 ring-0'
+        content: 'rounded-xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2 ring-0'
       }
     },
     input: {
       slots: {
-        base: 'rounded-3xl bg-transparent'
+        base: 'rounded-xl bg-transparent'
       }
     },
     inputMenu: {
       slots: {
-        base: 'rounded-3xl',
-        tagsItem: 'rounded-3xl bg-primary text-inverted font-bold ring-none',
+        base: 'rounded-xl',
+        tagsItem: 'rounded-xl bg-primary text-inverted font-bold ring-none',
         tagsItemDelete: 'text-inverted'
       }
     },
@@ -151,36 +151,36 @@ export default defineAppConfig({
         // app-config slot classes merge *after* the defaults, so the header
         // and the body sit flush instead of across a hairline.
         header: 'text-2xl',
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl divide-y-0'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl divide-y-0'
       },
       variants: {
         fullscreen: {
           false: {
-            content: 'rounded-3xl shadow-lg border-0 ring-0'
+            content: 'rounded-xl shadow-lg border-0 ring-0'
           }
         }
       }
     },
     pageCard: {
       slots: {
-        root: 'rounded-3xl'
+        root: 'rounded-xl'
       }
     },
     select: {
       slots: {
-        base: 'rounded-3xl'
+        base: 'rounded-xl'
       }
     },
     selectMenu: {
       slots: {
-        base: 'rounded-3xl',
-        tagsItem: 'rounded-3xl bg-primary dark:text-inverted font-bol',
+        base: 'rounded-xl',
+        tagsItem: 'rounded-xl bg-primary dark:text-inverted font-bol',
         tagsItemDelete: 'text-inverted'
       }
     },
     textarea: {
       slots: {
-        base: 'rounded-3xl bg-transparent'
+        base: 'rounded-xl bg-transparent'
       },
       variant: {
         outline: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'
@@ -188,12 +188,12 @@ export default defineAppConfig({
     },
     popover: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     },
     tooltip: {
       slots: {
-        content: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     },
     separator: {
@@ -207,7 +207,7 @@ export default defineAppConfig({
     },
     toast: {
       slots: {
-        root: 'rounded-3xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        root: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     }
   }

@@ -55,7 +55,7 @@ function isSelected(id: string): boolean {
     <div class="flex items-center justify-between gap-2">
       <button
         type="button"
-        class="flex flex-1 items-center gap-2 rounded-3xl p-2 font-bold text-left transition-all duration-300 hover:bg-elevated/40"
+        class="flex flex-1 items-center gap-2 rounded-xl p-2 font-bold text-left transition-all duration-300 hover:bg-elevated/40"
         :aria-expanded="isExpanded"
         @click="isExpanded = !isExpanded"
       >
@@ -84,7 +84,7 @@ function isSelected(id: string): boolean {
         v-for="label in visibleLabels"
         :key="label.id"
         type="button"
-        class="flex items-center gap-2 rounded-3xl px-3 py-1.5 text-sm text-left transition-all duration-200 hover:bg-elevated/40"
+        class="flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-left transition-all duration-200 hover:bg-elevated/40"
         :class="isSelected(label.id) ? 'bg-elevated font-bold text-primary' : ''"
         :aria-pressed="isSelected(label.id)"
         @click="labelsStore.toggleLabelFilter(label.id)"
@@ -100,7 +100,7 @@ function isSelected(id: string): boolean {
       <button
         v-if="!isExpanded && hiddenCount > 0"
         type="button"
-        class="rounded-3xl px-3 py-1.5 text-sm text-left opacity-60 hover:bg-elevated/40"
+        class="rounded-xl px-3 py-1.5 text-sm text-left opacity-60 hover:bg-elevated/40"
         @click="isExpanded = true"
       >
         {{ t('show_all_labels', { count: sortedLabels.length }) }}
