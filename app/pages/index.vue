@@ -9,6 +9,7 @@ const { t } = useI18n()
 const spacesStore = useSpacesStore()
 const searchStore = useSearchStore()
 const documentsStore = useDocumentsStore()
+const labelsStore = useLabelsStore()
 const { documents } = storeToRefs(documentsStore)
 const {
   handleSave: handleComposerSave,
@@ -16,10 +17,20 @@ const {
   handleExpand: handleExpandNote
 } = useDocumentDraftComposer()
 
+const isFilteringContent = computed(
+  () => labelsStore.isFiltering || searchStore.searchTerm.trim().length > 0
+)
+
 const filteredDocuments = computed(() => {
+  const byLabels = labelsStore.isFiltering
+    ? documents.value.filter((document) =>
+        document.labels.some((id) => labelsStore.selectedLabelIds.includes(id))
+      )
+    : documents.value
+
   const query = searchStore.searchTerm.trim().toLowerCase()
-  if (!query) return documents.value
-  return documents.value.filter(
+  if (!query) return byLabels
+  return byLabels.filter(
     (document) =>
       document.title.toLowerCase().includes(query) || document.body.toLowerCase().includes(query)
   )
@@ -63,6 +74,9 @@ async function openDocument(document: ProjectedDocument): Promise<void> {
         @open="openDocument"
       />
     </CardContainer>
-    <EmptyNotice v-else :title="$t('dashboard.empty')" />
+    <EmptyNotice
+      v-else
+      :title="isFilteringContent ? $t('search_no_results') : $t('dashboard.empty')"
+    />
   </NuxtLayout>
 </template>
