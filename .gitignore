@@ -21,6 +21,9 @@ logs
 .fleet
 .idea
 
+# Agent session state
+.omo/
+
 # Tests
 playwright-report
 test-results
