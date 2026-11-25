@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onKeyStroke } from '@vueuse/core'
 import type { ProjectedDocument } from '../services/document-projection'
 
 definePageMeta({
@@ -11,11 +12,16 @@ const searchStore = useSearchStore()
 const documentsStore = useDocumentsStore()
 const labelsStore = useLabelsStore()
 const { documents } = storeToRefs(documentsStore)
+const toast = useToast()
 const {
   handleSave: handleComposerSave,
   handleClose: handleComposerClose,
   handleExpand: handleExpandNote
 } = useDocumentDraftComposer()
+
+/** Document ids selected from the cards; empty means the normal view. */
+const selection = ref<string[]>([])
+const isSelecting = computed(() => selection.value.length > 0)
 
 const isFilteringContent = computed(
   () => labelsStore.isFiltering || searchStore.searchTerm.trim().length > 0
@@ -44,8 +50,121 @@ watch(
   { immediate: true }
 )
 
+watch(documents, (rows) => {
+  if (!isSelecting.value) return
+  const live = new Set(rows.map((row) => row.id))
+  selection.value = selection.value.filter((id) => live.has(id))
+})
+
+onKeyStroke('Escape', () => {
+  if (isSelecting.value) clearSelection()
+})
+
+function clearSelection(): void {
+  selection.value = []
+}
+
+function startSelection(document: ProjectedDocument): void {
+  if (!selection.value.includes(document.id)) {
+    selection.value = [...selection.value, document.id]
+  }
+}
+
+function toggleSelection(document: ProjectedDocument): void {
+  selection.value = selection.value.includes(document.id)
+    ? selection.value.filter((id) => id !== document.id)
+    : [...selection.value, document.id]
+}
+
 async function openDocument(document: ProjectedDocument): Promise<void> {
+  // In selection mode a click toggles; opening is the normal-view action.
+  if (isSelecting.value) {
+    toggleSelection(document)
+    return
+  }
   await navigateTo(`/d/${document.id}`)
+}
+
+/* ---------------------------------------------------------------------------
+ * Bulk actions
+ * ------------------------------------------------------------------------- */
+
+const isChoosingLabels = ref(false)
+const labelsForSelection = ref<string[]>([])
+/** Documents the label dialog applies to: the selection, or one card. */
+const labelTargetIds = ref<string[]>([])
+
+const selectedDocuments = computed(() =>
+  documents.value.filter((document) => selection.value.includes(document.id))
+)
+
+async function handleBulkFavourite(): Promise<void> {
+  if (selection.value.length === 0) return
+  const allFavourite =
+    selectedDocuments.value.length > 0 &&
+    selectedDocuments.value.every((document) => document.favourite)
+  await documentsStore.setFavouriteMany(selection.value, !allFavourite)
+}
+
+function handleBulkLabels(): void {
+  labelTargetIds.value = [...selection.value]
+  labelsForSelection.value = []
+  isChoosingLabels.value = true
+}
+
+function handleBulkMove(): void {
+  spacesStore.openSpaceSwitcherForMove([...selection.value])
+  clearSelection()
+}
+
+async function applySelectionLabels(): Promise<void> {
+  await documentsStore.addLabels(labelTargetIds.value, labelsForSelection.value)
+  isChoosingLabels.value = false
+  labelsForSelection.value = []
+}
+
+async function deleteDocuments(ids: string[]): Promise<void> {
+  const removed = await documentsStore.removeDocuments(ids)
+  if (removed.length === 0) return
+  clearSelection()
+
+  const toastInstance = toast.add({
+    title: t('documents_deleted'),
+    icon: 'i-mingcute-delete-line',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        size: 'md',
+        onClick: async () => {
+          await documentsStore.restoreDocuments(removed)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
+
+/** The card context menu acts on one Document, through the same paths. */
+async function handleCardAction(
+  document: ProjectedDocument,
+  action: 'favourite' | 'labels' | 'move' | 'delete'
+): Promise<void> {
+  switch (action) {
+    case 'favourite':
+      await documentsStore.toggleFavourite(document.id)
+      return
+    case 'labels':
+      labelTargetIds.value = [document.id]
+      labelsForSelection.value = [...document.labels]
+      isChoosingLabels.value = true
+      return
+    case 'move':
+      spacesStore.openSpaceSwitcherForMove([document.id])
+      return
+    case 'delete':
+      await deleteDocuments([document.id])
+  }
 }
 </script>
 
@@ -66,17 +185,49 @@ async function openDocument(document: ProjectedDocument): Promise<void> {
       />
     </template>
 
+    <SelectionMenu
+      v-if="isSelecting"
+      :count="selection.length"
+      @close="clearSelection"
+      @labels="handleBulkLabels"
+      @favourite="handleBulkFavourite"
+      @move="handleBulkMove"
+      @delete="deleteDocuments([...selection])"
+    />
+
     <CardContainer v-if="filteredDocuments.length > 0">
       <DocumentCard
         v-for="document in filteredDocuments"
         :key="document.id"
         :document="document"
+        :selected="selection.includes(document.id)"
         @open="openDocument"
+        @select="startSelection"
+        @action="handleCardAction"
       />
     </CardContainer>
     <EmptyNotice
       v-else
       :title="isFilteringContent ? $t('search_no_results') : $t('dashboard.empty')"
     />
+
+    <ResponsiveDialog v-model="isChoosingLabels">
+      <div class="space-y-4">
+        <LabelSelector v-model="labelsForSelection" />
+        <footer class="flex justify-end gap-2">
+          <UButton
+            variant="outline"
+            color="neutral"
+            :label="$t('cancel')"
+            @click="isChoosingLabels = false"
+          />
+          <UButton
+            :label="$t('save')"
+            :disabled="labelsForSelection.length === 0"
+            @click="applySelectionLabels"
+          />
+        </footer>
+      </div>
+    </ResponsiveDialog>
   </NuxtLayout>
 </template>

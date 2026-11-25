@@ -1,13 +1,24 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '#ui/types'
 import type { ProjectedDocument } from '../services/document-projection'
 import { renderMarkdownPreview } from '../utils/markdown-content'
 
-const props = defineProps<{
-  document: ProjectedDocument
-}>()
+const props = withDefaults(
+  defineProps<{
+    document: ProjectedDocument
+    selected?: boolean
+  }>(),
+  { selected: false }
+)
 
 const emit = defineEmits<{
   (event: 'open', document: ProjectedDocument): void
+  (event: 'select', document: ProjectedDocument): void
+  (
+    event: 'action',
+    document: ProjectedDocument,
+    action: 'favourite' | 'labels' | 'move' | 'delete'
+  ): void
 }>()
 
 const { t, locale } = useI18n()
@@ -19,20 +30,75 @@ const { t, locale } = useI18n()
 const title = computed(() => props.document.title)
 const label = computed(() => title.value || t('untitled'))
 const preview = computed(() => renderMarkdownPreview(props.document.body))
-const sourceIcon = computed(() => {
-  switch (props.document.sourceTable) {
-    case 'tasks':
-      return 'i-mingcute-checkbox-line'
-    case 'lists':
-      return 'i-mingcute-list-check-line'
-    case 'entries':
-      return 'i-mingcute-diary-line'
-    default:
-      return 'i-mingcute-sticker-line'
+
+const menuItems = computed<DropdownMenuItem[]>(() => [
+  {
+    label: t('open_document'),
+    icon: 'i-mingcute-arrow-right-line',
+    onSelect: () => emit('open', props.document)
+  },
+  {
+    label: t('select'),
+    icon: 'i-mingcute-check-square-line',
+    onSelect: () => emit('select', props.document)
+  },
+  { type: 'separator' },
+  {
+    label: props.document.favourite
+      ? t('remove_from_favourites')
+      : t('add_to_favourites'),
+    icon: 'i-mingcute-star-line',
+    onSelect: () => emit('action', props.document, 'favourite')
+  },
+  {
+    label: t('manage_labels'),
+    icon: 'i-mingcute-tag-line',
+    onSelect: () => emit('action', props.document, 'labels')
+  },
+  {
+    label: t('move_to_another_context'),
+    icon: 'i-mingcute-forward-2-line',
+    onSelect: () => emit('action', props.document, 'move')
+  },
+  { type: 'separator' },
+  {
+    label: t('delete'),
+    icon: 'i-mingcute-delete-line',
+    color: 'error',
+    onSelect: () => emit('action', props.document, 'delete')
   }
-})
+])
+
+/**
+ * Touch has no right-click, so a long press opens the same actions. A click
+ * that follows it must not open the Document as well.
+ */
+const LONG_PRESS_MS = 500
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+let didLongPress = false
+
+function clearPress(): void {
+  if (pressTimer) {
+    clearTimeout(pressTimer)
+    pressTimer = null
+  }
+}
+
+function handlePointerDown(event: PointerEvent): void {
+  if (event.pointerType === 'mouse') return
+  didLongPress = false
+  clearPress()
+  pressTimer = setTimeout(() => {
+    didLongPress = true
+    emit('select', props.document)
+  }, LONG_PRESS_MS)
+}
 
 function open(): void {
+  if (didLongPress) {
+    didLongPress = false
+    return
+  }
   emit('open', props.document)
 }
 
@@ -44,24 +110,30 @@ function handleKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <MasonryCard
-    :selected="false"
-    role="button"
-    tabindex="0"
-    :aria-label="label"
-    @click="open"
-    @keydown="handleKeydown"
-  >
-    <h3 v-if="title" class="font-bold text-xl">{{ title }}</h3>
-    <div v-if="preview" class="text-toned markdown-preview line-clamp-6" v-html="preview" />
-    <LabelList v-if="document.labels.length > 0" :labels="document.labels" />
-    <footer class="flex items-center gap-2 text-sm text-dimmed">
-      <NuxtTime
-        :locale="locale"
-        :datetime="document.updatedAt"
-        date-style="short"
-        time-style="short"
-      />
-    </footer>
-  </MasonryCard>
+  <UContextMenu :items="menuItems">
+    <MasonryCard
+      :selected="selected"
+      role="button"
+      tabindex="0"
+      :aria-label="label"
+      @pointerdown="handlePointerDown"
+      @pointerup="clearPress"
+      @pointerleave="clearPress"
+      @pointercancel="clearPress"
+      @click="open"
+      @keydown="handleKeydown"
+    >
+      <h3 v-if="title" class="font-bold text-xl">{{ title }}</h3>
+      <div v-if="preview" class="text-toned markdown-preview line-clamp-6" v-html="preview" />
+      <LabelList v-if="document.labels.length > 0" :labels="document.labels" />
+      <footer class="flex items-center gap-2 text-sm text-dimmed">
+        <NuxtTime
+          :locale="locale"
+          :datetime="document.updatedAt"
+          date-style="short"
+          time-style="short"
+        />
+      </footer>
+    </MasonryCard>
+  </UContextMenu>
 </template>

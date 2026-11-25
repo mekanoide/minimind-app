@@ -111,6 +111,42 @@ describe('useDocumentsStore', () => {
     expect((await store.getById(created!.id))?.deletedAt).toBeNull()
   })
 
+  it('sets the favourite flag on a selection', async () => {
+    const store = useDocumentsStore()
+    const first = await store.createDocument({ body: 'One' })
+    const second = await store.createDocument({ body: 'Two' })
+
+    await store.setFavouriteMany([first!.id, second!.id], true)
+
+    expect((await store.getById(first!.id))?.favourite).toBe(true)
+    expect((await store.getById(second!.id))?.favourite).toBe(true)
+  })
+
+  it('soft deletes and restores a selection', async () => {
+    const store = useDocumentsStore()
+    const first = await store.createDocument({ body: 'One' })
+    const second = await store.createDocument({ body: 'Two' })
+
+    expect(await store.removeDocuments([first!.id, second!.id])).toEqual([
+      first!.id,
+      second!.id
+    ])
+    expect((await store.getById(first!.id))?.deletedAt).not.toBeNull()
+
+    await store.restoreDocuments([first!.id, second!.id])
+    expect((await store.getById(first!.id))?.deletedAt).toBeNull()
+    expect((await store.getById(second!.id))?.deletedAt).toBeNull()
+  })
+
+  it('merges labels into a selection without duplicates', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({ body: 'One', labels: ['home'] })
+
+    await store.addLabels([created!.id], ['home', 'work'])
+
+    expect((await store.getById(created!.id))?.labels).toEqual(['home', 'work'])
+  })
+
   it('toggles the favourite flag', async () => {
     const store = useDocumentsStore()
     const created = await store.createDocument({ body: 'Comprar pan' })

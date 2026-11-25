@@ -161,6 +161,41 @@ export const useDocumentsStore = defineStore('documents', () => {
     )
   }
 
+  /** Sets the same favourite value on a selection (bulk bar). */
+  async function setFavouriteMany(
+    ids: string[],
+    favourite: boolean
+  ): Promise<void> {
+    for (const id of ids) {
+      await updateDocument(id, { favourite })
+    }
+  }
+
+  /** Soft-deletes a selection; returns the ids it could delete. */
+  async function removeDocuments(ids: string[]): Promise<string[]> {
+    const removed: string[] = []
+    for (const id of ids) {
+      if (await removeDocument(id)) removed.push(id)
+    }
+    return removed
+  }
+
+  async function restoreDocuments(ids: string[]): Promise<void> {
+    for (const id of ids) {
+      await restoreDocument(id)
+    }
+  }
+
+  /** Merges labels into each Document, without dropping their existing ones. */
+  async function addLabels(ids: string[], labelIds: string[]): Promise<void> {
+    for (const id of ids) {
+      const current = await getById(id)
+      if (!current) continue
+      const labels = [...new Set([...current.labels, ...labelIds])]
+      await updateDocument(id, { labels })
+    }
+  }
+
   return {
     documents,
     getById,
@@ -168,6 +203,10 @@ export const useDocumentsStore = defineStore('documents', () => {
     updateDocument,
     removeDocument,
     restoreDocument,
-    toggleFavourite
+    toggleFavourite,
+    setFavouriteMany,
+    removeDocuments,
+    restoreDocuments,
+    addLabels
   }
 })

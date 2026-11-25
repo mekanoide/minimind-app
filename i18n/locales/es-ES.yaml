@@ -318,6 +318,10 @@ cancel: Cancelar
 confirm: Confirmar
 save: Guardar
 close: Cerrar
+open_document: Abrir
+select: Seleccionar
+selected: seleccionados
+documents_deleted: Documentos eliminados
 search: Buscar
 search_placeholder: Buscar...
 search_no_results: Sin resultados
