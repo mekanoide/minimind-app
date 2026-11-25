@@ -17,7 +17,7 @@ const emit = defineEmits<{
   (
     event: 'action',
     document: ProjectedDocument,
-    action: 'favourite' | 'labels' | 'move' | 'delete'
+    action: 'favourite' | 'move' | 'delete'
   ): void
 }>()
 
@@ -51,11 +51,6 @@ const menuItems = computed<DropdownMenuItem[]>(() => [
     onSelect: () => emit('action', props.document, 'favourite')
   },
   {
-    label: t('manage_labels'),
-    icon: 'i-mingcute-tag-line',
-    onSelect: () => emit('action', props.document, 'labels')
-  },
-  {
     label: t('move_to_another_context'),
     icon: 'i-mingcute-forward-2-line',
     onSelect: () => emit('action', props.document, 'move')
@@ -70,8 +65,9 @@ const menuItems = computed<DropdownMenuItem[]>(() => [
 ])
 
 /**
- * Touch has no right-click, so a long press opens the same actions. A click
- * that follows it must not open the Document as well.
+ * A long press starts selection on any pointer: touch has no right-click, and
+ * on desktop it is the fastest way in. A click that follows it must not open
+ * the Document as well.
  */
 const LONG_PRESS_MS = 500
 let pressTimer: ReturnType<typeof setTimeout> | null = null
@@ -84,8 +80,7 @@ function clearPress(): void {
   }
 }
 
-function handlePointerDown(event: PointerEvent): void {
-  if (event.pointerType === 'mouse') return
+function handlePointerDown(): void {
   didLongPress = false
   clearPress()
   pressTimer = setTimeout(() => {

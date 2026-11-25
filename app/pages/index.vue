@@ -148,16 +148,11 @@ async function deleteDocuments(ids: string[]): Promise<void> {
 /** The card context menu acts on one Document, through the same paths. */
 async function handleCardAction(
   document: ProjectedDocument,
-  action: 'favourite' | 'labels' | 'move' | 'delete'
+  action: 'favourite' | 'move' | 'delete'
 ): Promise<void> {
   switch (action) {
     case 'favourite':
       await documentsStore.toggleFavourite(document.id)
-      return
-    case 'labels':
-      labelTargetIds.value = [document.id]
-      labelsForSelection.value = [...document.labels]
-      isChoosingLabels.value = true
       return
     case 'move':
       spacesStore.openSpaceSwitcherForMove([document.id])
