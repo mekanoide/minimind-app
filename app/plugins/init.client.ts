@@ -5,7 +5,7 @@ import type { SharingSupabaseClient } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useAppStore } from '../stores/app'
 import { useSpacesStore } from '../stores/spaces'
-/* import { useLabelsStore } from '../stores/labels' */
+import { useLabelsStore } from '../stores/labels'
 
 export default defineNuxtPlugin({
   name: 'init',
@@ -37,7 +37,7 @@ export default defineNuxtPlugin({
 
     const appStore = useAppStore()
     const spacesStore = useSpacesStore()
-    /* const labelsStore = useLabelsStore() */
+    const labelsStore = useLabelsStore()
 
     /**
      * Sets up the PWA prompt event listener.
@@ -95,8 +95,8 @@ export default defineNuxtPlugin({
     } */
 
     /* Initialize labels */
-    /*     if (!labelsStore.isLoaded) {
+    if (!labelsStore.isLoaded) {
       await labelsStore.loadLabels()
-    } */
+    }
   }
 })

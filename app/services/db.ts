@@ -2,6 +2,7 @@ import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
 import type { Document } from '../../types/v6'
 import { backfillDocuments } from './document-projection'
+import { backfillSpaceLabels } from './v5-backfill'
 import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
@@ -235,6 +236,7 @@ export async function activateAccountDatabase(userId: string): Promise<void> {
 
   await openWithRetry(database)
   await backfillDocuments(database)
+  await backfillSpaceLabels(database)
   activeDatabase = database
   activeUserId = userId
   notifyActiveDatabaseChange()
@@ -291,6 +293,8 @@ export type AbsorptionSummary = {
   lists: number
   entries: number
   documents: number
+  spaces: number
+  spaceLabels: number
   preferences: number
   absorbedAt: number
 }
@@ -320,6 +324,8 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
     lists: 0,
     entries: 0,
     documents: 0,
+    spaces: 0,
+    spaceLabels: 0,
     preferences: 0,
     absorbedAt: Date.now()
   }
@@ -359,6 +365,20 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
   }
   summary.documents = documents.length
 
+  // Spaces and their Labels are the v6 tables the UI reads; the v5 copies do
+  // not feed the navigation any more.
+  const spaces = await localDatabase.spaces.toArray()
+  if (spaces.length > 0) {
+    await activeDatabase.spaces.bulkPut(spaces)
+  }
+  summary.spaces = spaces.length
+
+  const spaceLabels = await localDatabase.space_labels.toArray()
+  if (spaceLabels.length > 0) {
+    await activeDatabase.space_labels.bulkPut(spaceLabels)
+  }
+  summary.spaceLabels = spaceLabels.length
+
   return summary
 }
 
@@ -372,6 +392,8 @@ export type CarryOverSummary = {
   lists: number
   entries: number
   documents: number
+  spaces: number
+  spaceLabels: number
 }
 
 /**
@@ -414,7 +436,9 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
     tasks: 0,
     lists: 0,
     entries: 0,
-    documents: 0
+    documents: 0,
+    spaces: 0,
+    spaceLabels: 0
   }
 
   const inSharedSpace = (row: unknown): boolean => {
@@ -482,6 +506,22 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
   }
   summary.documents = documents.length
 
+  const spaces = (await localDatabase.spaces.toArray()).filter(
+    (space) => !sharedSpaceIds.has(space.id)
+  )
+  if (spaces.length > 0) {
+    await activeDatabase.spaces.bulkPut(spaces)
+  }
+  summary.spaces = spaces.length
+
+  const spaceLabels = (await localDatabase.space_labels.toArray()).filter(
+    (label) => !sharedSpaceIds.has(label.spaceId)
+  )
+  if (spaceLabels.length > 0) {
+    await activeDatabase.space_labels.bulkPut(spaceLabels)
+  }
+  summary.spaceLabels = spaceLabels.length
+
   return summary
 }
 
@@ -532,6 +572,7 @@ try {
 // block the app.
 try {
   await backfillDocuments(localDatabase)
+  await backfillSpaceLabels(localDatabase)
 } catch (error) {
   console.warn('[minimind] Failed to backfill the local Documents', error)
 }

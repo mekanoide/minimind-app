@@ -140,6 +140,12 @@ describe('account-scoped databases', () => {
     await local.documents.put({
       id: 'document-1', spaceId: 'ctx-1', title: 'Captured', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null
     })
+    await local.spaces.put({
+      id: 'ctx-1', name: 'Life', color: '01', isDefault: true, position: 0, createdAt: 1, updatedAt: 1, deletedAt: null, syncedAt: null
+    })
+    await local.space_labels.put({
+      id: 'label-1', spaceId: 'ctx-1', name: 'work', createdAt: 1, updatedAt: 1, deletedAt: null, syncedAt: null
+    })
     await local.preferences.put({ key: 'notes_sort_by', value: 'title' }, 'notes_sort_by')
     await local.preferences.put({ key: 'v6_custom_marker', value: 'local' }, 'v6_custom_marker')
 
@@ -151,11 +157,15 @@ describe('account-scoped databases', () => {
       contexts: 2,
       notes: 1,
       documents: 1,
+      spaces: 1,
+      spaceLabels: 1,
       preferences: 1
     })
     expect(await db.contexts.count()).toBe(2)
     expect(await db.notes.count()).toBe(1)
     expect(await db.documents.count()).toBe(1)
+    expect(await db.spaces.count()).toBe(1)
+    expect(await db.space_labels.count()).toBe(1)
     expect(await db.preferences.get('notes_sort_by')).toEqual({
       key: 'notes_sort_by',
       value: 'title'
