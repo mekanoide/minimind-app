@@ -74,7 +74,7 @@ async function seedMemberSpace(): Promise<SeededSpace> {
   fake.tables.set(
     'spaces',
     new Map([
-      ['space-1', { id: SPACE_ID, dek_epoch: 1, encrypted_metadata: sealed }]
+      ['space-1', { id: SPACE_ID, dek_epoch: 1, encrypted_metadata: sealed, sharing_enabled: true }]
     ])
   )
 
@@ -146,6 +146,33 @@ describe('bootstrapSharedSpaces', () => {
       message
     )
     expect(new TextDecoder().decode(plaintext)).toBe('shared')
+  })
+
+  it('materialises a published personal Space without marking it shared', async () => {
+    const { ctx, fake } = await seedMemberSpace()
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: (await fake.from('spaces').eq('id', SPACE_ID).maybeSingle()).data
+              ?.encrypted_metadata,
+            sharing_enabled: false
+          }
+        ]
+      ])
+    )
+
+    const result = await bootstrapSharedSpaces(ctx)
+
+    expect(result.materialized).toBe(1)
+    expect(await db.spaces.get(SPACE_ID)).toBeTruthy()
+    // The local share record restores the DEK; the Space is not shared.
+    expect(await loadSpaceShare(db, SPACE_ID)).toBeTruthy()
+    expect(await db.preferences.get(`space_role:${SPACE_ID}`)).toBeUndefined()
   })
 
   it('updates in place on the next start instead of duplicating the Space', async () => {

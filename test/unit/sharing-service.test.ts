@@ -423,7 +423,9 @@ describe('own memberships and Space metadata', () => {
     expect(await getSpaceMetadataRecord(fake, 'space-1')).toEqual({
       id: 'space-1',
       encryptedMetadata: 'sealed',
-      dekEpoch: 3
+      dekEpoch: 3,
+      // A backend without the column is treated as shared.
+      sharingEnabled: true
     })
     await expect(getSpaceMetadataRecord(fake, 'space-2')).rejects.toThrow(
       'space_not_found'

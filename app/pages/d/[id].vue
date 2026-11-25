@@ -56,11 +56,12 @@ const doc = ref<ProjectedDocument>()
 const isInitialLoad = ref<boolean>(true)
 
 /**
- * A Document of a shared Space edits a Yjs document: catch up from the
+ * A Document of a published Space edits a Yjs document: catch up from the
  * encrypted log on open, append every local change, and let the editor render
- * the merged body. Only Documents that still have a v5 rollback row can be
- * published by the v5 bridge; a Document created after the cutover edits
- * locally until the v6 sync takes over.
+ * the merged body. Personal Spaces are published too (ticket 08 phase 1), so
+ * every Space with a share record edits through the v6 log; a Space that is not
+ * published yet (locked device, publication pending) edits locally and the
+ * next sync pass pushes it.
  */
 const { contextFor } = useSpaceContentSync()
 const supabase = useSupabaseClient()

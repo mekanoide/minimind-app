@@ -16,16 +16,13 @@ import type { CrdtPayload } from './document-crdt'
 import type { Doc } from 'yjs'
 
 /**
- * Content of a shared Space (ticket 08, step 3: "synced migration, one Space at
- * a time").
+ * Content of a published Space (ticket 08, phases 2–3).
  *
- * The v5 tables stay the local source of truth — the pages are not on Documents
- * yet — so this service projects each row into the v6 server model: the
- * non-body fields seal into `documents.encrypted_metadata`, the content seals
- * into one `document_updates` row per save, and remote changes are applied back
- * into the v5 tables. When the views move to Documents the bridge disappears;
- * the server rows, the epoch AAD and the per-device sequence already match the
- * CRDT end state.
+ * Documents are the local source of truth. The Space DEK seals the non-body
+ * fields into `documents.encrypted_metadata`, the content seals into
+ * `document_updates` rows, and remote changes are applied straight into
+ * `documents`. Personal Spaces use the same channel since ticket 08 phase 1
+ * published them; the v5 tables are a frozen rollback copy until phase 5.
  *
  * Conflict rule until the CRDT lands: last writer wins per document, compared
  * on the wall-clock timestamp of the local row and the newest remote update.

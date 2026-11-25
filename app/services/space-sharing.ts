@@ -13,6 +13,7 @@ import {
   createInvitation,
   createSpace,
   deleteSpace,
+  enableSpaceSharing,
   ensureSharingIdentity,
   getSpaceEpoch,
   listApprovedJoinRequests,
@@ -259,8 +260,15 @@ async function recoverSpaceShare(
  * gone (new device, cleared preferences) must recover it instead of publishing
  * a second Space. The local Space id is the remote id, so `create_space` would
  * collide anyway.
+ *
+ * Two callers: the synced migration publishes every personal Space with
+ * `markShared: false` (no role marker, `sharing_enabled` stays false), and the
+ * sharing dialog uses `markShared: true` so the Space becomes a shared one.
  */
-export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
+export async function ensureSpacePublished(
+  ctx: SpaceSharingContext,
+  options: { markShared: boolean }
+): Promise<{
   share: SpaceShareRecord
   identity: SharingIdentity
   ownMembership: OwnMembership | null
@@ -276,7 +284,12 @@ export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
     ) ?? null
 
   if (ownMembership) {
-    await saveSpaceRole(ctx.database, ctx.space.id, ownMembership.role)
+    if (options.markShared) {
+      await saveSpaceRole(ctx.database, ctx.space.id, ownMembership.role)
+      if (ownMembership.role === 'owner') {
+        await enableSpaceSharing(ctx.client, ctx.space.id)
+      }
+    }
     const existing = await loadSpaceShare(ctx.database, ctx.space.id)
     if (existing) return { share: existing, identity, ownMembership }
 
@@ -308,7 +321,10 @@ export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
   } catch (error) {
     const recovered = await recoverSpaceShare(ctx, identity)
     if (recovered) {
-      await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+      if (options.markShared) {
+        await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+        await enableSpaceSharing(ctx.client, ctx.space.id)
+      }
       return { share: recovered, identity, ownMembership: null }
     }
     throw error
@@ -322,8 +338,20 @@ export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
     await wrapSpaceDek(dek, ctx.wrappingKey)
   )
   await saveSpaceShare(ctx.database, share)
-  await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+  if (options.markShared) {
+    await saveSpaceRole(ctx.database, ctx.space.id, 'owner')
+    await enableSpaceSharing(ctx.client, ctx.space.id)
+  }
   return { share, identity, ownMembership: null }
+}
+
+/** Publishes the Space for sharing: role marker plus `sharing_enabled`. */
+export async function ensureSpaceShared(ctx: SpaceSharingContext): Promise<{
+  share: SpaceShareRecord
+  identity: SharingIdentity
+  ownMembership: OwnMembership | null
+}> {
+  return ensureSpacePublished(ctx, { markShared: true })
 }
 
 function memberView(

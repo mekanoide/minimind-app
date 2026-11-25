@@ -2,6 +2,8 @@ import { purgeAllObsoleteItems } from '../services/dbMaintenance'
 import { activateAccountDatabase, carryOverLocalChanges } from '../services/db'
 import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import type { SharingSupabaseClient } from '../services/sharing'
+import { recoverV5SyncedContent } from '../services/v5-sync-recovery'
+import { useEncryption } from '../composables/useEncryption'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useAppStore } from '../stores/app'
 import { useSpacesStore } from '../stores/spaces'
@@ -61,6 +63,36 @@ export default defineNuxtPlugin({
 
     /* Clean up the database */
     await purgeAllObsoleteItems()
+
+    /*
+     * Recover the v5 rows only the server holds before the Spaces are
+     * materialised: a row created on another device since the last sync is not
+     * in this device's IndexedDB, and the local upgrade cannot see it.
+     *
+     * Phase 5 removes this pass together with the v5 tables.
+     */
+    if (userId) {
+      const encryption = useEncryption()
+      if (encryption.hasEncryptionKey()) {
+        try {
+          const recovered = await recoverV5SyncedContent({
+            client: supabase as unknown as SharingSupabaseClient,
+            database: useDatabase().db,
+            decrypt: async (sealed) =>
+              (await encryption.decryptPayloadWithFallback(sealed)).decrypted
+          })
+          if (recovered.ran) {
+            console.info('[migration] Recovered v5 rows', recovered)
+          }
+        } catch (cause) {
+          // The marker is not written on failure: retry on the next launch.
+          console.warn(
+            '[migration] Could not recover the v5 server rows:',
+            cause
+          )
+        }
+      }
+    }
 
     /*
      * Materialise the shared Spaces before the navigation reads them: a new

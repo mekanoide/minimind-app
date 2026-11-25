@@ -19,6 +19,7 @@ import {
   SPACE_ROLE_PREFIX,
   SPACE_SHARE_PREFIX,
   clearSpaceReadOnly,
+  clearSpaceRole,
   clearSpaceShare,
   loadSpaceShare,
   markSpaceReadOnly,
@@ -112,6 +113,8 @@ async function writeLocalSpace(
     alias: string
     dek: CryptoKey
     epoch: number
+    /** False for a personal Space published for the migration. */
+    shared: boolean
   }
 ): Promise<{ space: Space; created: boolean }> {
   const [existing, existingShare, spaces] = await Promise.all([
@@ -151,7 +154,13 @@ async function writeLocalSpace(
     updatedAt: now
   })
 
-  await saveSpaceRole(ctx.database, input.spaceId, input.role)
+  if (input.shared) {
+    await saveSpaceRole(ctx.database, input.spaceId, input.role)
+  } else {
+    // A personal Space published for the migration has no sharing marker: the
+    // navigation must not label it as shared or block moving content into it.
+    await clearSpaceRole(ctx.database, input.spaceId)
+  }
   await clearSpaceReadOnly(ctx.database, input.spaceId)
 
   return { space, created: existing === undefined }
@@ -225,7 +234,8 @@ export async function bootstrapSharedSpaces(
         role: membership.role,
         alias: membership.alias,
         dek,
-        epoch: record.dekEpoch
+        epoch: record.dekEpoch,
+        shared: record.sharingEnabled
       })
       if (created) materialized++
       else updated++
@@ -275,7 +285,8 @@ export async function adoptJoinedSpace(
     role: 'member',
     alias: input.alias,
     dek: input.dek,
-    epoch: record.dekEpoch
+    epoch: record.dekEpoch,
+    shared: true
   })
 
   return {

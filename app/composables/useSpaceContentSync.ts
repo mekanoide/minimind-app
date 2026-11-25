@@ -14,6 +14,10 @@ import {
 import type { SharingSupabaseClient } from '../services/sharing'
 import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import { loadSpaceShare } from '../services/space-sharing'
+import {
+  publishedSpaceIds,
+  publishLocalSpaces
+} from '../services/space-publication'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
 import { useSpacesStore } from '../stores/spaces'
@@ -33,13 +37,15 @@ type SpaceSyncOutcome =
   | { kind: 'not_shared' }
 
 /**
- * Keeps the content of shared Spaces in step.
+ * Keeps the content of published Spaces in step.
  *
- * Pull/push passes run when the shell starts, when a note changes locally (any
- * page, any action), when the Space changes or connectivity returns, and when
- * Realtime reports a document change. Each pass is per Space: the same Space
- * DEK seals the metadata and the body, so a Space the account does not share
- * never gets a network call.
+ * Every personal Space is published on the first pass (ticket 08 phase 1), so
+ * this composable is the account's content channel, not only the sharing one:
+ * pull/push passes run when the shell starts, when a Document, label or Space
+ * changes locally, when the Space changes or connectivity returns, and when
+ * Realtime reports a document change. Each pass is per Space: the Space DEK
+ * seals the metadata and the body, and a Space that could not be published is
+ * skipped until the next pass.
  */
 export function useSpaceContentSync() {
   const supabase = useSupabaseClient()
@@ -66,16 +72,11 @@ export function useSpaceContentSync() {
     }, 800)
   }
 
-  /** Every Space this device shares, whether owned or joined. */
-  async function sharedSpaceIds(): Promise<string[]> {
-    const rows = await database.preferences.toArray()
-    const ids = new Set<string>()
-    for (const row of rows) {
-      if (row.key.startsWith('space_role:')) {
-        ids.add(row.key.slice('space_role:'.length))
-      }
-    }
-    return [...ids]
+  /** Every active Space of this database, published or not. */
+  async function activeSpaceIds(): Promise<string[]> {
+    return (await database.spaces.toArray())
+      .filter((space) => space.deletedAt === null)
+      .map((space) => space.id)
   }
 
   async function syncSpace(
@@ -175,30 +176,57 @@ export function useSpaceContentSync() {
     }
   }
 
-  /** One pass over every shared Space. Safe to call concurrently. */
+  /** One pass over every published Space, publishing new personal ones first. */
   async function syncAll(): Promise<void> {
     if (isSyncing || !import.meta.client) return
-    const spaceIds = await sharedSpaceIds()
-    if (spaceIds.length === 0) {
+    const active = await activeSpaceIds()
+    if (active.length === 0) {
       status.clear()
       return
     }
     if (!navigator.onLine) {
-      status.setOffline(spaceIds)
+      status.setOffline(active)
       return
     }
     const userId = supabaseUserId(user.value)
     if (!userId) return
     const wrappingKey = await loadPassphraseKey()
     if (!wrappingKey) {
-      for (const spaceId of spaceIds) {
+      for (const spaceId of active) {
         status.setError(spaceId, 'sharing.errors.locked')
       }
       return
     }
 
     isSyncing = true
+    let trackedSpaceIds = active
     try {
+      // Phase 1: every personal Space gets a server row before its content is
+      // pushed. A failure is reported and retried on the next pass; it never
+      // blocks the Spaces that are already published.
+      const publication = await publishLocalSpaces({
+        client,
+        database,
+        userId,
+        wrappingKey
+      })
+      if (publication.published > 0) {
+        console.info('[migration] Published', publication.published, 'Space(s)')
+      }
+      if (publication.failed.length > 0) {
+        console.warn(
+          '[migration] Spaces pending publication:',
+          publication.failed
+        )
+      }
+
+      const spaceIds = await publishedSpaceIds(database)
+      if (spaceIds.length === 0) {
+        status.clear()
+        return
+      }
+      trackedSpaceIds = spaceIds
+
       const identity = await unlockSharingIdentity(
         client,
         userId,
@@ -242,7 +270,7 @@ export function useSpaceContentSync() {
         }
       }
     } catch (cause) {
-      for (const spaceId of spaceIds) {
+      for (const spaceId of trackedSpaceIds) {
         status.setError(spaceId, 'sharing.errors.failed')
       }
       console.warn('[sharing] Could not sync Space content:', cause)
@@ -253,7 +281,7 @@ export function useSpaceContentSync() {
 
   /** Losing the connection is known now, not at the next pass. */
   const handleOffline = (): void => {
-    void sharedSpaceIds().then((ids) => status.setOffline(ids))
+    void activeSpaceIds().then((ids) => status.setOffline(ids))
   }
 
   function start(): void {
@@ -264,10 +292,9 @@ export function useSpaceContentSync() {
     // Any local write to Space-synced content (create, edit, delete, favourite)
     // is a push candidate; the markers decide whether the server has it.
     contentWatches = [
-      dbLiveQuery(() => database.notes.toArray()),
-      dbLiveQuery(() => database.tasks.toArray()),
-      dbLiveQuery(() => database.lists.toArray()),
-      dbLiveQuery(() => database.entries.toArray())
+      dbLiveQuery(() => database.documents.toArray()),
+      dbLiveQuery(() => database.space_labels.toArray()),
+      dbLiveQuery(() => database.spaces.toArray())
     ].map((observable) =>
       observable.subscribe({ next: scheduleSync, error: () => {} })
     )

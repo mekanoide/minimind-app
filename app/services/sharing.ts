@@ -128,6 +128,8 @@ export type SpaceMetadataRecord = {
   id: string
   encryptedMetadata: string
   dekEpoch: number
+  /** False for a Space published for v6 migration but not shared with anyone. */
+  sharingEnabled: boolean
 }
 
 export type JoinRequestRow = {
@@ -488,16 +490,37 @@ export async function getSpaceMetadataRecord(
   const data = unwrap(
     await client
       .from('spaces')
-      .select('id, encrypted_metadata, dek_epoch')
+      .select('id, encrypted_metadata, dek_epoch, sharing_enabled')
       .eq('id', spaceId)
       .maybeSingle()
-  ) as { id: string; encrypted_metadata: string; dek_epoch: number } | null
+  ) as {
+    id: string
+    encrypted_metadata: string
+    dek_epoch: number
+    sharing_enabled?: boolean
+  } | null
   if (!data) throw new SharingError('space_not_found')
   return {
     id: data.id,
     encryptedMetadata: data.encrypted_metadata,
-    dekEpoch: data.dek_epoch
+    dekEpoch: data.dek_epoch,
+    // A backend without the column (before the 2026-11-25 migration) is
+    // treated as shared: that is what every existing Space is.
+    sharingEnabled: data.sharing_enabled !== false
   }
+}
+
+/**
+ * Marks a Space as shared with other people. Publication for v6 migration
+ * leaves it false; opening the sharing dialog or creating a link calls this.
+ */
+export async function enableSpaceSharing(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<void> {
+  unwrap(
+    await client.rpc('enable_space_sharing', { p_space_id: spaceId })
+  )
 }
 
 /** Loads the per-Space keyring: epoch -> DEK, for old and current writes. */
