@@ -12,7 +12,12 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 
-const title = computed(() => props.document.title || t('untitled'))
+/**
+ * The title is optional. The card hides the heading when the document has no
+ * title; the accessible name still needs something to announce.
+ */
+const title = computed(() => props.document.title)
+const label = computed(() => title.value || t('untitled'))
 const preview = computed(() => renderMarkdownPreview(props.document.body))
 const sourceIcon = computed(() => {
   switch (props.document.sourceTable) {
@@ -43,14 +48,15 @@ function handleKeydown(event: KeyboardEvent): void {
     :selected="false"
     role="button"
     tabindex="0"
-    :aria-label="title"
+    :aria-label="label"
     @click="open"
     @keydown="handleKeydown"
   >
-    <h3 class="font-bold">{{ title }}</h3>
+    <h3 v-if="title" class="font-bold">{{ title }}</h3>
     <div
       v-if="preview"
-      class="markdown-preview text-sm line-clamp-3 mt-2"
+      class="markdown-preview text-sm line-clamp-3"
+      :class="{ 'mt-2': title }"
       v-html="preview"
     />
     <LabelList v-if="document.labels.length > 0" :labels="document.labels" class="mt-2" />
