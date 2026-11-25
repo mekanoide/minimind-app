@@ -2,6 +2,7 @@ import { useNotesStore } from '../stores/notes'
 import { useComposerDraftStore } from '../stores/composerDraft'
 
 export type ComposerPayload = {
+  /** Empty when the user did not name the capture; the title is optional. */
   title: string
   content: string
   labels: string[]
@@ -21,7 +22,7 @@ export function useNoteDraftComposer() {
   /** Persists a draft and reports the failure itself (read-only Space). */
   async function createNoteFromDraft(payload: ComposerPayload) {
     const note = await notesStore.createNote({
-      title: payload.title || t('notes.new'),
+      title: payload.title,
       content: payload.content,
       labels: payload.labels
     })
@@ -50,14 +51,13 @@ export function useNoteDraftComposer() {
   async function persist(payload: ComposerPayload): Promise<void> {
     if (!hasContent(payload)) return
 
-    /* The composer keeps the title empty for a quick capture; sending `''` on
-       update would strip the placeholder title off a note the user never
-       named. */
+    /* The title is optional: a capture without one stays untitled instead of
+       acquiring a placeholder the user never wrote. */
     const noteId = draftStore.noteId
     if (noteId) {
       await notesStore.updateNote({
         id: noteId,
-        title: payload.title || t('notes.new'),
+        title: payload.title,
         content: payload.content,
         labels: payload.labels
       })
