@@ -1,16 +1,13 @@
 import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
+import type { Document } from '../../types/v6'
+import { backfillDocuments } from './document-projection'
 import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
   populateV6
 } from '../utils/v6-upgrade'
-import {
-  ensureDocumentsMirror,
-  installDocumentProjectionHooks,
-  rebuildDocuments
-} from './document-projection'
 
 /** The anonymous tier: local-only content, never deleted by account actions. */
 export const LOCAL_DATABASE_NAME = 'minimind'
@@ -123,10 +120,9 @@ function configureDatabase(name: string): MinimindDB {
     .upgrade(migrateV5ToV6)
   database.on('populate', populateV6)
 
-  // Tickets 08 phase 0: keep the local Document mirror in step with the v5
-  // tables while the v5 pages are still the write path.
-  installDocumentProjectionHooks(database)
-
+  // Documents are the write path after the local-only cutover, so the v5 tables
+  // no longer project into them: a legacy-page write must not overwrite an edit
+  // made through the Documents store.
   return database
 }
 
@@ -238,7 +234,7 @@ export async function activateAccountDatabase(userId: string): Promise<void> {
   }
 
   await openWithRetry(database)
-  await ensureDocumentsMirror(database)
+  await backfillDocuments(database)
   activeDatabase = database
   activeUserId = userId
   notifyActiveDatabaseChange()
@@ -294,6 +290,7 @@ export type AbsorptionSummary = {
   tasks: number
   lists: number
   entries: number
+  documents: number
   preferences: number
   absorbedAt: number
 }
@@ -322,6 +319,7 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
     tasks: 0,
     lists: 0,
     entries: 0,
+    documents: 0,
     preferences: 0,
     absorbedAt: Date.now()
   }
@@ -353,9 +351,13 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
     absorptionKey(userId)
   )
 
-  // The copy is a migration event: rebuild rather than rely on the per-row
-  // hooks of a bulk write.
-  await rebuildDocuments(activeDatabase)
+  // Documents are the write path: the v5 tables alone would leave the account
+  // without the content created after the cutover.
+  const documents = await localDatabase.documents.toArray()
+  if (documents.length > 0) {
+    await activeDatabase.documents.bulkPut(documents)
+  }
+  summary.documents = documents.length
 
   return summary
 }
@@ -369,6 +371,7 @@ export type CarryOverSummary = {
   tasks: number
   lists: number
   entries: number
+  documents: number
 }
 
 /**
@@ -410,7 +413,8 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
     notes: 0,
     tasks: 0,
     lists: 0,
-    entries: 0
+    entries: 0,
+    documents: 0
   }
 
   const inSharedSpace = (row: unknown): boolean => {
@@ -464,9 +468,19 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
     markerKey
   )
 
-  // Carry-over is a migration event: rebuild the Documents from the rows that
-  // just moved, including any row the per-row hooks did not see.
-  await rebuildDocuments(activeDatabase)
+  // Documents are the write path; a shared Space's content is the server's,
+  // so only the Documents behind the carried v5 rows travel with them.
+  const carriedIds = (['notes', 'tasks', 'lists', 'entries'] as const).flatMap(
+    (table) => [...(queuedIds.get(table) ?? [])]
+  )
+  const documents = (await localDatabase.documents.bulkGet(carriedIds)).filter(
+    (document): document is Document =>
+      document !== undefined && !sharedSpaceIds.has(document.spaceId)
+  )
+  if (documents.length > 0) {
+    await activeDatabase.documents.bulkPut(documents)
+  }
+  summary.documents = documents.length
 
   return summary
 }
@@ -513,11 +527,12 @@ try {
   throw error
 }
 
-// Repair the one-shot Documents snapshot left by earlier upgrades and set the
-// mirror marker. A failure here must not block the app: the v5 pages still
-// work, and the next activation retries.
+// Fill the Documents a pre-cutover build never projected. Add-only: an edit
+// made through the Documents store must survive, and a failure here must not
+// block the app.
 try {
-  await ensureDocumentsMirror(localDatabase)
+  await backfillDocuments(localDatabase)
 } catch (error) {
-  console.warn('[minimind] Failed to rebuild the local Documents mirror', error)
+  console.warn('[minimind] Failed to backfill the local Documents', error)
 }
+

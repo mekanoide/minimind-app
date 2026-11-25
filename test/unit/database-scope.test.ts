@@ -137,6 +137,9 @@ describe('account-scoped databases', () => {
     await local.notes.bulkPut([
       { id: 'note-1', contextId: 'ctx-1', title: 'Hello', content: 'Body', preview: 'Body', favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null }
     ] as never)
+    await local.documents.put({
+      id: 'document-1', spaceId: 'ctx-1', title: 'Captured', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null
+    })
     await local.preferences.put({ key: 'notes_sort_by', value: 'title' }, 'notes_sort_by')
     await local.preferences.put({ key: 'v6_custom_marker', value: 'local' }, 'v6_custom_marker')
 
@@ -147,10 +150,12 @@ describe('account-scoped databases', () => {
     expect(summary).toMatchObject({
       contexts: 2,
       notes: 1,
+      documents: 1,
       preferences: 1
     })
     expect(await db.contexts.count()).toBe(2)
     expect(await db.notes.count()).toBe(1)
+    expect(await db.documents.count()).toBe(1)
     expect(await db.preferences.get('notes_sort_by')).toEqual({
       key: 'notes_sort_by',
       value: 'title'
@@ -160,6 +165,7 @@ describe('account-scoped databases', () => {
     // Non-destructive: the anonymous copy is still there for a later logout.
     expect(await countLocal('contexts')).toBe(2)
     expect(await countLocal('notes')).toBe(1)
+    expect(await getLocalDatabase().documents.count()).toBe(1)
 
     // Idempotent: a second sign-up on the same device does not duplicate.
     expect(await absorbLocalContentIntoAccount()).toBeNull()
@@ -190,6 +196,13 @@ describe('account-scoped databases', () => {
       deletedAt: null,
       syncedAt: null
     } as never)
+    await local.documents.put({
+      id: 'note-local', spaceId: 'ctx-local', title: '', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
+    })
+    await local.preferences.put({ key: 'space_role:ctx-shared', value: 'member' }, 'space_role:ctx-shared')
+    await local.documents.put({
+      id: 'document-shared', spaceId: 'ctx-shared', title: '', body: 'Server copy', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
+    })
     await local.changes.add({
       id: crypto.randomUUID(),
       table: 'notes',
@@ -200,9 +213,11 @@ describe('account-scoped databases', () => {
     await activateAccountDatabase(trackAccount('user-carry'))
     const summary = await carryOverLocalChanges()
 
-    expect(summary).toMatchObject({ contexts: 1, notes: 1 })
+    expect(summary).toMatchObject({ contexts: 1, notes: 1, documents: 1 })
     expect(await db.contexts.count()).toBe(1)
     expect(await db.notes.count()).toBe(1)
+    expect(await db.documents.get('note-local')).toBeDefined()
+    expect(await db.documents.get('document-shared')).toBeUndefined()
 
     // The local tier stays the recovery copy.
     expect(await countLocal('contexts')).toBe(1)

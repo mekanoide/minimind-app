@@ -8,23 +8,20 @@ definePageMeta({
 const { t } = useI18n()
 const contextsStore = useContextsStore()
 const searchStore = useSearchStore()
-const { documents } = useDocumentFeed()
+const documentsStore = useDocumentsStore()
+const { documents } = storeToRefs(documentsStore)
 const {
   handleSave: handleComposerSave,
   handleClose: handleComposerClose,
   handleExpand: handleExpandNote
-} = useNoteDraftComposer()
-
-const selected = ref<ProjectedDocument | null>(null)
-const isViewerOpen = ref(false)
+} = useDocumentDraftComposer()
 
 const filteredDocuments = computed(() => {
   const query = searchStore.searchTerm.trim().toLowerCase()
   if (!query) return documents.value
   return documents.value.filter(
     (document) =>
-      document.title.toLowerCase().includes(query) ||
-      document.body.toLowerCase().includes(query)
+      document.title.toLowerCase().includes(query) || document.body.toLowerCase().includes(query)
   )
 })
 
@@ -37,20 +34,7 @@ watch(
 )
 
 async function openDocument(document: ProjectedDocument): Promise<void> {
-  switch (document.sourceTable ?? 'notes') {
-    case 'tasks':
-      await navigateTo(`/tasks/${document.id}`)
-      return
-    case 'lists':
-      await navigateTo(`/lists/${document.id}`)
-      return
-    case 'entries':
-      selected.value = document
-      isViewerOpen.value = true
-      return
-    default:
-      await navigateTo(`/notes/${document.id}`)
-  }
+  await navigateTo(`/d/${document.id}`)
 }
 </script>
 
@@ -80,10 +64,5 @@ async function openDocument(document: ProjectedDocument): Promise<void> {
       />
     </CardContainer>
     <EmptyNotice v-else :title="$t('dashboard.empty')" />
-
-    <DocumentViewerDialog
-      v-model="isViewerOpen"
-      :document="selected"
-    />
   </NuxtLayout>
 </template>

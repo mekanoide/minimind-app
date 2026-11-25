@@ -2,11 +2,14 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { MinimindDB } from '../../types/database'
+import type { Document } from '../../types/v6'
 import {
+  backfillDocuments,
   DOCUMENTS_MIRROR_VERSION,
   ensureDocumentsMirror,
   installDocumentProjectionHooks,
-  rebuildDocuments
+  rebuildDocuments,
+  toDocument
 } from '../../app/services/document-projection'
 import { V6_SCHEMA, V6_SCHEMA_VERSION } from '../../app/utils/v6-upgrade'
 import { V5_SCHEMA, V5_SCHEMA_VERSION } from '../fixtures/v5-database'
@@ -174,7 +177,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     })
   })
 
-  it('rebuilds every v5 row and removes orphan Documents only in local Spaces', async () => {
+  it('rebuilds every v5 row, drops projected orphans and keeps captured Documents', async () => {
     const database = await createProjectionDatabase()
     await seedContext(database)
     await database.notes.add(note)
@@ -187,9 +190,11 @@ describe('documents projection (ticket 08, phase 0)', () => {
       deletedAt: null,
       syncedAt: null
     })
+    // A Document whose v5 row was hard-deleted: still a projection, so it goes.
     await database.documents.put({
       id: 'orphan-local',
       spaceId: context.id,
+      sourceTable: 'notes',
       title: '',
       body: '',
       status: null,
@@ -200,6 +205,23 @@ describe('documents projection (ticket 08, phase 0)', () => {
       labels: [],
       createdAt: 1,
       updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    } as Document & { sourceTable: string })
+    // Created after the cutover: no v5 row and no sourceTable, so it stays.
+    await database.documents.put({
+      id: 'captured-local',
+      spaceId: context.id,
+      title: 'Comprar pan',
+      body: 'Comprar pan',
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
+      favourite: false,
+      labels: [],
+      createdAt: 2,
+      updatedAt: 2,
       deletedAt: null,
       syncedAt: null
     })
@@ -226,6 +248,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     expect(await database.documents.get(note.id)).toBeDefined()
     expect(await database.documents.get('entry-1')).toBeDefined()
     expect(await database.documents.get('orphan-local')).toBeUndefined()
+    expect(await database.documents.get('captured-local')).toBeDefined()
     expect(await database.documents.get('server-only')).toBeDefined()
   })
 
@@ -237,5 +260,51 @@ describe('documents projection (ticket 08, phase 0)', () => {
     })
 
     expect(await ensureDocumentsMirror(database)).toBe(0)
+  })
+
+  it('backfills only the missing Documents and never overwrites an edited one', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+    await database.notes.add(note)
+    await database.entries.add({
+      id: 'entry-1',
+      contextId: context.id,
+      content: 'Journal body',
+      createdAt: 3,
+      updatedAt: 3,
+      deletedAt: null,
+      syncedAt: null
+    })
+    await waitForDocument(database, 'entry-1', (document) => document !== undefined)
+
+    // Simulate a build that never projected, then edit one Document through
+    // the Documents store.
+    await database.documents.clear()
+    await database.documents.put({
+      ...toDocument('notes', note),
+      sourceTable: 'notes',
+      body: 'Edited through the store'
+    } as Document & { sourceTable: 'notes' })
+
+    expect(await backfillDocuments(database)).toBe(1)
+    expect((await database.documents.get(note.id))?.body).toBe(
+      'Edited through the store'
+    )
+    expect(await database.documents.get('entry-1')).toBeDefined()
+  })
+
+  it('skips the backfill once its marker is current', async () => {
+    const database = await createProjectionDatabase()
+    await seedContext(database)
+    await database.notes.add(note)
+    await waitForDocument(database, note.id, (document) => document !== undefined)
+    await database.documents.clear()
+    await database.preferences.put({
+      key: 'v6_documents_backfill_version',
+      value: String(DOCUMENTS_MIRROR_VERSION)
+    })
+
+    expect(await backfillDocuments(database)).toBe(0)
+    expect(await database.documents.count()).toBe(0)
   })
 })

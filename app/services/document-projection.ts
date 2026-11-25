@@ -23,14 +23,15 @@ export type ProjectedTable = (typeof PROJECTED_TABLES)[number]
 
 /**
  * A Document plus the v5 table it was projected from. `sourceTable` is local
- * only: it lets the temporary dashboard open the right editor and is dropped
- * when Documents become authoritative.
+ * only: it lets the app recognise a Document that still has a v5 rollback row.
+ * Documents created after the cutover carry no `sourceTable`.
  */
-export type ProjectedDocument = Document & { sourceTable: ProjectedTable }
+export type ProjectedDocument = Document & { sourceTable?: ProjectedTable }
 
 /** Forces a rebuild when the transform changes. */
 export const DOCUMENTS_MIRROR_VERSION = 2
 const MIRROR_VERSION_KEY = 'v6_documents_mirror_version'
+const BACKFILL_VERSION_KEY = 'v6_documents_backfill_version'
 
 /** Maps one v5 row to its Document. Pure: no I/O. */
 export function toDocument(table: ProjectedTable, row: Note | Task | List | JournalEntry): Document {
@@ -103,10 +104,17 @@ export async function rebuildDocuments(database: MinimindDB): Promise<number> {
       )
       if (localSpaceIds.size > 0) {
         const projectedIds = new Set(documents.map((document) => document.id))
-        const orphans = (await database.documents.toArray())
+        /* Only projected Documents can be orphans: a Document with no
+           `sourceTable` was created after the cutover and has no v5 row to
+           compare against. Deleting it here would erase user content. */
+        const orphans = (
+          (await database.documents.toArray()) as ProjectedDocument[]
+        )
           .filter(
             (document) =>
-              localSpaceIds.has(document.spaceId) && !projectedIds.has(document.id)
+              document.sourceTable !== undefined &&
+              localSpaceIds.has(document.spaceId) &&
+              !projectedIds.has(document.id)
           )
           .map((document) => document.id)
         if (orphans.length > 0) {
@@ -132,6 +140,43 @@ export async function ensureDocumentsMirror(database: MinimindDB): Promise<numbe
   const marker = await database.preferences.get(MIRROR_VERSION_KEY)
   if (marker?.value === String(DOCUMENTS_MIRROR_VERSION)) return 0
   return rebuildDocuments(database)
+}
+
+/**
+ * Fills the Documents a pre-cutover build never projected.
+ *
+ * Add-only: an existing Document may carry edits made through the Documents
+ * store, so a v5 row must never overwrite it, and nothing is deleted. The
+ * marker skips the scan once it ran; bumping `DOCUMENTS_MIRROR_VERSION` forces
+ * one more pass for the rows a transform change would have missed.
+ */
+export async function backfillDocuments(database: MinimindDB): Promise<number> {
+  const marker = await database.preferences.get(BACKFILL_VERSION_KEY)
+  if (marker?.value === String(DOCUMENTS_MIRROR_VERSION)) return 0
+
+  const projected: ProjectedDocument[] = []
+  for (const table of PROJECTED_TABLES) {
+    const rows = await database
+      .table<Note | Task | List | JournalEntry, string>(table)
+      .toArray()
+    for (const row of rows) {
+      projected.push({ ...toDocument(table, row), sourceTable: table })
+    }
+  }
+
+  const existing = await database.documents.bulkGet(
+    projected.map((document) => document.id)
+  )
+  const missing = projected.filter((_, index) => existing[index] === undefined)
+  if (missing.length > 0) {
+    await database.documents.bulkPut(missing)
+  }
+
+  await database.preferences.put({
+    key: BACKFILL_VERSION_KEY,
+    value: String(DOCUMENTS_MIRROR_VERSION)
+  })
+  return missing.length
 }
 
 type HookTransaction = { on: (event: 'complete', listener: () => void) => void }
@@ -163,6 +208,10 @@ function deleteSafely(database: MinimindDB, id: string): void {
  * Installs Dexie hooks so every v5 create/update/delete reaches the Document
  * mirror. Bulk writes fire the hooks per row. Projection runs after the write
  * transaction commits, so the row it reads is the committed one.
+ *
+ * Not installed after the local-only cutover: Documents are the write path, so
+ * a legacy-page write must not overwrite them. The function stays for the
+ * rollback tooling and its tests.
  */
 export function installDocumentProjectionHooks(database: MinimindDB): void {
   for (const table of PROJECTED_TABLES) {
