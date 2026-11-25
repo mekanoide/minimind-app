@@ -98,6 +98,52 @@ describe('publish and local record', () => {
     })
     expect(share.wrappedDek.length).toBeGreaterThan(10)
     expect(await loadSpaceShare(db, SPACE.id)).toEqual(share)
+    // Publishing for sharing flips the server flag in the same pass.
+    expect(
+      fake.rpcCalls.some((entry) => entry.fn === 'enable_space_sharing')
+    ).toBe(true)
+  })
+
+  it('enables sharing on a Space already published as personal', async () => {
+    const fake = new FakeSharingSupabase()
+    const ctx = await context(fake)
+    // The migration published this Space without a role marker.
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          'm-owner',
+          {
+            id: 'm-owner',
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            role: 'owner',
+            alias: 'blue fox'
+          }
+        ]
+      ])
+    )
+    await saveSpaceShare(db, {
+      spaceId: SPACE.id,
+      remoteId: SPACE.id,
+      alias: 'blue fox',
+      dekEpoch: 1,
+      wrappedDek: 'wrapped',
+      invitationId: null,
+      invitationToken: null,
+      createdAt: 1,
+      updatedAt: 1
+    })
+
+    await ensureSpaceShared(ctx)
+
+    expect(await db.preferences.get(`space_role:${SPACE.id}`)).toEqual({
+      key: `space_role:${SPACE.id}`,
+      value: 'owner'
+    })
+    expect(
+      fake.rpcCalls.filter((entry) => entry.fn === 'enable_space_sharing')
+    ).toHaveLength(1)
   })
 
   it('reuses the local record instead of publishing again', async () => {
