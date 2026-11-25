@@ -30,8 +30,11 @@ async function openPendingInvitation() {
   await navigateTo('/join')
 }
 
-const contexts = computed({
-  get: () => [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+const orderedSpaces = computed({
+  get: () =>
+    [...spacesStore.spaces].toSorted(
+      (a, b) => (a.position ?? 0) - (b.position ?? 0)
+    ),
   set: (value) => spacesStore.updateSpaceOrder(value as Space[])
 })
 
@@ -44,7 +47,7 @@ function handleAddNewSpace() {
 <template>
   <section class="space-y-4">
     <VueDraggable
-      v-model="contexts"
+      v-model="orderedSpaces"
       :animation="200"
       :delay="200"
       ghost-class="ghost"
@@ -52,9 +55,9 @@ function handleAddNewSpace() {
       class="space-y-2"
     >
       <SpaceItem
-        v-for="context in contexts"
-        :key="context.id"
-        :context="context"
+        v-for="space in orderedSpaces"
+        :key="space.id"
+        :space="space"
         @select="emit('select')"
       />
     </VueDraggable>
