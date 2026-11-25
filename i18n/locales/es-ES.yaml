@@ -2,6 +2,8 @@ dashboard:
   title: Todo el contenido
   add_placeholder: Añade algo
   empty: Aún no hay contenido
+  favourites: Favoritos
+  others: El resto
 
 untitled: Sin título
 

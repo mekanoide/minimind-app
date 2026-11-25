@@ -42,6 +42,14 @@ const filteredDocuments = computed(() => {
   )
 })
 
+/** v5 parity: favourites get their own block above the rest. */
+const filteredFavourites = computed(() =>
+  filteredDocuments.value.filter((document) => document.favourite)
+)
+const filteredRegular = computed(() =>
+  filteredDocuments.value.filter((document) => !document.favourite)
+)
+
 watch(
   () => filteredDocuments.value.length,
   (matches) => {
@@ -190,17 +198,39 @@ async function handleCardAction(
       @delete="deleteDocuments([...selection])"
     />
 
-    <CardContainer v-if="filteredDocuments.length > 0">
-      <DocumentCard
-        v-for="document in filteredDocuments"
-        :key="document.id"
-        :document="document"
-        :selected="selection.includes(document.id)"
-        @open="openDocument"
-        @select="startSelection"
-        @action="handleCardAction"
-      />
-    </CardContainer>
+    <div v-if="filteredDocuments.length > 0" class="space-y-8">
+      <section v-if="filteredFavourites.length > 0" class="space-y-3">
+        <h2 class="font-bold text-dimmed">{{ $t('dashboard.favourites') }}</h2>
+        <CardContainer>
+          <DocumentCard
+            v-for="document in filteredFavourites"
+            :key="document.id"
+            :document="document"
+            :selected="selection.includes(document.id)"
+            @open="openDocument"
+            @select="startSelection"
+            @action="handleCardAction"
+          />
+        </CardContainer>
+      </section>
+
+      <section v-if="filteredRegular.length > 0" class="space-y-3">
+        <h2 v-if="filteredFavourites.length > 0" class="font-bold text-dimmed">
+          {{ $t('dashboard.others') }}
+        </h2>
+        <CardContainer>
+          <DocumentCard
+            v-for="document in filteredRegular"
+            :key="document.id"
+            :document="document"
+            :selected="selection.includes(document.id)"
+            @open="openDocument"
+            @select="startSelection"
+            @action="handleCardAction"
+          />
+        </CardContainer>
+      </section>
+    </div>
     <EmptyNotice
       v-else
       :title="isFilteringContent ? $t('search_no_results') : $t('dashboard.empty')"

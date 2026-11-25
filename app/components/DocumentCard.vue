@@ -122,6 +122,12 @@ function handleKeydown(event: KeyboardEvent): void {
       <div v-if="preview" class="text-toned markdown-preview line-clamp-6" v-html="preview" />
       <LabelList v-if="document.labels.length > 0" :labels="document.labels" />
       <footer class="flex items-center gap-2 text-sm text-dimmed">
+        <UIcon
+          v-if="document.favourite"
+          name="i-mingcute-star-fill"
+          class="text-primary"
+          aria-hidden="true"
+        />
         <NuxtTime
           :locale="locale"
           :datetime="document.updatedAt"

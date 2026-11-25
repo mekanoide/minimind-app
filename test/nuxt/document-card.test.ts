@@ -32,7 +32,13 @@ function makeDocument(
 function mountCard(document: ProjectedDocument) {
   return mountSuspended(DocumentCard, {
     props: { document },
-    global: { stubs: { NuxtTime: true, LabelList: true } }
+    global: {
+      stubs: {
+        NuxtTime: true,
+        LabelList: true,
+        UIcon: { props: ['name'], template: '<i :data-icon="name" />' }
+      }
+    }
   })
 }
 
@@ -61,5 +67,19 @@ describe('DocumentCard', () => {
     )
 
     wrapper.unmount()
+  })
+
+  it('marks a favourite Document with a star', async () => {
+    const favourite = await mountCard(makeDocument({ favourite: true }))
+    expect(favourite.find('[data-icon="i-mingcute-star-fill"]').exists()).toBe(
+      true
+    )
+    favourite.unmount()
+
+    const regular = await mountCard(makeDocument({ favourite: false }))
+    expect(regular.find('[data-icon="i-mingcute-star-fill"]').exists()).toBe(
+      false
+    )
+    regular.unmount()
   })
 })
