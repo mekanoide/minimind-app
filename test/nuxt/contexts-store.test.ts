@@ -13,7 +13,8 @@ vi.mock('dexie', async () => {
 const { dbOps, mockDb } = vi.hoisted(() => {
   const table = () => ({
     where: vi.fn(() => ({
-      equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) }))
+      equals: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) })),
+      anyOf: vi.fn(() => ({ modify: vi.fn().mockResolvedValue(0) }))
     }))
   })
   const mockDb = {
@@ -118,15 +119,15 @@ describe('useContextsStore', () => {
     it('stores the pending move and opens the switcher', () => {
       const store = useContextsStore()
 
-      store.openContextSwitcherForMove('notes', ['note-1', 'note-2'])
+      store.openContextSwitcherForMove(['note-1', 'note-2'])
 
       expect(store.isSwitchingContexts).toBe(true)
-      expect(store.pendingMove).toEqual({ type: 'notes', ids: ['note-1', 'note-2'] })
+      expect(store.pendingMove).toEqual({ ids: ['note-1', 'note-2'] })
     })
 
     it('clears the pending move and closes the switcher', () => {
       const store = useContextsStore()
-      store.openContextSwitcherForMove('tasks', ['task-1'])
+      store.openContextSwitcherForMove(['task-1'])
 
       store.clearPendingMove()
 
@@ -228,13 +229,11 @@ describe('useContextsStore', () => {
       await store.setCurrentContext(makeContext({ id: 'space-shared' }))
 
       await expect(
-        store.moveContentToContext(
-          'notes',
-          ['note-1'],
+        store.moveDocumentsToContext(
+          ['doc-1'],
           makeContext({ id: 'space-personal' })
         )
       ).rejects.toBeInstanceOf(SharedSpaceMoveError)
-      expect(store.lastMove).toBeNull()
     })
   })
 })

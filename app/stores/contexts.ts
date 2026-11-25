@@ -23,17 +23,11 @@ export const useContextsStore = defineStore('contexts', () => {
   const dbOps = useDatabase()
   const database = dbOps.db
 
-  type ContentType = 'notes' | 'tasks' | 'lists'
-
   const contexts = ref<Context[]>([])
   const currentContext = ref<Context>()
   const isInitialized = ref<boolean>(false)
   const isSwitchingContexts = ref<boolean>(false)
-  // Last move that reached the stores. A page with a selection menu watches it
-  // to drop the selection once the move has run, not when the dialog closes
-  // (which also happens on cancel).
-  const lastMove = ref<{ type: ContentType; ids: string[] } | null>(null)
-  const pendingMove = ref<{ type: ContentType; ids: string[] } | null>(null)
+  const pendingMove = ref<{ ids: string[] } | null>(null)
 
   // The v5 `contexts` table still carries sync; the v6 `spaces` table is the
   // local source of truth for the navigation. Bridge v5 rows into Spaces, then
@@ -130,36 +124,27 @@ export const useContextsStore = defineStore('contexts', () => {
     isSwitchingContexts.value = true
   }
 
-  function openContextSwitcherForMove(type: ContentType, ids: string[]) {
-    pendingMove.value = { type, ids }
+  function openContextSwitcherForMove(ids: string[]) {
+    pendingMove.value = { ids }
     isSwitchingContexts.value = true
   }
 
-  async function moveContentToContext(
-    type: ContentType,
+  /**
+   * Moves Documents to another personal Space. Documents are the single content
+   * entity, so there is no per-type move any more.
+   */
+  async function moveDocumentsToContext(
     ids: string[],
     targetContext: Context
   ) {
     if (!canMoveContentToSpace(targetContext.id)) throw new SharedSpaceMoveError()
+    if (ids.length === 0) return
 
-    const notesStore = useNotesStore()
-    const tasksStore = useTasksStore()
-    const listsStore = useListsStore()
-
-    const moveActions: Record<
-      ContentType,
-      (ids: string[], contextId: string) => Promise<void>
-    > = {
-      notes: (ids, contextId) =>
-        notesStore.moveNotesToAnotherContext(ids, contextId),
-      tasks: (ids, contextId) =>
-        tasksStore.moveTasksToAnotherContext(ids, contextId),
-      lists: (ids, contextId) =>
-        listsStore.moveListsToAnotherContext(ids, contextId)
-    }
-
-    await moveActions[type](ids, targetContext.id)
-    lastMove.value = { type, ids: [...ids] }
+    const now = Date.now()
+    await database.documents
+      .where('id')
+      .anyOf(ids)
+      .modify({ spaceId: targetContext.id, updatedAt: now })
   }
 
   function clearPendingMove() {
@@ -486,7 +471,6 @@ export const useContextsStore = defineStore('contexts', () => {
     availableColors,
     isInitialized,
     isSwitchingContexts,
-    lastMove,
     pendingMove,
     spaceRoles,
     readOnlySpaceIds,
@@ -500,7 +484,7 @@ export const useContextsStore = defineStore('contexts', () => {
     initializeContexts,
     openContextSwitcher,
     openContextSwitcherForMove,
-    moveContentToContext,
+    moveDocumentsToContext,
     clearPendingMove,
     checkIfTheresContexts,
     addNewContext,

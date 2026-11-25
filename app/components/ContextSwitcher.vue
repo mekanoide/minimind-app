@@ -53,7 +53,7 @@ async function handleSelectContext(context: Context) {
   }
 
   try {
-    await contextsStore.moveContentToContext(pending.type, pending.ids, context)
+    await contextsStore.moveDocumentsToContext(pending.ids, context)
     toast.add({
       title: t('moved_successfully'),
       icon: 'i-mingcute-check-line'
