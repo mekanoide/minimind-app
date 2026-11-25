@@ -504,8 +504,9 @@ export async function getSpaceMetadataRecord(
     id: data.id,
     encryptedMetadata: data.encrypted_metadata,
     dekEpoch: data.dek_epoch,
-    // A backend without the column (before the 2026-11-25 migration) is
-    // treated as shared: that is what every existing Space is.
+    // The column ships with the 2026-11-25 migration; `!== false` keeps older
+    // fixtures and any transient null reading as shared, which is what every
+    // pre-migration Space is.
     sharingEnabled: data.sharing_enabled !== false
   }
 }
