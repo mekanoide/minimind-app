@@ -83,6 +83,14 @@ html {
   scroll-behavior: initial;
 }
 
+body {
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  text-align: start;
+  text-wrap: pretty;
+  font-size-adjust: from-font;
+}
+
 :is(.tiptap) {
   .is-editor-empty:first-child::before {
     content: attr(data-placeholder);
@@ -222,11 +230,12 @@ html {
    * widening the column.
    */
   .tiptap-mathematics-render {
+    @apply text-lg;
     cursor: pointer;
   }
 
   .tiptap-mathematics-render--editable:hover {
-    @apply rounded-md bg-primary/10;
+    @apply rounded-md bg-primary/20;
   }
 
   .tiptap-mathematics-render[data-type='block-math'] {

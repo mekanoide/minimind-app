@@ -41,9 +41,9 @@ export default defineNuxtConfig({
       meta: [
         {
           name: 'viewport',
-          content:
-            'width=device-width, initial-scale=1, interactive-widget=resizes-content'
+          content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content'
         },
+        { name: 'text-scale', content: 'scale' },
         { name: 'robots', content: 'robots.txt' },
         { name: 'humans', content: 'humans.txt' },
         { property: 'og:site_name', content: 'Minimind' },

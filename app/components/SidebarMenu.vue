@@ -17,8 +17,8 @@ const handleSignout = () => {
          the account row below stays reachable however many labels exist. -->
     <div class="flex-1 min-h-0 overflow-y-auto">
       <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
-      <USeparator v-if="isDesktop" class="mb-4" />
-      <GeneralNavigation />
+      <!--       <USeparator v-if="isDesktop" class="mb-4" />
+      <GeneralNavigation /> -->
       <USeparator v-if="isDesktop" class="my-4" />
       <SidebarLabels />
     </div>

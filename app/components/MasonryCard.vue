@@ -20,7 +20,7 @@ onMounted(() => {
     :style="`grid-row-end: span ${Math.ceil(cardHeight / 24)}`"
     :class="{ 'border-primary': selected }"
   >
-    <div class="overflow-hidden">
+    <div class="overflow-hidden space-y-2">
       <slot />
     </div>
   </div>

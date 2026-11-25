@@ -52,16 +52,10 @@ function handleKeydown(event: KeyboardEvent): void {
     @click="open"
     @keydown="handleKeydown"
   >
-    <h3 v-if="title" class="font-bold">{{ title }}</h3>
-    <div
-      v-if="preview"
-      class="markdown-preview text-sm line-clamp-3"
-      :class="{ 'mt-2': title }"
-      v-html="preview"
-    />
-    <LabelList v-if="document.labels.length > 0" :labels="document.labels" class="mt-2" />
-    <footer class="mt-2 flex items-center gap-2 text-xs text-neutral-500">
-      <UIcon :name="sourceIcon" size="16" aria-hidden="true" />
+    <h3 v-if="title" class="font-bold text-xl">{{ title }}</h3>
+    <div v-if="preview" class="text-toned markdown-preview line-clamp-6" v-html="preview" />
+    <LabelList v-if="document.labels.length > 0" :labels="document.labels" />
+    <footer class="flex items-center gap-2 text-sm text-dimmed">
       <NuxtTime
         :locale="locale"
         :datetime="document.updatedAt"
