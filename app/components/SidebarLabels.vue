@@ -1,13 +1,13 @@
 <script lang="ts" setup>
-import type { Label } from '../../types/content'
+import type { Label } from '../../types/v6'
 
 /**
  * Quick label filters in the sidebar.
  *
- * A label is not a destination here: clicking one applies a filter to the view
- * being shown, through the same store state the page toolbar uses. The list is
- * collapsed, ordered by creation (a stable definition of "recent") and capped
- * in height, so it can never push the account row out of reach.
+ * A label is not a destination here: clicking one applies a filter to the
+ * dashboard, and only one label filters at a time. The list is ordered by how
+ * many Documents carry the label (most used first, alphabetical on ties) and
+ * capped in height, so it can never push the account row out of reach.
  */
 const props = withDefaults(
   defineProps<{
@@ -19,34 +19,60 @@ const props = withDefaults(
 
 const { t } = useI18n()
 const labelsStore = useLabelsStore()
+const documentsStore = useDocumentsStore()
 const isExpanded = ref(false)
 
+/** How many Documents of the Active Space carry each label. */
+const usage = computed<Record<string, number>>(() => {
+  const counts: Record<string, number> = {}
+  for (const document of documentsStore.documents) {
+    for (const id of document.labels) {
+      counts[id] = (counts[id] ?? 0) + 1
+    }
+  }
+  return counts
+})
+
+/**
+ * Most used first. The order never reacts to the selection, and the name
+ * breaks ties so two labels with the same count keep a stable place.
+ */
 const sortedLabels = computed<Label[]>(() =>
-  [...labelsStore.labels].sort((a, b) => b.createdAt - a.createdAt)
+  [...labelsStore.labels].sort((a, b) => {
+    const used = (usage.value[b.id] ?? 0) - (usage.value[a.id] ?? 0)
+    if (used !== 0) return used
+    return a.name.localeCompare(b.name)
+  })
 )
 
 const isFiltering = computed(() => labelsStore.isFiltering)
 
 const hiddenCount = computed(() => Math.max(sortedLabels.value.length - props.limit, 0))
 
-/** Collapsed: the most recent few. Expanded: all of them, inside a scroll box. */
+/**
+ * Collapsed: the most used few. Filtering or expanded: every label, without
+ * moving the selected one, so the active filter stays reachable.
+ */
 const visibleLabels = computed<Label[]>(() => {
-  if (isExpanded.value) return sortedLabels.value
-  if (isFiltering.value) {
-    // Keep every selected label in sight so the active filter is always visible.
-    const selected = sortedLabels.value.filter((label) =>
-      labelsStore.selectedLabelIds.includes(label.id)
-    )
-    const rest = sortedLabels.value.filter(
-      (label) => !labelsStore.selectedLabelIds.includes(label.id)
-    )
-    return [...selected, ...rest].slice(0, Math.max(props.limit, selected.length))
-  }
+  if (isExpanded.value || isFiltering.value) return sortedLabels.value
   return sortedLabels.value.slice(0, props.limit)
 })
 
 function isSelected(id: string): boolean {
-  return labelsStore.selectedLabelIds.includes(id)
+  return labelsStore.selectedLabelIds[0] === id
+}
+
+/** One label at a time: clicking the active one clears the filter. */
+function selectLabel(id: string): void {
+  if (isSelected(id)) {
+    labelsStore.clearLabelFilter()
+    return
+  }
+  labelsStore.setLabelFilter([id])
+}
+
+function usageOf(id: string): number {
+  return usage.value[id] ?? 0
 }
 </script>
 
@@ -61,11 +87,6 @@ function isSelected(id: string): boolean {
       >
         <UIcon name="i-mingcute-tag-line" size="24" />
         <span>{{ t('labels') }}</span>
-        <UIcon
-          :name="isExpanded ? 'i-mingcute-up-line' : 'i-mingcute-down-line'"
-          size="16"
-          class="ml-auto opacity-60"
-        />
       </button>
       <UButton
         v-if="isFiltering"
@@ -84,21 +105,18 @@ function isSelected(id: string): boolean {
         v-for="label in visibleLabels"
         :key="label.id"
         type="button"
-        class="flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-left transition-all duration-200 hover:bg-elevated/40"
+        class="flex items-center gap-2 rounded-xl px-3 py-1.5 text-left transition-all duration-200 hover:bg-elevated/10"
         :class="isSelected(label.id) ? 'bg-elevated font-bold text-primary' : ''"
         :aria-pressed="isSelected(label.id)"
-        @click="labelsStore.toggleLabelFilter(label.id)"
+        @click="selectLabel(label.id)"
       >
-        <UIcon
-          :name="isSelected(label.id) ? 'i-mingcute-check-line' : 'i-mingcute-tag-line'"
-          size="16"
-          class="shrink-0 opacity-60"
-        />
+        <span class="text-muted">#</span>
         <span class="truncate">{{ label.name }}</span>
+        <span class="text-muted ms-auto">({{ usageOf(label.id) }})</span>
       </button>
 
       <button
-        v-if="!isExpanded && hiddenCount > 0"
+        v-if="!isExpanded && !isFiltering && hiddenCount > 0"
         type="button"
         class="rounded-xl px-3 py-1.5 text-sm text-left opacity-60 hover:bg-elevated/40"
         @click="isExpanded = true"
