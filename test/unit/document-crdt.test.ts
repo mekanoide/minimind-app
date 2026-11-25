@@ -394,6 +394,6 @@ describe('appendCrdtUpdate', () => {
     const fake = new FakeSharingSupabase()
     const dek = await generateSpaceDek()
 
-    expect(await pushDocumentById(ctx(fake, dek), 'notes', 'missing')).toBe(false)
+    expect(await pushDocumentById(ctx(fake, dek), 'missing')).toBe(false)
   })
 })

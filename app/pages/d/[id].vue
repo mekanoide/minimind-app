@@ -110,20 +110,14 @@ function scheduleCrdtPush(): void {
 /** Merges the queued Yjs updates into one log entry, then bounds the log. */
 async function flushCrdtUpdates(): Promise<void> {
   const current = doc.value
-  const table = current?.sourceTable
-  if (!crdtContext || !current || !table || pendingUpdates.length === 0) return
+  if (!crdtContext || !current || pendingUpdates.length === 0) return
   const context = crdtContext
   const spaceId = current.spaceId
   const documentId = current.id
   const merged = Y.mergeUpdates(pendingUpdates)
   pendingUpdates = []
   try {
-    const seq = await appendCrdtUpdate(
-      context,
-      documentId,
-      encodeUpdate(merged),
-      table
-    )
+    const seq = await appendCrdtUpdate(context, documentId, encodeUpdate(merged))
     if (seq === null) {
       // No key for the current epoch: this device cannot publish or read.
       spaceSync.markUnreadable(spaceId)

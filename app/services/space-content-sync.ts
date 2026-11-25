@@ -1,10 +1,9 @@
-import type { JournalEntry, List, ListItem, Note, Task } from '../../types/content'
-import type { MinimindDB, TableKey } from '../../types/database'
+import type { Document } from '../../types/v6'
+import type { MinimindDB } from '../../types/database'
 import { appendDocumentUpdates, getSpaceEpoch, loadSpaceKeyring } from './sharing'
 import type { SharingSupabaseClient } from './sharing'
 import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypto'
-import { notePreview } from '../utils/notes'
-import { SHARED_CONTENT_TABLES } from '../utils/syncScope'
+import { escapeMarkdown } from '../utils/migration'
 import {
   applyCrdtPayload,
   getOpenDocument,
@@ -32,18 +31,23 @@ import type { Doc } from 'yjs'
  * on the wall-clock timestamp of the local row and the newest remote update.
  */
 
-/** Sealed, non-body fields of a Document, plus the table it belongs to. */
+/**
+ * Sealed, non-body fields of a Document. The `kind`/`completed`/`dueDate`
+ * fields are read for documents published by the v5 bridge; new writes use the
+ * Document fields only.
+ */
 export type DocumentMetadataPayload = {
-  /** Which v5 table the document came from; absent means a note. */
-  kind?: 'note' | 'task' | 'list' | 'entry'
   title?: string
   favourite?: boolean
   labels?: string[]
-  /** Task fields. */
-  completed?: boolean
+  status?: string | null
+  due?: number | null
   priority?: string | null
-  dueDate?: number | null
   position?: number | null
+  /** Legacy v5 payloads. */
+  kind?: 'note' | 'task' | 'list' | 'entry'
+  completed?: boolean
+  dueDate?: number | null
   createdAt: number
   updatedAt: number
 }
@@ -51,8 +55,17 @@ export type DocumentMetadataPayload = {
 /** Sealed content of a Document: the body until the CRDT merges it. */
 export type DocumentBodyPayload = {
   content?: string
+  /** Legacy v5 list payload. */
+  items?: LegacyListItem[]
   description?: string
-  items?: ListItem[]
+}
+
+type LegacyListItem = {
+  title: string
+  description?: string
+  checked?: boolean
+  position: number
+  url?: string
 }
 
 export type SpaceContentContext = {
@@ -83,24 +96,6 @@ export type CatchUpReport = {
   maxSeq: number
   /** Sequence the current snapshot covers (0 without a snapshot). */
   snapshotSeq: number
-}
-
-type ContentRow = Note | Task | List | JournalEntry
-
-type ContentSpec = {
-  kind: NonNullable<DocumentMetadataPayload['kind']>
-  metadata: (row: ContentRow) => DocumentMetadataPayload
-  body: (row: ContentRow) => DocumentBodyPayload
-  apply: (input: {
-    id: string
-    contextId: string
-    createdAt: number
-    updatedAt: number
-    deletedAt: number | null
-    syncedAt: number | null
-    metadata: DocumentMetadataPayload
-    body: DocumentBodyPayload
-  }) => ContentRow
 }
 
 const DOC_SYNC_PREFIX = 'doc_sync:'
@@ -136,15 +131,13 @@ function stringArray(value: unknown): string[] {
     : []
 }
 
-function listItems(value: unknown): ListItem[] {
+function legacyListItems(value: unknown): LegacyListItem[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return []
     const item = entry as Record<string, unknown>
-    if (typeof item.id !== 'string') return []
     return [
       {
-        id: item.id,
         title: text(item.title),
         ...(typeof item.description === 'string'
           ? { description: item.description }
@@ -157,134 +150,87 @@ function listItems(value: unknown): ListItem[] {
   })
 }
 
-function priority(value: unknown): Task['priority'] {
+function priority(value: unknown): Document['priority'] {
   return value === 'low' || value === 'medium' || value === 'high' ? value : null
 }
 
+function statusOf(
+  metadata: DocumentMetadataPayload
+): Document['status'] {
+  if (metadata.status === 'todo' || metadata.status === 'doing' || metadata.status === 'done') {
+    return metadata.status
+  }
+  if (metadata.completed === true) return 'done'
+  if (metadata.completed === false) return 'todo'
+  return null
+}
+
+/** Rebuilds a checklist from a v5 list payload. */
+function legacyListBody(items: LegacyListItem[]): string {
+  return [...items]
+    .sort((a, b) => a.position - b.position)
+    .map((item) => {
+      const lines = [`- ${item.checked ? '[x]' : '[ ]'} ${escapeMarkdown(item.title)}`]
+      if (item.description) lines.push(`  ${escapeMarkdown(item.description)}`)
+      if (item.url) lines.push(`  ${escapeMarkdown(item.url)}`)
+      return lines.join('\n')
+    })
+    .join('\n')
+}
+
 // ---------------------------------------------------------------------------
-// Per-table payloads
+// The Document payload
 // ---------------------------------------------------------------------------
 
-const SPECS: Record<'note' | 'task' | 'list' | 'entry', ContentSpec> = {
-  note: {
-    kind: 'note',
-    metadata: (row) => {
-      const note = row as Note
-      return {
-        kind: 'note',
-        title: note.title,
-        favourite: note.favourite,
-        labels: note.labels ?? [],
-        createdAt: note.createdAt,
-        updatedAt: note.updatedAt
-      }
-    },
-    body: (row) => ({ content: (row as Note).content }),
-    apply: ({ metadata, body, ...base }) => ({
-      ...base,
-      title: text(metadata.title),
-      content: text(body.content),
-      preview: notePreview(text(body.content)),
-      favourite: bool(metadata.favourite),
-      labels: stringArray(metadata.labels)
-    })
-  },
-  task: {
-    kind: 'task',
-    metadata: (row) => {
-      const task = row as Task
-      return {
-        kind: 'task',
-        title: task.title,
-        completed: task.completed,
-        priority: task.priority ?? null,
-        dueDate: task.dueDate ?? null,
-        position: task.position,
-        labels: task.labels ?? [],
-        createdAt: task.createdAt,
-        updatedAt: task.updatedAt
-      }
-    },
-    body: (row) => ({ description: (row as Task).description }),
-    apply: ({ metadata, body, ...base }) => ({
-      ...base,
-      title: text(metadata.title),
-      description: text(body.description),
-      completed: bool(metadata.completed),
-      priority: priority(metadata.priority),
-      dueDate: numberOrNull(metadata.dueDate),
-      position: numberOrNull(metadata.position) ?? 0,
-      labels: stringArray(metadata.labels)
-    })
-  },
-  list: {
-    kind: 'list',
-    metadata: (row) => {
-      const list = row as List
-      return {
-        kind: 'list',
-        title: list.title,
-        favourite: list.favourite,
-        labels: list.labels ?? [],
-        createdAt: list.createdAt,
-        updatedAt: list.updatedAt
-      }
-    },
-    body: (row) => {
-      const list = row as List
-      return { items: list.items, content: list.preview }
-    },
-    apply: ({ metadata, body, ...base }) => {
-      const items = listItems(body.items)
-      return {
-        ...base,
-        title: text(metadata.title),
-        items,
-        preview: text(body.content),
-        favourite: bool(metadata.favourite),
-        labels: stringArray(metadata.labels)
-      }
-    }
-  },
-  entry: {
-    kind: 'entry',
-    metadata: (row) => ({
-      kind: 'entry',
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt
-    }),
-    body: (row) => ({ content: (row as JournalEntry).content }),
-    apply: ({ body, ...base }) => ({ ...base, content: text(body.content) })
+function metadataOf(document: Document): DocumentMetadataPayload {
+  return {
+    title: document.title,
+    favourite: document.favourite,
+    labels: document.labels,
+    status: document.status,
+    due: document.due,
+    priority: document.priority,
+    position: document.position,
+    createdAt: document.createdAt,
+    updatedAt: document.updatedAt
   }
 }
 
-/** Which table a remote document belongs to; old documents are notes. */
-function specFor(metadata: DocumentMetadataPayload): ContentSpec {
-  return SPECS[metadata.kind ?? 'note'] ?? SPECS.note
+function bodyOf(document: Document): DocumentBodyPayload {
+  return { content: document.body }
 }
 
-function tableFor(kind: NonNullable<DocumentMetadataPayload['kind']>): TableKey {
-  const table = {
-    note: 'notes',
-    task: 'tasks',
-    list: 'lists',
-    entry: 'entries'
-  } as const
-  return table[kind]
-}
+function documentFromRemote(input: {
+  id: string
+  spaceId: string
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+  syncedAt: number | null
+  metadata: DocumentMetadataPayload
+  body: DocumentBodyPayload
+}): Document {
+  const items = legacyListItems(input.body.items)
+  const body =
+    text(input.body.content) ||
+    text(input.body.description) ||
+    legacyListBody(items)
 
-function specForTable(table: TableKey): ContentSpec | null {
-  switch (table) {
-    case 'notes':
-      return SPECS.note
-    case 'tasks':
-      return SPECS.task
-    case 'lists':
-      return SPECS.list
-    case 'entries':
-      return SPECS.entry
-    default:
-      return null
+  return {
+    id: input.id,
+    spaceId: input.spaceId,
+    title: text(input.metadata.title),
+    body,
+    status: statusOf(input.metadata),
+    due: numberOrNull(input.metadata.due ?? input.metadata.dueDate),
+    priority: priority(input.metadata.priority),
+    position: numberOrNull(input.metadata.position),
+    favourite: bool(input.metadata.favourite),
+    labels: stringArray(input.metadata.labels),
+    createdAt: input.createdAt,
+    updatedAt: input.updatedAt,
+    deletedAt: input.deletedAt,
+    syncedAt: input.syncedAt
   }
 }
 
@@ -345,79 +291,70 @@ export function msToIso(value: number): string {
   return new Date(value).toISOString()
 }
 
-/** Local rows of the Space, including the softly deleted ones: a delete spreads. */
-async function spaceRows(
+/** Documents of the Space, tombstones included: a delete has to spread. */
+async function spaceDocuments(
   database: MinimindDB,
-  table: TableKey,
   spaceId: string
-): Promise<ContentRow[]> {
-  return (database[table] as unknown as {
-    where: (index: string) => {
-      equals: (value: string) => { toArray: () => Promise<ContentRow[]> }
-    }
-  })
-    .where('contextId')
-    .equals(spaceId)
-    .toArray()
+): Promise<Document[]> {
+  return database.documents.where('spaceId').equals(spaceId).toArray()
 }
 
 /**
- * True when this device has a change the server has not seen: a new row, an
- * edit, a delete or a restore.
+ * True when this device has a change the server has not seen: a new Document,
+ * an edit, a delete or a restore.
  */
 async function isPending(
   database: MinimindDB,
-  row: ContentRow
+  document: Document
 ): Promise<boolean> {
-  const marker = await loadMarker(database, row.id)
-  return marker === null || row.updatedAt > marker.pushedAt
+  const marker = await loadMarker(database, document.id)
+  return marker === null || document.updatedAt > marker.pushedAt
 }
 
 /**
- * Publishes one row: the metadata document (always) and the body projection
- * (unless the row is deleted), then records what the server now has.
+ * Publishes one Document: the metadata row (always) and the body projection
+ * (unless the Document is deleted), then records what the server now has.
  */
 async function pushDocumentRow(
   ctx: SpaceContentContext,
-  spec: ContentSpec,
-  row: ContentRow,
+  document: Document,
   dek: CryptoKey,
   deviceId: string
 ): Promise<void> {
   const metadata = await sealDocumentContent(
     dek,
-    spec.metadata(row),
-    row.id,
+    metadataOf(document),
+    document.id,
     ctx.epoch
   )
   const write = await ctx.client.from('documents').upsert(
     {
-      id: row.id,
+      id: document.id,
       space_id: ctx.spaceId,
       encrypted_metadata: metadata,
       dek_epoch: ctx.epoch,
-      created_at: msToIso(row.createdAt),
-      updated_at: msToIso(row.updatedAt),
-      deleted_at: row.deletedAt === null ? null : msToIso(row.deletedAt)
+      created_at: msToIso(document.createdAt),
+      updated_at: msToIso(document.updatedAt),
+      deleted_at: document.deletedAt === null ? null : msToIso(document.deletedAt)
     },
     { onConflict: 'id' }
   )
   if (write.error) throw new Error(write.error.message ?? 'document_upsert')
 
-  // A deleted row needs no body: the row's deleted_at is the signal.
-  if (row.deletedAt === null) {
+  // A deleted Document needs no body: the row's deleted_at is the signal.
+  if (document.deletedAt === null) {
     const body = await sealDocumentContent(
       dek,
-      spec.body(row),
-      row.id,
+      bodyOf(document),
+      document.id,
       ctx.epoch
     )
     await appendDocumentUpdates(ctx.client, {
-      documentId: row.id,
+      documentId: document.id,
       updates: [
         {
           client_id: deviceId,
-          client_seq: await nextClientSeq(ctx.database, row.id),
+          client_seq: await nextClientSeq(ctx.database, document.id),
           dek_epoch: ctx.epoch,
           encrypted_update: body
         }
@@ -425,29 +362,27 @@ async function pushDocumentRow(
     })
   }
 
-  await saveMarker(ctx.database, row.id, {
-    pushedAt: row.updatedAt,
+  await saveMarker(ctx.database, document.id, {
+    pushedAt: document.updatedAt,
     epoch: ctx.epoch
   })
 }
 
-/** Publishes one row by id, whatever its pending state (used before a CRDT append). */
+/** Publishes one Document by id, whatever its pending state. */
 export async function pushDocumentById(
   ctx: SpaceContentContext,
-  table: TableKey,
   id: string
 ): Promise<boolean> {
   const dek = ctx.keyring.get(ctx.epoch)
-  const spec = specForTable(table)
-  if (!dek || !spec) return false
-  const row = (await ctx.database[table].get(id)) as ContentRow | undefined
-  if (!row) return false
-  await pushDocumentRow(ctx, spec, row, dek, await clientId(ctx.database))
+  if (!dek) return false
+  const document = await ctx.database.documents.get(id)
+  if (!document) return false
+  await pushDocumentRow(ctx, document, dek, await clientId(ctx.database))
   return true
 }
 
 /**
- * Appends one Yjs update for a document, and reports the server sequence it got
+ * Appends one Yjs update for a Document, and reports the server sequence it got
  * so the editor can compact the log behind it. The `documents` row must exist,
  * so a first edit that races the bridge's own push retries once after
  * publishing it. `null` means there is no key for the current epoch.
@@ -455,8 +390,7 @@ export async function pushDocumentById(
 export async function appendCrdtUpdate(
   ctx: SpaceContentContext,
   documentId: string,
-  payload: CrdtPayload,
-  table: TableKey = 'notes'
+  payload: CrdtPayload
 ): Promise<number | null> {
   const dek = ctx.keyring.get(ctx.epoch)
   if (!dek) return null
@@ -474,9 +408,7 @@ export async function appendCrdtUpdate(
         }
       ]
     })
-  const sequenceOf = (
-    rows: Array<{ server_seq: number }>
-  ): number => {
+  const sequenceOf = (rows: Array<{ server_seq: number }>): number => {
     const sequence = rows[0]?.server_seq
     if (typeof sequence !== 'number') {
       throw new Error('append_document_updates_empty')
@@ -489,7 +421,7 @@ export async function appendCrdtUpdate(
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : ''
     if (!message.includes('document_not_found')) throw cause
-    await pushDocumentById(ctx, table, documentId)
+    await pushDocumentById(ctx, documentId)
     return sequenceOf(await send())
   }
 }
@@ -600,8 +532,8 @@ export async function catchUpDocumentCrdt(
 }
 
 /**
- * Pushes every local row of the Space that changed since the last push: the
- * metadata row (always) and one body update (unless the row is deleted).
+ * Pushes every Document of the Space that changed since the last push: the
+ * metadata row (always) and one body update (unless it is deleted).
  */
 export async function pushSpaceContent(
   ctx: SpaceContentContext
@@ -612,16 +544,10 @@ export async function pushSpaceContent(
   const deviceId = await clientId(ctx.database)
   let pushed = 0
 
-  for (const table of SHARED_CONTENT_TABLES) {
-    const spec = specForTable(table)
-    if (!spec) continue
-
-    const rows = await spaceRows(ctx.database, table, ctx.spaceId)
-    for (const row of rows) {
-      if (!(await isPending(ctx.database, row))) continue
-      await pushDocumentRow(ctx, spec, row, dek, deviceId)
-      pushed++
-    }
+  for (const document of await spaceDocuments(ctx.database, ctx.spaceId)) {
+    if (!(await isPending(ctx.database, document))) continue
+    await pushDocumentRow(ctx, document, dek, deviceId)
+    pushed++
   }
 
   return pushed
@@ -805,15 +731,11 @@ export async function pullSpaceContent(
       continue
     }
 
-    const spec = specFor(metadata)
-    const table = tableFor(spec.kind)
-    const local = (await ctx.database[table].get(remote.id)) as
-      | ContentRow
-      | undefined
+    const local = await ctx.database.documents.get(remote.id)
     if (local && effective <= local.updatedAt) continue
 
-    // A note open in an editor gets the remote CRDT updates now: the pass is
-    // the transport until the Broadcast channel lands.
+    // A Document open in an editor gets the remote CRDT updates now: the pass
+    // is the transport until the Broadcast channel lands.
     const openDoc = getOpenDocument(remote.id)
     if (openDoc) {
       const blobs = await applyBlobsToDoc(
@@ -826,9 +748,10 @@ export async function pullSpaceContent(
       if (blobs.skipped > 0) report?.unreadable.add(remote.id)
     }
 
-    // The v5 row is a projection of the body. With the CRDT on, every save
-    // appends a Yjs update too, and those carry no Markdown: walk the log
-    // newest-first and take the first blob that is a projection.
+    // Documents are the write path. The newest projection is the Markdown the
+    // closed editor left behind; with the CRDT on, every save appends a Yjs
+    // update with no Markdown, so walk the log newest-first and take the first
+    // blob that is a projection.
     const projection = await findProjectionBlob(
       ctx.keyring,
       remote.id,
@@ -839,15 +762,15 @@ export async function pullSpaceContent(
     const body: DocumentBodyPayload = projection?.payload ?? {}
     const markerEpoch = projection?.epoch ?? remote.dek_epoch
     if (!projection && !local) {
-      // Nothing to project yet: the note is only a CRDT body, it materialises
-      // when it is opened. Do not create an empty row in its place.
+      // Nothing to project yet: the Document is only a CRDT body, it
+      // materialises when it is opened. Do not create an empty row instead.
       console.warn('[sharing] No projection yet for document', remote.id)
       continue
     }
 
-    const applied_row = spec.apply({
+    const appliedDocument = documentFromRemote({
       id: remote.id,
-      contextId: remote.space_id,
+      spaceId: remote.space_id,
       createdAt: metadata.createdAt ?? isoToMs(remote.created_at),
       updatedAt: effective,
       deletedAt: remote.deleted_at ? isoToMs(remote.deleted_at) : null,
@@ -855,9 +778,7 @@ export async function pullSpaceContent(
       metadata,
       body
     })
-    await (ctx.database[table] as unknown as {
-      put: (row: ContentRow) => Promise<unknown>
-    }).put(applied_row)
+    await ctx.database.documents.put(appliedDocument)
 
     // Record what was applied so the pulled copy is never pushed back.
     await saveMarker(ctx.database, remote.id, {
