@@ -37,22 +37,53 @@
   </head>
   <body>
     <main class="boot" role="status" aria-live="polite">
-      <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
-        <path
-          fill-rule="evenodd"
-          clip-rule="evenodd"
-          d="M0 18C0 13.5817 3.58172 10 8 10C12.4183 10 16 13.5817 16 18L21.6569 12.3431C23.1571 10.8429 25.192 10 27.3137 10H28C32.4183 10 36 13.5817 36 18L41.6569 12.3431C43.1571 10.8429 45.192 10 47.3137 10H48C52.4183 10 56 13.5817 56 18V38C56 42.4183 52.4183 46 48 46C43.5817 46 40 42.4183 40 38V23.4242C40 21.4225 37.5799 20.4201 36.1645 21.8355C36.0592 21.9408 36 22.0837 36 22.2327V34C36 38.4183 32.4183 42 28 42C23.5817 42 20 38.4183 20 34V23.4242C20 21.4225 17.5799 20.4201 16.1645 21.8355C16.0592 21.9408 16 22.0837 16 22.2327V30C16 34.4183 12.4183 38 8 38C3.58172 38 0 34.4183 0 30V18Z"
-          fill="#80808040"
-        />
+      <svg
+        class="boot-logo"
+        viewBox="0 0 56 56"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <path
+            id="boot-logo-shape"
+            pathLength="100"
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            d="M0 18C0 13.5817 3.58172 10 8 10C12.4183 10 16 13.5817 16 18L21.6569 12.3431C23.1571 10.8429 25.192 10 27.3137 10H28C32.4183 10 36 13.5817 36 18L41.6569 12.3431C43.1571 10.8429 45.192 10 47.3137 10H48C52.4183 10 56 13.5817 56 18V38C56 42.4183 52.4183 46 48 46C43.5817 46 40 42.4183 40 38V23.4242C40 21.4225 37.5799 20.4201 36.1645 21.8355C36.0592 21.9408 36 22.0837 36 22.2327V34C36 38.4183 32.4183 42 28 42C23.5817 42 20 38.4183 20 34V23.4242C20 21.4225 17.5799 20.4201 16.1645 21.8355C16.0592 21.9408 16 22.0837 16 22.2327V30C16 34.4183 12.4183 38 8 38C3.58172 38 0 34.4183 0 30V18Z"
+          />
+        </defs>
+        <use class="boot-logo-mark" href="#boot-logo-shape" />
+        <g class="boot-logo-glow">
+          <!-- Ten nested dashes, all centred on the same point of the path.
+               Stacked in this order they compose a linear opacity ramp, so the
+               light dissolves at both ends instead of cutting off. -->
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+          <use class="boot-logo-shine" href="#boot-logo-shape" />
+        </g>
       </svg>
-      <span class="spinner" aria-hidden="true"></span>
-      <p id="boot-title" class="boot-title">Preparing Minimind</p>
       <p id="boot-model" class="boot-detail" hidden>
-        Updating the content model on this device. This only happens once and your content stays here.
+        Updating the content model on this device. This only happens once and your content stays
+        here.
       </p>
     </main>
 
     <style>
+      /* Registered so the custom property can be animated smoothly and
+         inherited by every dash layer below. */
+      @property --shine-offset {
+        syntax: '<length>';
+        inherits: true;
+        initial-value: 0px;
+      }
       .boot {
         display: flex;
         flex-direction: column;
@@ -64,25 +95,110 @@
       }
       .boot-title {
         margin: 0;
-        font: 500 1rem/1.5 system-ui, sans-serif;
+        font:
+          500 1rem/1.5 system-ui,
+          sans-serif;
         color: oklch(45% 0.006 285.885);
       }
       .boot-detail {
         margin: 0;
-        font: 400 0.875rem/1.5 system-ui, sans-serif;
+        font:
+          400 0.875rem/1.5 system-ui,
+          sans-serif;
         color: oklch(55% 0.006 285.885);
       }
-      .spinner {
-        width: 1.5rem;
-        height: 1.5rem;
-        border: 0.15rem solid oklch(55% 0.006 285.885 / 30%);
-        border-top-color: oklch(45% 0.006 285.885);
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
+      .boot-logo {
+        --logo-fill: oklch(45% 0.006 285.885 / 22%);
+        --logo-shine: oklch(30% 0.01 285.885);
+        --logo-glow: oklch(30% 0.01 285.885 / 45%);
+        width: 3.5rem;
+        height: 3.5rem;
+        /* The glow stroke sits centred on the silhouette, so it must be free
+           to bleed past the 56-unit viewBox instead of being clipped. */
+        overflow: visible;
       }
-      @keyframes spin {
+      .boot-logo-mark {
+        fill: var(--logo-fill);
+      }
+      .boot-logo-glow {
+        animation: shine 4s linear infinite;
+      }
+      .boot-logo-shine {
+        fill: none;
+        stroke: var(--logo-shine);
+        stroke-width: 1;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        /* dash values are percentages of the path because of pathLength="100" */
+        stroke-dasharray: var(--shine-dash) calc(100px - var(--shine-dash));
+        stroke-dashoffset: calc(var(--shine-offset) + var(--shine-start));
+      }
+      /* Same centre, shrinking dashes: the stacked opacities build a linear
+         ramp from 0 to 1, i.e. a light that fades out at both ends. */
+      .boot-logo-glow > :nth-child(1) {
+        --shine-dash: 40px;
+        --shine-start: 0px;
+        opacity: 0.1;
+      }
+      .boot-logo-glow > :nth-child(2) {
+        --shine-dash: 36px;
+        --shine-start: -2px;
+        opacity: 0.111;
+      }
+      .boot-logo-glow > :nth-child(3) {
+        --shine-dash: 32px;
+        --shine-start: -4px;
+        opacity: 0.125;
+      }
+      .boot-logo-glow > :nth-child(4) {
+        --shine-dash: 28px;
+        --shine-start: -6px;
+        opacity: 0.143;
+      }
+      .boot-logo-glow > :nth-child(5) {
+        --shine-dash: 24px;
+        --shine-start: -8px;
+        opacity: 0.167;
+      }
+      .boot-logo-glow > :nth-child(6) {
+        --shine-dash: 20px;
+        --shine-start: -10px;
+        opacity: 0.2;
+      }
+      .boot-logo-glow > :nth-child(7) {
+        --shine-dash: 16px;
+        --shine-start: -12px;
+        opacity: 0.25;
+      }
+      .boot-logo-glow > :nth-child(8) {
+        --shine-dash: 12px;
+        --shine-start: -14px;
+        opacity: 0.333;
+      }
+      .boot-logo-glow > :nth-child(9) {
+        --shine-dash: 8px;
+        --shine-start: -16px;
+        opacity: 0.5;
+      }
+      .boot-logo-glow > :nth-child(10) {
+        --shine-dash: 4px;
+        --shine-start: -18px;
+        opacity: 1;
+      }
+      @keyframes shine {
+        from {
+          --shine-offset: 0px;
+        }
         to {
-          transform: rotate(1turn);
+          --shine-offset: -100px;
+        }
+      }
+      @keyframes glow {
+        from {
+          opacity: 35%;
+        }
+        to {
+          opacity: 100%;
         }
       }
       @media (prefers-color-scheme: dark) {
@@ -92,14 +208,22 @@
         .boot-detail {
           color: oklch(75% 0.006 285.885);
         }
-        .spinner {
-          border-color: oklch(75% 0.006 285.885 / 30%);
-          border-top-color: oklch(90% 0.006 285.885);
+        .boot-logo {
+          --logo-fill: oklch(75% 0.006 285.885 / 25%);
+          --logo-shine: oklch(90% 0.005 285.885);
+          --logo-glow: oklch(90% 0.005 285.885 / 55%);
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .spinner {
-          animation-duration: 2s;
+        .boot-logo-glow {
+          animation: glow 2.4s ease-in-out infinite alternate;
+        }
+        .boot-logo-shine:not(:first-child) {
+          display: none;
+        }
+        .boot-logo-shine:first-child {
+          stroke-dasharray: none;
+          opacity: 1;
         }
       }
     </style>
@@ -135,5 +259,4 @@
       })()
     </script>
   </body>
-
 </html>
