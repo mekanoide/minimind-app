@@ -4,7 +4,7 @@ import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import type { SharingSupabaseClient } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useAppStore } from '../stores/app'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 /* import { useLabelsStore } from '../stores/labels' */
 
 export default defineNuxtPlugin({
@@ -36,7 +36,7 @@ export default defineNuxtPlugin({
     }
 
     const appStore = useAppStore()
-    const contextsStore = useContextsStore()
+    const spacesStore = useSpacesStore()
     /* const labelsStore = useLabelsStore() */
 
     /**
@@ -86,10 +86,10 @@ export default defineNuxtPlugin({
     }
 
     /* Initialize contexts */
-    await contextsStore.initializeContexts()
+    await spacesStore.initializeSpaces()
 
     /*
-    if (!contextsStore.isInitialized) {
+    if (!spacesStore.isInitialized) {
       console.log('Initializing')
       await appStore.startOnboarding()
     } */

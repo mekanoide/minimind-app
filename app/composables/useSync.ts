@@ -2,7 +2,7 @@ import { useDebounceFn } from '@vueuse/core'
 import type { SyncableContent, TableKey } from '../../types/database'
 import type { RemoteChangePayload } from '../../types/supabase'
 import type { Context } from '../../types/content'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 import {
   activateAccountDatabase,
   db,
@@ -987,7 +987,7 @@ export function useSync() {
       await queueAllLocalItems(hasLegacyKey)
       const result = await performFullSync()
 
-      const contextsStore = useContextsStore()
+      const spacesStore = useSpacesStore()
       const existingContexts = await dbOps.getItems<Context>('contexts')
       // Only seed the default Space when the download actually succeeded: an
       // empty account DB after a failed first sync is indistinguishable from a
@@ -995,14 +995,14 @@ export function useSync() {
       // to the user's real contexts.
       if (result.success && existingContexts.length === 0) {
         const { t } = useI18n()
-        const defaultCtx = await contextsStore.addNewContext(
+        const defaultCtx = await spacesStore.addNewSpace(
           t('contexts.defaults.life')
         )
         if (defaultCtx) {
-          await contextsStore.setCurrentContext(defaultCtx)
+          await spacesStore.setCurrentSpace(defaultCtx)
         }
-      } else if (!contextsStore.currentContext && existingContexts[0]) {
-        await contextsStore.setCurrentContext(existingContexts[0])
+      } else if (!spacesStore.currentSpace && existingContexts[0]) {
+        await spacesStore.setCurrentSpace(existingContexts[0])
       }
 
       setupSyncHooks()

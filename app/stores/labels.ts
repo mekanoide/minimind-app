@@ -1,18 +1,23 @@
 import { defineStore } from 'pinia'
-import type { Label, List, Note, Task } from '../../types/content'
-import { useContextsStore } from './contexts'
+import type { Document, Label } from '../../types/v6'
+import { useSpacesStore } from './spaces'
+import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
+import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
 import { tryCatch } from '../utils/result'
 import { countLabelUsage } from '../utils/labelUsage'
 
+/**
+ * Labels of the Active Space. Reads and writes `space_labels`; the frozen v5
+ * `labels` table is only the rollback copy.
+ */
 export const useLabelsStore = defineStore('labels', () => {
-  const dbOps = useDatabase()
-  const contextsStore = useContextsStore()
+  const spacesStore = useSpacesStore()
 
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
 
-  /** labelId -> how many notes, tasks and lists reference it in this Space. */
+  /** labelId -> how many Documents reference it in this Space. */
   const labelUsage = ref<Record<string, number>>({})
 
   /**
@@ -26,7 +31,6 @@ export const useLabelsStore = defineStore('labels', () => {
     selectedLabelIds.value = [...new Set(ids)]
   }
 
-  /** Adds or removes one label from the filter. */
   function toggleLabelFilter(id: string): void {
     selectedLabelIds.value = selectedLabelIds.value.includes(id)
       ? selectedLabelIds.value.filter((existing) => existing !== id)
@@ -37,100 +41,98 @@ export const useLabelsStore = defineStore('labels', () => {
     selectedLabelIds.value = []
   }
 
-  let subscription: { unsubscribe: () => void } | null = null
+  let subscription: DbLiveQuerySubscription | null = null
+  let generation = 0
 
-  function subscribe(contextId: string) {
-    if (subscription) {
-      subscription.unsubscribe()
-    }
+  function subscribe(spaceId: string) {
+    subscription?.unsubscribe()
+    const current = ++generation
 
-    const observable = dbLiveQuery(() =>
-      dbOps.getItemsByContext<Label>('labels', contextId)
-    )
-
-    subscription = observable.subscribe((newLabels) => {
-      labels.value = newLabels
+    subscription = dbLiveQuery(async () => {
+      const rows = await db.space_labels.where('spaceId').equals(spaceId).toArray()
+      return rows
+        .filter((label) => label.deletedAt === null)
+        .sort((a, b) => a.createdAt - b.createdAt)
+    }).subscribe((rows) => {
+      if (current !== generation) return
+      labels.value = rows
+      // A label deleted on another device must not keep filtering this one.
+      const live = new Set(rows.map((label) => label.id))
+      selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
     })
   }
 
-  // Resubscribe to labels when the current context changes
   watch(
-    () => contextsStore.currentContext?.id,
-    (contextId) => {
+    () => spacesStore.currentSpace?.id,
+    (spaceId) => {
       // Label ids belong to a Space, so a filter from the previous one is
       // meaningless here.
       clearLabelFilter()
-      if (contextId !== undefined) {
-        subscribe(contextId)
+      if (spaceId !== undefined) {
+        subscribe(spaceId)
+      } else {
+        subscription?.unsubscribe()
+        subscription = null
+        labels.value = []
       }
     },
     { immediate: true }
   )
 
-  /**
-   * Loads all labels for the current context from the database
-   * @returns {Promise<void>}
-   */
   async function loadLabels(): Promise<void> {
     labels.value = []
+    const spaceId = spacesStore.currentSpace?.id
+    if (!spaceId) return
 
-    if (!contextsStore.currentContext) return
-
-    const loadedLabels = await dbOps.getItemsByContext<Label>(
-      'labels',
-      contextsStore.currentContext.id
-    )
-    labels.value = loadedLabels
-    // A label deleted on another device must not keep filtering this one.
-    const live = new Set(loadedLabels.map((label) => label.id))
+    const loaded = await db.space_labels.where('spaceId').equals(spaceId).toArray()
+    labels.value = loaded.filter((label) => label.deletedAt === null)
+    const live = new Set(labels.value.map((label) => label.id))
     selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
     isLoaded.value = true
   }
 
   /**
-   * Creates a new label or returns existing one if name matches
-   * @param {string} name - Label name
-   * @returns {Promise<Label | null>} Created or existing label, null on error
+   * Creates a new label or returns the existing one when the name matches.
    */
   async function addNewLabel(name: string): Promise<Label | null> {
     const normalizedName = name.trim().toLowerCase().slice(0, 128)
-
     if (!normalizedName) return null
 
     const existingLabel = labels.value.find(
-      (label: Label) => label.name.toLowerCase() === normalizedName
+      (label) => label.name.toLowerCase() === normalizedName
     )
-    if (existingLabel) {
-      return existingLabel
-    }
+    if (existingLabel) return existingLabel
 
-    if (!contextsStore.currentContext) return null
+    const spaceId = spacesStore.currentSpace?.id
+    if (!spaceId) return null
+    if (spacesStore.isCurrentSpaceReadOnly) return null
 
-    const newLabel: Partial<Label> = {
+    const now = Date.now()
+    const label: Label = {
+      id: crypto.randomUUID(),
+      spaceId,
       name: normalizedName,
-      contextId: contextsStore.currentContext.id
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      syncedAt: null
     }
 
-    const result = await tryCatch(() => dbOps.addItem('labels', newLabel))
+    const result = await tryCatch(() => db.space_labels.put(label))
     if (!result.ok) {
       console.error('Failed to add label:', result.error)
       return null
     }
-    return result.value as Label
+    return label
   }
 
   /**
-   * Removes a label by ID.
-   *
-   * This is a soft delete on purpose: a hard delete leaves nothing for the
-   * shared Space's label channel to publish, so the other accounts would keep
-   * the label forever. The views already filter `deletedAt` out.
-   * @param {string} id - Label ID to remove
-   * @returns {Promise<void>}
+   * Removes a label by ID. The soft delete is what the Space label channel
+   * publishes, so the other devices drop it too.
    */
   async function removeLabel(id: string): Promise<void> {
     const result = await tryCatch(() =>
-      dbOps.updateItem('labels', { id, deletedAt: Date.now() })
+      db.space_labels.update(id, { deletedAt: Date.now(), updatedAt: Date.now() })
     )
     if (!result.ok) {
       console.error('Failed to remove label:', result.error)
@@ -140,24 +142,19 @@ export const useLabelsStore = defineStore('labels', () => {
   }
 
   /**
-   * Recomputes how many content rows use each label.
-   *
-   * Called when a picker opens rather than on every render: it reads three
-   * tables, and the numbers only matter at the moment they are shown.
+   * Recomputes how many Documents use each label. Called when a picker opens,
+   * not on every render.
    */
   async function refreshLabelUsage(): Promise<void> {
-    if (!contextsStore.currentContext) {
+    const spaceId = spacesStore.currentSpace?.id
+    if (!spaceId) {
       labelUsage.value = {}
       return
     }
 
-    const contextId = contextsStore.currentContext.id
-    const [notes, tasks, lists] = await Promise.all([
-      dbOps.getItemsByContext<Note>('notes', contextId),
-      dbOps.getItemsByContext<Task>('tasks', contextId),
-      dbOps.getItemsByContext<List>('lists', contextId)
-    ])
-    labelUsage.value = countLabelUsage([...notes, ...tasks, ...lists])
+    const documents = (await db.documents.where('spaceId').equals(spaceId).toArray())
+      .filter((document: Document) => document.deletedAt === null)
+    labelUsage.value = countLabelUsage(documents)
   }
 
   return {

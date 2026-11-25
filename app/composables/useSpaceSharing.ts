@@ -1,4 +1,4 @@
-import type { Context } from '../../types/content'
+import type { Space } from '../../types/v6'
 import type { SharingSupabaseClient } from '../services/sharing'
 import type {
   SharingLinkView,
@@ -25,7 +25,7 @@ import { useDatabase } from './useDatabase'
 import { supabaseUserId } from '../utils/auth'
 import { isMissingRpcError } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 
 /**
  * State for the real ShareDialog: publishes the Space on first open, then
@@ -38,7 +38,7 @@ export function useSpaceSharing() {
   const database = useDatabase().db
   const baseUrl = useAppBaseUrl()
   const online = useOnline()
-  const contextsStore = useContextsStore()
+  const spacesStore = useSpacesStore()
   const { t } = useI18n()
   const toast = useToast()
   const { openConfirmation } = useConfirmation()
@@ -50,7 +50,7 @@ export function useSpaceSharing() {
   const activeLink = ref<SharingLinkView | null>(null)
   const pastLinks = ref<SharingLinkView[]>([])
   const isOwner = ref(true)
-  const space = ref<Context | null>(null)
+  const space = ref<Space | null>(null)
   const ownMembershipId = ref<string | null>(null)
 
   let context: SpaceSharingContext | null = null
@@ -112,7 +112,7 @@ export function useSpaceSharing() {
     }
   }
 
-  async function open(target: Context): Promise<void> {
+  async function open(target: Space): Promise<void> {
     space.value = target
     members.value = []
     requests.value = []
@@ -233,7 +233,7 @@ export function useSpaceSharing() {
     error.value = null
     try {
       await deleteSharedSpace(context, share)
-      await contextsStore.removeContext(space.value.id)
+      await spacesStore.removeSpace(space.value.id)
       share = null
     } catch (cause) {
       error.value = mapError(cause)
@@ -266,11 +266,11 @@ export function useSpaceSharing() {
       return false
     }
 
-    if (contextsStore.currentContext?.id === target.id) {
-      const next = contextsStore.contexts.find(
+    if (spacesStore.currentSpace?.id === target.id) {
+      const next = spacesStore.spaces.find(
         (context) => context.id !== target.id
       )
-      if (next) await contextsStore.setCurrentContext(next)
+      if (next) await spacesStore.setCurrentSpace(next)
     }
     return true
   }

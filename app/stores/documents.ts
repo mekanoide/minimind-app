@@ -4,7 +4,7 @@ import type { ProjectedDocument } from '../services/document-projection'
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
-import { useContextsStore } from './contexts'
+import { useSpacesStore } from './spaces'
 
 /** Fields a caller may set when creating or editing a Document. */
 export type DocumentInput = Partial<
@@ -30,7 +30,7 @@ export type DocumentInput = Partial<
  * is gone so neither side can silently overwrite the other.
  */
 export const useDocumentsStore = defineStore('documents', () => {
-  const contextsStore = useContextsStore()
+  const spacesStore = useSpacesStore()
 
   /** Documents of the Active Space, newest first. */
   const documents = ref<ProjectedDocument[]>([])
@@ -52,7 +52,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   watch(
-    () => contextsStore.currentContext?.id,
+    () => spacesStore.currentSpace?.id,
     (spaceId) => {
       if (!spaceId) {
         subscription?.unsubscribe()
@@ -66,7 +66,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   )
 
   function isReadOnly(spaceId: string | undefined): boolean {
-    return spaceId === undefined || contextsStore.spaceKind(spaceId) === 'read_only'
+    return spaceId === undefined || spacesStore.spaceKind(spaceId) === 'read_only'
   }
 
   async function getById(id: string): Promise<ProjectedDocument | null> {
@@ -77,7 +77,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   async function createDocument(
     input: DocumentInput = {}
   ): Promise<ProjectedDocument | null> {
-    const spaceId = input.spaceId ?? contextsStore.currentContext?.id
+    const spaceId = input.spaceId ?? spacesStore.currentSpace?.id
     if (isReadOnly(spaceId)) return null
 
     const now = Date.now()

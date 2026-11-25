@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useContextsStore } from '../stores/contexts'
-import type { Context } from '../../types/content'
+import { useSpacesStore } from '../stores/spaces'
+import type { Space } from '../../types/v6'
 import { VueDraggable } from 'vue-draggable-plus'
-import { MAX_CONTEXTS } from '../constants/contexts'
+import { MAX_SPACES } from '../constants/spaces'
 import { hasJoinIntent } from '../constants/join'
 
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 
 const { t } = useI18n()
 
@@ -13,8 +13,8 @@ const emit = defineEmits<{
   (e: 'select'): void
 }>()
 
-const canAddNewContext = computed(() => {
-  return contextsStore.contexts.length < MAX_CONTEXTS
+const canAddNewSpace = computed(() => {
+  return spacesStore.spaces.length < MAX_SPACES
 })
 
 // The invitee's unfinished join lives in sessionStorage; the selector only
@@ -31,13 +31,13 @@ async function openPendingInvitation() {
 }
 
 const contexts = computed({
-  get: () => [...contextsStore.contexts].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
-  set: (value) => contextsStore.updateContextOrder(value as Context[])
+  get: () => [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+  set: (value) => spacesStore.updateSpaceOrder(value as Space[])
 })
 
-function handleAddNewContext() {
-  if (!canAddNewContext.value) return
-  contextsStore.addNewContext(t('contexts.new_context'))
+function handleAddNewSpace() {
+  if (!canAddNewSpace.value) return
+  spacesStore.addNewSpace(t('contexts.new_context'))
 }
 </script>
 
@@ -51,7 +51,7 @@ function handleAddNewContext() {
       chosen-class="chosen"
       class="space-y-2"
     >
-      <ContextItem
+      <SpaceItem
         v-for="context in contexts"
         :key="context.id"
         :context="context"
@@ -64,10 +64,10 @@ function handleAddNewContext() {
         size="lg"
         class="self-center rounded-xl"
         variant="outline"
-        :disabled="!canAddNewContext"
+        :disabled="!canAddNewSpace"
         :label="$t('contexts.new_context')"
         icon="i-mingcute-add-line"
-        @click="handleAddNewContext"
+        @click="handleAddNewSpace"
       />
       <UButton
         v-if="hasPendingInvitation"

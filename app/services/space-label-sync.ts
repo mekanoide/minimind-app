@@ -1,5 +1,4 @@
 import type { MinimindDB } from '../../types/database'
-import type { Label as ContentLabel } from '../../types/content'
 import type { Label as V6Label } from '../../types/v6'
 import type { SharingSupabaseClient } from './sharing'
 import { openSpaceLabel, sealSpaceLabel } from '../utils/sharing-crypto'
@@ -12,9 +11,8 @@ import { isoToMs, msToIso } from './space-content-sync'
  * this pass every shared row renders as an empty chip on the other account
  * (risk 4 in `mgmt/minimind/scratch/sharing-collaboration/map.md`).
  *
- * The local v5 `labels` row is the render surface the UI already reads, and the
- * v6 `space_labels` row is the Space-scoped copy. Both are written with the
- * same id, so a Document's label ids resolve without a mapping table.
+ * Labels live in `space_labels`, the Space-scoped table the UI reads. The
+ * frozen v5 `labels` table is the rollback copy and is no longer written.
  *
  * Conflict rule: last writer wins on the wall-clock timestamp, the same rule
  * the content pass uses until the CRDT covers a body. A rename therefore
@@ -60,8 +58,8 @@ type RemoteLabel = {
 async function localLabels(
   database: MinimindDB,
   spaceId: string
-): Promise<ContentLabel[]> {
-  return database.labels.where('contextId').equals(spaceId).toArray()
+): Promise<V6Label[]> {
+  return database.space_labels.where('spaceId').equals(spaceId).toArray()
 }
 
 async function loadMarker(
@@ -139,10 +137,9 @@ export async function pushSpaceLabels(
 }
 
 /**
- * Applies the Space's remote labels locally: the v5 row the views read and the
- * v6 row the store reads, both keyed by the author's id. Rows sealed with an
- * epoch this device cannot open are counted and skipped, never guessed
- * (ADR-0012).
+ * Applies the Space's remote labels to `space_labels`, keyed by the author's
+ * id. Rows sealed with an epoch this device cannot open are counted and
+ * skipped, never guessed (ADR-0012).
  */
 export async function pullSpaceLabels(
   ctx: SpaceLabelContext
@@ -167,7 +164,7 @@ export async function pullSpaceLabels(
       continue
     }
 
-    const local = await ctx.database.labels.get(row.id)
+    const local = await ctx.database.space_labels.get(row.id)
     const remoteUpdatedAt = isoToMs(row.updated_at)
     if (local && local.updatedAt >= remoteUpdatedAt) continue
 
@@ -188,20 +185,11 @@ export async function pullSpaceLabels(
     const createdAt = isoToMs(row.created_at) || remoteUpdatedAt
     const deletedAt = row.deleted_at === null ? null : isoToMs(row.deleted_at)
 
-    const label: ContentLabel = {
-      id: row.id,
-      contextId: ctx.spaceId,
-      name: payload.name,
-      createdAt: local?.createdAt ?? createdAt,
-      updatedAt: remoteUpdatedAt,
-      deletedAt,
-      syncedAt: remoteUpdatedAt
-    }
     const spaceLabel: V6Label = {
       id: row.id,
       spaceId: ctx.spaceId,
       name: payload.name,
-      createdAt: label.createdAt,
+      createdAt: local?.createdAt ?? createdAt,
       updatedAt: remoteUpdatedAt,
       deletedAt,
       syncedAt: remoteUpdatedAt
@@ -209,9 +197,8 @@ export async function pullSpaceLabels(
 
     await ctx.database.transaction(
       'rw',
-      [ctx.database.labels, ctx.database.space_labels, ctx.database.preferences],
+      [ctx.database.space_labels, ctx.database.preferences],
       async () => {
-        await ctx.database.labels.put(label)
         await ctx.database.space_labels.put(spaceLabel)
         // Record what the server holds so the next pass does not echo it back.
         await saveMarker(ctx.database, row.id, {

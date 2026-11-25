@@ -2,7 +2,7 @@
 import type { DropdownMenuItem } from "#ui/types";
 import { useSpaceSharing } from "../composables/useSpaceSharing";
 
-const contextsStore = useContextsStore();
+const spacesStore = useSpacesStore();
 const { t } = useI18n();
 const toast = useToast();
 const { openConfirmation } = useConfirmation();
@@ -17,15 +17,15 @@ const isDeleteOpen = ref(false);
 const isShareOpen = ref(false);
 const shareDangerOpen = ref(false);
 
-const currentContext = computed(() => contextsStore.currentContext);
+const currentSpace = computed(() => spacesStore.currentSpace);
 const kind = computed(() =>
-  currentContext.value ? contextsStore.spaceKind(currentContext.value.id) : null,
+  currentSpace.value ? spacesStore.spaceKind(currentSpace.value.id) : null,
 );
 const isShared = computed(() =>
-  currentContext.value ? contextsStore.isSpaceShared(currentContext.value.id) : false,
+  currentSpace.value ? spacesStore.isSpaceShared(currentSpace.value.id) : false,
 );
 const pendingRequests = computed(() =>
-  currentContext.value ? contextsStore.pendingRequestsFor(currentContext.value.id) : 0,
+  currentSpace.value ? spacesStore.pendingRequestsFor(currentSpace.value.id) : 0,
 );
 
 // A member cannot rename or recolour: the metadata is sealed on the server.
@@ -34,7 +34,7 @@ const canShare = computed(() => kind.value === "owner" || kind.value === "member
 
 // A member always leaves; an owner or a read-only copy needs another Space to
 // land on, so the last one stays.
-const deleteAllowed = computed(() => kind.value === "member" || contextsStore.contexts.length > 1);
+const deleteAllowed = computed(() => kind.value === "member" || spacesStore.spaces.length > 1);
 const deleteLabel = computed(() => {
   if (kind.value === "member") return t("sharing.members.leave");
   if (kind.value === "read_only") return t("spaces.read_only.delete_local");
@@ -85,13 +85,13 @@ function handleSelect() {
  * danger section unfolded, since the server owns the deletion.
  */
 function openShare(danger = false) {
-  if (!currentContext.value) return;
+  if (!currentSpace.value) return;
   shareDangerOpen.value = danger;
   isShareOpen.value = true;
 }
 
 async function handleDeleteLocalCopy() {
-  const target = currentContext.value;
+  const target = currentSpace.value;
   if (!target) return;
 
   const confirmed = await openConfirmation({
@@ -100,14 +100,14 @@ async function handleDeleteLocalCopy() {
     confirmMessage: t("spaces.read_only.delete_local"),
   });
   if (!confirmed) return;
-  await contextsStore.deleteLocalCopy(target.id);
+  await spacesStore.deleteLocalCopy(target.id);
 }
 
 async function handleDelete() {
   if (!deleteAllowed.value) return;
 
   if (kind.value === "member") {
-    const target = currentContext.value;
+    const target = currentSpace.value;
     if (target) await leaveSpace(target);
     return;
   }
@@ -123,10 +123,10 @@ async function handleDelete() {
 }
 
 async function handleDeleteConfirmed() {
-  const target = currentContext.value;
+  const target = currentSpace.value;
   if (!target) return;
 
-  await contextsStore.removeContext(target.id);
+  await spacesStore.removeSpace(target.id);
 
   const toastInstance = toast.add({
     title: t("contexts.deleted"),
@@ -137,7 +137,7 @@ async function handleDeleteConfirmed() {
         label: t("undo"),
         size: "md",
         onClick: async () => {
-          await contextsStore.restoreContext(target.id);
+          await spacesStore.restoreSpace(target.id);
           toast.remove(toastInstance.id);
         },
       },
@@ -159,11 +159,11 @@ async function handleDeleteConfirmed() {
       >
         <UIcon name="i-mingcute-classify-line" size="24" class="text-primary shrink-0" />
         <span class="flex-1 text-left truncate">
-          {{ currentContext?.name }}
+          {{ currentSpace?.name }}
         </span>
         <SpaceSyncBadge
-          v-if="currentContext"
-          :space-id="currentContext.id"
+          v-if="currentSpace"
+          :space-id="currentSpace.id"
         />
         <span
           v-if="pendingRequests > 0"
@@ -174,11 +174,11 @@ async function handleDeleteConfirmed() {
         </span>
       </UButton>
       <template #content>
-        <ContextSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
+        <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
       </template>
     </ResponsivePopover>
 
-    <ResponsiveMenu v-if="currentContext" :items="menuItems" class="shrink-0">
+    <ResponsiveMenu v-if="currentSpace" :items="menuItems" class="shrink-0">
       <UButton
         variant="ghost"
         color="neutral"
@@ -190,17 +190,17 @@ async function handleDeleteConfirmed() {
       />
     </ResponsiveMenu>
 
-    <SpaceEditDialog v-if="currentContext" v-model="isEditOpen" :context="currentContext" />
+    <SpaceEditDialog v-if="currentSpace" v-model="isEditOpen" :space="currentSpace" />
     <SpaceDeleteDialog
-      v-if="currentContext"
+      v-if="currentSpace"
       v-model="isDeleteOpen"
-      :space-name="currentContext.name"
+      :space-name="currentSpace.name"
       @confirm="handleDeleteConfirmed"
     />
     <ShareDialog
-      v-if="currentContext"
+      v-if="currentSpace"
       v-model="isShareOpen"
-      :space="currentContext"
+      :space="currentSpace"
       :danger-open="shareDangerOpen"
     />
   </div>

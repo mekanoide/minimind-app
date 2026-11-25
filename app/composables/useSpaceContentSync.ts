@@ -16,7 +16,7 @@ import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import { loadSpaceShare } from '../services/space-sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 import { useSpaceSyncStatusStore } from '../stores/spaceSyncStatus'
 import { useDatabase } from './useDatabase'
 
@@ -45,7 +45,7 @@ export function useSpaceContentSync() {
   const supabase = useSupabaseClient()
   const user = useSupabaseUser()
   const database = useDatabase().db
-  const contextsStore = useContextsStore()
+  const spacesStore = useSpacesStore()
   const status = useSpaceSyncStatusStore()
 
   const client = supabase as unknown as SharingSupabaseClient
@@ -274,7 +274,7 @@ export function useSpaceContentSync() {
     // Switching Space is a natural refresh point, and the periodic pass covers
     // a missing or dropped Realtime publication.
     stopSpaceWatch = watch(
-      () => contextsStore.currentContext?.id,
+      () => spacesStore.currentSpace?.id,
       () => scheduleSync()
     )
     periodicTimer = setInterval(() => void syncAll(), PERIODIC_SYNC_MS)

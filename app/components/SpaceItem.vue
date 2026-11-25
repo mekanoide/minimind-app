@@ -1,19 +1,19 @@
 <script lang="ts" setup>
-import type { Context } from '../../types/content'
+import type { Space } from '../../types/v6'
 
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 
 const { t } = useI18n()
-const { context } = defineProps<{
-  context: Context
+const { space } = defineProps<{
+  space: Space
 }>()
 
 const emit = defineEmits<{
   (e: 'select'): void
 }>()
 
-const kind = computed(() => contextsStore.spaceKind(context.id))
-const pendingRequests = computed(() => contextsStore.pendingRequestsFor(context.id))
+const kind = computed(() => spacesStore.spaceKind(space.id))
+const pendingRequests = computed(() => spacesStore.pendingRequestsFor(space.id))
 
 const badge = computed(() => {
   if (kind.value === 'read_only') {
@@ -31,8 +31,8 @@ const badge = computed(() => {
   return null
 })
 
-function handleSelectContext(context: Context) {
-  contextsStore.setCurrentContext(context)
+function handleSelectSpace() {
+  spacesStore.setCurrentSpace(space)
   emit('select')
 }
 </script>
@@ -43,18 +43,18 @@ function handleSelectContext(context: Context) {
     size="xl"
     color="neutral"
     class="w-full flex items-center justify-between gap-2"
-    @click="handleSelectContext(context)"
+    @click="handleSelectSpace"
   >
     <div
       class="w-5 h-5 rounded-xl"
       :style="{
-        backgroundColor: `var(--color-context-${context.color})`
+        backgroundColor: `var(--color-context-${space.color})`
       }"
     ></div>
     <span class="flex-1 truncate text-left">
-      {{ context.name }}
+      {{ space.name }}
     </span>
-    <SpaceSyncBadge :space-id="context.id" />
+    <SpaceSyncBadge :space-id="space.id" />
     <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0 opacity-80">
       <UIcon :name="badge.icon" size="16" />
       {{ badge.label }}
@@ -67,7 +67,7 @@ function handleSelectContext(context: Context) {
       {{ pendingRequests }}
     </span>
     <UIcon
-      v-if="context.id === contextsStore.currentContext?.id"
+      v-if="space.id === spacesStore.currentSpace?.id"
       name="i-mingcute-check-line"
       class="ml-auto"
       size="24"

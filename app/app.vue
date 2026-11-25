@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { useContextsStore } from './stores/contexts'
+import { useSpacesStore } from './stores/spaces'
 import type { Locale } from '@nuxt/ui'
 
 const { locales, locale, setLocale } = useI18n()
 
 const appStore = useAppStore()
-const contextsStore = useContextsStore()
-const currentContext = computed(() => contextsStore.currentContext)
+const spacesStore = useSpacesStore()
+const currentSpace = computed(() => spacesStore.currentSpace)
 const user = useSupabaseUser()
 const { start: startSharingRealtime, stop: stopSharingRealtime } = useSharingRealtime()
 const {
@@ -120,10 +120,10 @@ function applyTheme(color: string) {
 }
 
 watch(
-  currentContext,
+  currentSpace,
   () => {
-    if (!currentContext.value) return
-    applyTheme(currentContext.value.color)
+    if (!currentSpace.value) return
+    applyTheme(currentSpace.value.color)
   },
   { immediate: true }
 )
@@ -142,11 +142,11 @@ useDynamicFavicon()
     <DeviceModeQuestion />
     <LogoutPendingDialog />
     <DonationReminder />
-    <ContextSwitcher />
+    <SpaceSwitcher />
     <OnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition name="fade">
       <div
-        v-if="isBootstrapping && !currentContext"
+        v-if="isBootstrapping && !currentSpace"
         class="fixed z-50 inset-0 bg-default/80 backdrop-blur-xl grid place-items-center"
       >
         <div class="text-center">

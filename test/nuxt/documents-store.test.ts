@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
-import type { SpaceKind } from '../../app/stores/contexts'
+import type { SpaceKind } from '../../app/stores/spaces'
 
 /**
  * The store talks to Dexie through `db` and to the active Space through the
@@ -30,9 +30,9 @@ vi.mock('../../app/services/db', () => ({
   }
 }))
 
-vi.mock('../../app/stores/contexts', () => ({
-  useContextsStore: () => ({
-    currentContext: { id: 'space-1' },
+vi.mock('../../app/stores/spaces', () => ({
+  useSpacesStore: () => ({
+    currentSpace: { id: 'space-1' },
     spaceKind: (id: string) => state.spaceKind(id)
   })
 }))

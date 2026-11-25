@@ -2,7 +2,7 @@
 const { isDesktop } = useDeviceType();
 const user = useSupabaseUser();
 const { maybeRedirect } = useSeedMigration();
-const contextsStore = useContextsStore();
+const spacesStore = useSpacesStore();
 
 onMounted(() => {
   maybeRedirect();

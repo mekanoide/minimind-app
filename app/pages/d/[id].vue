@@ -47,7 +47,7 @@ definePageMeta({
 
 const route = useRoute()
 const documentsStore = useDocumentsStore()
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 
 const { t } = useI18n()
 const searchStore = useSearchStore()
@@ -194,7 +194,7 @@ async function compactIfNeeded(force = false): Promise<void> {
 
 async function setupCrdt(loaded: ProjectedDocument): Promise<void> {
   if (!loaded.sourceTable) return
-  if (!contextsStore.isSpaceShared(loaded.spaceId)) return
+  if (!spacesStore.isSpaceShared(loaded.spaceId)) return
 
   const context = await contextFor(loaded.spaceId)
   if (!context) return

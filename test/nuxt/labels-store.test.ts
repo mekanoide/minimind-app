@@ -1,50 +1,56 @@
 import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
+import type { Label } from '../../types/v6'
 
-vi.mock('dexie', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('dexie')>()
-  return {
-    ...actual,
-    liveQuery: vi.fn(() => ({
-      subscribe: vi.fn(() => ({ unsubscribe: vi.fn() }))
-    }))
+const { state, mockDb } = vi.hoisted(() => {
+  const state = { labels: new Map<string, Label>() }
+  const mockDb = {
+    space_labels: {
+      where: vi.fn(() => ({
+        equals: vi.fn(() => ({
+          toArray: vi.fn(async () => [...state.labels.values()])
+        }))
+      })),
+      put: vi.fn(async (label: Label) => {
+        state.labels.set(label.id, label)
+        return label.id
+      }),
+      update: vi.fn(async (id: string, changes: Partial<Label>) => {
+        const current = state.labels.get(id)
+        if (current) state.labels.set(id, { ...current, ...changes })
+        return current ? 1 : 0
+      }),
+      get: vi.fn(async (id: string) => state.labels.get(id))
+    },
+    documents: {
+      where: vi.fn(() => ({
+        equals: vi.fn(() => ({ toArray: vi.fn().mockResolvedValue([]) }))
+      }))
+    }
   }
+  return { state, mockDb }
 })
 
-vi.mock('../../app/stores/contexts', () => ({
-  useContextsStore: () => ({
-    currentContext: { id: 'test-ctx-id', slot: 1, name: 'Test' }
-  })
+vi.mock('../../app/services/db', () => ({ db: mockDb }))
+
+vi.mock('../../app/services/dbLiveQuery', () => ({
+  dbLiveQuery: () => ({ subscribe: () => ({ unsubscribe: () => {} }) })
 }))
 
-// We expose the mock functions so we can assert on them in tests
-const mockAddItem = vi.fn().mockImplementation((_, item) =>
-  Promise.resolve({ id: crypto.randomUUID(), ...item })
-)
-const mockDeleteItem = vi.fn().mockResolvedValue(undefined)
-const mockUpdateItem = vi
-  .fn()
-  .mockImplementation((_, item) => Promise.resolve(item))
-
-vi.mock('../../app/composables/useDatabase', () => ({
-  useDatabase: () => ({
-    getItemsByContext: vi.fn().mockResolvedValue([]),
-    addItem: mockAddItem,
-    deleteItem: mockDeleteItem,
-    updateItem: mockUpdateItem
+vi.mock('../../app/stores/spaces', () => ({
+  useSpacesStore: () => ({
+    currentSpace: { id: 'space-1' },
+    isCurrentSpaceReadOnly: false
   })
 }))
 
 import { useLabelsStore } from '../../app/stores/labels'
-import type { Label } from '../../types/content'
 
-function makeLabel(overrides: Partial<Label>): Label {
+function makeLabel(overrides: Partial<Label> = {}): Label {
   return {
     id: crypto.randomUUID(),
+    spaceId: 'space-1',
     name: 'Untitled',
-    color: '01',
-    contextId: 'test-ctx-id',
-    contextSlot: 1,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     deletedAt: null,
@@ -55,40 +61,30 @@ function makeLabel(overrides: Partial<Label>): Label {
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  vi.clearAllMocks() // reset call counts between tests
+  state.labels.clear()
+  vi.clearAllMocks()
 })
 
 describe('useLabelsStore', () => {
   describe('addNewLabel', () => {
     it('returns the existing label without calling the DB when name matches', async () => {
       const store = useLabelsStore()
-      const existing = makeLabel({ id: 'existing-id', name: 'Work' })
-      store.labels = [existing]
+      store.labels = [makeLabel({ id: 'existing-id', name: 'work' })]
 
       const result = await store.addNewLabel('Work')
 
       expect(result?.id).toBe('existing-id')
-      // The deduplication check must prevent any DB write
-      expect(mockAddItem).not.toHaveBeenCalled()
+      expect(mockDb.space_labels.put).not.toHaveBeenCalled()
     })
 
-    it('deduplication is case-insensitive', async () => {
+    it('creates the label in space_labels with the current Space id', async () => {
       const store = useLabelsStore()
-      store.labels = [makeLabel({ id: 'existing-id', name: 'Work' })]
 
-      const result = await store.addNewLabel('WORK')
+      const created = await store.addNewLabel('Personal')
 
-      expect(result?.id).toBe('existing-id')
-      expect(mockAddItem).not.toHaveBeenCalled()
-    })
-
-    it('creates a new label in the DB when the name does not exist', async () => {
-      const store = useLabelsStore()
-      store.labels = []
-
-      await store.addNewLabel('Personal')
-
-      expect(mockAddItem).toHaveBeenCalledOnce()
+      expect(created).toMatchObject({ name: 'personal', spaceId: 'space-1' })
+      expect(mockDb.space_labels.put).toHaveBeenCalledOnce()
+      expect(state.labels.get(created!.id)).toEqual(created)
     })
   })
 
@@ -96,13 +92,13 @@ describe('useLabelsStore', () => {
     it('removes the label from the in-memory list', async () => {
       const store = useLabelsStore()
       store.labels = [
-        makeLabel({ id: 'keep', name: 'Keep' }),
-        makeLabel({ id: 'remove-me', name: 'Remove' })
+        makeLabel({ id: 'keep', name: 'keep' }),
+        makeLabel({ id: 'remove-me', name: 'remove' })
       ]
 
       await store.removeLabel('remove-me')
 
-      expect(store.labels.map((l) => l.id)).not.toContain('remove-me')
+      expect(store.labels.map((label) => label.id)).not.toContain('remove-me')
       expect(store.labels).toHaveLength(1)
     })
 
@@ -112,18 +108,15 @@ describe('useLabelsStore', () => {
 
       await store.removeLabel('label-1')
 
-      // A hard delete leaves nothing to publish: the other accounts would keep
-      // the label forever.
-      expect(mockDeleteItem).not.toHaveBeenCalled()
-      expect(mockUpdateItem).toHaveBeenCalledWith('labels', {
-        id: 'label-1',
-        deletedAt: expect.any(Number)
+      expect(mockDb.space_labels.update).toHaveBeenCalledWith('label-1', {
+        deletedAt: expect.any(Number),
+        updatedAt: expect.any(Number)
       })
     })
   })
 
   describe('label filter', () => {
-    it('toggles a label in and out of the filter', async () => {
+    it('toggles a label in and out of the filter', () => {
       const store = useLabelsStore()
 
       store.toggleLabelFilter('work')
@@ -139,17 +132,16 @@ describe('useLabelsStore', () => {
       expect(store.isFiltering).toBe(false)
     })
 
-    it('replaces the filter wholesale when the page toolbar sets it', async () => {
+    it('replaces the filter wholesale when the page toolbar sets it', () => {
       const store = useLabelsStore()
       store.toggleLabelFilter('work')
 
       store.setLabelFilter(['home', 'home', 'clients'])
 
-      // Duplicates collapse: two chips pointing at one id would toggle twice.
       expect(store.selectedLabelIds).toEqual(['home', 'clients'])
     })
 
-    it('clears every filter at once', async () => {
+    it('clears every filter at once', () => {
       const store = useLabelsStore()
       store.setLabelFilter(['work', 'home'])
 

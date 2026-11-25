@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { useAppStore } from '../stores/app'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 
 const appStore = useAppStore()
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 const { t } = useI18n()
 
 function handleLogin() {
@@ -18,9 +18,9 @@ function handleMigrate() {
 
 async function handleFinishOnboarding() {
   appStore.finishOnboarding()
-  const ctx = await contextsStore.addNewContext(t('contexts.defaults.life'))
+  const ctx = await spacesStore.addNewSpace(t('contexts.defaults.life'))
   if (ctx) {
-    await contextsStore.setCurrentContext(ctx)
+    await spacesStore.setCurrentSpace(ctx)
   }
 }
 </script>

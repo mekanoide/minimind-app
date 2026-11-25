@@ -19,7 +19,7 @@ import {
   openSpaceLabel,
   sealSpaceLabel
 } from '../../app/utils/sharing-crypto'
-import type { Label } from '../../types/content'
+import type { Label } from '../../types/v6'
 
 const db = getLocalDatabase()
 const SPACE_ID = 'space-1'
@@ -30,7 +30,7 @@ const DAY = 86_400_000
 function makeLabel(overrides: Partial<Label> = {}): Label {
   return {
     id: LABEL_ID,
-    contextId: SPACE_ID,
+    spaceId: SPACE_ID,
     name: 'work',
     createdAt: START,
     updatedAt: START,
@@ -97,7 +97,7 @@ async function seedRemoteLabel(
 }
 
 beforeEach(async () => {
-  await db.labels.clear()
+  await db.space_labels.clear()
   await db.space_labels.clear()
   await db.preferences.clear()
 })
@@ -105,7 +105,7 @@ beforeEach(async () => {
 describe('pushSpaceLabels', () => {
   it('seals the name and stores it with the current epoch, then stops', async () => {
     const { ctx, fake, dek } = await context()
-    await db.labels.put(makeLabel())
+    await db.space_labels.put(makeLabel())
 
     expect(await pushSpaceLabels(ctx)).toBe(1)
 
@@ -125,7 +125,7 @@ describe('pushSpaceLabels', () => {
 
   it('re-seals a label after a rotation even when it did not change', async () => {
     const { ctx, fake, dek } = await context()
-    await db.labels.put(makeLabel())
+    await db.space_labels.put(makeLabel())
     await pushSpaceLabels(ctx)
 
     // A rotation bumps the epoch; a member who joins afterwards must still be
@@ -157,7 +157,7 @@ describe('pushSpaceLabels', () => {
 
   it('publishes a soft delete as a tombstone', async () => {
     const { ctx, fake } = await context()
-    await db.labels.put(makeLabel({ deletedAt: START + DAY, updatedAt: START + DAY }))
+    await db.space_labels.put(makeLabel({ deletedAt: START + DAY, updatedAt: START + DAY }))
 
     expect(await pushSpaceLabels(ctx)).toBe(1)
 
@@ -173,10 +173,10 @@ describe('pullSpaceLabels', () => {
 
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 1, skipped: 0 })
 
-    const local = await db.labels.get(LABEL_ID)
+    const local = await db.space_labels.get(LABEL_ID)
     expect(local).toMatchObject({
       id: LABEL_ID,
-      contextId: SPACE_ID,
+      spaceId: SPACE_ID,
       name: 'work',
       deletedAt: null
     })
@@ -199,17 +199,16 @@ describe('pullSpaceLabels', () => {
     await seedRemoteLabel(fake, dek, { name: 'job', updatedAt: START + DAY })
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 1, skipped: 0 })
 
-    expect((await db.labels.get(LABEL_ID))?.name).toBe('job')
     expect((await db.space_labels.get(LABEL_ID))?.name).toBe('job')
   })
 
   it('ignores a remote row older than the local one', async () => {
     const { ctx, fake, dek } = await context()
-    await db.labels.put(makeLabel({ name: 'local', updatedAt: START + DAY }))
+    await db.space_labels.put(makeLabel({ name: 'local', updatedAt: START + DAY }))
     await seedRemoteLabel(fake, dek, { name: 'stale', updatedAt: START })
 
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 0, skipped: 0 })
-    expect((await db.labels.get(LABEL_ID))?.name).toBe('local')
+    expect((await db.space_labels.get(LABEL_ID))?.name).toBe('local')
   })
 
   it('skips content sealed with an epoch this device holds no key for', async () => {
@@ -222,7 +221,7 @@ describe('pullSpaceLabels', () => {
     })
 
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 0, skipped: 1 })
-    expect(await db.labels.get(LABEL_ID)).toBeUndefined()
+    expect(await db.space_labels.get(LABEL_ID)).toBeUndefined()
   })
 
   it('skips a payload it cannot authenticate instead of writing a guess', async () => {
@@ -233,14 +232,14 @@ describe('pullSpaceLabels', () => {
     row.id = '22222222-2222-4222-8222-222222222222'
 
     expect(await pullSpaceLabels(ctx)).toEqual({ applied: 0, skipped: 1 })
-    expect(await db.labels.count()).toBe(0)
+    expect(await db.space_labels.count()).toBe(0)
   })
 })
 
 describe('syncSpaceLabels', () => {
   it('applies remote labels before publishing local ones', async () => {
     const { ctx, fake, dek } = await context()
-    await db.labels.put(
+    await db.space_labels.put(
       makeLabel({ id: '33333333-3333-4333-8333-333333333333', name: 'home' })
     )
     await seedRemoteLabel(fake, dek, { name: 'work', updatedAt: START })
@@ -274,10 +273,10 @@ describe('two accounts', () => {
     const accountA = getActiveDatabase()
     await activateAccountDatabase('label-smoke-b')
     const accountB = getActiveDatabase()
-    await accountA.labels.clear()
+    await accountA.space_labels.clear()
     await accountA.space_labels.clear()
     await accountA.preferences.clear()
-    await accountB.labels.clear()
+    await accountB.space_labels.clear()
     await accountB.space_labels.clear()
     await accountB.preferences.clear()
 
@@ -293,24 +292,24 @@ describe('two accounts', () => {
     })
 
     // A creates the label; B has never seen it.
-    await accountA.labels.put(makeLabel())
+    await accountA.space_labels.put(makeLabel())
     expect(await syncSpaceLabels(ctx(accountA))).toMatchObject({ pushed: 1 })
 
     // B pulls: the name arrives under the same id, so the Document metadata
     // that references it renders instead of an empty chip.
     expect(await syncSpaceLabels(ctx(accountB))).toMatchObject({ applied: 1 })
-    expect((await accountB.labels.get(LABEL_ID))?.name).toBe('work')
-    expect((await accountB.labels.get(LABEL_ID))?.contextId).toBe(SPACE_ID)
+    expect((await accountB.space_labels.get(LABEL_ID))?.name).toBe('work')
+    expect((await accountB.space_labels.get(LABEL_ID))?.spaceId).toBe(SPACE_ID)
 
     // B has nothing new to publish: no echo, no duplicate.
     expect(await pushSpaceLabels(ctx(accountB))).toBe(0)
 
     // B renames it and A follows, which is what "the name travels" means.
-    await accountB.labels.put(
+    await accountB.space_labels.put(
       makeLabel({ name: 'job', updatedAt: START + DAY })
     )
     await syncSpaceLabels(ctx(accountB))
     await syncSpaceLabels(ctx(accountA))
-    expect((await accountA.labels.get(LABEL_ID))?.name).toBe('job')
+    expect((await accountA.space_labels.get(LABEL_ID))?.name).toBe('job')
   })
 })

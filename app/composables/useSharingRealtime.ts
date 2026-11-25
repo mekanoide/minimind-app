@@ -1,7 +1,7 @@
 import type { SharingSupabaseClient } from '../services/sharing'
 import { listPendingJoinRequestCounts, watchJoinRequests } from '../services/sharing-realtime'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
-import { useContextsStore } from '../stores/contexts'
+import { useSpacesStore } from '../stores/spaces'
 
 /**
  * Live pending-request counts for the Spaces the account owns.
@@ -14,7 +14,7 @@ import { useContextsStore } from '../stores/contexts'
  */
 export function useSharingRealtime() {
   const supabase = useSupabaseClient()
-  const contextsStore = useContextsStore()
+  const spacesStore = useSpacesStore()
 
   let stopWatching: (() => void) | null = null
   let refreshTimer: ReturnType<typeof setTimeout> | null = null
@@ -24,7 +24,7 @@ export function useSharingRealtime() {
       const counts = await listPendingJoinRequestCounts(
         supabase as unknown as SharingSupabaseClient
       )
-      contextsStore.setPendingRequestCounts(counts)
+      spacesStore.setPendingRequestCounts(counts)
     } catch (cause) {
       console.warn('[sharing] Could not read pending requests:', cause)
     }

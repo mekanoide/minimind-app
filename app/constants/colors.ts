@@ -1,4 +1,4 @@
-export const CONTEXT_COLOR_NAMES: string[] = [
+export const SPACE_COLOR_NAMES: string[] = [
   '01',
   '02',
   '03',

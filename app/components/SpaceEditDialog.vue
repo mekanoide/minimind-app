@@ -1,13 +1,13 @@
 <script lang="ts" setup>
-import type { Context } from "../../types/content";
+import type { Space } from "../../types/v6";
 
 const props = defineProps<{
-  context: Context;
+  space: Space;
 }>();
 
 const open = defineModel<boolean>();
 
-const contextsStore = useContextsStore();
+const spacesStore = useSpacesStore();
 const { t } = useI18n();
 
 const draftName = ref("");
@@ -16,16 +16,16 @@ const draftColor = ref("");
 // Re-seed on every open so a cancelled edit never leaks into the next one.
 watch(open, (value) => {
   if (!value) return;
-  draftName.value = props.context.name;
-  draftColor.value = props.context.color;
+  draftName.value = props.space.name;
+  draftColor.value = props.space.color;
 });
 
 const canSave = computed(() => draftName.value.trim().length > 0);
 
 async function handleSave() {
   if (!canSave.value) return;
-  await contextsStore.updateContext({
-    id: props.context.id,
+  await spacesStore.updateSpace({
+    id: props.space.id,
     name: draftName.value.trim(),
     color: draftColor.value,
   });
@@ -51,7 +51,7 @@ async function handleSave() {
       />
       <div class="space-y-2">
         <h4 class="text-sm font-bold text-muted">{{ t("contexts.pick_color") }}</h4>
-        <ContextColorPicker :selected="draftColor" @select="draftColor = $event" />
+        <SpaceColorPicker :selected="draftColor" @select="draftColor = $event" />
       </div>
       <footer class="flex flex-wrap gap-2">
         <UButton

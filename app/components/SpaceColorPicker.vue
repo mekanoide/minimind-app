@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CONTEXT_COLOR_NAMES } from "../constants/colors";
+import { SPACE_COLOR_NAMES } from "../constants/colors";
 
 const props = defineProps<{
   selected?: string;
@@ -12,7 +12,7 @@ const emit = defineEmits<{
 
 <template>
   <ul class="grid grid-cols-3 gap-2">
-    <li v-for="colorName in CONTEXT_COLOR_NAMES" :key="colorName" class="relative">
+    <li v-for="colorName in SPACE_COLOR_NAMES" :key="colorName" class="relative">
       <button
         type="button"
         class="rounded-lg w-full h-full min-h-12"

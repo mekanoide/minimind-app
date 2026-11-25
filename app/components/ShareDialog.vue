@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Context } from '../../types/content'
+import type { Space } from '../../types/v6'
 import { useSpaceSharing } from '../composables/useSpaceSharing'
 
 /**
@@ -8,7 +8,7 @@ import { useSpaceSharing } from '../composables/useSpaceSharing'
  * mutation come from `useSpaceSharing`, so no prop or event has to be wired.
  */
 const props = defineProps<{
-  space: Context
+  space: Space
   /* Delete opens the dialog straight into the danger section. */
   dangerOpen?: boolean
 }>()

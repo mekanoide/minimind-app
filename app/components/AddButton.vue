@@ -5,8 +5,8 @@ const props = defineProps<{
 
 const emit = defineEmits<(e: 'add') => void>()
 
-const contextsStore = useContextsStore()
-const isReadOnly = computed(() => contextsStore.isCurrentContextReadOnly)
+const spacesStore = useSpacesStore()
+const isReadOnly = computed(() => spacesStore.isCurrentSpaceReadOnly)
 </script>
 
 <template>

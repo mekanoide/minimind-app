@@ -1,59 +1,59 @@
 <script lang="ts" setup>
-import type { Context } from '../../types/content'
+import type { Space } from '../../types/v6'
 import { SharedSpaceMoveError } from '../utils/errors'
 
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 
 const { t } = useI18n()
 const toast = useToast()
 const { openConfirmation } = useConfirmation()
 
 const isOpen = computed({
-  get: () => contextsStore.isSwitchingContexts,
+  get: () => spacesStore.isSwitchingSpaces,
   set: (value) => {
     if (!value) {
-      contextsStore.clearPendingMove()
+      spacesStore.clearPendingMove()
     } else {
-      contextsStore.isSwitchingContexts = value
+      spacesStore.isSwitchingSpaces = value
     }
   }
 })
 
-const isCurrentContext = (context: Context) =>
-  context.id === contextsStore.currentContext?.id
+const isCurrentSpace = (space: Space) =>
+  space.id === spacesStore.currentSpace?.id
 
-async function handleSelectContext(context: Context) {
-  const pending = contextsStore.pendingMove
+async function handleSelectSpace(space: Space) {
+  const pending = spacesStore.pendingMove
   if (!pending) return
 
   // A shared Space is out of bounds on both sides; the store throws for the
   // same reason, so a second caller cannot desync a document either.
-  if (!contextsStore.canMoveContentToSpace(context.id)) {
+  if (!spacesStore.canMoveContentToSpace(space.id)) {
     toast.add({
       title: t('spaces.move_shared_blocked'),
       icon: 'i-mingcute-alert-line'
     })
-    contextsStore.clearPendingMove()
+    spacesStore.clearPendingMove()
     return
   }
 
-  contextsStore.isSwitchingContexts = false
+  spacesStore.isSwitchingSpaces = false
 
   const confirmed = await openConfirmation({
-    title: t('move_confirmation_title', { context: context.name }),
+    title: t('move_confirmation_title', { context: space.name }),
     description: t('move_confirmation_description', {
       count: pending.ids.length,
-      context: context.name
+      context: space.name
     })
   })
 
   if (!confirmed) {
-    contextsStore.clearPendingMove()
+    spacesStore.clearPendingMove()
     return
   }
 
   try {
-    await contextsStore.moveDocumentsToContext(pending.ids, context)
+    await spacesStore.moveDocumentsToSpace(pending.ids, space)
     toast.add({
       title: t('moved_successfully'),
       icon: 'i-mingcute-check-line'
@@ -67,7 +67,7 @@ async function handleSelectContext(context: Context) {
       icon: 'i-mingcute-alert-line'
     })
   } finally {
-    contextsStore.clearPendingMove()
+    spacesStore.clearPendingMove()
   }
 }
 </script>
@@ -75,22 +75,22 @@ async function handleSelectContext(context: Context) {
 <template>
   <ResponsiveDialog v-model="isOpen">
     <ul class="space-y-2">
-      <li v-for="context in contextsStore.contexts" :key="context.id">
+      <li v-for="space in spacesStore.spaces" :key="space.id">
         <UButton
           variant="solid"
           size="xl"
           class="w-full flex text-inverted items-center justify-between gap-2"
-          :disabled="isCurrentContext(context)"
+          :disabled="isCurrentSpace(space)"
           :style="{
-            backgroundColor: `var(--color-context-${context.color})`
+            backgroundColor: `var(--color-context-${space.color})`
           }"
-          @click="handleSelectContext(context)"
+          @click="handleSelectSpace(space)"
         >
           <span class="flex-1 truncate text-left">
-            {{ context.name }}
+            {{ space.name }}
           </span>
           <UIcon
-            v-if="isCurrentContext(context)"
+            v-if="isCurrentSpace(space)"
             name="i-mingcute-check-line"
             class="ml-auto"
             size="24"

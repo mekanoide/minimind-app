@@ -6,7 +6,7 @@ definePageMeta({
 })
 
 const { t } = useI18n()
-const contextsStore = useContextsStore()
+const spacesStore = useSpacesStore()
 const searchStore = useSearchStore()
 const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
@@ -48,7 +48,7 @@ async function openDocument(document: ProjectedDocument): Promise<void> {
         :content-placeholder="$t('dashboard.add_placeholder')"
         :title-placeholder="$t('title_placeholder')"
         draft-key="dashboard"
-        :disabled="contextsStore.isCurrentContextReadOnly"
+        :disabled="spacesStore.isCurrentSpaceReadOnly"
         @save="handleComposerSave"
         @close="handleComposerClose"
         @expand="handleExpandNote"
