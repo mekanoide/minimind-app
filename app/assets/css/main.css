@@ -28,518 +28,531 @@
   --ui-text: light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-200));
   --ui-bg-elevated: light-dark(
     color-mix(white 20%, var(--ui-color-neutral-200)),
-    color-mix(white 4%, var(--ui-color-neutral-900))
+    color-mix(white 8%, var(--ui-color-neutral-900))
   );
 
   --ui-border: light-dark(
-    oklch(from var(--ui-color-neutral-900) l c h / 0.24),
-    oklch(from var(--ui-color-neutral-100) l c h / 0.24)
+    color-mix(in oklab, var(--ui-color-neutral-900) 24%, transparent),
+    color-mix(in oklab, var(--ui-color-neutral-100) 24%, transparent)
   );
   --color-outline: var(--ui-border);
 
+  --syntax-variable: #f98181;
+  --syntax-section: #faf594;
+  --syntax-keyword: #70cff8;
+
   --sidebar-width: 20rem;
-}
-
-@theme {
-  --font-sans: 'Lexend', sans-serif;
-  --font-mono: 'Commit Mono', monospace;
-  --shadow-lg:
-    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15);
-  --shadow-xl:
-    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15);
-  --shadow-lg:
-    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
-}
-
-html.light {
-  color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
-}
-
-::selection {
-  @apply bg-primary;
-  color: light-dark(var(--ui-color-neutral-200), var(--ui-color-neutral-900)) !important;
-}
-
-:disabled {
-  @apply opacity-50 cursor-not-allowed;
-}
-
-*,
-*::before,
-*::after {
-  corner-shape: squircle;
   accent-color: var(--ui-primary);
 }
 
-html {
-  font-family: var(--font-sans);
-  scroll-behavior: initial;
+@theme {
+  --font-sans: 'Lexend', system-ui, sans-serif;
+  --font-mono: 'Commit Mono', ui-monospace, monospace;
+  --shadow-lg:
+    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
+    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
+  --shadow-xl:
+    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
+    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15);
 }
 
-body {
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
-  text-align: start;
-  text-wrap: pretty;
-  font-size-adjust: from-font;
+@layer base {
+  html.light {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  ::selection {
+    @apply bg-primary;
+    color: var(--ui-text-inverted);
+  }
+
+  :disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* Zero specificity so any component or utility can still override it.
+     Pseudo-elements sit outside `:where()`: they are not valid inside it. */
+  :where(*),
+  :where(*)::before,
+  :where(*)::after {
+    corner-shape: squircle;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: initial;
+  }
+
+  body {
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    text-align: start;
+    font-size-adjust: from-font;
+  }
 }
 
-:is(.tiptap) {
-  .is-editor-empty:first-child::before {
-    content: attr(data-placeholder);
-    @apply text-neutral-500 absolute;
-  }
-  * {
-    @apply break-words whitespace-pre-wrap;
-  }
+@layer components {
+  .tiptap {
+    /* Inherited, so the whole document picks them up without a `*` selector. */
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
 
-  & > * + * {
-    margin-block-start: 2em;
-  }
-
-  & :is(h1, h2, h3, h4) {
-    @apply font-bold;
-  }
-  /* The per-line block button lands where the hint starts: drop the hint while
-     it is on screen, and bring it back as soon as the line stops being empty. */
-  &.insert-menu-visible .is-editor-empty:first-child::before {
-    content: none;
-  }
-  h1 {
-    @apply text-4xl;
-  }
-
-  h2 {
-    @apply text-3xl;
-  }
-
-  .is-editor-empty:first-child::before {
-    content: attr(data-placeholder);
-    @apply text-neutral-500 absolute pointer-events-none;
-  }
-
-  h3 {
-    @apply text-2xl;
-  }
-
-  h4 {
-    @apply text-xl font-bold;
-  }
-
-  *:not(h1, h2, h3, h4) {
-    line-height: 1.5;
-  }
-
-  ul,
-  ol {
-    @apply pl-10;
-  }
-  ul {
-    @apply list-disc;
-  }
-
-  ul[data-type='taskList'] {
-    --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
-    @apply list-none pl-0;
-    & > li {
-      @apply flex items-start gap-2;
+    .is-editor-empty:first-child::before {
+      content: attr(data-placeholder);
+      @apply text-muted absolute pointer-events-none;
     }
-    & > li > label {
-      @apply select-none;
+
+    & > * + * {
+      margin-block-start: 2em;
     }
-    /* The item's content is a flex item, so without a grow it shrinks to the
-       width of its text — and an empty item collapses to 0px, which leaves the
-       caret with no box to paint in after Enter. */
-    & > li > div {
-      @apply flex-1 min-w-0;
+
+    & :is(h1, h2, h3, h4) {
+      @apply font-bold;
     }
-    & > li > label > input {
-      @apply relative w-5 h-5 rounded-md appearance-none border border-default bg-transparent;
+    /* The per-line block button lands where the hint starts: drop the hint while
+       it is on screen, and bring it back as soon as the line stops being empty. */
+    &.insert-menu-visible .is-editor-empty:first-child::before {
+      content: none;
     }
-    & > li > label > input:checked {
-      @apply bg-primary border-primary text-inverted;
+    h1 {
+      @apply text-4xl;
     }
-    & > li > label > input:checked::after {
+
+    h2 {
+      @apply text-3xl;
+    }
+
+    h3 {
+      @apply text-2xl;
+    }
+
+    h4 {
+      @apply text-xl;
+    }
+
+    *:not(h1, h2, h3, h4) {
+      line-height: var(--leading-normal);
+    }
+
+    ul,
+    ol {
+      @apply ps-10;
+    }
+    ul {
+      @apply list-disc;
+    }
+
+    ul[data-type='taskList'] {
+      --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
+      @apply list-none ps-0;
+      & > li {
+        @apply flex items-start gap-2;
+      }
+      & > li > label {
+        @apply select-none;
+      }
+      /* The item's content is a flex item, so without a grow it shrinks to the
+         width of its text — and an empty item collapses to 0px, which leaves the
+         caret with no box to paint in after Enter. */
+      & > li > div {
+        @apply flex-1 min-w-0;
+      }
+      & > li > label > input {
+        @apply relative w-5 h-5 rounded-md appearance-none border border-default bg-transparent;
+      }
+      & > li > label > input:checked {
+        @apply bg-primary border-primary text-inverted;
+      }
+      & > li > label > input:checked::after {
+        content: '';
+        @apply absolute inset-0 bg-current;
+        -webkit-mask: var(--task-check-icon) center / 90% no-repeat;
+        mask: var(--task-check-icon) center / 90% no-repeat;
+      }
+    }
+
+    li > ul {
+      list-style-type: circle;
+    }
+
+    ol {
+      @apply list-decimal;
+    }
+
+    li {
+      @apply my-4;
+    }
+
+    a {
+      @apply text-primary;
+    }
+
+    a:hover {
+      @apply underline cursor-pointer;
+    }
+
+    blockquote {
+      @apply border-s-4 border-default ps-4 italic;
+    }
+
+    hr {
+      @apply border-default my-6;
+    }
+
+    .tableWrapper {
+      @apply overflow-x-auto;
+    }
+
+    table {
+      @apply my-6 w-full border-collapse;
+    }
+
+    th,
+    td {
+      @apply border border-default px-3 py-2 align-top text-start;
+    }
+
+    th {
+      @apply bg-elevated font-semibold;
+    }
+
+    th > p,
+    td > p {
+      @apply m-0;
+    }
+
+    /*
+     * KaTeX output is a live node view: it re-renders on click through the
+     * editor's dialog. Block formulas are centred and scroll sideways instead of
+     * widening the column.
+     */
+    .tiptap-mathematics-render {
+      @apply text-lg p-0 m-0;
+      cursor: pointer;
+    }
+
+    .tiptap-mathematics-render--editable:hover {
+      @apply rounded-xl bg-primary/20;
+    }
+
+    .tiptap-mathematics-render[data-type='block-math'] {
+      @apply overflow-x-auto;
+    }
+
+    td.selectedCell,
+    th.selectedCell {
+      @apply relative;
+    }
+
+    td.selectedCell::after,
+    th.selectedCell::after {
       content: '';
-      @apply absolute inset-0 bg-current;
-      -webkit-mask: var(--task-check-icon) center / 90% no-repeat;
-      mask: var(--task-check-icon) center / 90% no-repeat;
+      @apply absolute inset-0 ring ring-primary pointer-events-none;
     }
-  }
 
-  li > ul {
-    list-style-type: circle;
-  }
+    pre {
+      @apply p-4 rounded-xl bg-neutral-800 dark:bg-neutral-700/30 text-neutral-300;
+      white-space: pre-wrap;
+    }
 
-  ol {
-    @apply list-decimal;
-  }
+    pre span {
+      white-space: pre-wrap;
+    }
 
-  li {
-    @apply my-4;
-  }
+    code {
+      white-space: pre-wrap;
+    }
 
-  a {
-    @apply text-primary;
-  }
+    input[type='checkbox'] {
+      @apply me-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-xl ring-0;
+    }
 
-  a:hover {
-    @apply underline cursor-pointer;
-  }
+    input[type='checkbox']:checked {
+      @apply bg-primary text-inverted relative;
+    }
 
-  blockquote {
-    @apply border-l-4 border-neutral-300 pl-4 dark:border-neutral-700 italic;
-  }
+    /* Code styling */
+    .hljs-comment,
+    .hljs-quote {
+      @apply text-neutral-500;
+    }
 
-  hr {
-    @apply border-neutral-300 dark:border-neutral-700 my-6;
-  }
+    .hljs-variable,
+    .hljs-template-variable,
+    .hljs-attribute,
+    .hljs-tag,
+    .hljs-name,
+    .hljs-regexp,
+    .hljs-link,
+    .hljs-selector-id,
+    .hljs-selector-class {
+      color: var(--syntax-variable);
+    }
 
-  .tableWrapper {
-    @apply overflow-x-auto;
-  }
+    .hljs-number,
+    .hljs-meta,
+    .hljs-built_in,
+    .hljs-builtin-name,
+    .hljs-literal,
+    .hljs-type,
+    .hljs-params {
+      @apply text-yellow-300;
+    }
 
-  table {
-    @apply my-6 w-full border-collapse;
-  }
+    .hljs-string,
+    .hljs-symbol,
+    .hljs-bullet {
+      @apply text-orange-300;
+    }
 
-  th,
-  td {
-    @apply border border-default px-3 py-2 align-top text-start;
-  }
+    .hljs-title,
+    .hljs-section {
+      color: var(--syntax-section);
+    }
 
-  th {
-    @apply bg-elevated font-semibold;
-  }
+    .hljs-keyword,
+    .hljs-selector-tag {
+      color: var(--syntax-keyword);
+    }
 
-  th > p,
-  td > p {
-    @apply m-0;
+    .hljs-emphasis {
+      font-style: italic;
+    }
+
+    .hljs-strong {
+      font-weight: 700;
+    }
   }
 
   /*
-   * KaTeX output is a live node view: it re-renders on click through the
-   * editor's dialog. Block formulas are centred and scroll sideways instead of
-   * widening the column.
+   * Formulas and diagrams also appear outside the editor (the journal's read
+   * mode), so these rules live at the top level.
+   *
+   * KaTeX positions every glyph from the boxes its own stylesheet builds, so the
+   * editor's `white-space: pre-wrap` on every descendant (see `.tiptap`)
+   * must not reach inside: the wrapper takes `normal` and its subtree goes back
+   * to plain inheritance, which is what lets `.katex-base`'s `nowrap` reach the
+   * `min-content` boxes below it. Setting `normal` on the subtree instead
+   * collapses every atom to one character wide and stacks the formula.
    */
+  .math-inline,
+  .math-block,
   .tiptap-mathematics-render {
-    @apply text-lg;
-    cursor: pointer;
+    white-space: normal;
   }
 
-  .tiptap-mathematics-render--editable:hover {
-    @apply rounded-md bg-primary/20;
+  .math-inline *,
+  .math-block *,
+  .tiptap-mathematics-render * {
+    white-space: inherit;
   }
 
-  .tiptap-mathematics-render[data-type='block-math'] {
+  /*
+   * The block wrappers scroll sideways for wide formulas, and KaTeX's taller
+   * glyphs (a fraction's numerator and denominator) stick out of its own line
+   * box. Its `1em` block margins are what keep them inside the scroll port, so
+   * they must not be trimmed here — clipping them leaves just the fraction bar.
+   */
+  .math-block {
     @apply overflow-x-auto text-center;
   }
 
-  td.selectedCell,
-  th.selectedCell {
-    @apply relative;
+  .mermaid-block,
+  .mermaid-block *:not(.mermaid-block__error) {
+    white-space: normal;
   }
 
-  td.selectedCell::after,
-  th.selectedCell::after {
-    content: '';
-    @apply absolute inset-0 ring ring-primary pointer-events-none;
+  .mermaid-block {
+    @apply my-4 overflow-x-auto text-center rounded-xl;
+    cursor: pointer;
   }
 
-  pre {
-    @apply p-4 rounded-xl bg-neutral-800 dark:bg-neutral-700/30 text-neutral-300;
+  .mermaid-block svg {
+    @apply mx-auto h-auto max-w-full;
   }
 
-  pre span {
+  .mermaid-block[data-error='true'] {
+    @apply text-error;
     white-space: pre-wrap;
   }
 
-  code {
-    font-variant-ligatures: common-ligatures;
+  .mermaid-block__error {
+    @apply overflow-x-auto rounded-xl border border-error/40 p-4 text-start font-mono text-sm;
     white-space: pre-wrap;
   }
 
-  input[type='checkbox'] {
-    @apply mr-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-xl ring-0;
+  .markdown-preview {
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    :is(th, td) {
+      @apply border border-default px-1 py-0.5;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    input[type='checkbox']:disabled {
+      @apply bg-primary!;
+      opacity: 1;
+    }
   }
 
-  input[type='checkbox']:checked {
-    @apply bg-primary text-inverted relative;
+  .table-menu-slot {
+    @apply flex justify-center;
+    margin-block: -1.5rem 1.5rem;
   }
 
-  /* Code styling */
-  .hljs-comment,
-  .hljs-quote {
-    @apply text-neutral-500;
+  .search-highlight {
+    @apply bg-primary/30 rounded-md text-default;
   }
 
-  .hljs-variable,
-  .hljs-template-variable,
-  .hljs-attribute,
-  .hljs-tag,
-  .hljs-name,
-  .hljs-regexp,
-  .hljs-link,
-  .hljs-name,
-  .hljs-selector-id,
-  .hljs-selector-class {
-    color: #f98181;
+  .search-highlight--current {
+    @apply bg-primary text-inverted rounded-md;
   }
 
-  .hljs-number,
-  .hljs-meta,
-  .hljs-built_in,
-  .hljs-builtin-name,
-  .hljs-literal,
-  .hljs-type,
-  .hljs-params {
-    @apply text-yellow-300;
-  }
+  /**
+   * Transitions
+   */
 
-  .hljs-string,
-  .hljs-symbol,
-  .hljs-bullet {
-    @apply text-orange-300;
-  }
-
-  .hljs-title,
-  .hljs-section {
-    color: #faf594;
-  }
-
-  .hljs-keyword,
-  .hljs-selector-tag {
-    color: #70cff8;
-  }
-
-  .hljs-emphasis {
-    font-style: italic;
-  }
-
-  .hljs-strong {
-    font-weight: 700;
-  }
-}
-
-/*
- * Formulas and diagrams also appear outside the editor (the journal's read
- * mode), so these rules live at the top level.
- *
- * KaTeX positions every glyph from the boxes its own stylesheet builds, so the
- * editor's `white-space: pre-wrap` on every descendant (see `:is(.tiptap) *`)
- * must not reach inside: the wrapper takes `normal` and its subtree goes back
- * to plain inheritance, which is what lets `.katex-base`'s `nowrap` reach the
- * `min-content` boxes below it. Setting `normal` on the subtree instead
- * collapses every atom to one character wide and stacks the formula.
- */
-.math-inline,
-.math-block,
-.tiptap-mathematics-render {
-  white-space: normal;
-}
-
-.math-inline *,
-.math-block *,
-.tiptap-mathematics-render * {
-  white-space: inherit;
-}
-
-/*
- * The block wrappers scroll sideways for wide formulas, and KaTeX's taller
- * glyphs (a fraction's numerator and denominator) stick out of its own line
- * box. Its `1em` block margins are what keep them inside the scroll port, so
- * they must not be trimmed here — clipping them leaves just the fraction bar.
- */
-.math-block {
-  @apply overflow-x-auto text-center;
-}
-
-.mermaid-block,
-.mermaid-block *:not(.mermaid-block__error) {
-  white-space: normal;
-}
-
-.mermaid-block {
-  @apply my-4 overflow-x-auto text-center rounded-xl;
-  cursor: pointer;
-}
-
-.mermaid-block svg {
-  @apply mx-auto h-auto max-w-full;
-}
-
-.mermaid-block[data-error='true'] {
-  @apply text-error;
-  white-space: pre-wrap;
-}
-
-.mermaid-block__error {
-  @apply overflow-x-auto rounded-xl border border-error/40 p-4 text-start font-mono text-sm;
-  white-space: pre-wrap;
-}
-
-.markdown-preview table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.markdown-preview th,
-.markdown-preview td {
-  border: 1px solid var(--ui-border);
-  padding: 0.125rem 0.25rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.table-menu-slot {
-  @apply flex justify-center;
-  margin-block: -1.5rem 1.5rem;
-}
-
-.search-highlight {
-  @apply bg-primary/30 rounded-md text-default;
-}
-
-.search-highlight--current {
-  @apply bg-primary text-inverted rounded-md;
-}
-
-/**
- * Transitions
- */
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 200ms ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.pop-enter-active,
-.pop-leave-active {
-  transition: all 200ms ease;
-}
-
-.pop-enter-from,
-.pop-leave-to {
-  opacity: 0;
-  scale: 0.5;
-}
-
-.slide-up-enter-active,
-.slide-up-leave-active {
-  transition: all 200ms ease;
-}
-
-.slide-up-enter-from,
-.slide-up-leave-to {
-  opacity: 0;
-  translate: 0 2rem;
-}
-
-.slide-left-enter-active,
-.slide-left-leave-active,
-.slide-right-enter-active,
-.slide-right-leave-active {
-  transition: all 200ms ease;
-}
-.slide-left-enter-from {
-  opacity: 0;
-  translate: 4rem 0;
-}
-.slide-left-leave-to {
-  opacity: 0;
-  translate: -4rem 0;
-}
-.slide-right-enter-from {
-  opacity: 0;
-  translate: -4rem 0;
-}
-.slide-right-leave-to {
-  opacity: 0;
-  translate: 4rem 0;
-}
-
-/*
- * Reduced motion, for the transitions above.
- *
- * Only the spatial part is dropped: the fade stays, because an instant 2rem
- * jump to the final position reads worse than a cross-fade. A blanket
- * `animation-duration: 0.01ms` on `*` is deliberately avoided — it makes
- * exactly this kind of animation more jarring, freezes the loading spinners,
- * and still leaves the sibling rules to fight over specificity.
- */
-@media (prefers-reduced-motion: reduce) {
   .fade-enter-active,
-  .fade-leave-active,
+  .fade-leave-active {
+    transition: opacity 200ms ease;
+  }
+
+  .fade-enter-from,
+  .fade-leave-to {
+    opacity: 0;
+  }
+
   .pop-enter-active,
-  .pop-leave-active,
+  .pop-leave-active {
+    transition:
+      opacity 200ms ease,
+      scale 200ms ease;
+  }
+
+  .pop-enter-from,
+  .pop-leave-to {
+    opacity: 0;
+    scale: 0.5;
+  }
+
   .slide-up-enter-active,
-  .slide-up-leave-active,
+  .slide-up-leave-active {
+    transition:
+      opacity 200ms ease,
+      translate 200ms ease;
+  }
+
+  .slide-up-enter-from,
+  .slide-up-leave-to {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+
   .slide-left-enter-active,
   .slide-left-leave-active,
   .slide-right-enter-active,
   .slide-right-leave-active {
-    transition-property: opacity;
+    transition:
+      opacity 200ms ease,
+      translate 200ms ease;
   }
-
-  .pop-enter-from,
-  .pop-leave-to,
-  .slide-up-enter-from,
-  .slide-up-leave-to,
-  .slide-left-enter-from,
-  .slide-left-leave-to,
-  .slide-right-enter-from,
+  .slide-left-enter-from {
+    opacity: 0;
+    translate: 4rem 0;
+  }
+  .slide-left-leave-to {
+    opacity: 0;
+    translate: -4rem 0;
+  }
+  .slide-right-enter-from {
+    opacity: 0;
+    translate: -4rem 0;
+  }
   .slide-right-leave-to {
-    translate: none;
-    scale: none;
+    opacity: 0;
+    translate: 4rem 0;
   }
-}
 
-/*
- * Presence carets in a shared document (ADR-0005).
- *
- * The label is the "flag" on the peer's cursor: absolutely positioned above the
- * caret line and painted with the peer's colour. Without these rules the label
- * is inline text and reads as if the name had been typed into the note.
- */
-.collaboration-carets__caret {
-  position: relative;
-  margin-left: -1px;
-  margin-right: -1px;
-  border-left: 2px solid;
-  word-break: normal;
-  pointer-events: none;
-}
+  /*
+   * Reduced motion, for the transitions above.
+   *
+   * Only the spatial part is dropped: the fade stays, because an instant 2rem
+   * jump to the final position reads worse than a cross-fade. A blanket
+   * `animation-duration: 0.01ms` on `*` is deliberately avoided — it makes
+   * exactly this kind of animation more jarring, freezes the loading spinners,
+   * and still leaves the sibling rules to fight over specificity.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+      .fade-enter-active,
+      .fade-leave-active,
+      .pop-enter-active,
+      .pop-leave-active,
+      .slide-up-enter-active,
+      .slide-up-leave-active,
+      .slide-left-enter-active,
+      .slide-left-leave-active,
+      .slide-right-enter-active,
+      .slide-right-leave-active
+    ) {
+      transition-property: opacity;
+    }
 
-.collaboration-carets__label {
-  position: absolute;
-  top: -1.45em;
-  left: -1px;
-  padding: 0.05rem 0.35rem;
-  border-radius: 0.25rem;
-  color: #fff;
-  font-size: 0.68rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  user-select: none;
-  pointer-events: none;
-}
+    :is(
+      .pop-enter-from,
+      .pop-leave-to,
+      .slide-up-enter-from,
+      .slide-up-leave-to,
+      .slide-left-enter-from,
+      .slide-left-leave-to,
+      .slide-right-enter-from,
+      .slide-right-leave-to
+    ) {
+      translate: none;
+      scale: none;
+    }
+  }
 
-.collaboration-carets__selection {
-  opacity: 0.25;
+  /*
+   * Presence carets in a shared document (ADR-0005).
+   *
+   * The label is the "flag" on the peer's cursor: absolutely positioned above the
+   * caret line and painted with the peer's colour. Without these rules the label
+   * is inline text and reads as if the name had been typed into the note.
+   */
+  .collaboration-carets__caret {
+    position: relative;
+    margin-inline: -1px;
+    border-inline-start: 2px solid;
+    word-break: normal;
+    pointer-events: none;
+  }
+
+  .collaboration-carets__label {
+    position: absolute;
+    inset-block-start: -1.45em;
+    inset-inline-start: -1px;
+    padding: 0.05rem 0.35rem;
+    border-radius: 0.25rem;
+    color: white;
+    font-size: 0.68rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .collaboration-carets__selection {
+    opacity: 0.25;
+  }
 }
 
 /*
