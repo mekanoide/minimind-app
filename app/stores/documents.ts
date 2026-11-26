@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { toRaw } from 'vue'
 import type { Document } from '../../types/v6'
 import type { ProjectedDocument } from '../services/document-projection'
 import { db } from '../services/db'
@@ -21,6 +22,16 @@ export type DocumentInput = Partial<
     | 'labels'
   >
 >
+
+/**
+ * IndexedDB stores values with the structured clone algorithm, which rejects
+ * Vue's reactive proxies. The editor binds a reactive Document, so a write must
+ * receive plain data: `labels` is the only nested value a Document holds.
+ */
+function toStorable(document: ProjectedDocument): ProjectedDocument {
+  const raw = toRaw(document)
+  return { ...raw, labels: [...(raw.labels ?? [])] }
+}
 
 /**
  * The single store for Documents.
@@ -91,7 +102,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       priority: input.priority ?? null,
       position: input.position ?? null,
       favourite: input.favourite ?? false,
-      labels: input.labels ?? [],
+      labels: [...(input.labels ?? [])],
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -112,7 +123,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     const current = await getById(id)
     if (!current || isReadOnly(current.spaceId)) return null
 
-    const next: ProjectedDocument = {
+    const next: ProjectedDocument = toStorable({
       ...current,
       ...changes,
       id: current.id,
@@ -120,7 +131,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       updatedAt: Date.now(),
       deletedAt: current.deletedAt,
       syncedAt: current.syncedAt
-    }
+    })
     await db.documents.put(next)
     return next
   }
@@ -131,11 +142,13 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (!current || isReadOnly(current.spaceId)) return false
 
     const now = Date.now()
-    await db.documents.put({
-      ...current,
-      deletedAt: now,
-      updatedAt: now
-    })
+    await db.documents.put(
+      toStorable({
+        ...current,
+        deletedAt: now,
+        updatedAt: now
+      })
+    )
     return true
   }
 
@@ -143,11 +156,13 @@ export const useDocumentsStore = defineStore('documents', () => {
     const current = await getById(id)
     if (!current || isReadOnly(current.spaceId)) return false
 
-    await db.documents.put({
-      ...current,
-      deletedAt: null,
-      updatedAt: Date.now()
-    })
+    await db.documents.put(
+      toStorable({
+        ...current,
+        deletedAt: null,
+        updatedAt: Date.now()
+      })
+    )
     return true
   }
 

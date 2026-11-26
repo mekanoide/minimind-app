@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
+import { reactive } from 'vue'
 import type { SpaceKind } from '../../app/stores/spaces'
 
 /**
@@ -23,8 +24,10 @@ vi.mock('../../app/services/db', () => ({
     documents: {
       get: async (id: string) => state.rows.get(id),
       put: async (row: Record<string, unknown>) => {
-        state.rows.set(String(row.id), row)
-        return row.id
+        // IndexedDB structured-clones every value; a Vue proxy throws here.
+        const stored = structuredClone(row)
+        state.rows.set(String(stored.id), stored)
+        return stored.id
       }
     }
   }
@@ -145,6 +148,20 @@ describe('useDocumentsStore', () => {
     await store.addLabels([created!.id], ['home', 'work'])
 
     expect((await store.getById(created!.id))?.labels).toEqual(['home', 'work'])
+  })
+
+  it('stores a cloneable copy of a reactive Document', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({ body: 'One', labels: ['home'] })
+    const reactiveDocument = reactive({ ...created!, labels: [...created!.labels] })
+
+    const updated = await store.updateDocument(created!.id, {
+      title: 'Lista',
+      labels: reactiveDocument.labels
+    })
+
+    expect(updated?.labels).toEqual(['home'])
+    expect((await store.getById(created!.id))?.title).toBe('Lista')
   })
 
   it('toggles the favourite flag', async () => {
