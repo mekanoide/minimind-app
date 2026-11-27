@@ -91,12 +91,45 @@ export function parseBlockMath(src: string): { raw: string; latex: string } | nu
 }
 
 /**
+ * The kind a formula being written should take: a source with a line break is
+ * a block, a single-line source stays inline. The dialog uses it while
+ * inserting, where no node exists yet to carry a kind.
+ */
+export function mathKindFromSource(latex: string): 'inline' | 'block' {
+  return latex.trim().includes('\n') ? 'block' : 'inline'
+}
+
+/**
+ * A block formula written across several lines should render as several rows:
+ * LaTeX itself treats a line break as plain whitespace, so the source would
+ * come out as one long line. KaTeX spells a row break with `\\`, which needs an
+ * environment around it. `aligned` keeps the display style (unlike `array`) and
+ * a leading `&` puts each line in its left column, so the rows line up to the
+ * left instead of centred one by one. A source that already separates its rows
+ * (or brings its own environment) is left untouched.
+ */
+export function withRowBreaks(latex: string): string {
+  if (!latex.includes('\n') || latex.includes('\\\\') || /\\begin\s*\{/.test(latex)) {
+    return latex
+  }
+  const rows = latex
+    .split(/\r?\n/)
+    .map(row => row.trim())
+    .filter(Boolean)
+  if (rows.length < 2) return latex
+  // An `&` the author wrote is their alignment point: leave that row as is.
+  const body = rows.map(row => (row.includes('&') ? row : `&${row}`)).join(' \\\\ ')
+  return `\\begin{aligned}${body}\\end{aligned}`
+}
+
+/**
  * Renders LaTeX as KaTeX markup. Never throws: a formula KaTeX rejects despite
  * `throwOnError: false` degrades to its escaped source.
  */
 export function renderMathHtml(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(latex, { ...KATEX_OPTIONS, displayMode })
+    const source = displayMode ? withRowBreaks(latex) : latex
+    return katex.renderToString(source, { ...KATEX_OPTIONS, displayMode })
   } catch {
     return `<code>${escapeHtml(latex)}</code>`
   }

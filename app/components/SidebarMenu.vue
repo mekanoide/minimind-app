@@ -32,7 +32,7 @@ const handleSignout = () => {
           variant="ghost"
           size="lg"
           color="neutral"
-          icon="i-mingcute-exit-line"
+          icon="i-tabler-logout"
           :aria-label="$t('auth.logout')"
           @click="handleSignout()"
         />
@@ -44,7 +44,7 @@ const handleSignout = () => {
         color="primary"
         size="lg"
         to="/auth"
-        icon="i-mingcute-refresh-4-line"
+        icon="i-tabler-refresh"
         :label="$t('sync.sync_data')"
       />
       <InstallPwaButton size="xl" class="w-full" />

@@ -27,7 +27,7 @@ const t = (key: string): string => {
   >
     <template v-if="canAlign">
       <ToolbarButton
-        icon="i-coolicons:align-left"
+        icon="i-tabler-align-left"
         variant="ghost"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'left'"
@@ -37,7 +37,7 @@ const t = (key: string): string => {
         @click="setColumnAlignment(editor, 'left')"
       />
       <ToolbarButton
-        icon="i-coolicons:align-center-horizontal"
+        icon="i-tabler-align-center"
         variant="ghost"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'center'"
@@ -47,7 +47,7 @@ const t = (key: string): string => {
         @click="setColumnAlignment(editor, 'center')"
       />
       <ToolbarButton
-        icon="i-coolicons:align-right"
+        icon="i-tabler-align-right"
         variant="ghost"
         active-class="bg-primary/10 text-primary!"
         :active="alignment === 'right'"
@@ -59,14 +59,14 @@ const t = (key: string): string => {
       <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
     </template>
     <ToolbarButton
-      icon="i-coolicons:row-plus"
+      icon="i-tabler-row-insert-bottom"
       :label="t('editor.table.add_row')"
       :title="t('editor.table.add_row')"
       :active="false"
       @click="editor.chain().focus().addRowAfter().run()"
     />
     <ToolbarButton
-      icon="i-coolicons:column-plus"
+      icon="i-tabler-column-insert-right"
       :label="t('editor.table.add_column')"
       :title="t('editor.table.add_column')"
       :active="false"
@@ -74,14 +74,14 @@ const t = (key: string): string => {
     />
     <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
     <ToolbarButton
-      icon="i-coolicons:row-minus"
+      icon="i-tabler-row-remove"
       :label="t('editor.table.delete_row')"
       :title="t('editor.table.delete_row')"
       :active="false"
       @click="editor.chain().focus().deleteRow().run()"
     />
     <ToolbarButton
-      icon="i-coolicons:column-minus"
+      icon="i-tabler-column-remove"
       :label="t('editor.table.delete_column')"
       :title="t('editor.table.delete_column')"
       :active="false"
@@ -89,7 +89,7 @@ const t = (key: string): string => {
     />
     <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
     <ToolbarButton
-      icon="i-coolicons:trash"
+      icon="i-tabler-trash"
       :label="t('editor.table.delete')"
       :title="t('editor.table.delete')"
       :active="false"

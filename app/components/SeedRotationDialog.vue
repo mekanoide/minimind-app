@@ -38,7 +38,7 @@ async function handleCopyNewSeed() {
   await navigator.clipboard.writeText(newSeed.value)
   toast.add({
     title: t('auth.seed_copied'),
-    icon: 'i-mingcute-check-line'
+    icon: 'i-tabler-check'
   })
 }
 
@@ -55,7 +55,7 @@ async function handleRotate() {
     step.value = 'done'
     toast.add({
       title: t('settings.rotate_seed_success'),
-      icon: 'i-mingcute-check-line'
+      icon: 'i-tabler-check'
     })
   } catch (e) {
     error.value = (e as Error).message
@@ -64,7 +64,7 @@ async function handleRotate() {
       title: t('settings.rotate_seed_error'),
       description: error.value,
       color: 'error',
-      icon: 'i-mingcute-warning-line'
+      icon: 'i-tabler-alert-circle'
     })
   } finally {
     isProcessing.value = false
@@ -122,7 +122,7 @@ function handleClose() {
           <UButton
             variant="ghost"
             color="primary"
-            icon="i-mingcute-copy-2-line"
+            icon="i-tabler-copy"
             size="lg"
             :aria-label="$t('auth.copy')"
             @click="handleCopyNewSeed"
@@ -145,7 +145,7 @@ function handleClose() {
       <!-- Step 3: Progress -->
       <template v-if="step === 'progress'">
         <div class="flex items-center justify-center gap-3 py-8">
-          <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
+          <UIcon name="i-tabler-loader" class="animate-spin text-2xl" />
           <span>{{ $t('settings.rotate_seed_progress') }}</span>
         </div>
       </template>

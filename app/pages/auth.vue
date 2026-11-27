@@ -10,6 +10,7 @@ const { t } = useI18n()
 const auth = useAuth()
 const toast = useToast()
 const route = useRoute()
+const { begin: beginAuthFlow, end: endAuthFlow } = useAuthFlow()
 
 /**
  * Only internal paths are accepted, so `?redirect=` cannot be used to send the
@@ -77,10 +78,14 @@ async function handleVerifyCode() {
   }
 
   isLoading.value = true
+  // From here until the account storage is active, the session exists but the
+  // app must not react to it (see `useAuthFlow`).
+  beginAuthFlow()
   const { error } = await auth.verifyOtp(email.value.trim(), code.value.trim())
 
   if (error) {
     isLoading.value = false
+    endAuthFlow()
     showError(error)
     return
   }
@@ -91,6 +96,9 @@ async function handleVerifyCode() {
 
 async function completeLogin(absorbLocal = false) {
   await auth.activateAccountStorage(absorbLocal)
+  // Storage is ready: let the app react to the session again (the full reload
+  // below starts from a clean state anyway).
+  endAuthFlow()
   // A full reload rebinds every store and live query to the account DB.
   await navigateTo(redirectTarget.value, { external: true })
 }
@@ -130,6 +138,7 @@ async function handleUnlock() {
   }
 
   isLoading.value = true
+  beginAuthFlow()
   try {
     await auth.unlockAccount(passphraseInput.value.trim().toLowerCase())
     await completeLogin()
@@ -144,6 +153,7 @@ async function handleSetupPassphrase() {
   if (isLoading.value || !hasSavedPassphrase.value) return
 
   isLoading.value = true
+  beginAuthFlow()
   try {
     await auth.setupNewAccount(generatedPassphrase.value)
     // First account on this device: copy the anonymous content into it.
@@ -159,7 +169,7 @@ async function handleCopyPassphrase() {
   await navigator.clipboard.writeText(generatedPassphrase.value)
   toast.add({
     title: t('auth.passphrase_copied'),
-    icon: 'i-mingcute-check-line'
+    icon: 'i-tabler-check'
   })
 }
 
@@ -172,7 +182,7 @@ function showMessage(description: string) {
     title: t('auth.error'),
     description,
     color: 'error',
-    icon: 'i-mingcute-warning-line'
+    icon: 'i-tabler-alert-circle'
   })
 }
 
@@ -254,12 +264,10 @@ function showError(error: unknown) {
         <h2 class="text-lg font-bold">{{ $t('auth.unlock_title') }}</h2>
         <p>{{ $t('auth.unlock_description') }}</p>
         <UFormField name="passphrase" :label="$t('auth.passphrase_label')">
-          <UTextarea
+          <UInput
             v-model="passphraseInput"
             size="xl"
-            :rows="2"
             class="w-full"
-            autoresize
             :placeholder="$t('auth.passphrase_placeholder')"
           />
         </UFormField>
@@ -280,7 +288,7 @@ function showError(error: unknown) {
           <UButton
             variant="ghost"
             color="primary"
-            icon="i-mingcute-copy-2-line"
+            icon="i-tabler-copy"
             size="lg"
             :aria-label="$t('auth.copy')"
             @click="handleCopyPassphrase"
@@ -309,7 +317,7 @@ function showError(error: unknown) {
         variant="outline"
         color="neutral"
         :label="$t('auth.migrate_old_account')"
-        icon="i-mingcute-arrow-right-line"
+        icon="i-tabler-arrow-right"
         @click="handleMigrate"
       />
     </section>

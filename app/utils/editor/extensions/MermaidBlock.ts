@@ -1,7 +1,13 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import type { NodeViewRendererProps } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { fenceForMermaid, findMermaidFenceStart, parseMermaidFence } from '../../mermaid-fence'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import {
+  fenceForMermaid,
+  findMermaidFenceStart,
+  normalizeMermaidSource,
+  parseMermaidFence
+} from '../../mermaid-fence'
 import { renderMermaid } from '../../mermaid'
 
 export interface MermaidBlockOptions {
@@ -12,11 +18,32 @@ export interface MermaidBlockOptions {
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     mermaidBlock: {
-      /** Inserts a diagram at `pos`, or at the cursor when omitted. */
+      /** Insert a diagram at `pos`, or at the cursor when omitted. */
       insertMermaid: (options: { code: string; pos?: number }) => ReturnType
       /** Replaces the code of the diagram at `pos`. */
       updateMermaid: (options: { code: string; pos?: number }) => ReturnType
+      /** Turns every `mermaid` code block of the document into a diagram. */
+      convertMermaidCodeBlocks: () => ReturnType
     }
+  }
+}
+
+/**
+ * A typed fence stays a code block until its closing line is complete. The
+ * language is already on the node (the code-block input rule takes it from the
+ * opening fence), so the source is whatever precedes the closing run.
+ */
+const CLOSING_FENCE = /(?:^|\n)(`{3,})[ \t]*$/
+
+function splitClosingFence(text: string): { code: string; complete: boolean } {
+  const match = CLOSING_FENCE.exec(text)
+  if (!match) return { code: text.trim(), complete: false }
+  return {
+    code: text
+      .slice(0, match.index)
+      .replace(/\r?\n$/, '')
+      .trim(),
+    complete: true
   }
 }
 
@@ -41,7 +68,8 @@ export const MermaidBlock = Node.create<MermaidBlockOptions>({
     return {
       code: {
         default: '',
-        parseHTML: element => element.getAttribute('data-code') ?? '',
+        parseHTML: element =>
+          normalizeMermaidSource(element.getAttribute('data-code') ?? ''),
         renderHTML: attributes => ({ 'data-code': String(attributes.code ?? '') })
       }
     }
@@ -61,7 +89,7 @@ export const MermaidBlock = Node.create<MermaidBlockOptions>({
   }),
 
   renderMarkdown: node => {
-    const code = String(node.attrs?.code ?? '')
+    const code = normalizeMermaidSource(String(node.attrs?.code ?? ''))
     const fence = fenceForMermaid(code)
     return `${fence}mermaid\n${code}\n${fence}`
   },
@@ -84,7 +112,7 @@ export const MermaidBlock = Node.create<MermaidBlockOptions>({
         ({ commands, editor }) =>
           commands.insertContentAt(options.pos ?? editor.state.selection.from, {
             type: this.name,
-            attrs: { code: options.code }
+            attrs: { code: normalizeMermaidSource(options.code) }
           }),
       updateMermaid:
         options =>
@@ -92,10 +120,86 @@ export const MermaidBlock = Node.create<MermaidBlockOptions>({
           const target = options.pos ?? editor.state.selection.$from.pos
           const node = editor.state.doc.nodeAt(target)
           if (!node || node.type.name !== this.name) return false
-          tr.setNodeMarkup(target, this.type, { ...node.attrs, code: options.code })
+          tr.setNodeMarkup(target, this.type, {
+            ...node.attrs,
+            code: normalizeMermaidSource(options.code)
+          })
+          return true
+        },
+      convertMermaidCodeBlocks:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const positions: number[] = []
+          state.doc.descendants((node, pos) => {
+            if (
+              node.type.name === 'codeBlock' &&
+              String(node.attrs.language ?? '') === 'mermaid'
+            ) {
+              positions.push(pos)
+            }
+          })
+          if (positions.length === 0) return false
+
+          for (const pos of positions.reverse()) {
+            const node = tr.doc.nodeAt(pos)
+            if (!node) continue
+            tr.replaceWith(
+              pos,
+              pos + node.nodeSize,
+              this.type.create({
+                code: normalizeMermaidSource(splitClosingFence(node.textContent).code)
+              })
+            )
+          }
+          dispatch?.(tr)
           return true
         }
     }
+  },
+
+  addProseMirrorPlugins() {
+    const type = this.type
+
+    return [
+      new Plugin({
+        key: new PluginKey('mermaidCodeBlockConversion'),
+        /**
+         * A fence typed by hand is a code block while it is being written. The
+         * moment its closing line lands it is a finished diagram, so it becomes
+         * the node instead of staying a code sample. Pasting already goes
+         * through the Markdown tokenizer; this covers the typed path.
+         */
+        appendTransaction: (transactions, _oldState, newState) => {
+          if (!transactions.some(transaction => transaction.docChanged)) return null
+
+          const positions: number[] = []
+          newState.doc.descendants((node, pos) => {
+            if (
+              node.type.name !== 'codeBlock' ||
+              String(node.attrs.language ?? '') !== 'mermaid'
+            ) {
+              return
+            }
+            if (splitClosingFence(node.textContent).complete) positions.push(pos)
+          })
+          if (positions.length === 0) return null
+
+          const tr = newState.tr
+          for (const pos of positions.reverse()) {
+            const node = tr.doc.nodeAt(pos)
+            if (!node) continue
+            tr.replaceWith(
+              pos,
+              pos + node.nodeSize,
+              type.create({
+                code: normalizeMermaidSource(splitClosingFence(node.textContent).code)
+              })
+            )
+          }
+          return tr
+        }
+      })
+    ]
   },
 
   addNodeView() {

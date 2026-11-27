@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
 import { renderMermaid } from '../utils/mermaid'
+import { normalizeMermaidSource } from '../utils/mermaid-fence'
 
 const props = defineProps<{ initialCode: string }>()
 
@@ -10,7 +11,7 @@ const emit = defineEmits<{
   update: [code: string]
 }>()
 
-const code = ref(props.initialCode)
+const code = ref(normalizeMermaidSource(props.initialCode))
 const error = ref(false)
 const previewEl = useTemplateRef<HTMLElement>('previewEl')
 
@@ -25,12 +26,13 @@ let generation = 0
 const PREVIEW_DEBOUNCE_MS = 250
 
 /** Last source handed to the editor, so closing does not replay it. */
-let emitted = props.initialCode.trim()
+let emitted = normalizeMermaidSource(props.initialCode)
 
 function emitUpdate(value: string): void {
-  if (value === emitted) return
-  emitted = value
-  emit('update', value)
+  const source = normalizeMermaidSource(value)
+  if (source === emitted) return
+  emitted = source
+  emit('update', source)
 }
 
 /**
@@ -41,15 +43,15 @@ function emitUpdate(value: string): void {
 const dialogOpen = computed({
   get: () => open.value ?? false,
   set: (value) => {
-    if (!value) emitUpdate(code.value.trim())
+    if (!value) emitUpdate(code.value)
     open.value = value
   }
 })
 
 watch(open, (value) => {
   if (!value) return
-  code.value = props.initialCode
-  emitted = props.initialCode.trim()
+  code.value = normalizeMermaidSource(props.initialCode)
+  emitted = normalizeMermaidSource(props.initialCode)
   error.value = false
   nextTick(() => void renderPreview())
 })
@@ -58,7 +60,7 @@ watchDebounced(
   code,
   async () => {
     await renderPreview()
-    if (open.value) emitUpdate(code.value.trim())
+    if (open.value) emitUpdate(code.value)
   },
   { debounce: PREVIEW_DEBOUNCE_MS }
 )
@@ -66,21 +68,23 @@ watchDebounced(
 async function renderPreview(): Promise<void> {
   const current = ++generation
   const el = previewEl.value
-  if (!open.value || !code.value.trim() || !el) {
+  // A pasted fence around the source is not part of the diagram.
+  const source = normalizeMermaidSource(code.value)
+  if (!open.value || !source || !el) {
     el?.replaceChildren()
     error.value = false
     return
   }
   error.value = false
   try {
-    const svg = await renderMermaid(code.value.trim())
+    const svg = await renderMermaid(source)
     if (current !== generation || !previewEl.value) return
     previewEl.value.innerHTML = svg
   } catch {
     if (current !== generation || !previewEl.value) return
     const pre = document.createElement('pre')
     pre.className = 'mermaid-block__error'
-    pre.textContent = code.value
+    pre.textContent = source
     previewEl.value.replaceChildren(pre)
     error.value = true
   }

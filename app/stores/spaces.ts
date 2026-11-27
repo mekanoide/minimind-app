@@ -132,8 +132,11 @@ export const useSpacesStore = defineStore('spaces', () => {
   }
 
   /**
-   * Loads the Spaces and selects the last used one (or the Default Space). The
-   * onboarding creates the first Space when there is none.
+   * Loads the Spaces and selects the last used one, the Default Space, or the
+   * first one. The stored id may belong to another account (the key is shared
+   * by every database in the browser), so a miss must fall back instead of
+   * leaving the shell without an Active Space. The onboarding creates the first
+   * Space when there is none.
    */
   async function initializeSpaces(): Promise<void> {
     const activeSpaces = (await database.spaces.toArray())
@@ -143,8 +146,11 @@ export const useSpacesStore = defineStore('spaces', () => {
 
     if (spaces.value.length > 0) {
       const lastSpaceId = localStorage.getItem(LAST_SELECTED_SPACE_KEY)
-      const selectedId = lastSpaceId ?? spaces.value[0]?.id
-      currentSpace.value = spaces.value.find((space) => space.id === selectedId)
+      const selected =
+        spaces.value.find((space) => space.id === lastSpaceId) ??
+        spaces.value.find((space) => space.isDefault) ??
+        spaces.value[0]
+      if (selected) await setCurrentSpace(selected)
     } else {
       currentSpace.value = undefined
     }

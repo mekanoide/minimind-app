@@ -27,8 +27,8 @@
   --ui-bg: light-dark(var(--ui-color-neutral-200), var(--ui-color-neutral-900));
   --ui-text: light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-200));
   --ui-bg-elevated: light-dark(
-    color-mix(white 20%, var(--ui-color-neutral-200)),
-    color-mix(white 8%, var(--ui-color-neutral-900))
+    color-mix(in oklab, white 20%, var(--ui-color-neutral-200)),
+    color-mix(in oklab, white 8%, var(--ui-color-neutral-900))
   );
 
   --ui-border: light-dark(
@@ -37,9 +37,14 @@
   );
   --color-outline: var(--ui-border);
 
+  --syntax-comment: #a3a3a3;
   --syntax-variable: #f98181;
   --syntax-section: #faf594;
   --syntax-keyword: #70cff8;
+
+  /* The tick every task checkbox paints, in the editor and in the read-only
+     previews alike: one asset, so both surfaces show the same mark. */
+  --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
 
   --sidebar-width: 20rem;
   accent-color: var(--ui-primary);
@@ -50,10 +55,13 @@
   --font-mono: 'Commit Mono', ui-monospace, monospace;
   --shadow-lg:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
+    0 0.5rem 2rem rgb(0 0 0 / 0.15);
   --shadow-xl:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
     0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15);
+  --shadow-2xl:
+    0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
+    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
 }
 
 @layer base {
@@ -93,6 +101,22 @@
     text-align: start;
     font-size-adjust: from-font;
   }
+
+  /*
+   * Typography.
+   *
+   * `balance` only pays off on short, multi-line blocks: the algorithm is a
+   * binary search per box, so it stays on the headings and never on body copy.
+   * Paragraphs get the cheaper `pretty`, which Firefox does not implement — it
+   * ignores the declaration and wraps normally.
+   */
+  :is(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  :is(p, li, blockquote) {
+    text-wrap: pretty;
+  }
 }
 
 @layer components {
@@ -100,6 +124,7 @@
     /* Inherited, so the whole document picks them up without a `*` selector. */
     overflow-wrap: break-word;
     white-space: pre-wrap;
+    line-height: var(--leading-normal);
 
     .is-editor-empty:first-child::before {
       content: attr(data-placeholder);
@@ -134,10 +159,6 @@
       @apply text-xl;
     }
 
-    *:not(h1, h2, h3, h4) {
-      line-height: var(--leading-normal);
-    }
-
     ul,
     ol {
       @apply ps-10;
@@ -147,7 +168,6 @@
     }
 
     ul[data-type='taskList'] {
-      --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
       @apply list-none ps-0;
       & > li {
         @apply flex items-start gap-2;
@@ -191,8 +211,9 @@
       @apply text-primary;
     }
 
-    a:hover {
-      @apply underline cursor-pointer;
+    a:hover,
+    a:focus-visible {
+      @apply underline;
     }
 
     blockquote {
@@ -278,7 +299,7 @@
     /* Code styling */
     .hljs-comment,
     .hljs-quote {
-      @apply text-neutral-500;
+      color: var(--syntax-comment);
     }
 
     .hljs-variable,
@@ -345,12 +366,6 @@
     white-space: normal;
   }
 
-  .math-inline *,
-  .math-block *,
-  .tiptap-mathematics-render * {
-    white-space: inherit;
-  }
-
   /*
    * The block wrappers scroll sideways for wide formulas, and KaTeX's taller
    * glyphs (a fraction's numerator and denominator) stick out of its own line
@@ -397,9 +412,23 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    input[type='checkbox']:disabled {
-      @apply bg-primary!;
+    /* Read-only previews get the same mark as the editor, but marked hands us
+       native `disabled` inputs: the browser paints those with its own grey
+       theme, ignoring both `accent-color` and `background-color`. Taking the
+       appearance away is the only way to colour them. */
+    input[type='checkbox'] {
+      @apply relative my-0 me-1 inline-block w-4 h-4 align-middle
+             appearance-none rounded-md border border-default bg-transparent;
       opacity: 1;
+    }
+    input[type='checkbox']:checked {
+      @apply border-primary bg-primary text-inverted;
+    }
+    input[type='checkbox']:checked::after {
+      content: '';
+      @apply absolute inset-0 bg-current;
+      -webkit-mask: var(--task-check-icon) center / 90% no-repeat;
+      mask: var(--task-check-icon) center / 90% no-repeat;
     }
   }
 
@@ -555,24 +584,6 @@
   }
 }
 
-/*
- * Typography.
- *
- * `balance` only pays off on short, multi-line blocks: the algorithm is a
- * binary search per box, so it stays on the headings and never on body copy.
- * Paragraphs get the cheaper `pretty`, which Firefox does not implement — it
- * ignores the declaration and wraps normally.
- */
-@layer base {
-  :is(h1, h2, h3, h4) {
-    text-wrap: balance;
-  }
-
-  :is(p, li, blockquote) {
-    text-wrap: pretty;
-  }
-}
-
 @layer components {
   /*
    * Height follows the content without the JS autoresize. `field-sizing` is
@@ -599,22 +610,24 @@
   }
 }
 
-/*
- * Route transitions (`experimental.viewTransition`). The default cross-fade
- * runs long enough to read as latency on a note app, so it is shortened, and
- * dropped entirely under reduced motion: `*` does not reach these
- * pseudo-elements, so they need their own rule.
- */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root) {
-    animation-duration: 180ms;
+@layer base {
+  /*
+   * Route transitions (`experimental.viewTransition`). The default cross-fade
+   * runs long enough to read as latency on a note app, so it is shortened, and
+   * dropped entirely under reduced motion: `*` does not reach these
+   * pseudo-elements, so they need their own rule.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-group(root) {
+      animation-duration: 180ms;
+    }
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
   }
 }

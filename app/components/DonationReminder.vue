@@ -52,7 +52,7 @@ onMounted(() => {
         variant="solid"
         class="flex-1"
         size="xl"
-        icon="i-mingcute-heart-line"
+        icon="i-tabler-heart"
         @click="close"
       />
     </footer>

@@ -48,6 +48,26 @@ export function fenceForMermaid(code: string): string {
 }
 
 /**
+ * Strips a Markdown fence a user may have pasted around the diagram source.
+ *
+ * The editor stores only the source, but pasting a whole ```` ```mermaid ````
+ * block into the diagram dialog (or into a diagram node written by an older
+ * build) is a normal mistake: Mermaid would reject the fence lines with
+ * "Syntax error in text". A leading or trailing fence line is never part of the
+ * diagram itself.
+ */
+export function normalizeMermaidSource(code: string): string {
+  const lines = code.replace(/\r\n?/g, '\n').split('\n')
+  while (lines.length > 0 && (lines[0] ?? '').trim() === '') lines.shift()
+  while (lines.length > 0 && (lines[lines.length - 1] ?? '').trim() === '') lines.pop()
+  if (OPEN_FENCE.test(stripCr(lines[0] ?? ''))) lines.shift()
+  if (lines.length > 0 && CLOSE_FENCE.test(stripCr(lines[lines.length - 1] ?? ''))) {
+    lines.pop()
+  }
+  return lines.join('\n').trim()
+}
+
+/**
  * Index of the opening backtick of the first `mermaid` fence after a newline,
  * or `-1`. Used as a tokenizer `start`: it lets a fence that follows a
  * paragraph without a blank line still be detected, without clipping paragraphs

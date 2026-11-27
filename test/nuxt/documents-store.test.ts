@@ -10,6 +10,7 @@ import type { SpaceKind } from '../../app/stores/spaces'
  */
 const state = vi.hoisted(() => ({
   rows: new Map<string, Record<string, unknown>>(),
+  bodies: new Map<string, string>(),
   spaceKind: ((_id: string) => 'owner') as (id: string) => SpaceKind
 }))
 
@@ -19,19 +20,56 @@ vi.mock('../../app/services/dbLiveQuery', () => ({
   })
 }))
 
-vi.mock('../../app/services/db', () => ({
-  db: {
-    documents: {
-      get: async (id: string) => state.rows.get(id),
-      put: async (row: Record<string, unknown>) => {
-        // IndexedDB structured-clones every value; a Vue proxy throws here.
-        const stored = structuredClone(row)
-        state.rows.set(String(stored.id), stored)
-        return stored.id
+vi.mock('../../app/services/db', () => {
+  const putSummary = async (row: Record<string, unknown>) => {
+    // IndexedDB structured-clones every value; a Vue proxy throws here.
+    const stored = structuredClone(row)
+    state.rows.set(String(stored.id), stored)
+    return stored.id
+  }
+  const putBody = async (row: { id: string; body: string }) => {
+    state.bodies.set(row.id, row.body)
+  }
+  const summary = (row: Record<string, unknown>) => {
+    const { body: _body, ...rest } = row
+    return rest
+  }
+
+  return {
+    db: {
+      documents: {
+        get: async (id: string) => state.rows.get(id),
+        put: putSummary,
+        bulkGet: async (ids: string[]) => ids.map((id) => state.rows.get(id)),
+        bulkPut: async (rows: Record<string, unknown>[]) => {
+          for (const row of rows) await putSummary(summary(row))
+        }
+      },
+      document_bodies: {
+        get: async (id: string) => {
+          const body = state.bodies.get(id)
+          return body === undefined ? undefined : { id, body }
+        },
+        put: putBody,
+        bulkGet: async (ids: string[]) =>
+          ids.map((id) => {
+            const body = state.bodies.get(id)
+            return body === undefined ? undefined : { id, body }
+          }),
+        bulkPut: async (rows: Array<{ id: string; body: string }>) => {
+          for (const row of rows) await putBody(row)
+        }
+      },
+      transaction: async (
+        _mode: string,
+        ...args: unknown[]
+      ): Promise<unknown> => {
+        const callback = args.at(-1) as () => Promise<unknown>
+        return callback()
       }
     }
   }
-}))
+})
 
 vi.mock('../../app/stores/spaces', () => ({
   useSpacesStore: () => ({
@@ -44,6 +82,7 @@ import { useDocumentsStore } from '../../app/stores/documents'
 
 beforeEach(() => {
   state.rows.clear()
+  state.bodies.clear()
   state.spaceKind = () => 'owner'
   setActivePinia(createPinia())
 })
@@ -63,7 +102,12 @@ describe('useDocumentsStore', () => {
       deletedAt: null,
       syncedAt: null
     })
-    expect(state.rows.get(created!.id)).toEqual(created)
+    expect(state.rows.get(created!.id)).toMatchObject({
+      title: '',
+      excerpt: 'Comprar pan'
+    })
+    expect(state.rows.get(created!.id)).not.toHaveProperty('body')
+    expect(state.bodies.get(created!.id)).toBe('Comprar pan')
   })
 
   it('does not create a Document in a read-only Space', async () => {
@@ -90,7 +134,14 @@ describe('useDocumentsStore', () => {
       body: 'Comprar pan y leche',
       deletedAt: null
     })
-    expect(await store.getById(created!.id)).toEqual(updated)
+    expect(await store.getById(created!.id)).toMatchObject({
+      id: created!.id,
+      createdAt: created!.createdAt,
+      title: 'Lista',
+      body: 'Comprar pan y leche',
+      excerpt: 'Comprar pan y leche',
+      deletedAt: null
+    })
   })
 
   it('refuses to update a Document in a read-only Space', async () => {

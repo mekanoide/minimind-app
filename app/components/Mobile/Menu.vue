@@ -1,20 +1,20 @@
 <script setup lang="ts">
-const { t } = useI18n();
+const { t } = useI18n()
 
 const menuItems = [
   {
-    value: "dashboard",
-    label: t("dashboard.title"),
-    icon: "i-mingcute-home-4-line",
-    to: "/",
-  },
-];
+    value: 'dashboard',
+    label: t('dashboard.title'),
+    icon: 'i-tabler-home',
+    to: '/'
+  }
+]
 </script>
 
 <template>
   <nav
     role="navigation"
-    class="fixed bottom-0 left-0 right-0 flex gap-2 justify-around items-center px-4 py-4 bg-default/80 z-10 backdrop-blur-xl"
+    class="fixed bottom-0 left-0 right-0 flex gap-2 justify-around items-center px-4 py-4 bg-default/60 z-10 backdrop-blur-xl"
   >
     <ULink
       v-for="item in menuItems"

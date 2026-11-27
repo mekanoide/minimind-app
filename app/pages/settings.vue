@@ -1,4 +1,6 @@
 <script setup>
+import { forgetLastAccount } from '~/services/db'
+
 const dbOps = useDatabase()
 const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
@@ -31,6 +33,9 @@ async function handleDeleteData() {
     cancelMessage: t('cancel')
   })
   if (confirmation) {
+    // Signed out on a private device, the active DB is the kept account copy:
+    // forget it so the reload lands on the local-only DB, not an empty account.
+    if (!user.value) forgetLastAccount()
     dbOps.clearLocalDatabase()
   }
 }

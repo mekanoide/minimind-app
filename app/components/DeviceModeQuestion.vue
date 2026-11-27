@@ -4,7 +4,8 @@
  *
  * It used to block the start of a session, long before anything depended on the
  * answer. Here the consequence is the next thing that happens: a shared device
- * deletes this account's copy from the browser, a private one keeps it.
+ * deletes this account's copy from the browser, a private one keeps it and
+ * reopens it without a session so the content stays usable offline.
  */
 const { modeQuestionOpen, answerDeviceMode, cancelDeviceMode } = useLogout()
 

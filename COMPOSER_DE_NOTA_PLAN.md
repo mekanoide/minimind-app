@@ -167,14 +167,9 @@ async function handleSubmit(): Promise<void> {
         <LabelSelectionButton v-model="labels" />
         <LabelList :labels="labels" />
         <div class="ms-auto flex items-center gap-2">
+          <UButton size="lg" :label="$t('create')" :disabled="!canSubmit" @click="handleSubmit" />
           <UButton
-            size="lg"
-            :label="$t('create')"
-            :disabled="!canSubmit"
-            @click="handleSubmit"
-          />
-          <UButton
-            icon="i-mingcute-close-line"
+            icon="i-tabler-x"
             variant="ghost"
             color="neutral"
             size="lg"
@@ -196,7 +191,7 @@ Detalles que el implementador no debe reinterpretar:
 - `isComposing` evita crear mientras un IME compone (japonés, chino, etc.).
 - El componente se vacía **inmediatamente** al emitir (mismo patrón que `JournalComposer` y `NewListItem`). Si el padre no puede crear la nota, el borrador no se recupera; el padre muestra el toast de error.
 - `labels` es la única opción de metadatos de Notas. No se renderiza `DeadlinePicker` ni se añade un slot vacío: el panel crecerá con `DeadlinePicker`/`PrioritySelector` cuando el compositor se monte en Tareas.
-- Botón de cerrar (`i-mingcute-close-line`): llama a `reset()` y colapsa; no emite nada.
+- Botón de cerrar (`i-tabler-x`): llama a `reset()` y colapsa; no emite nada.
 
 ### 3. `app/pages/notes/index.vue` — montar el compositor y retirar los botones de añadir
 
@@ -232,14 +227,14 @@ async function handleCreateNote(payload: {
   if (!note) {
     useToast().add({
       title: t('sharing.error'),
-      icon: 'i-mingcute-alert-line'
+      icon: 'i-tabler-alert-triangle'
     })
     return
   }
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.created'),
-    icon: 'i-mingcute-check-line',
+    icon: 'i-tabler-check',
     duration: 5000,
     actions: [
       {

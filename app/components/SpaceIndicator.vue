@@ -47,7 +47,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
   if (canEdit.value) {
     items.push({
       label: t("edit"),
-      icon: "i-mingcute-pencil-line",
+      icon: "i-tabler-pencil",
       onClick: () => {
         isEditOpen.value = true;
       },
@@ -57,7 +57,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
   if (canShare.value) {
     items.push({
       label: kind.value === "member" ? t("sharing.tabs.members") : t("share"),
-      icon: "i-mingcute-group-3-line",
+      icon: "i-tabler-users",
       onClick: () => {
         void openShare(false);
       },
@@ -66,7 +66,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
 
   items.push({
     label: deleteLabel.value,
-    icon: kind.value === "member" ? "i-mingcute-exit-line" : "i-mingcute-delete-line",
+    icon: kind.value === "member" ? "i-tabler-logout" : "i-tabler-trash",
     disabled: !deleteAllowed.value,
     onClick: () => {
       void handleDelete();
@@ -130,7 +130,7 @@ async function handleDeleteConfirmed() {
 
   const toastInstance = toast.add({
     title: t("contexts.deleted"),
-    icon: "i-mingcute-delete-line",
+    icon: "i-tabler-trash",
     duration: 5000,
     actions: [
       {
@@ -157,7 +157,7 @@ async function handleDeleteConfirmed() {
         :aria-label="$t('contexts.selector_title')"
         :title="$t('contexts.selector_title')"
       >
-        <UIcon name="i-mingcute-classify-line" size="24" class="text-primary shrink-0" />
+        <UIcon name="i-tabler-layout-grid" size="24" class="text-primary shrink-0" />
         <span class="flex-1 text-left truncate">
           {{ currentSpace?.name }}
         </span>
@@ -183,7 +183,7 @@ async function handleDeleteConfirmed() {
         variant="ghost"
         color="neutral"
         size="lg"
-        icon="i-mingcute-more-2-line"
+        icon="i-tabler-dots-vertical"
         :aria-label="$t('spaces.more_actions')"
         :title="$t('spaces.more_actions')"
         class="text-inverted md:text-default"

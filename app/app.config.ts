@@ -5,9 +5,51 @@ export default defineAppConfig({
       neutral: 'neutral'
     },
     icons: {
-      // Only mingcute is installed; Nuxt UI's default is `i-lucide-x`, which
-      // renders an empty button everywhere a dialog builds its own close.
-      close: 'i-mingcute-close-line'
+      // Nuxt UI defaults to Lucide; map every default to Tabler so no icon
+      // resolves outside the bundled collection.
+      arrowDown: 'i-tabler-arrow-down',
+      arrowLeft: 'i-tabler-arrow-left',
+      arrowRight: 'i-tabler-arrow-right',
+      arrowUp: 'i-tabler-arrow-up',
+      caution: 'i-tabler-alert-circle',
+      check: 'i-tabler-check',
+      chevronDoubleLeft: 'i-tabler-chevrons-left',
+      chevronDoubleRight: 'i-tabler-chevrons-right',
+      chevronDown: 'i-tabler-chevron-down',
+      chevronLeft: 'i-tabler-chevron-left',
+      chevronRight: 'i-tabler-chevron-right',
+      chevronUp: 'i-tabler-chevron-up',
+      close: 'i-tabler-x',
+      copy: 'i-tabler-copy',
+      copyCheck: 'i-tabler-copy-check',
+      dark: 'i-tabler-moon',
+      drag: 'i-tabler-grip-vertical',
+      ellipsis: 'i-tabler-dots',
+      error: 'i-tabler-circle-x',
+      external: 'i-tabler-arrow-up-right',
+      eye: 'i-tabler-eye',
+      eyeOff: 'i-tabler-eye-off',
+      file: 'i-tabler-file',
+      folder: 'i-tabler-folder',
+      folderOpen: 'i-tabler-folder-open',
+      hash: 'i-tabler-hash',
+      info: 'i-tabler-info-circle',
+      light: 'i-tabler-sun',
+      loading: 'i-tabler-loader',
+      menu: 'i-tabler-menu-2',
+      minus: 'i-tabler-minus',
+      panelClose: 'i-tabler-layout-sidebar-left-collapse',
+      panelOpen: 'i-tabler-layout-sidebar-left-expand',
+      plus: 'i-tabler-plus',
+      reload: 'i-tabler-reload',
+      search: 'i-tabler-search',
+      stop: 'i-tabler-square',
+      star: 'i-tabler-star',
+      success: 'i-tabler-circle-check',
+      system: 'i-tabler-device-desktop',
+      tip: 'i-tabler-bulb',
+      upload: 'i-tabler-upload',
+      warning: 'i-tabler-alert-triangle'
     },
     badge: {
       slots: {
@@ -35,7 +77,7 @@ export default defineAppConfig({
         {
           color: 'neutral',
           variant: 'outline',
-          class: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'
+          class: 'bg-transparent ring'
         },
         {
           color: 'neutral',
@@ -52,13 +94,13 @@ export default defineAppConfig({
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl'
+        content: 'rounded-xl shadow-lg p-2 bg-elevated/60 backdrop-blur-xl ring'
       }
     },
     slideover: {
       slots: {
         overlay: 'bg-default/40',
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl'
       },
       variants: {
         side: {
@@ -85,7 +127,7 @@ export default defineAppConfig({
     drawer: {
       slots: {
         overlay: 'bg-default/40',
-        content: 'bg-elevated/80 backdrop-blur-xl ring-0 shadow-lg',
+        content: 'bg-elevated/60 backdrop-blur-xl ring-0 shadow-lg',
         container: 'rounded-xl shadow-lg'
       },
       variants: {
@@ -105,7 +147,7 @@ export default defineAppConfig({
     },
     contextMenu: {
       slots: {
-        content: 'rounded-xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2 ring-0'
+        content: 'rounded-xl shadow-lg bg-elevated/60 backdrop-blur-xl p-2 ring'
       }
     },
     input: {
@@ -116,7 +158,7 @@ export default defineAppConfig({
     inputMenu: {
       slots: {
         base: 'rounded-xl',
-        tagsItem: 'rounded-xl bg-primary text-inverted font-bold ring-none',
+        tagsItem: 'rounded-xl bg-primary text-inverted font-bold ring',
         tagsItemDelete: 'text-inverted'
       }
     },
@@ -146,17 +188,15 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
-        overlay: 'bg-neutral-200/20 dark: bg-neutral-900/20',
-        // `divide-y-0` neutralises the theme's `divide-y divide-default`:
-        // app-config slot classes merge *after* the defaults, so the header
-        // and the body sit flush instead of across a hairline.
+        overlay: 'bg-default-200/60 dark:bg-neutral-900/60',
         header: 'text-2xl',
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl divide-y-0'
+        close: 'absolute top-6 end-4',
+        content: 'px-4 py-2 bg-elevated/60 backdrop-blur-xl divide-y-0'
       },
       variants: {
         fullscreen: {
           false: {
-            content: 'rounded-xl shadow-lg border-0 ring-0'
+            content: 'rounded-xl shadow-lg ring'
           }
         }
       }
@@ -174,7 +214,7 @@ export default defineAppConfig({
     selectMenu: {
       slots: {
         base: 'rounded-xl',
-        tagsItem: 'rounded-xl bg-primary dark:text-inverted font-bol',
+        tagsItem: 'rounded-xl bg-primary dark:text-inverted font-bold',
         tagsItemDelete: 'text-inverted'
       }
     },
@@ -188,12 +228,12 @@ export default defineAppConfig({
     },
     popover: {
       slots: {
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring'
       }
     },
     tooltip: {
       slots: {
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring'
       }
     },
     separator: {
@@ -207,7 +247,7 @@ export default defineAppConfig({
     },
     toast: {
       slots: {
-        root: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
+        root: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring-0'
       }
     }
   }

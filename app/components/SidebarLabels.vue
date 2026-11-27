@@ -74,45 +74,119 @@ function selectLabel(id: string): void {
 function usageOf(id: string): number {
   return usage.value[id] ?? 0
 }
+
+/** The inline "new label" row: open state and the name being typed. */
+const isAdding = ref(false)
+const newLabelName = ref('')
+
+const isManaging = ref(false)
+
+function startAddLabel(): void {
+  newLabelName.value = ''
+  isAdding.value = true
+}
+
+function cancelAddLabel(): void {
+  isAdding.value = false
+  newLabelName.value = ''
+}
+
+/**
+ * Creates the label and closes the row. An empty name is the same as
+ * discarding, and a duplicate name just resolves to the existing label.
+ */
+async function submitNewLabel(): Promise<void> {
+  const name = newLabelName.value.trim()
+  if (!name) {
+    cancelAddLabel()
+    return
+  }
+  await labelsStore.addNewLabel(name)
+  cancelAddLabel()
+}
 </script>
 
 <template>
-  <section v-if="sortedLabels.length > 0" class="space-y-2">
+  <section class="space-y-2">
     <div class="flex items-center justify-between gap-2">
-      <button
-        type="button"
-        class="flex flex-1 items-center gap-2 rounded-xl p-2 font-bold text-left transition-all duration-300 hover:bg-elevated/40"
+      <h3
+        class="flex-1 font-bold text-lg ml-2"
         :aria-expanded="isExpanded"
         @click="isExpanded = !isExpanded"
       >
-        <UIcon name="i-mingcute-tag-line" size="24" />
-        <span>{{ t('labels') }}</span>
-      </button>
-      <UButton
-        v-if="isFiltering"
-        variant="ghost"
-        color="neutral"
-        size="xs"
-        icon="i-mingcute-close-line"
-        :aria-label="t('clear_label_filter')"
-        :title="t('clear_label_filter')"
-        @click="labelsStore.clearLabelFilter()"
-      />
+        {{ t('labels') }}
+      </h3>
+      <div class="flex items-center">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          icon="i-tabler-settings"
+          :aria-label="t('manage_labels')"
+          :title="t('manage_labels')"
+          @click="isManaging = true"
+        />
+        <UButton
+          variant="ghost"
+          color="neutral"
+          icon="i-tabler-plus"
+          :aria-label="t('add_label')"
+          :title="t('add_label')"
+          @click="startAddLabel"
+        />
+      </div>
     </div>
 
     <div class="flex flex-col gap-1" :class="{ 'max-h-64 overflow-y-auto pr-1': isExpanded }">
+      <UInput
+        v-if="isAdding"
+        v-model="newLabelName"
+        size="lg"
+        class="w-full"
+        :ui="{ base: 'pe-18', trailing: 'gap-1' }"
+        :placeholder="t('new_label_placeholder')"
+        :maxlength="128"
+        autofocus
+        autocomplete="off"
+        @keydown.enter.prevent="submitNewLabel"
+        @keydown.esc.prevent="cancelAddLabel"
+      >
+        <template #trailing>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            square
+            icon="i-tabler-check"
+            :aria-label="t('confirm')"
+            :title="t('confirm')"
+            :disabled="!newLabelName.trim()"
+            @click="submitNewLabel"
+          />
+          <UButton
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            square
+            icon="i-tabler-x"
+            :aria-label="t('cancel')"
+            :title="t('cancel')"
+            @click="cancelAddLabel"
+          />
+        </template>
+      </UInput>
+
       <button
         v-for="label in visibleLabels"
         :key="label.id"
         type="button"
-        class="flex items-center gap-2 rounded-xl px-3 py-1.5 text-left transition-all duration-200 hover:bg-elevated/10"
-        :class="isSelected(label.id) ? 'bg-elevated font-bold text-primary' : ''"
+        class="flex items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-elevated"
+        :class="isSelected(label.id) ? 'text-primary' : ''"
         :aria-pressed="isSelected(label.id)"
         @click="selectLabel(label.id)"
       >
         <span class="text-muted">#</span>
         <span class="truncate">{{ label.name }}</span>
-        <span class="text-muted ms-auto">({{ usageOf(label.id) }})</span>
+        <span class="text-muted">({{ usageOf(label.id) }})</span>
       </button>
 
       <button
@@ -125,4 +199,6 @@ function usageOf(id: string): number {
       </button>
     </div>
   </section>
+
+  <ManageLabelsDialog v-model="isManaging" />
 </template>

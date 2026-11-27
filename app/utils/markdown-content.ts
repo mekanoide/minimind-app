@@ -135,10 +135,17 @@ export function renderMarkdownToHtml(
  */
 const previewCache = new Map<string, string>()
 
+/**
+ * A card never needs more than a few lines, so the parser refuses a larger
+ * source even if a caller passes a full body by mistake. This is the last line
+ * of defence behind the stored excerpt.
+ */
+const PREVIEW_SOURCE_LIMIT = 2000
+
 export function renderMarkdownPreview(
   content: string | null | undefined
 ): string {
-  const source = content ?? ''
+  const source = (content ?? '').slice(0, PREVIEW_SOURCE_LIMIT)
   const cached = previewCache.get(source)
   if (cached !== undefined) return cached
   const html = parseWith(previewRenderer, source)

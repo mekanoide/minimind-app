@@ -33,6 +33,32 @@ export type Document = {
   syncedAt: number | null
 }
 
+/** v5 table a Document was projected from; local only. */
+export type DocumentSourceTable = 'notes' | 'tasks' | 'lists' | 'entries'
+
+export type ProjectedDocument = Document & {
+  sourceTable?: DocumentSourceTable
+}
+
+/**
+ * A Document without its body, plus the bounded fragment a list card shows.
+ *
+ * `documents` stores these rows so the dashboard never reads the Markdown of
+ * every Document; the body lives in `document_bodies` and is loaded by id when
+ * the Document is opened.
+ */
+export type DocumentSummary = Omit<Document, 'body'> & {
+  excerpt: string
+  /** v5 table the Document was projected from; local only. */
+  sourceTable?: DocumentSourceTable
+}
+
+/** The heavy half of a Document, read only when its content is needed. */
+export type DocumentBody = {
+  id: string
+  body: string
+}
+
 export type Space = {
   id: string
   name: string

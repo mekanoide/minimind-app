@@ -23,7 +23,7 @@ const emit = defineEmits<{
       <!-- A ring would vanish when the colour is also the primary one. -->
       <UIcon
         v-if="props.selected === colorName"
-        name="i-mingcute-check-line"
+        name="i-tabler-check"
         size="24"
         class="pointer-events-none absolute inset-0 m-auto text-inverted"
       />

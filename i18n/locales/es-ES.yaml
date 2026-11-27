@@ -10,15 +10,15 @@ untitled: Sin título
 migrationNotice:
   region: Aviso de migración
   title: Tu contenido ya está en el nuevo modelo
-  success: "{documents} y {spaces} ya están en el nuevo modelo en este dispositivo."
+  success: '{documents} y {spaces} ya están en el nuevo modelo en este dispositivo.'
   document_one: 1 documento
-  document_many: "{count} documentos"
+  document_many: '{count} documentos'
   space_one: 1 espacio
-  space_many: "{count} espacios"
+  space_many: '{count} espacios'
   warning_title: La migración necesita atención
-  warning: "No se han podido verificar {rows}. Tu contenido original sigue en este dispositivo."
+  warning: 'No se han podido verificar {rows}. Tu contenido original sigue en este dispositivo.'
   row_one: 1 fila
-  row_many: "{count} filas"
+  row_many: '{count} filas'
 
 notes:
   title: Notas
@@ -127,7 +127,7 @@ settings:
   legal: Legal y contacto
   privacy: Privacidad
   shared_device: Dispositivo compartido
-  shared_device_description: Al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.
+  shared_device_description: Al cerrar sesión en un dispositivo compartido se borran de este navegador los datos de esta cuenta y la contraseña en caché. En uno privado, tu contenido sigue disponible sin conexión y solo se detiene la sincronización. Los espacios que solo existen en este dispositivo nunca se eliminan.
   security: Seguridad
   rotate_seed: Rotar frase semilla
   rotate_seed_description: Genera una nueva frase semilla. Tus datos no cambiarán, solo se actualizarán tus credenciales de acceso.
@@ -346,6 +346,15 @@ deadline_label: Fecha de vencimiento
 priority_label: Prioridad
 labels: Etiquetas
 labels_label: Etiquetas
+add_label: Añadir etiqueta
+new_label_placeholder: Nueva etiqueta...
+delete_label: Eliminar etiqueta
+label_name: Nombre de la etiqueta
+label_name_duplicate: Ya existe una etiqueta con ese nombre
+label_delete_title: '¿Eliminar "{name}"?'
+label_delete_used: 'Se quitará de {count} documento(s).'
+label_delete_unused: No la usa ningún documento.
+label_deleted: Etiqueta eliminada
 labels_placeholder: Buscar etiquetas...
 labels_create: 'Crear "{name}"'
 list_item_placeholder: Nuevo elemento...
@@ -355,8 +364,8 @@ filter_by_labels: Filtrar por etiquetas
 clear_label_filter: Limpiar filtro
 show_all_labels: Ver todas ({count})
 move_to_another_context: Mover a otro espacio
-move_confirmation_title: "Mover a {context}"
-move_confirmation_description: "Se moverán {count} elemento(s) a {context}"
+move_confirmation_title: 'Mover a {context}'
+move_confirmation_description: 'Se moverán {count} elemento(s) a {context}'
 moved_successfully: Movido correctamente
 words: palabras
 characters: caracteres
@@ -425,13 +434,11 @@ editor:
   insert_block: Insertar bloque
   blockquote: Cita
   insert_table: Insertar tabla
-  inline_math: Fórmula en línea
-  block_math: Fórmula en bloque
+  insert_math: Fórmula
   convert_math: Convertir en fórmula
   diagram: Diagrama
   math_dialog:
-    title_inline: Fórmula en línea
-    title_block: Fórmula en bloque
+    title: Fórmula matemática
     latex_label: Código LaTeX
     latex_placeholder: 'E = mc^2'
     preview: Vista previa
@@ -462,7 +469,7 @@ priority:
 
 logout_guard:
   title: Cambios sin guardar en este dispositivo
-  body: "Hay {count} cambios esperando sincronizarse. Al cerrar sesión en un dispositivo compartido se borra la copia de la cuenta en este dispositivo."
+  body: 'Hay {count} cambios esperando sincronizarse. Al cerrar sesión en un dispositivo compartido se borra la copia de la cuenta en este dispositivo.'
   sync: Sincronizar y cerrar sesión
   export: Exportar datos
   discard: Cerrar sesión y descartar
@@ -473,7 +480,7 @@ logout_guard:
 
 device_mode:
   title: ¿Es un dispositivo privado?
-  body: En un dispositivo compartido, al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. Los espacios que solo existen en este dispositivo nunca se eliminan.
+  body: En un dispositivo compartido, al cerrar sesión se borran de este navegador los datos de esta cuenta y la contraseña en caché. En uno privado, tu contenido sigue disponible sin conexión y solo se detiene la sincronización. Los espacios que solo existen en este dispositivo nunca se eliminan.
   personal: Sí, es privado
   shared: No, es un dispositivo compartido
   hint: Lo recordamos para el próximo cierre de sesión; puedes cambiarlo en Ajustes > Privacidad.
@@ -487,21 +494,21 @@ privacy:
     - Minimind se desarrolla en la Unión Europea y todos los datos en la nube se almacenan en servidores ubicados en la UE, sujetos al Reglamento General de Protección de Datos (RGPD).
   data_collected_title: Datos que recopilamos
   data_collected:
-    - "Minimind funciona 100% offline por defecto. Si lo usas sin sincronización en la nube, ningún dato sale de tu dispositivo."
-    - "Si activas la sincronización en la nube, se crea una cuenta anónima mediante una frase semilla. El único identificador es un hash criptográfico — nunca te pedimos correo electrónico, nombre ni ningún dato personal."
-    - "Tu contenido (notas, tareas, listas) se cifra de extremo a extremo antes de salir de tu dispositivo. No podemos leerlo, procesarlo ni acceder a él."
-    - "Solo almacenamos los datos cifrados, marcas de tiempo y metadatos estructurales (espacios, orden) necesarios para la sincronización."
-    - "No usamos cookies de seguimiento. Las únicas cookies que utilizamos son una cookie de preferencia de idioma y una cookie de sesión para la autenticación, ambas estrictamente necesarias para el funcionamiento de la aplicación."
+    - 'Minimind funciona 100% offline por defecto. Si lo usas sin sincronización en la nube, ningún dato sale de tu dispositivo.'
+    - 'Si activas la sincronización en la nube, se crea una cuenta anónima mediante una frase semilla. El único identificador es un hash criptográfico — nunca te pedimos correo electrónico, nombre ni ningún dato personal.'
+    - 'Tu contenido (notas, tareas, listas) se cifra de extremo a extremo antes de salir de tu dispositivo. No podemos leerlo, procesarlo ni acceder a él.'
+    - 'Solo almacenamos los datos cifrados, marcas de tiempo y metadatos estructurales (espacios, orden) necesarios para la sincronización.'
+    - 'No usamos cookies de seguimiento. Las únicas cookies que utilizamos son una cookie de preferencia de idioma y una cookie de sesión para la autenticación, ambas estrictamente necesarias para el funcionamiento de la aplicación.'
   third_parties_title: Terceros
   third_parties:
-    - "Minimind utiliza Supabase (supabase.com) como proveedor de infraestructura en la nube para autenticación y almacenamiento de datos. Supabase procesa datos en nuestro nombre dentro de la Unión Europea."
-    - "Ningún otro tercero recibe, procesa ni tiene acceso a tus datos. No utilizamos servicios de análisis, publicidad ni seguimiento de ningún tipo."
+    - 'Minimind utiliza Supabase (supabase.com) como proveedor de infraestructura en la nube para autenticación y almacenamiento de datos. Supabase procesa datos en nuestro nombre dentro de la Unión Europea.'
+    - 'Ningún otro tercero recibe, procesa ni tiene acceso a tus datos. No utilizamos servicios de análisis, publicidad ni seguimiento de ningún tipo.'
   your_rights_title: Tus derechos
   your_rights:
-    - "Según el RGPD, tienes derecho a acceder, rectificar, eliminar y exportar tus datos."
-    - "Puedes exportar todos tus datos en cualquier momento desde Ajustes como un archivo ZIP."
-    - "Puedes eliminar tu cuenta y todos los datos en la nube en cualquier momento desde Ajustes. La eliminación es inmediata e irreversible."
-    - "Como tu cuenta es anónima, no podemos identificarte para procesar solicitudes externas. Toda la gestión de datos se realiza directamente desde la aplicación."
+    - 'Según el RGPD, tienes derecho a acceder, rectificar, eliminar y exportar tus datos.'
+    - 'Puedes exportar todos tus datos en cualquier momento desde Ajustes como un archivo ZIP.'
+    - 'Puedes eliminar tu cuenta y todos los datos en la nube en cualquier momento desde Ajustes. La eliminación es inmediata e irreversible.'
+    - 'Como tu cuenta es anónima, no podemos identificarte para procesar solicitudes externas. Toda la gestión de datos se realiza directamente desde la aplicación.'
   retention_title: Retención de datos
   retention: Tus datos se conservan mientras tu cuenta exista. Cuando eliminas tu cuenta, todos los datos asociados se eliminan de forma inmediata y permanente de nuestros servidores.
 
@@ -529,34 +536,34 @@ spaces:
     member: Miembro
     read_only: Solo lectura
   more_actions: Más acciones
-  delete_confirm: "¿Eliminar “{space}”? No se puede deshacer."
-  pending_requests: "{count} solicitud(es) pendiente(s)"
+  delete_confirm: '¿Eliminar “{space}”? No se puede deshacer.'
+  pending_requests: '{count} solicitud(es) pendiente(s)'
   pending_invitations: Invitación pendiente
-  move_shared_blocked: "El contenido de un espacio compartido todavía no puede moverse a otro espacio."
+  move_shared_blocked: 'El contenido de un espacio compartido todavía no puede moverse a otro espacio.'
   sync:
     syncing: Sincronizando…
-    offline: "Sin conexión: los cambios se guardan en este dispositivo"
-    error: "No se pudo sincronizar este espacio. Se reintentará automáticamente."
-    unreadable: "{count} documento(s) están sellados con una clave que este dispositivo no tiene"
-    key_missing: "Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla."
+    offline: 'Sin conexión: los cambios se guardan en este dispositivo'
+    error: 'No se pudo sincronizar este espacio. Se reintentará automáticamente.'
+    unreadable: '{count} documento(s) están sellados con una clave que este dispositivo no tiene'
+    key_missing: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
   read_only:
-    banner: "Ya no tienes acceso: solo lectura."
+    banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
     delete_local_confirm: ¿Eliminar la copia local de este espacio?
     convert: Convertir en espacio personal
     convert_confirm: ¿Convertir esta copia de solo lectura en un espacio personal nuevo? Nunca se subirá automáticamente.
 
 sharing:
-  title: "Compartir “{space}”"
+  title: 'Compartir “{space}”'
   loading: Cargando uso compartido…
   errors:
     auth_required: Inicia sesión para compartir este espacio.
-    schema_outdated: "Esta versión es más reciente que el servidor. Aplica las migraciones de base de datos pendientes."
+    schema_outdated: 'Esta versión es más reciente que el servidor. Aplica las migraciones de base de datos pendientes.'
     locked: Desbloquea tu cuenta para compartir este espacio.
     failed: No se pudo cargar el uso compartido. Inténtalo de nuevo.
   copied: Copiado
-  editing_now: "También editando: {names}"
-  offline: "Estás sin conexión: las acciones de compartir necesitan conexión."
+  editing_now: 'También editando: {names}'
+  offline: 'Estás sin conexión: las acciones de compartir necesitan conexión.'
   requires_connection: Requiere conexión
   error: Algo ha ido mal. Inténtalo de nuevo.
   retry: Reintentar
@@ -567,34 +574,34 @@ sharing:
     links: Enlaces
   members:
     only_you: Solo estás tú en este espacio. Comparte un enlace para invitar a alguien.
-    you: "{alias} (tú)"
-    joined: "Se unió el {date}"
+    you: '{alias} (tú)'
+    joined: 'Se unió el {date}'
     fingerprint: Huella
     edit_alias: Editar alias
     save_alias: Guardar alias
     cancel_alias: Cancelar
     remove: Eliminar
-    remove_confirm: "¿Eliminar a {alias}?"
+    remove_confirm: '¿Eliminar a {alias}?'
     remove_body: Pierde el acceso inmediatamente, conserva una copia local de solo lectura y los miembros restantes reciben una nueva clave.
     leave: Salir del espacio
-    leave_confirm: "¿Salir de “{space}”?"
+    leave_confirm: '¿Salir de “{space}”?'
     leave_body: Tu copia local pasa a solo lectura. Puedes eliminarla o convertirla en un espacio personal.
   requests:
     empty: No hay solicitudes pendientes.
     pending: Pendientes
-    requested: "Solicitado el {date}"
+    requested: 'Solicitado el {date}'
     approved_waiting: Aprobada, esperando a completar la unión
     approve: Aprobar
     reject: Rechazar
-    fingerprint: "Huella: {fingerprint}"
+    fingerprint: 'Huella: {fingerprint}'
   links:
     title: Enlace para compartir
     empty: No hay enlace activo.
     active: Enlace activo
-    expires: "Caduca el {date}"
+    expires: 'Caduca el {date}'
     expired: Caducado
     revoked: Revocado
-    uses: "{used} de {max} usados"
+    uses: '{used} de {max} usados'
     copy: Copiar enlace
     copied: Enlace copiado
     rotate: Rotar enlace
@@ -609,7 +616,7 @@ sharing:
     rotate_key: Rotar la clave del espacio
     rotate_key_body: Para un dispositivo perdido. Se revocan todos los enlaces, se cancelan las solicitudes pendientes y los miembros reciben una nueva clave.
     delete_space: Eliminar espacio
-    delete_space_confirm: "¿Eliminar “{space}”?"
+    delete_space_confirm: '¿Eliminar “{space}”?'
     delete_space_body: Esto quita el acceso a {count} miembros y no se puede deshacer.
     delete_space_hint: Escribe el nombre del espacio para confirmar
 
@@ -626,7 +633,7 @@ join:
   waiting: Esperando a que el propietario apruebe tu solicitud.
   waiting_body: Comparte tu huella con el propietario para que pueda verificarla.
   approved: Aprobada. Terminando la configuración…
-  completed: "Ya estás dentro. Bienvenido a {space}."
+  completed: 'Ya estás dentro. Bienvenido a {space}.'
   rejected: El propietario ha rechazado esta solicitud. Pídele un enlace nuevo.
   expired: Este enlace ha caducado. Pídele uno nuevo al propietario.
   revoked: Este enlace ha sido revocado.
@@ -634,7 +641,7 @@ join:
   rate_limited: Demasiados intentos seguidos. Espera un poco y vuelve a probar.
   already_member: Ya eres miembro de este espacio.
   invalid_link: Este enlace no es válido.
-  offline: "Estás sin conexión: unirse necesita conexión."
+  offline: 'Estás sin conexión: unirse necesita conexión.'
   locked: Desbloquea tu cuenta primero
   locked_body: La app necesita tu contraseña para desbloquear la clave del espacio.
   check_status: Comprobar estado

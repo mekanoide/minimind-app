@@ -7,7 +7,7 @@ import { shouldShowInsertMenu } from '../utils/editor/insertMenu'
 const props = defineProps<{ editor: Editor }>()
 
 const emit = defineEmits<{
-  'insert-math': [kind: 'inline' | 'block']
+  'insert-math': []
   'insert-diagram': []
 }>()
 
@@ -80,13 +80,13 @@ onBeforeUnmount(() => {
     }"
   >
     <div
-      class="menu-wrapper flex flex-row flex-wrap justify-center items-center gap-1 bg-default rounded-xl ring-1 ring-neutral-900/10 dark:ring-neutral-100/10 shadow-md"
+      class="menu-wrapper flex flex-row justify-center items-center gap-1 bg-default rounded-xl ring ring-default shadow-md"
       :class="isMenuOpen ? 'is-open' : ''"
       @transitionend="reposition"
     >
       <UButton
         v-if="!isMenuOpen"
-        icon="i-mingcute-add-line"
+        icon="i-tabler-plus"
         :aria-label="$t('editor.insert_block')"
         aria-haspopup="true"
         variant="outline"
@@ -97,106 +97,80 @@ onBeforeUnmount(() => {
       <template v-else>
         <section class="flex gap-1">
           <ToolbarButton
-            icon="i-mingcute-heading-1-line"
+            icon="i-tabler-h-1"
             :label="$t('editor.headings.h1')"
             :active="editor.isActive('heading', { level: 1 })"
             @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
           />
           <ToolbarButton
-            icon="i-mingcute-heading-2-line"
+            icon="i-tabler-h-2"
             :label="$t('editor.headings.h2')"
             :active="editor.isActive('heading', { level: 2 })"
             @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
           />
           <ToolbarButton
-            icon="i-mingcute-heading-3-line"
+            icon="i-tabler-h-3"
             :label="$t('editor.headings.h3')"
             :active="editor.isActive('heading', { level: 3 })"
             @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
           />
         </section>
-        <div
-          role="separator"
-          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
+        <USeparator orientation="vertical" class="mx-2 h-8" />
         <section class="flex gap-1">
           <ToolbarButton
-            icon="i-mingcute-list-check-line"
+            icon="i-tabler-list"
             :label="$t('editor.bullet_list')"
             :active="editor.isActive('bulletList')"
             @click="editor.chain().focus().toggleBulletList().run()"
           />
           <ToolbarButton
-            icon="i-mingcute-list-ordered-line"
+            icon="i-tabler-list-numbers"
             :label="$t('editor.ordered_list')"
             :active="editor.isActive('orderedList')"
             @click="editor.chain().focus().toggleOrderedList().run()"
           />
           <ToolbarButton
-            icon="i-mingcute-list-check-2-line"
+            icon="i-tabler-list-check"
             :label="$t('editor.check_list')"
             :active="editor.isActive('taskList')"
             @click="editor.chain().focus().toggleTaskList().run()"
           />
         </section>
-        <div
-          role="separator"
-          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
+        <USeparator orientation="vertical" class="mx-2 h-8" />
         <section class="flex gap-1">
           <ToolbarButton
-            icon="i-mingcute-code-line"
+            icon="i-tabler-code"
             :label="$t('editor.code_block')"
             :active="editor.isActive('codeBlock')"
             @click="editor.chain().focus().toggleCodeBlock().run()"
           />
           <ToolbarButton
-            icon="i-mingcute-quote-left-line"
+            icon="i-tabler-quote"
             :label="$t('editor.blockquote')"
             :active="editor.isActive('blockquote')"
             @click="editor.chain().focus().toggleBlockquote().run()"
           />
           <ToolbarButton
-            icon="i-coolicons:table"
+            icon="i-tabler-table"
             :label="$t('editor.insert_table')"
             :active="editor.isActive('table')"
             @click="
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
             "
           />
-        </section>
-        <div
-          role="separator"
-          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
-        <section class="flex gap-1">
           <ToolbarButton
-            icon="i-mingcute-formula-line"
-            :label="$t('editor.inline_math')"
+            icon="i-tabler-math"
+            :label="$t('editor.insert_math')"
             :active="false"
-            @click="emit('insert-math', 'inline')"
-          />
-          <ToolbarButton
-            icon="i-mingcute-formula-line"
-            :label="$t('editor.block_math')"
-            :active="false"
-            @click="emit('insert-math', 'block')"
-          />
-          <ToolbarButton
-            icon="i-coolicons:workflow"
-            :label="$t('editor.diagram')"
-            :active="false"
-            @click="emit('insert-diagram')"
+            @click="emit('insert-math')"
           />
         </section>
-        <div
-          role="separator"
-          class="hidden md:block border-r border-neutral-900/10 dark:border-neutral-100/10"
-        />
-        <ToolbarButton
-          icon="i-mingcute-close-line"
-          :label="$t('close')"
-          :active="false"
+        <USeparator orientation="vertical" class="mx-2 h-8" />
+        <UButton
+          icon="i-tabler-x"
+          :aria-label="$t('close')"
+          variant="ghost"
+          color="neutral"
           @click="closeMenu"
         />
       </template>

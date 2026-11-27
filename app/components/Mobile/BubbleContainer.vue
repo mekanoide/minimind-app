@@ -35,7 +35,7 @@ onMounted(() => {
       ref="container"
       role="dialog"
       aria-modal="true"
-      class="shadow-lg rounded-t-3xl fixed left-0 right-0 z-30 p-2 bg-elevated/80 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
+      class="shadow-lg rounded-t-3xl fixed left-0 right-0 z-30 p-2 bg-elevated/60 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
       :style="{ bottom: `calc(${toolbarBottom}px)` }"
     >
       <slot @click.stop />

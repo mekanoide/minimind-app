@@ -31,16 +31,14 @@ async function openPendingInvitation() {
 }
 
 const orderedSpaces = computed({
-  get: () =>
-    [...spacesStore.spaces].toSorted(
-      (a, b) => (a.position ?? 0) - (b.position ?? 0)
-    ),
+  get: () => [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   set: (value) => spacesStore.updateSpaceOrder(value as Space[])
 })
 
-function handleAddNewSpace() {
+async function handleAddNewSpace() {
   if (!canAddNewSpace.value) return
-  spacesStore.addNewSpace(t('contexts.new_context'))
+  const space = await spacesStore.addNewSpace(t('contexts.new_context'))
+  if (space) await spacesStore.setCurrentSpace(space)
 }
 </script>
 
@@ -69,7 +67,7 @@ function handleAddNewSpace() {
         variant="outline"
         :disabled="!canAddNewSpace"
         :label="$t('contexts.new_context')"
-        icon="i-mingcute-add-line"
+        icon="i-tabler-plus"
         @click="handleAddNewSpace"
       />
       <UButton
@@ -79,7 +77,7 @@ function handleAddNewSpace() {
         class="self-center rounded-xl"
         variant="ghost"
         :label="$t('spaces.pending_invitations')"
-        icon="i-mingcute-mail-line"
+        icon="i-tabler-mail"
         @click="openPendingInvitation"
       />
     </footer>

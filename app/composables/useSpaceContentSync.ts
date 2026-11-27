@@ -8,7 +8,9 @@ import type {
   SpaceContentResult
 } from '../services/space-content-sync'
 import {
+  isMissingRpcError,
   listOwnMemberships,
+  purgeDeletedSpaces,
   unlockSharingIdentity
 } from '../services/sharing'
 import type { SharingSupabaseClient } from '../services/sharing'
@@ -16,7 +18,8 @@ import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import { loadSpaceShare } from '../services/space-sharing'
 import {
   publishedSpaceIds,
-  publishLocalSpaces
+  publishLocalSpaces,
+  pullSpaceTombstones
 } from '../services/space-publication'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
@@ -53,6 +56,7 @@ export function useSpaceContentSync() {
   const database = useDatabase().db
   const spacesStore = useSpacesStore()
   const status = useSpaceSyncStatusStore()
+  const { active: authFlowActive } = useAuthFlow()
 
   const client = supabase as unknown as SharingSupabaseClient
   const realtime = supabase as unknown as SharingRealtimeClient
@@ -179,16 +183,47 @@ export function useSpaceContentSync() {
   /** One pass over every published Space, publishing new personal ones first. */
   async function syncAll(): Promise<void> {
     if (isSyncing || !import.meta.client) return
-    const active = await activeSpaceIds()
+    // The sign-in form has not activated the account DB yet: a pass now would
+    // read the previous database and publish its content into the new account.
+    if (authFlowActive.value) return
+    const userId = supabaseUserId(user.value)
+    let active = await activeSpaceIds()
+
+    // A fresh device has nothing local: the account's server memberships are
+    // the only source of Spaces. `init.client` materialises them before the
+    // shell reads them, but a locked boot or a transient failure must not leave
+    // the device empty for good, so retry here before declaring nothing to do.
     if (active.length === 0) {
-      status.clear()
-      return
+      const wrappingKey = userId ? await loadPassphraseKey() : null
+      if (!userId || !wrappingKey || !navigator.onLine) {
+        status.clear()
+        return
+      }
+      try {
+        const { materialized } = await bootstrapSharedSpaces({
+          client,
+          database,
+          userId,
+          wrappingKey
+        })
+        if (materialized > 0) {
+          console.info('[sharing] Materialised', materialized, 'Space(s)')
+        }
+        await spacesStore.initializeSpaces()
+      } catch (cause) {
+        console.warn('[sharing] Could not materialise shared Spaces:', cause)
+      }
+      active = await activeSpaceIds()
+      if (active.length === 0) {
+        status.clear()
+        return
+      }
     }
+
     if (!navigator.onLine) {
       status.setOffline(active)
       return
     }
-    const userId = supabaseUserId(user.value)
     if (!userId) return
     const wrappingKey = await loadPassphraseKey()
     if (!wrappingKey) {
@@ -201,6 +236,14 @@ export function useSpaceContentSync() {
     isSyncing = true
     let trackedSpaceIds = active
     try {
+      // Tombstones first: a delete made on another device hides the Space here
+      // before this pass touches its content, and an undo revives it.
+      const tombstoned = await pullSpaceTombstones({ client, database })
+      if (tombstoned > 0) {
+        console.info('[sharing] Applied', tombstoned, 'Space tombstone(s)')
+        await spacesStore.initializeSpaces()
+      }
+
       // Phase 1: every personal Space gets a server row before its content is
       // pushed. A failure is reported and retried on the next pass; it never
       // blocks the Spaces that are already published.
@@ -218,6 +261,17 @@ export function useSpaceContentSync() {
           '[migration] Spaces pending publication:',
           publication.failed
         )
+      }
+
+      // Same retention as the local purge: the server drops the Spaces whose
+      // tombstone is old enough, cascading their content and memberships.
+      try {
+        const purged = await purgeDeletedSpaces(client)
+        if (purged > 0) console.info('[sharing] Purged', purged, 'deleted Space(s)')
+      } catch (cause) {
+        if (!isMissingRpcError(cause)) {
+          console.warn('[sharing] Could not purge deleted Spaces:', cause)
+        }
       }
 
       const spaceIds = await publishedSpaceIds(database)

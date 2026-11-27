@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onKeyStroke } from '@vueuse/core'
-import type { ProjectedDocument } from '../services/document-projection'
+import { onKeyStroke, watchDebounced } from '@vueuse/core'
+import type { DocumentSummary } from '../../types/v6'
 
 definePageMeta({
   layout: false
@@ -27,6 +27,30 @@ const isFilteringContent = computed(
   () => labelsStore.isFiltering || searchStore.searchTerm.trim().length > 0
 )
 
+/**
+ * Documents whose Markdown matches the search term. Bodies are streamed only
+ * while the search bar has text: the list itself never reads them.
+ */
+const bodyMatchIds = ref<Set<string>>(new Set())
+const searchGeneration = ref(0)
+
+watchDebounced(
+  () => searchStore.searchTerm,
+  async (term) => {
+    const generation = ++searchGeneration.value
+    const query = term.trim()
+    if (!query) {
+      bodyMatchIds.value = new Set()
+      return
+    }
+    const matches = await documentsStore.searchBodies(query)
+    if (generation === searchGeneration.value) {
+      bodyMatchIds.value = matches
+    }
+  },
+  { debounce: 200 }
+)
+
 const filteredDocuments = computed(() => {
   const byLabels = labelsStore.isFiltering
     ? documents.value.filter((document) =>
@@ -38,7 +62,9 @@ const filteredDocuments = computed(() => {
   if (!query) return byLabels
   return byLabels.filter(
     (document) =>
-      document.title.toLowerCase().includes(query) || document.body.toLowerCase().includes(query)
+      document.title.toLowerCase().includes(query) ||
+      (document.excerpt ?? '').toLowerCase().includes(query) ||
+      bodyMatchIds.value.has(document.id)
   )
 })
 
@@ -72,19 +98,19 @@ function clearSelection(): void {
   selection.value = []
 }
 
-function startSelection(document: ProjectedDocument): void {
+function startSelection(document: DocumentSummary): void {
   if (!selection.value.includes(document.id)) {
     selection.value = [...selection.value, document.id]
   }
 }
 
-function toggleSelection(document: ProjectedDocument): void {
+function toggleSelection(document: DocumentSummary): void {
   selection.value = selection.value.includes(document.id)
     ? selection.value.filter((id) => id !== document.id)
     : [...selection.value, document.id]
 }
 
-async function openDocument(document: ProjectedDocument): Promise<void> {
+async function openDocument(document: DocumentSummary): Promise<void> {
   // In selection mode a click toggles; opening is the normal-view action.
   if (isSelecting.value) {
     toggleSelection(document)
@@ -138,7 +164,7 @@ async function deleteDocuments(ids: string[]): Promise<void> {
 
   const toastInstance = toast.add({
     title: t('documents_deleted'),
-    icon: 'i-mingcute-delete-line',
+    icon: 'i-tabler-trash',
     duration: 5000,
     actions: [
       {
@@ -155,7 +181,7 @@ async function deleteDocuments(ids: string[]): Promise<void> {
 
 /** The card context menu acts on one Document, through the same paths. */
 async function handleCardAction(
-  document: ProjectedDocument,
+  document: DocumentSummary,
   action: 'favourite' | 'move' | 'delete'
 ): Promise<void> {
   switch (action) {

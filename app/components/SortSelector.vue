@@ -70,7 +70,7 @@ function handleToggleSortOrder() {
   <UDropdownMenu :items="items" size="lg">
     <UButton
       :aria-label="$t('sort_order')"
-      icon="i-mingcute-filter-2-line"
+      icon="i-tabler-filter"
       variant="ghost"
       color="neutral"
       size="lg"
@@ -85,7 +85,7 @@ function handleToggleSortOrder() {
         class="w-full"
         :color="item.checked ? 'primary' : 'neutral'"
         size="lg"
-        :trailing-icon="item.checked ? 'i-mingcute-check-line' : ''"
+        :trailing-icon="item.checked ? 'i-tabler-check' : ''"
         :label="item.label"
       />
     </template>

@@ -1,24 +1,20 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '#ui/types'
-import type { ProjectedDocument } from '../services/document-projection'
+import type { DocumentSummary } from '../../types/v6'
 import { renderMarkdownPreview } from '../utils/markdown-content'
 
 const props = withDefaults(
   defineProps<{
-    document: ProjectedDocument
+    document: DocumentSummary
     selected?: boolean
   }>(),
   { selected: false }
 )
 
 const emit = defineEmits<{
-  (event: 'open', document: ProjectedDocument): void
-  (event: 'select', document: ProjectedDocument): void
-  (
-    event: 'action',
-    document: ProjectedDocument,
-    action: 'favourite' | 'move' | 'delete'
-  ): void
+  (event: 'open', document: DocumentSummary): void
+  (event: 'select', document: DocumentSummary): void
+  (event: 'action', document: DocumentSummary, action: 'favourite' | 'move' | 'delete'): void
 }>()
 
 const { t, locale } = useI18n()
@@ -29,36 +25,29 @@ const { t, locale } = useI18n()
  */
 const title = computed(() => props.document.title)
 const label = computed(() => title.value || t('untitled'))
-const preview = computed(() => renderMarkdownPreview(props.document.body))
+const preview = computed(() => renderMarkdownPreview(props.document.excerpt))
 
 const menuItems = computed<DropdownMenuItem[]>(() => [
   {
-    label: t('open_document'),
-    icon: 'i-mingcute-arrow-right-line',
-    onSelect: () => emit('open', props.document)
-  },
-  {
     label: t('select'),
-    icon: 'i-mingcute-check-square-line',
+    icon: 'i-tabler-square-check',
     onSelect: () => emit('select', props.document)
   },
   { type: 'separator' },
   {
-    label: props.document.favourite
-      ? t('remove_from_favourites')
-      : t('add_to_favourites'),
-    icon: 'i-mingcute-star-line',
+    label: props.document.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
+    icon: 'i-tabler-star',
     onSelect: () => emit('action', props.document, 'favourite')
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-mingcute-forward-2-line',
+    icon: 'i-tabler-arrow-forward',
     onSelect: () => emit('action', props.document, 'move')
   },
   { type: 'separator' },
   {
     label: t('delete'),
-    icon: 'i-mingcute-delete-line',
+    icon: 'i-tabler-trash',
     color: 'error',
     onSelect: () => emit('action', props.document, 'delete')
   }
@@ -105,7 +94,7 @@ function handleKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <UContextMenu :items="menuItems">
+  <UContextMenu :items="menuItems" size="xl">
     <MasonryCard
       :selected="selected"
       role="button"
@@ -124,7 +113,7 @@ function handleKeydown(event: KeyboardEvent): void {
       <footer class="flex items-center gap-2 text-sm text-dimmed">
         <UIcon
           v-if="document.favourite"
-          name="i-mingcute-star-fill"
+          name="i-tabler-star-filled"
           class="text-primary"
           aria-hidden="true"
         />

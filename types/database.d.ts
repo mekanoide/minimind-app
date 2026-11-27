@@ -1,6 +1,6 @@
 import type Dexie from 'dexie'
 import type { Context, Note, List, Label, Task, JournalEntry } from './content'
-import type { Document, Label as V6Label, Space } from './v6'
+import type { DocumentBody, DocumentSummary, Label as V6Label, Space } from './v6'
 
 export type SyncableContent = Note | Task | List | Context | Label | JournalEntry
 export type TableKey = 'notes' | 'lists' | 'contexts' | 'tasks' | 'labels' | 'entries'
@@ -33,7 +33,8 @@ export type MinimindDB = Dexie & {
   // v6 tables. `space_labels` avoids colliding with the v5 `labels` store
   // until the v5 tables are retired.
   spaces: Dexie.Table<Space, string>
-  documents: Dexie.Table<Document, string>
+  documents: Dexie.Table<DocumentSummary, string>
+  document_bodies: Dexie.Table<DocumentBody, string>
   space_labels: Dexie.Table<V6Label, string>
   v5_backup: Dexie.Table<V5BackupRow, string>
 }

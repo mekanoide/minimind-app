@@ -14,13 +14,13 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="sticky top-2 z-20 mb-2 flex items-center justify-between gap-2 rounded-xl bg-elevated/80 p-2 shadow-lg backdrop-blur-xl"
+    class="sticky top-2 z-20 mb-2 flex items-center justify-between gap-2 rounded-xl bg-elevated/60 p-2 shadow-lg backdrop-blur-xl"
   >
     <div class="flex items-center gap-1">
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-mingcute-arrow-left-line"
+        icon="i-tabler-arrow-left"
         size="xl"
         :aria-label="t('exit_select_mode')"
         :title="t('exit_select_mode')"
@@ -32,7 +32,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-mingcute-tag-line"
+        icon="i-tabler-tag"
         size="xl"
         :aria-label="t('manage_labels')"
         :title="t('manage_labels')"
@@ -41,7 +41,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-mingcute-star-line"
+        icon="i-tabler-star"
         size="xl"
         :aria-label="t('toggle_favourites')"
         :title="t('toggle_favourites')"
@@ -50,7 +50,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-mingcute-forward-2-line"
+        icon="i-tabler-arrow-forward"
         size="xl"
         :aria-label="t('move_to_another_context')"
         :title="t('move_to_another_context')"
@@ -59,7 +59,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="error"
-        icon="i-mingcute-delete-line"
+        icon="i-tabler-trash"
         size="xl"
         :aria-label="t('delete_selected')"
         :title="t('delete_selected')"

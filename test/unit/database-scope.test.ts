@@ -9,10 +9,15 @@ import {
   closeAccountDatabase,
   db,
   deleteAccountDatabase,
+  forgetLastAccount,
   getActiveDatabase,
   getDatabaseScope,
-  getLocalDatabase
+  getLastAccount,
+  getLocalDatabase,
+  rememberLastAccount,
+  restoreLastAccountDatabase
 } from '../../app/services/db'
+import { getDocument, putDocument } from '../../app/services/document-records'
 
 const accounts: string[] = []
 
@@ -38,6 +43,30 @@ async function countLocal(table: 'contexts' | 'notes' | 'preferences') {
   return getLocalDatabase()[table].count()
 }
 
+/** Node has no localStorage; the marker helpers use it only when present. */
+function installLocalStorage() {
+  const data = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        data.set(key, value)
+      },
+      removeItem: (key: string) => {
+        data.delete(key)
+      },
+      clear: () => {
+        data.clear()
+      }
+    }
+  })
+}
+
+function removeLocalStorage() {
+  Reflect.deleteProperty(globalThis, 'localStorage')
+}
+
 beforeEach(async () => {
   await activateLocalDatabase()
   await getLocalDatabase().contexts.clear()
@@ -46,6 +75,8 @@ beforeEach(async () => {
   await getLocalDatabase().tasks.clear()
   await getLocalDatabase().lists.clear()
   await getLocalDatabase().entries.clear()
+  await getLocalDatabase().documents.clear()
+  await getLocalDatabase().document_bodies.clear()
   await getLocalDatabase().changes.clear()
   await getLocalDatabase().preferences.clear()
 })
@@ -137,7 +168,7 @@ describe('account-scoped databases', () => {
     await local.notes.bulkPut([
       { id: 'note-1', contextId: 'ctx-1', title: 'Hello', content: 'Body', preview: 'Body', favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null }
     ] as never)
-    await local.documents.put({
+    await putDocument(local, {
       id: 'document-1', spaceId: 'ctx-1', title: 'Captured', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null
     })
     await local.spaces.put({
@@ -164,6 +195,7 @@ describe('account-scoped databases', () => {
     expect(await db.contexts.count()).toBe(2)
     expect(await db.notes.count()).toBe(1)
     expect(await db.documents.count()).toBe(1)
+    expect((await getDocument(db, 'document-1'))?.body).toBe('Comprar pan')
     expect(await db.spaces.count()).toBe(1)
     expect(await db.space_labels.count()).toBe(1)
     expect(await db.preferences.get('notes_sort_by')).toEqual({
@@ -206,11 +238,11 @@ describe('account-scoped databases', () => {
       deletedAt: null,
       syncedAt: null
     } as never)
-    await local.documents.put({
+    await putDocument(local, {
       id: 'note-local', spaceId: 'ctx-local', title: '', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
     })
     await local.preferences.put({ key: 'space_role:ctx-shared', value: 'member' }, 'space_role:ctx-shared')
-    await local.documents.put({
+    await putDocument(local, {
       id: 'document-shared', spaceId: 'ctx-shared', title: '', body: 'Server copy', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
     })
     await local.changes.add({
@@ -227,6 +259,7 @@ describe('account-scoped databases', () => {
     expect(await db.contexts.count()).toBe(1)
     expect(await db.notes.count()).toBe(1)
     expect(await db.documents.get('note-local')).toBeDefined()
+    expect((await getDocument(db, 'note-local'))?.body).toBe('Comprar pan')
     expect(await db.documents.get('document-shared')).toBeUndefined()
 
     // The local tier stays the recovery copy.
@@ -348,5 +381,53 @@ describe('account-scoped databases', () => {
         'v5_backup'
       ])
     )
+  })
+})
+
+describe('offline account after a private-device sign-out', () => {
+  beforeEach(() => {
+    installLocalStorage()
+  })
+
+  afterEach(() => {
+    forgetLastAccount()
+    removeLocalStorage()
+  })
+
+  it('reopens the kept account database without a session', async () => {
+    const userId = trackAccount('user-offline-restore')
+    await activateAccountDatabase(userId)
+    await addContext('Offline space')
+    await closeAccountDatabase(userId)
+    await activateLocalDatabase()
+
+    expect(await restoreLastAccountDatabase(userId)).toBe(true)
+    expect(getDatabaseScope()).toBe(userId)
+    expect(await db.contexts.count()).toBe(1)
+  })
+
+  it('does not create an empty account database from a stale marker', async () => {
+    rememberLastAccount('user-offline-missing')
+
+    expect(await restoreLastAccountDatabase('user-offline-missing')).toBe(false)
+    expect(getDatabaseScope()).toBeNull()
+  })
+
+  it('forgets the marker when the account copy is deleted', async () => {
+    const userId = trackAccount('user-offline-forget')
+    await activateAccountDatabase(userId)
+    expect(getLastAccount()).toBe(userId)
+
+    await deleteAccountDatabase(userId)
+    expect(getLastAccount()).toBeNull()
+  })
+
+  it('only forgets the marker of the account being deleted', async () => {
+    await activateAccountDatabase(trackAccount('user-offline-other'))
+    await deleteAccountDatabase('user-offline-other')
+    rememberLastAccount('user-offline-kept')
+
+    forgetLastAccount('user-offline-other')
+    expect(getLastAccount()).toBe('user-offline-kept')
   })
 })

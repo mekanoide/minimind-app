@@ -65,7 +65,7 @@ async function handleCreateLabel() {
     <UInput
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
-      icon="i-mingcute-search-line"
+      icon="i-tabler-search"
       size="lg"
       class="w-full"
       autofocus
@@ -76,7 +76,7 @@ async function handleCreateLabel() {
       v-if="canCreateLabel"
       variant="outline"
       color="neutral"
-      icon="i-mingcute-add-line"
+      icon="i-tabler-plus"
       size="lg"
       :label="t('labels_create', { name: searchQuery.trim() })"
       @click="handleCreateLabel"
@@ -91,7 +91,7 @@ async function handleCreateLabel() {
         color="neutral"
         size="lg"
         :title="label.name"
-        :trailing-icon="model.includes(label.id) ? 'i-mingcute-check-line' : ''"
+        :trailing-icon="model.includes(label.id) ? 'i-tabler-check' : ''"
         @click="toggleLabel(label.id)"
       >
         <span class="flex min-w-0 flex-1 items-center gap-1 text-left">

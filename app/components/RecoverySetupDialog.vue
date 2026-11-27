@@ -47,13 +47,13 @@ async function handleSubmit() {
     step.value = 'done'
     toast.add({
       title: t('settings.recovery_passphrase_set'),
-      icon: 'i-mingcute-check-line'
+      icon: 'i-tabler-check'
     })
   } catch {
     toast.add({
       title: t('settings.recovery_passphrase_error'),
       color: 'error',
-      icon: 'i-mingcute-warning-line'
+      icon: 'i-tabler-alert-circle'
     })
   } finally {
     isProcessing.value = false

@@ -8,7 +8,7 @@ const emit = defineEmits<{
 const menuItems = [
   {
     label: t('dashboard.title'),
-    icon: 'i-mingcute-home-4-line',
+    icon: 'i-tabler-home',
     to: '/'
   }
 ]
@@ -41,7 +41,7 @@ function handleClose() {
       class="flex items-center gap-2 rounded-xl p-2 font-bold transition-all duration-300"
       @click="handleClose"
     >
-      <UIcon name="i-mingcute-settings-3-line" size="24" />
+      <UIcon name="i-tabler-settings" size="24" />
       <span>{{ $t('settings.title') }}</span>
     </NuxtLink>
   </section>

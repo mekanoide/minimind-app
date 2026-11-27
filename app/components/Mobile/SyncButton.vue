@@ -12,9 +12,9 @@ const email = computed(() => user.value?.email ?? '')
 
 const icon = computed(() => {
   if (!online) {
-    return 'i-mingcute-device-line'
+    return 'i-tabler-devices'
   }
-  return 'i-mingcute-cloud-line'
+  return 'i-tabler-cloud'
 })
 
 async function handleSignOut() {
@@ -47,7 +47,7 @@ async function handleSignOut() {
         <UButton
           :label="$t('auth.logout')"
           color="neutral"
-          icon="i-mingcute-exit-line"
+          icon="i-tabler-logout"
           variant="outline"
           class="w-full"
           size="xl"
@@ -61,7 +61,7 @@ async function handleSignOut() {
         <UButton
           :label="$t('sync.sync_data')"
           color="primary"
-          icon="i-mingcute-refresh-4-line"
+          icon="i-tabler-refresh"
           class="w-full"
           size="xl"
           to="/auth"

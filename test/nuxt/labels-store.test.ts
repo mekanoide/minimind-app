@@ -3,7 +3,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import type { Label } from '../../types/v6'
 
 const { state, mockDb } = vi.hoisted(() => {
-  const state = { labels: new Map<string, Label>() }
+  const state = { labels: new Map<string, Label>(), readOnly: false }
   const mockDb = {
     space_labels: {
       where: vi.fn(() => ({
@@ -40,7 +40,9 @@ vi.mock('../../app/services/dbLiveQuery', () => ({
 vi.mock('../../app/stores/spaces', () => ({
   useSpacesStore: () => ({
     currentSpace: { id: 'space-1' },
-    isCurrentSpaceReadOnly: false
+    get isCurrentSpaceReadOnly() {
+      return state.readOnly
+    }
   })
 }))
 
@@ -62,6 +64,7 @@ function makeLabel(overrides: Partial<Label> = {}): Label {
 beforeEach(() => {
   setActivePinia(createPinia())
   state.labels.clear()
+  state.readOnly = false
   vi.clearAllMocks()
 })
 
@@ -88,6 +91,50 @@ describe('useLabelsStore', () => {
     })
   })
 
+  describe('renameLabel', () => {
+    it('renames in place and republishes the row', async () => {
+      const store = useLabelsStore()
+      store.labels = [makeLabel({ id: 'label-1', name: 'old' })]
+
+      const renamed = await store.renameLabel('label-1', '  New Name  ')
+
+      expect(renamed?.name).toBe('new name')
+      expect(store.labels[0]?.name).toBe('new name')
+      expect(mockDb.space_labels.update).toHaveBeenCalledWith('label-1', {
+        name: 'new name',
+        updatedAt: expect.any(Number)
+      })
+    })
+
+    it('refuses a name already used by another label', async () => {
+      const store = useLabelsStore()
+      store.labels = [
+        makeLabel({ id: 'a', name: 'work' }),
+        makeLabel({ id: 'b', name: 'home' })
+      ]
+
+      expect(await store.renameLabel('b', 'WORK')).toBeNull()
+      expect(mockDb.space_labels.update).not.toHaveBeenCalled()
+    })
+
+    it('refuses an empty name', async () => {
+      const store = useLabelsStore()
+      store.labels = [makeLabel({ id: 'label-1' })]
+
+      expect(await store.renameLabel('label-1', '   ')).toBeNull()
+      expect(mockDb.space_labels.update).not.toHaveBeenCalled()
+    })
+
+    it('does nothing in a read-only Space', async () => {
+      const store = useLabelsStore()
+      store.labels = [makeLabel({ id: 'label-1', name: 'old' })]
+      state.readOnly = true
+
+      expect(await store.renameLabel('label-1', 'new')).toBeNull()
+      expect(mockDb.space_labels.update).not.toHaveBeenCalled()
+    })
+  })
+
   describe('removeLabel', () => {
     it('removes the label from the in-memory list', async () => {
       const store = useLabelsStore()
@@ -110,6 +157,28 @@ describe('useLabelsStore', () => {
 
       expect(mockDb.space_labels.update).toHaveBeenCalledWith('label-1', {
         deletedAt: expect.any(Number),
+        updatedAt: expect.any(Number)
+      })
+    })
+
+    it('does nothing in a read-only Space', async () => {
+      const store = useLabelsStore()
+      store.labels = [makeLabel({ id: 'label-1' })]
+      state.readOnly = true
+
+      await store.removeLabel('label-1')
+
+      expect(mockDb.space_labels.update).not.toHaveBeenCalled()
+      expect(store.labels).toHaveLength(1)
+    })
+  })
+
+  describe('restoreLabel', () => {
+    it('clears the soft delete so the label comes back', async () => {
+      await useLabelsStore().restoreLabel('label-1')
+
+      expect(mockDb.space_labels.update).toHaveBeenCalledWith('label-1', {
+        deletedAt: null,
         updatedAt: expect.any(Number)
       })
     })

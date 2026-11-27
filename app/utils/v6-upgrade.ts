@@ -9,6 +9,8 @@ import type {
 } from '../../types/content'
 import type {
   Document,
+  DocumentBody,
+  DocumentSummary,
   Label,
   Space,
   V6MigrationSummary
@@ -22,6 +24,7 @@ import {
   pickDefaultContext,
   taskToDocument
 } from './migration'
+import { toDocumentBody, toDocumentSummary } from './document-records'
 
 /**
  * Local v5 → v6 Dexie upgrade (ADR-0010, ticket 08).
@@ -31,11 +34,12 @@ import {
  * and they are also the recovery copy: nothing here rewrites them.
  */
 
-export const V6_SCHEMA_VERSION = 12
+export const V6_SCHEMA_VERSION = 13
 
 export const V6_SCHEMA = {
   spaces: 'id, deletedAt',
   documents: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
+  document_bodies: 'id',
   space_labels: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
   v5_backup: 'table'
 }
@@ -170,7 +174,12 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
   }
 
   await tx.table<Space, string>('spaces').bulkPut(spaces)
-  await tx.table<Document, string>('documents').bulkPut(documents)
+  await tx.table<DocumentSummary, string>('documents').bulkPut(
+    documents.map(toDocumentSummary)
+  )
+  await tx.table<DocumentBody, string>('document_bodies').bulkPut(
+    documents.map(toDocumentBody)
+  )
   await tx.table<Label, string>('space_labels').bulkPut(labels)
   await preferences.put(
     { key: V6_MIGRATION_COMPLETED_KEY, value: '1' },
@@ -181,3 +190,33 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
     V6_MIGRATION_SUMMARY_KEY
   )
 }
+
+/**
+ * Moves the body of every Document written before v13 into `document_bodies`
+ * and leaves a summary (with a bounded excerpt) in `documents`.
+ *
+ * Runs after `migrateV5ToV6` in the same upgrade. A fresh v5 upgrade already
+ * writes the split shape, so this pass only finds work on a database that was
+ * already at v12.
+ */
+export async function splitLegacyDocumentBodies(
+  tx: Transaction
+): Promise<void> {
+  const documents = tx.table<
+    DocumentSummary | (Document & { excerpt?: string }),
+    string
+  >('documents')
+  const bodies = tx.table<DocumentBody, string>('document_bodies')
+
+  for (const row of await documents.toArray()) {
+    if (!('body' in row)) continue
+    const { body, ...rest } = row
+    const document = {
+      ...rest,
+      body: typeof body === 'string' ? body : ''
+    } as Document
+    await bodies.put(toDocumentBody(document))
+    await documents.put(toDocumentSummary(document))
+  }
+}
+

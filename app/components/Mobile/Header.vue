@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { useScroll } from "@vueuse/core";
+import { useScroll } from '@vueuse/core'
 
-const { directions } = useScroll(window, { behavior: "smooth" });
+const { directions } = useScroll(window, { behavior: 'smooth' })
 
-const isShowingHeader = ref<boolean>(true);
+const isShowingHeader = ref<boolean>(true)
 
-const user = useSupabaseUser();
+const user = useSupabaseUser()
 
 const isOnline = computed(() => {
-  return user.value !== null;
-});
+  return user.value !== null
+})
 
-const isSidebarMenuOpen = ref<boolean>(false);
+const isSidebarMenuOpen = ref<boolean>(false)
 
 watch(directions, (newValue) => {
   if (newValue.bottom) {
-    isShowingHeader.value = false;
+    isShowingHeader.value = false
   }
   if (newValue.top) {
-    isShowingHeader.value = true;
+    isShowingHeader.value = true
   }
-});
+})
 </script>
 
 <template>
@@ -34,7 +34,7 @@ watch(directions, (newValue) => {
         :title="$t('open_menu')"
         variant="ghost"
         class="text-current"
-        icon="i-mingcute-menu-line"
+        icon="i-tabler-menu-2"
       />
       <template #content>
         <div class="flex min-h-0 flex-1 flex-col gap-3">
@@ -50,7 +50,7 @@ watch(directions, (newValue) => {
     <MobileSyncButton :online="isOnline" />
   </header>
   <div
-    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/80"
+    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/60"
     :class="isShowingHeader ? 'top-16' : 'top-0 shadow-lg'"
   >
     <slot name="subheader" />

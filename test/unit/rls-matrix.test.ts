@@ -8,21 +8,22 @@ const rlsDir = `${root}/supabase/tests/rls`
 const migrationsDir = `${root}/supabase/migrations`
 
 const migrations = readdirSync(migrationsDir)
-  .filter((name) => /^2026110\d.*spaces_sharing.*\.sql$/.test(name))
+  .filter((name) => /^\d{8}_spaces_sharing_.*\.sql$/.test(name))
   .sort()
 
 const files = [
   `${rlsDir}/00_auth_stub.sql`,
   ...migrations.map((name) => `${migrationsDir}/${name}`),
   `${rlsDir}/10_seed.sql`,
-  `${rlsDir}/20_matrix.sql`
+  `${rlsDir}/20_matrix.sql`,
+  `${rlsDir}/30_tombstones.sql`
 ]
 
 describe('sharing RLS matrix', () => {
   it(
     'applies the migrations and passes every access scenario',
     async () => {
-      expect(migrations).toHaveLength(10)
+      expect(migrations).toHaveLength(12)
       const db = new PGlite()
 
       try {
@@ -65,7 +66,7 @@ describe('sharing RLS matrix', () => {
   it(
     'applies over the v5 per-account labels table without touching it',
     async () => {
-      expect(migrations).toHaveLength(10)
+      expect(migrations).toHaveLength(12)
       const db = new PGlite()
 
       try {

@@ -14,23 +14,24 @@ const {
   stop: stopContentSync,
   syncAll: syncSpaceContent
 } = useSpaceContentSync()
+const { active: authFlowActive } = useAuthFlow()
 
 // The pending-request badges live outside the dialog, so the subscription runs
 // with the shell: start when there is a session, drop it on logout.
 onMounted(() => {
-  if (user.value) {
+  if (user.value && !authFlowActive.value) {
     startSharingRealtime()
     startContentSync()
   }
 })
 
 watch(user, (value) => {
-  if (value) {
-    startSharingRealtime()
-    startContentSync()
-  } else {
+  if (!value) {
     stopSharingRealtime()
     stopContentSync()
+  } else if (!authFlowActive.value) {
+    startSharingRealtime()
+    startContentSync()
   }
 })
 
@@ -123,6 +124,10 @@ watch(
   currentSpace,
   () => {
     if (!currentSpace.value) return
+    // A background pass may materialise the account's Spaces while the
+    // onboarding is covering an empty shell: once there is something to show,
+    // the onboarding has nothing left to ask.
+    if (appStore.isOnBoardingActive) appStore.finishOnboarding()
     applyTheme(currentSpace.value.color)
   },
   { immediate: true }
@@ -147,13 +152,10 @@ useDynamicFavicon()
     <Transition name="fade">
       <div
         v-if="isBootstrapping && !currentSpace"
-        class="fixed z-50 inset-0 bg-default/80 backdrop-blur-xl grid place-items-center"
+        class="fixed z-50 inset-0 bg-default/60 backdrop-blur-xl grid place-items-center"
       >
         <div class="text-center">
-          <UIcon
-            name="i-mingcute-loading-line"
-            class="animate-spin text-4xl mb-4 mx-auto text-primary"
-          />
+          <UIcon name="i-tabler-loader" class="animate-spin text-4xl mb-4 mx-auto text-primary" />
           <p class="text-lg font-medium">
             {{ $t('sync.syncing_data') }}
           </p>
@@ -169,7 +171,7 @@ useDynamicFavicon()
         <div
           class="p-2 mx-auto bg-default shadow-lg rounded-xl flex items-center justify-center gap-2"
         >
-          <UIcon name="i-mingcute-loading-line" class="animate-spin" />
+          <UIcon name="i-tabler-loader" class="animate-spin" />
           {{ $t('sync.syncing') }}
         </div>
       </div>

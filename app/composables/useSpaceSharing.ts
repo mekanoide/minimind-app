@@ -7,7 +7,6 @@ import type {
 } from '../../types/sharing'
 import {
   approveShareRequest,
-  deleteSharedSpace,
   loadSpaceSharing,
   rejectShareRequest,
   removeShareMember,
@@ -228,16 +227,17 @@ export function useSpaceSharing() {
     }
   }
 
+  /**
+   * Deletes the Space locally first, offline included: the tombstone is what
+   * the sync publishes, so this never waits for the server. The share record
+   * stays until the tombstone is pushed, which is how the pass knows the Space
+   * is published.
+   */
   async function deleteSpace(): Promise<void> {
-    if (!context || !share || !space.value) return
+    if (!space.value) return
     error.value = null
-    try {
-      await deleteSharedSpace(context, share)
-      await spacesStore.removeSpace(space.value.id)
-      share = null
-    } catch (cause) {
-      error.value = mapError(cause)
-    }
+    await spacesStore.removeSpace(space.value.id)
+    share = null
   }
 
   /**
@@ -245,7 +245,7 @@ export function useSpaceSharing() {
    * membership and, when the left Space was the current one, land on the next
    * Space. Callers only have to close what they opened.
    */
-  async function leaveSpace(target: Context): Promise<boolean> {
+  async function leaveSpace(target: Space): Promise<boolean> {
     const confirmed = await openConfirmation({
       title: t('sharing.members.leave_confirm', { space: target.name }),
       description: t('sharing.members.leave_body'),
@@ -279,7 +279,7 @@ export function useSpaceSharing() {
   function notifyError(): void {
     toast.add({
       title: t(`sharing.errors.${error.value ?? 'failed'}`),
-      icon: 'i-mingcute-alert-line'
+      icon: 'i-tabler-alert-triangle'
     })
   }
 

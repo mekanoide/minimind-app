@@ -75,6 +75,27 @@ describe('MarkdownEditor bound to a Y.Doc', () => {
     wrapper.unmount()
     doc.destroy()
   })
+
+  it('turns a mermaid fence stored as a code block into a diagram', async () => {
+    const doc = createDocumentDoc()
+    // Before the diagram node existed, the editor stored the fence as a plain
+    // code block. The Y.Doc is the source of truth, so opening it must migrate
+    // the block instead of waiting for a Markdown round-trip.
+    const block = new XmlElement('codeBlock')
+    block.setAttribute('language', 'mermaid')
+    const text = new XmlText()
+    text.insert(0, 'flowchart TD\n  A-->B\n```')
+    block.insert(0, [text])
+    doc.getXmlFragment('body').insert(0, [block])
+
+    const wrapper = await mountCollabEditor({ collab: { doc } })
+    await tick()
+
+    expect(wrapper.html()).toContain('data-type="mermaid"')
+
+    wrapper.unmount()
+    doc.destroy()
+  })
 })
 
 describe('MarkdownEditor with presence', () => {

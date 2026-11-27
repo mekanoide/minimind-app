@@ -17,7 +17,7 @@ watch(directions, (newValue) => {
 
 <template>
   <header
-    class="fixed left-0 right-0 top-2 z-30 duration-200 transition-all bg-default/80 backdrop-blur-xl p-4 flex justify-between items-center gap-1"
+    class="fixed left-1 right-0 top-1 md:top-0 z-30 duration-200 transition-all bg-default/60 backdrop-blur-xl p-4 flex justify-between items-center gap-1"
   >
     <!-- Each slot gets its own group: the slots render bare flex children, so
          while a page's title is still loading `justify-between` would spread

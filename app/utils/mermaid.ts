@@ -1,4 +1,5 @@
 import type { Mermaid } from 'mermaid'
+import { normalizeMermaidSource } from './mermaid-fence'
 
 /**
  * `mermaid` is ~3 MB of diagram parsers and renderers. It is imported
@@ -24,8 +25,14 @@ let counter = 0
 /**
  * Renders diagram source to standalone SVG, themed for the current colour mode.
  * Results are cached per theme, so switching back and forth does not re-parse.
+ *
+ * The source is normalised first: an editor may hold a pasted fence around it,
+ * and Mermaid rejects that with "Syntax error in text".
  */
-export function renderMermaid(code: string): Promise<string> {
+export function renderMermaid(source: string): Promise<string> {
+  const code = normalizeMermaidSource(source)
+  if (!code) return Promise.reject(new Error('empty_diagram'))
+
   const theme =
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
       ? 'dark'
@@ -40,6 +47,9 @@ export function renderMermaid(code: string): Promise<string> {
       startOnLoad: false,
       securityLevel: 'strict',
       theme,
+      /* Mermaid draws its error diagram into the body and leaves it there
+         unless this is on; the callers render the failure themselves. */
+      suppressErrorRendering: true,
       // The diagram sits on the app background instead of mermaid's white box.
       fontFamily: 'inherit',
       themeVariables: { background: 'transparent' }
@@ -49,5 +59,8 @@ export function renderMermaid(code: string): Promise<string> {
     return svg
   })
   queue = run.catch(() => undefined)
-  return run
+  return run.catch((error: unknown) => {
+    console.warn('[mermaid] Could not render the diagram:', error, code)
+    throw error
+  })
 }

@@ -29,9 +29,9 @@ async function copyLink() {
   if (!props.activeLink) return
   try {
     await navigator.clipboard.writeText(props.activeLink.url)
-    toast.add({ title: t('sharing.links.copied'), icon: 'i-mingcute-check-line' })
+    toast.add({ title: t('sharing.links.copied'), icon: 'i-tabler-check' })
   } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-mingcute-alert-line' })
+    toast.add({ title: t('sharing.error'), icon: 'i-tabler-alert-triangle' })
   }
 }
 
@@ -57,7 +57,7 @@ async function confirmRevoke() {
 </script>
 
 <template>
-  <section class="space-y-4 p-4 rounded-xl bg-elevated/80">
+  <section class="space-y-4 p-4 rounded-xl bg-elevated/60">
     <h3 class="text-base font-bold">{{ t('sharing.links.title') }}</h3>
 
     <p v-if="isOffline" class="text-sm text-error">
@@ -76,7 +76,7 @@ async function confirmRevoke() {
           size="lg"
           variant="outline"
           color="neutral"
-          icon="i-mingcute-copy-2-line"
+          icon="i-tabler-copy"
           :label="t('sharing.links.copy')"
           @click="copyLink"
         />
@@ -84,7 +84,7 @@ async function confirmRevoke() {
           size="lg"
           variant="outline"
           color="neutral"
-          icon="i-mingcute-refresh-4-line"
+          icon="i-tabler-refresh"
           :label="t('sharing.links.rotate')"
           :disabled="isOffline"
           @click="confirmRotate"
@@ -93,7 +93,7 @@ async function confirmRevoke() {
           size="lg"
           variant="ghost"
           color="error"
-          icon="i-mingcute-close-line"
+          icon="i-tabler-x"
           :label="t('sharing.links.revoke')"
           :disabled="isOffline"
           @click="confirmRevoke"
@@ -107,7 +107,7 @@ async function confirmRevoke() {
       <UButton
         block
         size="xl"
-        icon="i-mingcute-add-line"
+        icon="i-tabler-plus"
         :label="t('sharing.links.create')"
         :disabled="isOffline"
         @click="emit('create')"

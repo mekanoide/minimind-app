@@ -17,25 +17,25 @@ const view = computed(() => {
   switch (current.phase) {
     case 'syncing':
       return {
-        icon: 'i-mingcute-refresh-4-line',
+        icon: 'i-tabler-loader',
         class: 'animate-spin opacity-70',
         label: t('spaces.sync.syncing')
       }
     case 'offline':
       return {
-        icon: 'i-mingcute-device-line',
+        icon: 'i-tabler-devices',
         class: 'opacity-70',
         label: t('spaces.sync.offline')
       }
     case 'error':
       return {
-        icon: 'i-mingcute-alert-line',
+        icon: 'i-tabler-alert-triangle',
         class: 'text-error',
         label: t('spaces.sync.error')
       }
     case 'unreadable':
       return {
-        icon: 'i-mingcute-lock-line',
+        icon: 'i-tabler-lock',
         class: 'text-warning',
         label:
           current.unreadable > 0

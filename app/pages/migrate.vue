@@ -194,7 +194,7 @@ async function handleCopyPassphrase() {
   await navigator.clipboard.writeText(generatedPassphrase.value)
   toast.add({
     title: t('auth.passphrase_copied'),
-    icon: 'i-mingcute-check-line'
+    icon: 'i-tabler-check'
   })
 }
 
@@ -242,7 +242,7 @@ function showError(error: unknown) {
     </NuxtLink>
 
     <section v-if="step === 'loading'" class="flex justify-center py-16">
-      <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
+      <UIcon name="i-tabler-loader" class="animate-spin text-2xl" />
     </section>
 
     <section v-else-if="step === 'not-needed'" class="space-y-6">
@@ -397,7 +397,7 @@ function showError(error: unknown) {
           <UButton
             variant="ghost"
             color="primary"
-            icon="i-mingcute-copy-2-line"
+            icon="i-tabler-copy"
             size="lg"
             :aria-label="$t('auth.copy')"
             @click="handleCopyPassphrase"

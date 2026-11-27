@@ -73,6 +73,47 @@ beforeEach(() => {
 })
 
 describe('useSpacesStore', () => {
+  describe('initializeSpaces', () => {
+    it('selects the last used Space', async () => {
+      const store = useSpacesStore()
+      state.spaces.set('space-a', makeSpace({ id: 'space-a', position: 0 }))
+      state.spaces.set('space-b', makeSpace({ id: 'space-b', position: 1 }))
+      localStorage.setItem('lastSelectedContext', 'space-b')
+
+      await store.initializeSpaces()
+
+      expect(store.currentSpace?.id).toBe('space-b')
+      expect(store.isInitialized).toBe(true)
+    })
+
+    it('falls back to the Default Space when the stored id is from another database', async () => {
+      const store = useSpacesStore()
+      const plain = makeSpace({ id: 'space-plain', position: 0 })
+      const fallback = makeSpace({
+        id: 'space-default',
+        position: 1,
+        isDefault: true
+      })
+      state.spaces.set(plain.id, plain)
+      state.spaces.set(fallback.id, fallback)
+      localStorage.setItem('lastSelectedContext', 'space-from-another-account')
+
+      await store.initializeSpaces()
+
+      expect(store.currentSpace?.id).toBe('space-default')
+      expect(localStorage.getItem('lastSelectedContext')).toBe('space-default')
+    })
+
+    it('leaves the Active Space empty when there is no Space', async () => {
+      const store = useSpacesStore()
+
+      await store.initializeSpaces()
+
+      expect(store.currentSpace).toBeUndefined()
+      expect(store.isInitialized).toBe(true)
+    })
+  })
+
   describe('availableColors', () => {
     it('returns all 12 colors when no Spaces exist', () => {
       const store = useSpacesStore()

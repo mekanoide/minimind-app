@@ -7,7 +7,8 @@ import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
-  populateV6
+  populateV6,
+  splitLegacyDocumentBodies
 } from '../../app/utils/v6-upgrade'
 import type { MinimindDB } from '../../types/database'
 import type { V6MigrationSummary } from '../../types/v6'
@@ -39,6 +40,10 @@ async function upgradeFixture(): Promise<{ db: MinimindDB; name: string }> {
   openDatabases.push(db)
 
   return { db, name }
+}
+
+async function bodyOf(db: MinimindDB, id: string): Promise<string | undefined> {
+  return (await db.document_bodies.get(id))?.body
 }
 
 describe('v5 → v6 Dexie upgrade', () => {
@@ -93,24 +98,33 @@ describe('v5 → v6 Dexie upgrade', () => {
     expect(await db.documents.get('note-welcome')).toMatchObject({
       spaceId: 'ctx-life',
       title: 'Welcome',
-      body: '# Welcome\n\nYour first note.',
+      excerpt: '# Welcome\n\nYour first note.',
       favourite: true,
       labels: ['lbl-focus']
     })
+    expect(await bodyOf(db, 'note-welcome')).toBe(
+      '# Welcome\n\nYour first note.'
+    )
 
     expect(await db.documents.get('note-untitled')).toMatchObject({
       title: '',
-      body: 'Captured without a title.'
+      excerpt: 'Captured without a title.'
     })
+    expect(await bodyOf(db, 'note-untitled')).toBe(
+      'Captured without a title.'
+    )
 
     expect(await db.documents.get('task-plan')).toMatchObject({
       spaceId: 'ctx-work',
       title: 'Plan the migration',
-      body: 'Break the v6 migration into tickets.',
+      excerpt: 'Break the v6 migration into tickets.',
       status: 'todo',
       priority: 'high',
       position: 0
     })
+    expect(await bodyOf(db, 'task-plan')).toBe(
+      'Break the v6 migration into tickets.'
+    )
 
     expect(await db.documents.get('task-done')).toMatchObject({
       status: 'done',
@@ -118,20 +132,25 @@ describe('v5 → v6 Dexie upgrade', () => {
     })
 
     expect(await db.documents.get('list-groceries')).toMatchObject({
-      title: 'Groceries',
-      body: [
+      title: 'Groceries'
+    })
+    expect(await bodyOf(db, 'list-groceries')).toBe(
+      [
         '- [ ] Milk \\[2L\\]',
         '  - Oat \\*or\\* dairy',
         '- [x] Bread',
         '  - Wholegrain',
         '  - https://example.com/bread'
       ].join('\n')
-    })
+    )
 
     expect(await db.documents.get('entry-today')).toMatchObject({
       title: '',
-      body: 'Today I restarted the v6 implementation.'
+      excerpt: 'Today I restarted the v6 implementation.'
     })
+    expect(await bodyOf(db, 'entry-today')).toBe(
+      'Today I restarted the v6 implementation.'
+    )
   })
 
   it('moves labels to their Space without leaving a v5 contextId', async () => {
@@ -245,5 +264,60 @@ describe('v5 → v6 Dexie upgrade', () => {
     expect(await reopened.spaces.count()).toBe(3)
 
     await reopened.close()
+  })
+
+  it('splits Documents written before v13 into summary and body rows', async () => {
+    const name = `minimind-v6-v12-${crypto.randomUUID()}`
+    const v12Schema = {
+      spaces: 'id, deletedAt',
+      documents: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
+      space_labels: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
+      v5_backup: 'table'
+    }
+    const v12 = new Dexie(name) as MinimindDB
+    v12.version(V5_SCHEMA_VERSION).stores(V5_SCHEMA)
+    v12.version(12).stores(v12Schema)
+    await v12.open()
+    await v12.table('documents').put({
+      id: 'legacy-doc',
+      spaceId: 'space-1',
+      title: 'Legacy',
+      body: 'Legacy body',
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
+      favourite: false,
+      labels: [],
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    })
+    await v12.close()
+
+    const upgraded = new Dexie(name) as MinimindDB
+    upgraded.version(V5_SCHEMA_VERSION).stores(V5_SCHEMA)
+    upgraded.version(12).stores(v12Schema)
+    upgraded
+      .version(V6_SCHEMA_VERSION)
+      .stores(V6_SCHEMA)
+      .upgrade(async (tx) => {
+        await migrateV5ToV6(tx)
+        await splitLegacyDocumentBodies(tx)
+      })
+    await upgraded.open()
+    openDatabases.push(upgraded)
+
+    expect(await upgraded.documents.get('legacy-doc')).toMatchObject({
+      title: 'Legacy',
+      excerpt: 'Legacy body'
+    })
+    expect(
+      await upgraded.documents.get('legacy-doc')
+    ).not.toHaveProperty('body')
+    expect((await upgraded.document_bodies.get('legacy-doc'))?.body).toBe(
+      'Legacy body'
+    )
   })
 })

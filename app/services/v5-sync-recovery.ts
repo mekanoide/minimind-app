@@ -10,6 +10,7 @@ import type {
 } from '../../types/content'
 import type { Document, Label, Space } from '../../types/v6'
 import type { MinimindDB } from '../../types/database'
+import { putDocument } from './document-records'
 import type { SharingSupabaseClient } from './sharing'
 import {
   contextToSpace,
@@ -321,7 +322,7 @@ export async function recoverV5SyncedContent(
       return
     }
     if (await ctx.database.documents.get(document.id)) return
-    await ctx.database.documents.put(document)
+    await putDocument(ctx.database, document)
     result.documents++
   }
 

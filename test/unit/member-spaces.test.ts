@@ -175,6 +175,159 @@ describe('bootstrapSharedSpaces', () => {
     expect(await db.preferences.get(`space_role:${SPACE_ID}`)).toBeUndefined()
   })
 
+  it('keeps a personal Space the user deleted instead of resurrecting it', async () => {
+    const { ctx, fake, sealed } = await seedMemberSpace()
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          MEMBERSHIP_ID,
+          {
+            id: MEMBERSHIP_ID,
+            space_id: SPACE_ID,
+            user_id: 'user-1',
+            role: 'owner',
+            alias: 'green owl'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: sealed,
+            sharing_enabled: false
+          }
+        ]
+      ])
+    )
+    await bootstrapSharedSpaces(ctx)
+
+    // Deleting an unshared personal Space is local: the server row is only its
+    // publication. The next boot must not bring it back.
+    const deletedAt = Date.now()
+    await db.spaces.update(SPACE_ID, { deletedAt, updatedAt: deletedAt })
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBe(deletedAt)
+
+    const result = await bootstrapSharedSpaces(ctx)
+
+    expect(result.updated).toBe(1)
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBe(deletedAt)
+  })
+
+  it('keeps an owner Space the user deleted even when the server marks it shared', async () => {
+    const { ctx, fake, sealed } = await seedMemberSpace()
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          MEMBERSHIP_ID,
+          {
+            id: MEMBERSHIP_ID,
+            space_id: SPACE_ID,
+            user_id: 'user-1',
+            role: 'owner',
+            alias: 'green owl'
+          }
+        ]
+      ])
+    )
+    // The 2026-11-25 migration backfilled every pre-existing Space as shared,
+    // so a personal Space can carry sharing_enabled = true without ever having
+    // been shared. The owner's local delete still wins on the next boot.
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: sealed,
+            sharing_enabled: true
+          }
+        ]
+      ])
+    )
+    await bootstrapSharedSpaces(ctx)
+
+    const deletedAt = Date.now()
+    await db.spaces.update(SPACE_ID, { deletedAt, updatedAt: deletedAt })
+    const result = await bootstrapSharedSpaces(ctx)
+
+    expect(result.updated).toBe(1)
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBe(deletedAt)
+  })
+
+  it('does not materialise a Space the account deleted on another device', async () => {
+    const { ctx, fake, sealed } = await seedMemberSpace()
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: sealed,
+            sharing_enabled: true,
+            deleted_at: new Date().toISOString()
+          }
+        ]
+      ])
+    )
+
+    const result = await bootstrapSharedSpaces(ctx)
+
+    expect(result).toEqual({ materialized: 0, updated: 0, skipped: false })
+    expect(await db.spaces.get(SPACE_ID)).toBeUndefined()
+  })
+
+  it('applies a remote tombstone to a Space that is already local', async () => {
+    const { ctx, fake, sealed } = await seedMemberSpace()
+    await bootstrapSharedSpaces(ctx)
+
+    const deletedAt = Date.parse('2026-11-27T10:00:00.000Z')
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: sealed,
+            sharing_enabled: true,
+            deleted_at: new Date(deletedAt).toISOString()
+          }
+        ]
+      ])
+    )
+
+    await bootstrapSharedSpaces(ctx)
+
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBe(deletedAt)
+  })
+
+  it('keeps a member Space the user deleted from coming back on boot', async () => {
+    const { ctx } = await seedMemberSpace()
+    await bootstrapSharedSpaces(ctx)
+
+    const deletedAt = Date.now()
+    await db.spaces.update(SPACE_ID, { deletedAt, updatedAt: deletedAt })
+    const result = await bootstrapSharedSpaces(ctx)
+
+    // The membership still exists on the server, but the delete was local: the
+    // boot must not undo it. A re-join is what brings the Space back.
+    expect(result.updated).toBe(1)
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBe(deletedAt)
+  })
+
   it('updates in place on the next start instead of duplicating the Space', async () => {
     const { ctx } = await seedMemberSpace()
 
@@ -255,6 +408,24 @@ describe('adoptJoinedSpace', () => {
       name: 'Work',
       color: 'blue'
     })
+  })
+
+  it('revives a Space the user had deleted locally', async () => {
+    const { ctx, dek } = await seedMemberSpace()
+    await bootstrapSharedSpaces(ctx)
+
+    const deletedAt = Date.now()
+    await db.spaces.update(SPACE_ID, { deletedAt, updatedAt: deletedAt })
+
+    await adoptJoinedSpace(ctx, {
+      spaceId: SPACE_ID,
+      membershipId: MEMBERSHIP_ID,
+      alias: 'green owl',
+      dek,
+      epoch: 1
+    })
+
+    expect((await db.spaces.get(SPACE_ID))?.deletedAt).toBeNull()
   })
 })
 

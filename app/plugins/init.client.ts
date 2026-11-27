@@ -1,5 +1,11 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
-import { activateAccountDatabase, carryOverLocalChanges } from '../services/db'
+import {
+  activateAccountDatabase,
+  carryOverLocalChanges,
+  forgetLastAccount,
+  getLastAccount,
+  restoreLastAccountDatabase
+} from '../services/db'
 import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import type { SharingSupabaseClient } from '../services/sharing'
 import { recoverV5SyncedContent } from '../services/v5-sync-recovery'
@@ -16,8 +22,12 @@ export default defineNuxtPlugin({
     const { data } = await supabase.auth.getSession()
     const userId = data.session?.user?.id
 
-    // Account-scoped storage (ticket 13): restore the signed-in account's DB
-    // before any store reads. Without a session the local-only DB is active.
+    /*
+     * Account-scoped storage (ticket 13): restore the signed-in account's DB
+     * before any store reads. Without a session the local-only DB is active,
+     * except on a private device that signed out: the kept account copy is
+     * reopened so its content stays usable offline, with syncing stopped.
+     */
     if (userId) {
       await activateAccountDatabase(userId)
 
@@ -34,6 +44,15 @@ export default defineNuxtPlugin({
           '[storage] could not carry over pending local changes:',
           cause
         )
+      }
+    } else {
+      const { isShared } = useDeviceMode()
+      const lastAccount = isShared.value ? null : getLastAccount()
+
+      if (lastAccount && !(await restoreLastAccountDatabase(lastAccount))) {
+        // A stale marker must not hide the local-only content behind an empty
+        // account the user never had on this browser.
+        forgetLastAccount(lastAccount)
       }
     }
 
@@ -119,6 +138,16 @@ export default defineNuxtPlugin({
 
     /* Initialize contexts */
     await spacesStore.initializeSpaces()
+
+    /*
+     * A completed onboarding with no Space at all means this database has
+     * nothing to show: storage was cleared, a sign-out left the anonymous tier
+     * empty, or the account's Spaces could not be materialised. Offer the
+     * onboarding again instead of an empty shell the user cannot leave.
+     */
+    if (!spacesStore.currentSpace) {
+      appStore.startOnboarding()
+    }
 
     /*
     if (!spacesStore.isInitialized) {

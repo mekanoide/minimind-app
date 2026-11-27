@@ -392,9 +392,9 @@ async function copyFingerprint() {
   if (!fingerprint.value) return
   try {
     await navigator.clipboard.writeText(fingerprint.value)
-    toast.add({ title: t('sharing.copied'), icon: 'i-mingcute-check-line' })
+    toast.add({ title: t('sharing.copied'), icon: 'i-tabler-check' })
   } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-mingcute-alert-line' })
+    toast.add({ title: t('sharing.error'), icon: 'i-tabler-alert-triangle' })
   }
 }
 
@@ -427,7 +427,7 @@ function setMockState(value: JoinState) {
     </p>
 
     <section v-if="state === 'loading'" class="flex justify-center py-12">
-      <UIcon name="i-mingcute-loading-line" class="animate-spin text-2xl" />
+      <UIcon name="i-tabler-loader" class="animate-spin text-2xl" />
     </section>
 
     <section v-else-if="state === 'invalid_link'" class="space-y-4">
@@ -461,7 +461,7 @@ function setMockState(value: JoinState) {
 
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/80"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/60"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>
@@ -469,7 +469,7 @@ function setMockState(value: JoinState) {
           variant="ghost"
           color="neutral"
           size="sm"
-          icon="i-mingcute-copy-2-line"
+          icon="i-tabler-copy"
           :aria-label="$t('join.copy_fingerprint')"
           @click="copyFingerprint"
         />
@@ -490,7 +490,7 @@ function setMockState(value: JoinState) {
       <p class="text-sm text-muted">{{ $t('join.waiting_body') }}</p>
       <div
         v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/80"
+        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/60"
       >
         <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
         <code class="text-xs break-all">{{ fingerprint }}</code>
@@ -498,7 +498,7 @@ function setMockState(value: JoinState) {
           variant="ghost"
           color="neutral"
           size="sm"
-          icon="i-mingcute-copy-2-line"
+          icon="i-tabler-copy"
           :aria-label="$t('join.copy_fingerprint')"
           @click="copyFingerprint"
         />

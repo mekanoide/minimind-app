@@ -102,6 +102,7 @@ export function useSync() {
   const user = useSupabaseUser()
   const supabase = useSupabaseClient()
   const dbOps = useDatabase()
+  const { active: authFlowActive } = useAuthFlow()
   const {
     encryptPayload,
     decryptPayloadWithFallback,
@@ -953,6 +954,11 @@ export function useSync() {
   async function bootstrapSync() {
     if (isBootstrapping.value) return
 
+    // The sign-in form owns the storage switch until it has unlocked the DEK
+    // and activated the account DB: syncing now would use the previous DB and
+    // reloading would interrupt the redirect away from /auth.
+    if (authFlowActive.value) return
+
     // Safety net for a session restored after the app started: never sync the
     // local-only DB into an account. Switch to the account DB and reload so
     // every store and live query rebinds before the first upload.
@@ -1018,7 +1024,7 @@ export function useSync() {
   // the Supabase auth listener and storeKeyInSession), schedule a retry
   // if the key isn't ready yet — hasEncryptionKey is not reactive.
   watch(user, async (newUser) => {
-    if (newUser && !syncInitialized) {
+    if (newUser && !syncInitialized && !authFlowActive.value) {
       if (hasEncryptionKey()) {
         await bootstrapSync()
       } else {

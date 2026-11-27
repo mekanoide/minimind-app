@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 import type { Document, Label } from '../../types/v6'
+import { getDocuments } from '../services/document-records'
 import { db } from '../services/db'
 
 function sanitizeFilename(name: string): string {
@@ -83,8 +84,12 @@ export function useExportData() {
     const labelMap = new Map<string, string>(
       labels.map((label: Label) => [label.id, label.name])
     )
-    const documents = (await db.documents.toArray()).filter(
+    const summaries = (await db.documents.toArray()).filter(
       (candidate) => candidate.deletedAt === null
+    )
+    const documents = await getDocuments(
+      db,
+      summaries.map((summary) => summary.id)
     )
 
     const usedSpaceNames = new Set<string>()

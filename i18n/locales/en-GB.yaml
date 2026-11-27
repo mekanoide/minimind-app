@@ -10,15 +10,15 @@ untitled: Untitled
 migrationNotice:
   region: Migration notice
   title: Your content is in the new model
-  success: "{documents} and {spaces} are now in the new model on this device."
+  success: '{documents} and {spaces} are now in the new model on this device.'
   document_one: 1 document
-  document_many: "{count} documents"
+  document_many: '{count} documents'
   space_one: 1 space
-  space_many: "{count} spaces"
+  space_many: '{count} spaces'
   warning_title: Migration needs attention
-  warning: "{rows} could not be verified. Your original content is still on this device."
+  warning: '{rows} could not be verified. Your original content is still on this device.'
   row_one: 1 row
-  row_many: "{count} rows"
+  row_many: '{count} rows'
 
 notes:
   title: Notes
@@ -127,7 +127,7 @@ settings:
   legal: Legal and contact
   privacy: Privacy
   shared_device: Shared device
-  shared_device_description: Signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.
+  shared_device_description: Signing out on a shared device removes this account's data and cached passphrase from this browser. On a private device your content stays available offline and only syncing stops. Spaces that exist only on this device are never removed.
   security: Security
   rotate_seed: Rotate seed phrase
   rotate_seed_description: Generate a new seed phrase. Your data will remain unchanged, only your access credentials will be updated.
@@ -346,6 +346,15 @@ deadline_label: Deadline
 priority_label: Priority
 labels: Labels
 labels_label: Labels
+add_label: Add label
+new_label_placeholder: New label...
+delete_label: Delete label
+label_name: Label name
+label_name_duplicate: A label with that name already exists
+label_delete_title: 'Delete "{name}"?'
+label_delete_used: 'It will be removed from {count} document(s).'
+label_delete_unused: It is not used by any document.
+label_deleted: Label deleted
 labels_placeholder: Search labels...
 labels_create: 'Create "{name}"'
 list_item_placeholder: New item...
@@ -425,13 +434,11 @@ editor:
   insert_block: Insert block
   blockquote: Quote
   insert_table: Insert table
-  inline_math: Inline formula
-  block_math: Block formula
+  insert_math: Formula
   convert_math: Convert to formula
   diagram: Diagram
   math_dialog:
-    title_inline: Inline formula
-    title_block: Block formula
+    title: Math formula
     latex_label: LaTeX source
     latex_placeholder: 'E = mc^2'
     preview: Preview
@@ -462,7 +469,7 @@ priority:
 
 logout_guard:
   title: Unsaved changes on this device
-  body: '{count} changes are waiting to sync. Signing out on a shared device deletes this device''s copy of the account.'
+  body: "{count} changes are waiting to sync. Signing out on a shared device deletes this device's copy of the account."
   sync: Sync and sign out
   export: Export data
   discard: Sign out and discard
@@ -473,7 +480,7 @@ logout_guard:
 
 device_mode:
   title: Is this a private device?
-  body: On a shared device, signing out removes this account's data and cached passphrase from this browser. Spaces that exist only on this device are never removed.
+  body: On a shared device, signing out removes this account's data and cached passphrase from this browser. On a private device your content stays available offline; only syncing stops. Spaces that exist only on this device are never removed.
   personal: Yes, it's private
   shared: No, it's a shared device
   hint: We remember this for the next sign-out; you can change it in Settings > Privacy.
@@ -626,7 +633,7 @@ join:
   waiting: Waiting for the owner to approve your request.
   waiting_body: Share your fingerprint with the owner so they can verify it.
   approved: Approved. Finishing setup…
-  completed: 'You''re in. Welcome to {space}.'
+  completed: "You're in. Welcome to {space}."
   rejected: The owner declined this request. Ask them for a new link.
   expired: This link has expired. Ask the owner for a new one.
   revoked: This link was revoked.

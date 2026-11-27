@@ -1,12 +1,22 @@
 import type { MinimindDB } from '../../types/database'
 import type { JournalEntry, List, Note, Task } from '../../types/content'
-import type { Document } from '../../types/v6'
+import type {
+  Document,
+  DocumentSourceTable,
+  ProjectedDocument
+} from '../../types/v6'
+import {
+  deleteDocument,
+  putDocument,
+  putDocuments
+} from './document-records'
 import {
   entryToDocument,
   listToDocument,
   noteToDocument,
   taskToDocument
 } from '../utils/migration'
+import { toDocumentBody, toDocumentSummary } from '../utils/document-records'
 
 /**
  * Transitional projection from the v5 content tables to the local `documents`
@@ -19,14 +29,9 @@ import {
  */
 
 export const PROJECTED_TABLES = ['notes', 'tasks', 'lists', 'entries'] as const
-export type ProjectedTable = (typeof PROJECTED_TABLES)[number]
+export type ProjectedTable = DocumentSourceTable
 
-/**
- * A Document plus the v5 table it was projected from. `sourceTable` is local
- * only: it lets the app recognise a Document that still has a v5 rollback row.
- * Documents created after the cutover carry no `sourceTable`.
- */
-export type ProjectedDocument = Document & { sourceTable?: ProjectedTable }
+export type { ProjectedDocument } from '../../types/v6'
 
 /** Forces a rebuild when the transform changes. */
 export const DOCUMENTS_MIRROR_VERSION = 2
@@ -58,7 +63,7 @@ export async function projectDocument(
 ): Promise<Document | null> {
   const row = await database.table<Note | Task | List | JournalEntry, string>(table).get(id)
   if (!row) {
-    await database.documents.delete(id)
+    await deleteDocument(database, id)
     return null
   }
 
@@ -66,7 +71,7 @@ export async function projectDocument(
     ...toDocument(table, row),
     sourceTable: table
   }
-  await database.documents.put(document)
+  await putDocument(database, document)
   return document
 }
 
@@ -92,11 +97,13 @@ export async function rebuildDocuments(database: MinimindDB): Promise<number> {
   await database.transaction(
     'rw',
     database.documents,
+    database.document_bodies,
     database.contexts,
     database.preferences,
     async () => {
       if (documents.length > 0) {
-        await database.documents.bulkPut(documents)
+        await database.documents.bulkPut(documents.map(toDocumentSummary))
+        await database.document_bodies.bulkPut(documents.map(toDocumentBody))
       }
 
       const localSpaceIds = new Set(
@@ -107,9 +114,7 @@ export async function rebuildDocuments(database: MinimindDB): Promise<number> {
         /* Only projected Documents can be orphans: a Document with no
            `sourceTable` was created after the cutover and has no v5 row to
            compare against. Deleting it here would erase user content. */
-        const orphans = (
-          (await database.documents.toArray()) as ProjectedDocument[]
-        )
+        const orphans = (await database.documents.toArray())
           .filter(
             (document) =>
               document.sourceTable !== undefined &&
@@ -119,6 +124,7 @@ export async function rebuildDocuments(database: MinimindDB): Promise<number> {
           .map((document) => document.id)
         if (orphans.length > 0) {
           await database.documents.bulkDelete(orphans)
+          await database.document_bodies.bulkDelete(orphans)
         }
       }
 
@@ -169,7 +175,7 @@ export async function backfillDocuments(database: MinimindDB): Promise<number> {
   )
   const missing = projected.filter((_, index) => existing[index] === undefined)
   if (missing.length > 0) {
-    await database.documents.bulkPut(missing)
+    await putDocuments(database, missing)
   }
 
   await database.preferences.put({
@@ -199,7 +205,7 @@ function projectSafely(
 }
 
 function deleteSafely(database: MinimindDB, id: string): void {
-  void database.documents.delete(id).catch((error) => {
+  void deleteDocument(database, id).catch((error) => {
     console.warn(`[documents] projection delete failed for ${id}:`, error)
   })
 }

@@ -1,5 +1,6 @@
-import type { Document } from '../../types/v6'
+import type { Document, DocumentSummary } from '../../types/v6'
 import type { MinimindDB } from '../../types/database'
+import { getDocument, putDocument } from './document-records'
 import { appendDocumentUpdates, getSpaceEpoch, loadSpaceKeyring } from './sharing'
 import type { SharingSupabaseClient } from './sharing'
 import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypto'
@@ -288,11 +289,11 @@ export function msToIso(value: number): string {
   return new Date(value).toISOString()
 }
 
-/** Documents of the Space, tombstones included: a delete has to spread. */
+/** Summaries of the Space, tombstones included: a delete has to spread. */
 async function spaceDocuments(
   database: MinimindDB,
   spaceId: string
-): Promise<Document[]> {
+): Promise<DocumentSummary[]> {
   return database.documents.where('spaceId').equals(spaceId).toArray()
 }
 
@@ -302,7 +303,7 @@ async function spaceDocuments(
  */
 async function isPending(
   database: MinimindDB,
-  document: Document
+  document: Pick<Document, 'id' | 'updatedAt'>
 ): Promise<boolean> {
   const marker = await loadMarker(database, document.id)
   return marker === null || document.updatedAt > marker.pushedAt
@@ -372,7 +373,7 @@ export async function pushDocumentById(
 ): Promise<boolean> {
   const dek = ctx.keyring.get(ctx.epoch)
   if (!dek) return false
-  const document = await ctx.database.documents.get(id)
+  const document = await getDocument(ctx.database, id)
   if (!document) return false
   await pushDocumentRow(ctx, document, dek, await clientId(ctx.database))
   return true
@@ -541,8 +542,10 @@ export async function pushSpaceContent(
   const deviceId = await clientId(ctx.database)
   let pushed = 0
 
-  for (const document of await spaceDocuments(ctx.database, ctx.spaceId)) {
-    if (!(await isPending(ctx.database, document))) continue
+  for (const summary of await spaceDocuments(ctx.database, ctx.spaceId)) {
+    if (!(await isPending(ctx.database, summary))) continue
+    const content = await ctx.database.document_bodies.get(summary.id)
+    const document: Document = { ...summary, body: content?.body ?? '' }
     await pushDocumentRow(ctx, document, dek, deviceId)
     pushed++
   }
@@ -756,13 +759,19 @@ export async function pullSpaceContent(
       updatesByDocument.get(remote.id) ?? [],
       report
     )
-    const body: DocumentBodyPayload = projection?.payload ?? {}
+    let body: DocumentBodyPayload = projection?.payload ?? {}
     const markerEpoch = projection?.epoch ?? remote.dek_epoch
     if (!projection && !local) {
       // Nothing to project yet: the Document is only a CRDT body, it
       // materialises when it is opened. Do not create an empty row instead.
       console.warn('[sharing] No projection yet for document', remote.id)
       continue
+    }
+    if (!projection && local) {
+      // The remote change is metadata only (or the body is still a CRDT log
+      // with no projection). Never blank the Markdown this device already has.
+      const stored = await ctx.database.document_bodies.get(remote.id)
+      body = { content: stored?.body ?? '' }
     }
 
     const appliedDocument = documentFromRemote({
@@ -775,7 +784,7 @@ export async function pullSpaceContent(
       metadata,
       body
     })
-    await ctx.database.documents.put(appliedDocument)
+    await putDocument(ctx.database, appliedDocument)
 
     // Record what was applied so the pulled copy is never pushed back.
     await saveMarker(ctx.database, remote.id, {

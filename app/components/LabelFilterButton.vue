@@ -42,7 +42,7 @@ onMounted(() => {
   <ResponsivePopover>
     <UButton
       :aria-label="t('filter_by_labels')"
-      icon="i-mingcute-tag-line"
+      icon="i-tabler-tag"
       variant="ghost"
       color="neutral"
       size="xl"
@@ -52,7 +52,7 @@ onMounted(() => {
         <UInput
           v-model="searchQuery"
           :placeholder="t('labels_placeholder')"
-          icon="i-mingcute-search-line"
+          icon="i-tabler-search"
           size="xl"
           class="w-full row-2 md:row-1"
           autofocus
@@ -73,7 +73,7 @@ onMounted(() => {
               variant="ghost"
               color="neutral"
               :trailing-icon="
-                model.includes(label.id) ? 'i-mingcute-check-line' : ''
+                model.includes(label.id) ? 'i-tabler-check' : ''
               "
               size="xl"
               :label="label.name"

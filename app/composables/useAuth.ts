@@ -20,7 +20,8 @@ import {
   activateLocalDatabase,
   closeAccountDatabase,
   deleteAccountDatabase,
-  getDatabaseScope
+  getDatabaseScope,
+  rememberLastAccount
 } from '~/services/db'
 
 /**
@@ -305,6 +306,10 @@ export function useAuth() {
    * Account-scoped storage (ticket 13): the account DB is kept on a personal
    * device and deleted on a shared device (with the passphrase cache). The
    * local-only DB and its content are never deleted.
+   *
+   * On a private device the kept account DB is remembered and reopened on the
+   * next boot without a session, so the user can keep working offline after
+   * signing out; only synchronisation stops.
    */
   async function signOut() {
     const { clearEncryptionKey, clearLegacyKey } = useEncryption()
@@ -321,6 +326,9 @@ export function useAuth() {
         await deleteAccountDatabase(accountId)
         await clearPassphraseKey()
       } else {
+        // A private device keeps the account copy and reopens it on the next
+        // boot without a session: signing out stops syncing, not offline use.
+        rememberLastAccount(accountId)
         await closeAccountDatabase(accountId)
       }
     }

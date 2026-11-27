@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Document, Label } from '../../types/v6'
+import type { DocumentSummary, Label } from '../../types/v6'
 import { useSpacesStore } from './spaces'
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
@@ -127,10 +127,46 @@ export const useLabelsStore = defineStore('labels', () => {
   }
 
   /**
+   * Renames a label. Documents reference the id, so the name is the only thing
+   * that changes and the sync channel republishes the row.
+   */
+  async function renameLabel(id: string, name: string): Promise<Label | null> {
+    const normalizedName = name.trim().toLowerCase().slice(0, 128)
+    if (!normalizedName) return null
+    if (spacesStore.isCurrentSpaceReadOnly) return null
+
+    const current = labels.value.find((label) => label.id === id)
+    if (!current) return null
+    if (current.name === normalizedName) return current
+    // Two labels with the same name are indistinguishable in the filter.
+    if (
+      labels.value.some(
+        (label) => label.id !== id && label.name.toLowerCase() === normalizedName
+      )
+    ) {
+      return null
+    }
+
+    const updatedAt = Date.now()
+    const result = await tryCatch(() =>
+      db.space_labels.update(id, { name: normalizedName, updatedAt })
+    )
+    if (!result.ok) {
+      console.error('Failed to rename label:', result.error)
+      return null
+    }
+
+    const renamed: Label = { ...current, name: normalizedName, updatedAt }
+    labels.value = labels.value.map((label) => (label.id === id ? renamed : label))
+    return renamed
+  }
+
+  /**
    * Removes a label by ID. The soft delete is what the Space label channel
    * publishes, so the other devices drop it too.
    */
   async function removeLabel(id: string): Promise<void> {
+    if (spacesStore.isCurrentSpaceReadOnly) return
     const result = await tryCatch(() =>
       db.space_labels.update(id, { deletedAt: Date.now(), updatedAt: Date.now() })
     )
@@ -139,6 +175,20 @@ export const useLabelsStore = defineStore('labels', () => {
       return
     }
     labels.value = labels.value.filter((label) => label.id !== id)
+  }
+
+  /**
+   * Undoes a soft delete. The updated row is what the Space label channel
+   * republishes, so the label comes back on every device.
+   */
+  async function restoreLabel(id: string): Promise<void> {
+    if (spacesStore.isCurrentSpaceReadOnly) return
+    const result = await tryCatch(() =>
+      db.space_labels.update(id, { deletedAt: null, updatedAt: Date.now() })
+    )
+    if (!result.ok) {
+      console.error('Failed to restore label:', result.error)
+    }
   }
 
   /**
@@ -153,7 +203,7 @@ export const useLabelsStore = defineStore('labels', () => {
     }
 
     const documents = (await db.documents.where('spaceId').equals(spaceId).toArray())
-      .filter((document: Document) => document.deletedAt === null)
+      .filter((document: DocumentSummary) => document.deletedAt === null)
     labelUsage.value = countLabelUsage(documents)
   }
 
@@ -169,6 +219,8 @@ export const useLabelsStore = defineStore('labels', () => {
     clearLabelFilter,
     loadLabels,
     addNewLabel,
-    removeLabel
+    renameLabel,
+    removeLabel,
+    restoreLabel
   }
 })

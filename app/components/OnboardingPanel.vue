@@ -26,20 +26,14 @@ async function handleFinishOnboarding() {
 </script>
 
 <template>
-  <section
-    class="fixed z-50 inset-0 bg-default/80 p-4 backdrop-blur-xl overflow-y-auto"
-  >
+  <section class="fixed z-50 inset-0 bg-default/60 p-4 backdrop-blur-xl overflow-y-auto">
     <div class="mx-auto max-w-2xl">
       <LogoIcon class="h-12 my-8 text-primary dark:text-primary mx-auto" />
       <h1 class="text-4xl font-bold mb-2">
         {{ $t('onboarding.title') }}
       </h1>
       <h2 class="font-bold text-2xl">{{ $t('onboarding.subtitle') }}</h2>
-      <p
-        v-for="(p, index) in $tm('onboarding.description')"
-        :key="index"
-        class="my-4"
-      >
+      <p v-for="(p, index) in $tm('onboarding.description')" :key="index" class="my-4">
         {{ $rt(p) }}
       </p>
       <div role="menu" class="flex gap-4 mt-12 flex-col md:flex-row">
@@ -70,7 +64,7 @@ async function handleFinishOnboarding() {
         color="neutral"
         class="mt-8 w-full justify-center"
         :label="$t('onboarding.migrate_old_account')"
-        icon="i-mingcute-arrow-right-line"
+        icon="i-tabler-arrow-right"
         @click="handleMigrate"
       />
     </div>

@@ -1,13 +1,14 @@
 import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
-import type { Document } from '../../types/v6'
+import type { DocumentSummary } from '../../types/v6'
 import { backfillDocuments } from './document-projection'
 import { backfillSpaceLabels } from './v5-backfill'
 import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
-  populateV6
+  populateV6,
+  splitLegacyDocumentBodies
 } from '../utils/v6-upgrade'
 
 /** The anonymous tier: local-only content, never deleted by account actions. */
@@ -118,7 +119,10 @@ function configureDatabase(name: string): MinimindDB {
   database
     .version(V6_SCHEMA_VERSION)
     .stores(V6_SCHEMA)
-    .upgrade(migrateV5ToV6)
+    .upgrade(async (tx) => {
+      await migrateV5ToV6(tx)
+      await splitLegacyDocumentBodies(tx)
+    })
   database.on('populate', populateV6)
 
   // Documents are the write path after the local-only cutover, so the v5 tables
@@ -151,6 +155,7 @@ export async function openWithRetry(
         database.preferences.count(),
         database.spaces.count(),
         database.documents.count(),
+        database.document_bodies.count(),
         database.space_labels.count()
       ])
       return
@@ -175,6 +180,39 @@ const accountDatabases = new Map<string, MinimindDB>()
 
 let activeDatabase: MinimindDB = localDatabase
 let activeUserId: string | null = null
+
+const LAST_ACCOUNT_KEY = 'minimind_last_account'
+
+function hasLocalStorage(): boolean {
+  return typeof localStorage !== 'undefined'
+}
+
+/**
+ * Remembers the account whose DB should be reopened when the app starts
+ * without a session on a private device. The account copy is already kept on
+ * disk; this marker is what makes it reachable after the sign-out reload.
+ */
+export function rememberLastAccount(userId: string): void {
+  if (!hasLocalStorage()) return
+  localStorage.setItem(LAST_ACCOUNT_KEY, userId)
+}
+
+/** The account remembered for an offline boot, or null. */
+export function getLastAccount(): string | null {
+  if (!hasLocalStorage()) return null
+  return localStorage.getItem(LAST_ACCOUNT_KEY)
+}
+
+/**
+ * Forgets the remembered account. When `userId` is given, it only clears the
+ * marker if it belongs to that account, so deleting one account never forgets
+ * another one.
+ */
+export function forgetLastAccount(userId?: string): void {
+  if (!hasLocalStorage()) return
+  if (userId && localStorage.getItem(LAST_ACCOUNT_KEY) !== userId) return
+  localStorage.removeItem(LAST_ACCOUNT_KEY)
+}
 
 /**
  * Listeners told whenever the active database changes.
@@ -224,6 +262,9 @@ export function getLocalDatabase(): MinimindDB {
 /**
  * Opens (or reuses) an account DB and makes it active. Account DBs start
  * empty; they never inherit the local-only content implicitly.
+ *
+ * The account is also remembered so a private-device sign-out can reopen it
+ * on the next boot, when there is no session left.
  */
 export async function activateAccountDatabase(userId: string): Promise<void> {
   if (activeUserId === userId) return
@@ -239,10 +280,26 @@ export async function activateAccountDatabase(userId: string): Promise<void> {
   await backfillSpaceLabels(database)
   activeDatabase = database
   activeUserId = userId
+  rememberLastAccount(userId)
   notifyActiveDatabaseChange()
 }
 
-/** Switches back to the local-only database (logout, app start signed out). */
+/**
+ * Reopens the remembered account DB without a session (private-device logout).
+ * Returns false when the copy no longer exists, so boot can fall back to the
+ * local-only DB instead of materialising an empty account.
+ */
+export async function restoreLastAccountDatabase(userId: string): Promise<boolean> {
+  if (!(await Dexie.exists(accountDatabaseName(userId)))) return false
+
+  await activateAccountDatabase(userId)
+  return true
+}
+
+/**
+ * Switches back to the local-only database (shared-device logout, or a boot
+ * without a restorable account copy).
+ */
 export async function activateLocalDatabase(): Promise<void> {
   const changed = activeUserId !== null
   await openWithRetry(localDatabase)
@@ -274,6 +331,7 @@ export async function closeAccountDatabase(userId: string): Promise<void> {
 export async function deleteAccountDatabase(userId: string): Promise<void> {
   await closeAccountDatabase(userId)
   await Dexie.delete(accountDatabaseName(userId))
+  forgetLastAccount(userId)
 }
 
 const CONTENT_TABLES = [
@@ -362,6 +420,12 @@ export async function absorbLocalContentIntoAccount(): Promise<AbsorptionSummary
   const documents = await localDatabase.documents.toArray()
   if (documents.length > 0) {
     await activeDatabase.documents.bulkPut(documents)
+    const bodies = await localDatabase.document_bodies.bulkGet(
+      documents.map((document) => document.id)
+    )
+    await activeDatabase.document_bodies.bulkPut(
+      bodies.flatMap((body) => (body ? [body] : []))
+    )
   }
   summary.documents = documents.length
 
@@ -498,11 +562,17 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
     (table) => [...(queuedIds.get(table) ?? [])]
   )
   const documents = (await localDatabase.documents.bulkGet(carriedIds)).filter(
-    (document): document is Document =>
+    (document): document is DocumentSummary =>
       document !== undefined && !sharedSpaceIds.has(document.spaceId)
   )
   if (documents.length > 0) {
     await activeDatabase.documents.bulkPut(documents)
+    const bodies = await localDatabase.document_bodies.bulkGet(
+      documents.map((document) => document.id)
+    )
+    await activeDatabase.document_bodies.bulkPut(
+      bodies.flatMap((body) => (body ? [body] : []))
+    )
   }
   summary.documents = documents.length
 

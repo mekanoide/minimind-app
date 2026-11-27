@@ -58,14 +58,14 @@ async function handleSave() {
           variant="outline"
           color="neutral"
           size="xl"
-          icon="i-mingcute-close-line"
+          icon="i-tabler-x"
           :label="t('cancel')"
           @click="open = false"
         />
         <UButton
           color="primary"
           size="xl"
-          icon="i-mingcute-check-line"
+          icon="i-tabler-check"
           :label="t('save')"
           :disabled="!canSave"
           @click="handleSave"

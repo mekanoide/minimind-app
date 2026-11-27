@@ -29,7 +29,7 @@ async function confirmRotateKey() {
 </script>
 
 <template>
-  <details class="p-4 rounded-xl bg-elevated/80" :open="props.open || undefined">
+  <details class="p-4 rounded-xl bg-elevated/60" :open="props.open || undefined">
     <summary class="text-base font-bold text-error cursor-pointer">
       {{ t('sharing.advanced') }}
     </summary>
@@ -44,7 +44,7 @@ async function confirmRotateKey() {
           size="lg"
           variant="outline"
           color="error"
-          icon="i-mingcute-lock-line"
+          icon="i-tabler-lock"
           :label="t('sharing.danger.rotate_key')"
           :title="disabledReason"
           :disabled="isOffline"
@@ -60,10 +60,8 @@ async function confirmRotateKey() {
           size="lg"
           variant="ghost"
           color="error"
-          icon="i-mingcute-delete-line"
+          icon="i-tabler-trash"
           :label="t('sharing.danger.delete_space')"
-          :title="disabledReason"
-          :disabled="isOffline"
           @click="emit('delete-space')"
         />
       </div>

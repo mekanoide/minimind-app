@@ -12,7 +12,7 @@ const isReadOnly = computed(() => spacesStore.isCurrentSpaceReadOnly)
 <template>
   <UButton
     class="p-6 z-20 rounded-full"
-    icon="i-mingcute-add-line"
+    icon="i-tabler-plus"
     color="primary"
     size="xl"
     :aria-label="props.label"

@@ -1,11 +1,21 @@
 <script setup lang="ts">
 const { showBanner, acceptCookies, declineCookies } = useCookieConsent()
+
+// `UDrawer` writes its open model on mount and when it is dismissed. The banner
+// must stay until the visitor answers, so the model is writable but ignores
+// those writes (a readonly computed made Vue warn on every write).
+const bannerOpen = computed({
+  get: () => showBanner.value,
+  set: () => {
+    // Dismissing without an answer keeps the consent wall up.
+  }
+})
 </script>
 
 <template>
   <Transition appear name="slide-up">
     <UDrawer
-      v-model:open="showBanner"
+      v-model:open="bannerOpen"
       role="alert"
       aria-live="polite"
       inset

@@ -49,7 +49,7 @@ describe('SpaceSyncBadge', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('i').attributes('data-icon')).toBe(
-      'i-mingcute-refresh-4-line'
+      'i-tabler-loader'
     )
     expect(wrapper.find('span[role="img"]').attributes('title')).toBe(
       'spaces.sync.syncing'
@@ -62,7 +62,7 @@ describe('SpaceSyncBadge', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('i').attributes('data-icon')).toBe(
-      'i-mingcute-device-line'
+      'i-tabler-devices'
     )
     expect(wrapper.find('span[role="img"]').attributes('title')).toBe(
       'spaces.sync.offline'
@@ -75,7 +75,7 @@ describe('SpaceSyncBadge', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('i').attributes('data-icon')).toBe(
-      'i-mingcute-alert-line'
+      'i-tabler-alert-triangle'
     )
     expect(wrapper.find('span[role="img"]').attributes('title')).toBe(
       'spaces.sync.error'
@@ -88,7 +88,7 @@ describe('SpaceSyncBadge', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('i').attributes('data-icon')).toBe(
-      'i-mingcute-lock-line'
+      'i-tabler-lock'
     )
     expect(wrapper.find('span[role="img"]').attributes('title')).toBe(
       'spaces.sync.unreadable {"count":2}'

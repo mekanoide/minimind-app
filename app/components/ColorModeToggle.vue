@@ -4,10 +4,7 @@
     :aria-label="$t('toggleColorMode')"
     @click="toggleColorMode"
   >
-    <Icon
-      :name="colorMode.value === 'dark' ? 'i-mingcute-sun-line' : 'i-mingcute-moon-line'"
-      class="w-5 h-5"
-    />
+    <Icon :name="colorMode.value === 'dark' ? 'i-tabler-sun' : 'i-tabler-moon'" class="w-5 h-5" />
   </button>
 </template>
 

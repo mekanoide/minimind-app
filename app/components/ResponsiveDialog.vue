@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useBreakpoints, breakpointsTailwind } from "@vueuse/core";
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 
-const breakpoints = useBreakpoints(breakpointsTailwind);
-const isDesktop = breakpoints.greaterOrEqual("lg");
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isDesktop = breakpoints.greaterOrEqual('lg')
 
 /* Not destructured: the dialog stays mounted while `title` arrives later (a
    confirmation opened from anywhere in the app), and a destructured prop is a
@@ -11,16 +11,16 @@ const isDesktop = breakpoints.greaterOrEqual("lg");
    silently made every dialog ignore clicks on the overlay and Escape. */
 const props = withDefaults(
   defineProps<{
-    title?: string;
-    dismissible?: boolean;
+    title?: string
+    dismissible?: boolean
   }>(),
-  { dismissible: true },
-);
+  { dismissible: true }
+)
 
-const open = defineModel<boolean>();
+const open = defineModel<boolean>()
 
 function handleClose() {
-  open.value = false;
+  open.value = false
 }
 </script>
 
@@ -34,7 +34,7 @@ function handleClose() {
     v-model:open="open"
     :title="props.title"
     :dismissible="props.dismissible"
-    :close="false"
+    :close="props.dismissible"
   >
     <template #body>
       <slot />

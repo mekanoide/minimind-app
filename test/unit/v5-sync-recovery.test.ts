@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { getLocalDatabase } from '../../app/services/db'
+import { getDocument, putDocument } from '../../app/services/document-records'
 import {
   recoverV5SyncedContent,
   V5_RECOVERY_MARKER
@@ -78,6 +79,7 @@ function remote(): FakeSharingSupabase {
 beforeEach(async () => {
   await db.spaces.clear()
   await db.documents.clear()
+  await db.document_bodies.clear()
   await db.space_labels.clear()
   await db.preferences.clear()
 })
@@ -111,19 +113,22 @@ describe('recoverV5SyncedContent', () => {
     const task = await db.documents.get('task-1')
     expect(task).toMatchObject({
       title: 'Task',
-      body: 'Do it',
+      excerpt: 'Do it',
       status: 'done',
       priority: 'high',
       position: 2
     })
+    expect((await getDocument(db, 'task-1'))?.body).toBe('Do it')
 
-    const list = await db.documents.get('list-1')
-    expect(list?.body).toBe('- [x] Milk\n- [ ] Bread \\*toast\\*')
+    expect((await getDocument(db, 'list-1'))?.body).toBe(
+      '- [x] Milk\n- [ ] Bread \\*toast\\*'
+    )
 
     expect(await db.documents.get('entry-1')).toMatchObject({
       title: '',
-      body: 'Dear diary'
+      excerpt: 'Dear diary'
     })
+    expect((await getDocument(db, 'entry-1'))?.body).toBe('Dear diary')
     expect(await db.space_labels.get('label-1')).toMatchObject({
       id: 'label-1',
       spaceId: SPACE_ID,
@@ -150,10 +155,14 @@ describe('recoverV5SyncedContent', () => {
       deletedAt: null,
       syncedAt: null
     }
-    await db.documents.put(local)
+    await putDocument(db, local)
 
     await recoverV5SyncedContent({ client: fake, database: db, decrypt })
-    expect(await db.documents.get('note-1')).toEqual(local)
+    expect(await db.documents.get('note-1')).toMatchObject({
+      title: 'Edited locally',
+      excerpt: 'Newer body'
+    })
+    expect((await getDocument(db, 'note-1'))?.body).toBe('Newer body')
 
     const again = await recoverV5SyncedContent({
       client: fake,

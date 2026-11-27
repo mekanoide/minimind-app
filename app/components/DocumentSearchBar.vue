@@ -19,14 +19,14 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <section
-    class="fixed left-0 right-0 top-2 z-50 bg-default/80 backdrop-blur-xl p-4 flex items-center gap-2 shadow-md"
+    class="fixed left-0 right-0 top-2 z-50 bg-default/60 backdrop-blur-xl p-4 flex items-center gap-2 shadow-md"
   >
     <UInput
       ref="searchInput"
       v-model="searchStore.searchTerm"
       type="text"
       size="xl"
-      icon="i-mingcute-search-line"
+      icon="i-tabler-search"
       autofocus
       class="flex-1"
       variant="none"
@@ -34,10 +34,7 @@ function handleKeydown(e: KeyboardEvent) {
       @keydown="handleKeydown"
     />
     <div class="flex items-center">
-      <span
-        v-if="searchStore.searchTerm.length > 0"
-        class="text-sm whitespace-nowrap mr-4"
-      >
+      <span v-if="searchStore.searchTerm.length > 0" class="text-sm whitespace-nowrap mr-4">
         {{
           searchStore.totalMatches > 0
             ? `${searchStore.currentMatchIndex + 1} / ${searchStore.totalMatches}`
@@ -45,7 +42,7 @@ function handleKeydown(e: KeyboardEvent) {
         }}
       </span>
       <UButton
-        icon="i-mingcute-up-line"
+        icon="i-tabler-chevron-up"
         variant="ghost"
         color="neutral"
         :disabled="searchStore.totalMatches === 0"
@@ -53,7 +50,7 @@ function handleKeydown(e: KeyboardEvent) {
         @click="searchStore.goToPrevious()"
       />
       <UButton
-        icon="i-mingcute-down-line"
+        icon="i-tabler-chevron-down"
         variant="ghost"
         color="neutral"
         :disabled="searchStore.totalMatches === 0"
@@ -61,7 +58,7 @@ function handleKeydown(e: KeyboardEvent) {
         @click="searchStore.goToNext()"
       />
       <UButton
-        icon="i-mingcute-close-line"
+        icon="i-tabler-x"
         variant="ghost"
         color="neutral"
         :aria-label="$t('close')"

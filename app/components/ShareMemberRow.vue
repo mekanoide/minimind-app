@@ -55,9 +55,9 @@ function saveAlias() {
 async function copyFingerprint() {
   try {
     await navigator.clipboard.writeText(props.member.fingerprint)
-    toast.add({ title: t('sharing.copied'), icon: 'i-mingcute-check-line' })
+    toast.add({ title: t('sharing.copied'), icon: 'i-tabler-check' })
   } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-mingcute-alert-line' })
+    toast.add({ title: t('sharing.error'), icon: 'i-tabler-alert-triangle' })
   }
 }
 </script>
@@ -65,7 +65,7 @@ async function copyFingerprint() {
 <template>
   <li class="flex flex-col gap-3 p-4 rounded-xl">
     <div class="flex flex-wrap items-center gap-2">
-      <UIcon name="i-mingcute-user-3-line" class="text-primary shrink-0" aria-hidden="true" />
+      <UIcon name="i-tabler-user" class="text-primary shrink-0" aria-hidden="true" />
       <div class="flex-1 min-w-0">
         <p class="text-base font-bold truncate">{{ displayAlias }}</p>
         <p class="text-sm text-muted">{{ joinedLabel }}</p>
@@ -78,7 +78,7 @@ async function copyFingerprint() {
         variant="ghost"
         color="neutral"
         size="lg"
-        icon="i-mingcute-pencil-line"
+        icon="i-tabler-pencil"
         :aria-label="$t('sharing.members.edit_alias')"
         :title="disabledReason"
         :disabled="offline"
@@ -89,7 +89,7 @@ async function copyFingerprint() {
         variant="ghost"
         color="error"
         size="lg"
-        icon="i-mingcute-delete-line"
+        icon="i-tabler-trash"
         :label="$t('sharing.members.remove')"
         :title="disabledReason"
         :disabled="offline"
@@ -100,7 +100,7 @@ async function copyFingerprint() {
         variant="ghost"
         color="error"
         size="lg"
-        icon="i-mingcute-exit-line"
+        icon="i-tabler-logout"
         :label="$t('sharing.members.leave')"
         :title="disabledReason"
         :disabled="offline"
@@ -124,7 +124,7 @@ async function copyFingerprint() {
       <UButton
         type="submit"
         size="lg"
-        icon="i-mingcute-check-line"
+        icon="i-tabler-check"
         :aria-label="$t('sharing.members.save_alias')"
         :disabled="offline"
       />
@@ -133,7 +133,7 @@ async function copyFingerprint() {
         variant="ghost"
         color="neutral"
         size="lg"
-        icon="i-mingcute-close-line"
+        icon="i-tabler-x"
         :aria-label="$t('sharing.members.cancel_alias')"
         @click="isEditingAlias = false"
       />
@@ -155,7 +155,7 @@ async function copyFingerprint() {
           variant="ghost"
           color="neutral"
           size="lg"
-          icon="i-mingcute-copy-2-line"
+          icon="i-tabler-copy"
           :aria-label="$t('sharing.members.fingerprint')"
           @click="copyFingerprint"
         />

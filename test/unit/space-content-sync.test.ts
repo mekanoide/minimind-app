@@ -13,6 +13,7 @@ import type {
 } from '../../app/services/space-content-sync'
 import { createDocumentDoc, encodeState, sealCrdtPayload } from '../../app/services/document-crdt'
 import { getLocalDatabase } from '../../app/services/db'
+import { getDocument, putDocument } from '../../app/services/document-records'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 import {
   generateSpaceDek,
@@ -121,13 +122,14 @@ async function seedRemote(
 
 beforeEach(async () => {
   await db.documents.clear()
+  await db.document_bodies.clear()
   await db.preferences.clear()
 })
 
 describe('pushSpaceContent', () => {
   it('publishes the metadata and body of a Document, then stops', async () => {
     const { ctx, fake, dek } = await context()
-    await db.documents.put(
+    await putDocument(db, 
       makeDocument({ title: 'Groceries', body: '- [ ] Milk', labels: ['home'] })
     )
 
@@ -168,7 +170,7 @@ describe('pushSpaceContent', () => {
 
   it('publishes a soft delete without a body update', async () => {
     const { ctx, fake } = await context()
-    await db.documents.put(
+    await putDocument(db, 
       makeDocument({ deletedAt: START + 9000, updatedAt: START + 9000 })
     )
 
@@ -183,7 +185,7 @@ describe('pushSpaceContent', () => {
 
   it('does nothing without a key for the current epoch', async () => {
     const { ctx } = await context()
-    await db.documents.put(makeDocument())
+    await putDocument(db, makeDocument())
 
     expect(await pushSpaceContent({ ...ctx, keyring: new Map() })).toBe(0)
   })
@@ -209,11 +211,12 @@ describe('pullSpaceContent', () => {
     expect(await db.documents.get('remote-doc')).toMatchObject({
       spaceId: SPACE_ID,
       title: 'Remote',
-      body: 'Remote body',
+      excerpt: 'Remote body',
       labels: ['work'],
       favourite: true,
       status: null
     })
+    expect((await getDocument(db, 'remote-doc'))?.body).toBe('Remote body')
   })
 
   it('applies the legacy task fields and rebuilds a legacy checklist body', async () => {
@@ -257,16 +260,17 @@ describe('pullSpaceContent', () => {
       due: START + 86_400_000,
       priority: 'high',
       position: 2,
-      body: 'With tests'
+      excerpt: 'With tests'
     })
-    expect((await db.documents.get('legacy-list'))?.body).toBe(
+    expect((await getDocument(db, 'legacy-task'))?.body).toBe('With tests')
+    expect((await getDocument(db, 'legacy-list'))?.body).toBe(
       '- [x] Milk\n- [ ] Bread\n  Sourdough'
     )
   })
 
   it('keeps a newer local edit and ignores an older remote', async () => {
     const { ctx, fake, dek } = await context()
-    await db.documents.put(
+    await putDocument(db, 
       makeDocument({ body: 'Local newer', updatedAt: START + 30_000 })
     )
     await seedRemote(fake, dek, {
@@ -277,12 +281,12 @@ describe('pullSpaceContent', () => {
     })
 
     expect(await pullSpaceContent(ctx)).toBe(0)
-    expect((await db.documents.get(DOC_ID))?.body).toBe('Local newer')
+    expect((await getDocument(db, DOC_ID))?.body).toBe('Local newer')
   })
 
   it('applies a remote delete', async () => {
     const { ctx, fake, dek } = await context()
-    await db.documents.put(makeDocument())
+    await putDocument(db, makeDocument())
     await seedRemote(fake, dek, {
       id: DOC_ID,
       metadata: { title: 'First', createdAt: START, updatedAt: START + 10_000 },
@@ -391,14 +395,14 @@ describe('pullSpaceContent', () => {
     )
 
     expect(await pullSpaceContent(ctx)).toBe(1)
-    expect((await db.documents.get('compacted-doc'))?.body).toBe('snapshot body')
+    expect((await getDocument(db, 'compacted-doc'))?.body).toBe('snapshot body')
   })
 })
 
 describe('syncSpaceContent', () => {
   it('pulls before pushing, so a stale local copy does not overwrite the server', async () => {
     const { ctx, fake, dek } = await context()
-    await db.documents.put(
+    await putDocument(db, 
       makeDocument({ body: 'Stale local', updatedAt: START })
     )
     await seedRemote(fake, dek, {
@@ -413,6 +417,6 @@ describe('syncSpaceContent', () => {
     })
 
     expect(await syncSpaceContent(ctx)).toMatchObject({ applied: 1, pushed: 0 })
-    expect((await db.documents.get(DOC_ID))?.body).toBe('Newer remote')
+    expect((await getDocument(db, DOC_ID))?.body).toBe('Newer remote')
   })
 })

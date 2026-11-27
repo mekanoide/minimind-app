@@ -425,7 +425,9 @@ describe('own memberships and Space metadata', () => {
       encryptedMetadata: 'sealed',
       dekEpoch: 3,
       // A backend without the column is treated as shared.
-      sharingEnabled: true
+      sharingEnabled: true,
+      // A backend without the tombstone column reads every Space as alive.
+      deletedAt: null
     })
     await expect(getSpaceMetadataRecord(fake, 'space-2')).rejects.toThrow(
       'space_not_found'

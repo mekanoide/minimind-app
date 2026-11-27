@@ -30,6 +30,21 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
     if (configuredError) {
       return { data: null, error: { message: configuredError } }
     }
+    if (fn === 'set_space_deleted') {
+      const input = args as {
+        p_space_id: string
+        p_deleted_at: string | null
+      }
+      const rows = this.tables.get('spaces')
+      const row = rows?.get(input.p_space_id)
+      if (rows && row) {
+        rows.set(input.p_space_id, {
+          ...row,
+          deleted_at: input.p_deleted_at
+        })
+      }
+      return { data: null, error: null }
+    }
     if (fn === 'upsert_sharing_identity') {
       const identity = args as {
         p_public_key: string

@@ -12,7 +12,6 @@ import {
   buildJoinLink,
   createInvitation,
   createSpace,
-  deleteSpace,
   enableSpaceSharing,
   ensureSharingIdentity,
   getSpaceEpoch,
@@ -90,6 +89,12 @@ export type SpaceSharingView = {
 export const SPACE_SHARE_PREFIX = 'space_share:'
 export const SPACE_ROLE_PREFIX = 'space_role:'
 export const SPACE_READ_ONLY_PREFIX = 'space_read_only:'
+export const SPACE_SYNC_PREFIX = 'space_sync:'
+
+/** `deletedAt` this device has already published to the server. */
+export type SpaceSyncMarker = {
+  pushedDeletedAt: number | null
+}
 
 function shareKey(spaceId: string): string {
   return `${SPACE_SHARE_PREFIX}${spaceId}`
@@ -128,6 +133,35 @@ export async function clearSpaceReadOnly(
   await database.preferences.delete(`${SPACE_READ_ONLY_PREFIX}${spaceId}`)
 }
 
+export async function loadSpaceSyncMarker(
+  database: MinimindDB,
+  spaceId: string
+): Promise<SpaceSyncMarker | null> {
+  const row = await database.preferences.get(`${SPACE_SYNC_PREFIX}${spaceId}`)
+  if (!row) return null
+  try {
+    return JSON.parse(row.value) as SpaceSyncMarker
+  } catch {
+    return null
+  }
+}
+
+export async function saveSpaceSyncMarker(
+  database: MinimindDB,
+  spaceId: string,
+  marker: SpaceSyncMarker
+): Promise<void> {
+  const key = `${SPACE_SYNC_PREFIX}${spaceId}`
+  await database.preferences.put({ key, value: JSON.stringify(marker) }, key)
+}
+
+export async function clearSpaceSyncMarker(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await database.preferences.delete(`${SPACE_SYNC_PREFIX}${spaceId}`)
+}
+
 /** Drops every sharing marker for a Space (share record, role, read-only). */
 export async function clearSpaceSharingState(
   database: MinimindDB,
@@ -136,7 +170,8 @@ export async function clearSpaceSharingState(
   await Promise.all([
     clearSpaceShare(database, spaceId),
     clearSpaceRole(database, spaceId),
-    clearSpaceReadOnly(database, spaceId)
+    clearSpaceReadOnly(database, spaceId),
+    clearSpaceSyncMarker(database, spaceId)
   ])
 }
 
@@ -590,14 +625,6 @@ export async function rotateShareKey(
   }
   await saveSpaceShare(ctx.database, updated)
   return updated
-}
-
-export async function deleteSharedSpace(
-  ctx: SpaceSharingContext,
-  share: SpaceShareRecord
-): Promise<void> {
-  await deleteSpace(ctx.client, share.remoteId)
-  await clearSpaceSharingState(ctx.database, share.spaceId)
 }
 
 export async function updateShareAlias(

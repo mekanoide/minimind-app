@@ -1,7 +1,7 @@
 import { InputRule } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 import { BlockMath, InlineMath } from '@tiptap/extension-mathematics'
-import { findInlineMath, findInlineMathAtEnd, parseBlockMath } from '../../math'
+import { findInlineMath, findInlineMathAtEnd, parseBlockMath, renderMathHtml } from '../../math'
 
 /**
  * Inline formula (`$latex$`).
@@ -54,6 +54,37 @@ export const SafeInlineMath = InlineMath.extend({
  * `renderMarkdown` writes parses back to the same node.
  */
 export const SafeBlockMath = BlockMath.extend({
+  /*
+   * The stock node view hands the raw source to KaTeX, which reads a line
+   * break as whitespace: a formula typed on several lines rendered on one.
+   * `renderMathHtml` turns those breaks into rows, and the renderer is the one
+   * the journal and the dialog preview already use.
+   */
+  addNodeView() {
+    return ({ node, getPos }) => {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'tiptap-mathematics-render'
+      if (this.editor.isEditable) wrapper.classList.add('tiptap-mathematics-render--editable')
+      wrapper.dataset.type = 'block-math'
+      wrapper.setAttribute('data-latex', String(node.attrs.latex ?? ''))
+      wrapper.innerHTML = renderMathHtml(String(node.attrs.latex ?? ''), true)
+
+      const handleClick = (event: MouseEvent): void => {
+        event.preventDefault()
+        event.stopPropagation()
+        const pos = getPos()
+        if (pos == null) return
+        this.options.onClick?.(node, pos)
+      }
+      if (this.options.onClick) wrapper.addEventListener('click', handleClick)
+      return {
+        dom: wrapper,
+        destroy() {
+          wrapper.removeEventListener('click', handleClick)
+        }
+      }
+    }
+  },
   addInputRules() {
     return [
       new InputRule({

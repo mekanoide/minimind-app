@@ -1,22 +1,22 @@
 <script lang="ts" setup>
 const emit = defineEmits<{
-  (e: "close"): void;
-}>();
+  (e: 'close'): void
+}>()
 
 /* Not destructured, so a `title` that arrives after mount still renders. */
 const props = withDefaults(
   defineProps<{
-    title?: string;
-    dismissible?: boolean;
+    title?: string
+    dismissible?: boolean
   }>(),
-  { dismissible: true },
-);
+  { dismissible: true }
+)
 
-const sheet = useTemplateRef<HTMLDialogElement>("sheet");
-const body = useTemplateRef<HTMLElement>("body");
-const titleId = useId();
+const sheet = useTemplateRef<HTMLDialogElement>('sheet')
+const body = useTemplateRef<HTMLElement>('body')
+const titleId = useId()
 
-const toolbarBottom = ref(0);
+const toolbarBottom = ref(0)
 
 /* The parent mounts this only while it is open, so a modal is opened once, on
    mount. `showModal()` supplies what the old panel hand-rolled: top layer,
@@ -24,60 +24,60 @@ const toolbarBottom = ref(0);
    restoration to the trigger. The panel is removed (not closed) on unmount, so
    only the entry animation runs — there is no leave state to transition. */
 onMounted(() => {
-  sheet.value?.showModal();
-  body.value?.focus({ preventScroll: true });
-});
+  sheet.value?.showModal()
+  body.value?.focus({ preventScroll: true })
+})
 
 /* Escape never closes the element natively: the parent owns `dismissible`, and
    a blocking sheet has to stay put. `close()` runs first so the UA returns
    focus to the trigger before the parent tears the element down. */
 function requestClose() {
-  if (!props.dismissible) return;
-  sheet.value?.close();
-  emit("close");
+  if (!props.dismissible) return
+  sheet.value?.close()
+  emit('close')
 }
 
 /* The parent unmounts the sheet on its own for in-sheet actions (a confirm
    button, a submit), so the focus restoration cannot hang off `requestClose`
    alone. */
 onBeforeUnmount(() => {
-  sheet.value?.close();
-});
+  sheet.value?.close()
+})
 
 /* A modal dialog's box stops at its own edges, so a click that lands on the
    backdrop targets the element itself. Padding lives on the inner wrapper,
    which keeps clicks inside the sheet from reaching this handler. */
 function handleBackdropClick(event: MouseEvent) {
-  if (event.target !== sheet.value) return;
-  requestClose();
+  if (event.target !== sheet.value) return
+  requestClose()
 }
 
 onMounted(() => {
   if (window.visualViewport) {
     const updatePosition = () => {
-      if (!window.visualViewport) return;
-      const viewport = window.visualViewport;
-      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop;
-      toolbarBottom.value = offsetBottom;
-    };
+      if (!window.visualViewport) return
+      const viewport = window.visualViewport
+      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop
+      toolbarBottom.value = offsetBottom
+    }
 
-    window.visualViewport.addEventListener("resize", updatePosition);
-    window.visualViewport.addEventListener("scroll", updatePosition);
+    window.visualViewport.addEventListener('resize', updatePosition)
+    window.visualViewport.addEventListener('scroll', updatePosition)
 
-    updatePosition();
+    updatePosition()
 
     onBeforeUnmount(() => {
-      window.visualViewport?.removeEventListener("resize", updatePosition);
-      window.visualViewport?.removeEventListener("scroll", updatePosition);
-    });
+      window.visualViewport?.removeEventListener('resize', updatePosition)
+      window.visualViewport?.removeEventListener('scroll', updatePosition)
+    })
   }
-});
+})
 </script>
 
 <template>
   <dialog
     ref="sheet"
-    class="sheet shadow-lg rounded-t-3xl fixed! left-0 right-0 bg-elevated/80 backdrop-blur-xl"
+    class="sheet shadow-lg rounded-t-3xl fixed! left-0 right-0 bg-elevated/60 backdrop-blur-xl"
     :style="{ '--sheet-bottom': `${toolbarBottom}px` }"
     :aria-labelledby="props.title ? titleId : undefined"
     @cancel.prevent="requestClose"

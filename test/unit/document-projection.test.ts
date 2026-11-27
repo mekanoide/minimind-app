@@ -12,6 +12,10 @@ import {
   toDocument
 } from '../../app/services/document-projection'
 import { V6_SCHEMA, V6_SCHEMA_VERSION } from '../../app/utils/v6-upgrade'
+import {
+  getDocument,
+  putDocument
+} from '../../app/services/document-records'
 import { V5_SCHEMA, V5_SCHEMA_VERSION } from '../fixtures/v5-database'
 
 const openDatabases: MinimindDB[] = []
@@ -86,7 +90,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
       id: note.id,
       spaceId: context.id,
       title: 'A note',
-      body: 'Body text',
+      excerpt: 'Body text',
       favourite: true,
       labels: ['label-1'],
       status: null,
@@ -94,6 +98,9 @@ describe('documents projection (ticket 08, phase 0)', () => {
       priority: null,
       sourceTable: 'notes'
     })
+    expect((await database.documents.get(note.id)) as unknown as { body?: string })
+      .not.toHaveProperty('body')
+    expect((await getDocument(database, note.id))?.body).toBe('Body text')
   })
 
   it('updates the Document on edit and on soft delete, and removes it on hard delete', async () => {
@@ -106,8 +113,9 @@ describe('documents projection (ticket 08, phase 0)', () => {
     await waitForDocument(database, note.id, (document) => document?.title === 'Edited')
     expect(await database.documents.get(note.id)).toMatchObject({
       title: 'Edited',
-      body: 'New body'
+      excerpt: 'New body'
     })
+    expect((await getDocument(database, note.id))?.body).toBe('New body')
 
     const deletedAt = Date.now()
     await database.notes.update(note.id, { deletedAt })
@@ -141,13 +149,14 @@ describe('documents projection (ticket 08, phase 0)', () => {
 
     await waitForDocument(database, 'task-1', (document) => document?.title === 'Ship it')
     expect(await database.documents.get('task-1')).toMatchObject({
-      body: 'Details',
+      excerpt: 'Details',
       status: 'done',
       due: 1_700_000_000_000,
       priority: 'high',
       position: 4,
       sourceTable: 'tasks'
     })
+    expect((await getDocument(database, 'task-1'))?.body).toBe('Details')
   })
 
   it('serialises a list as an escaped Markdown checklist', async () => {
@@ -173,8 +182,11 @@ describe('documents projection (ticket 08, phase 0)', () => {
 
     await waitForDocument(database, 'list-1', (document) => document?.title === 'Shopping')
     expect(await database.documents.get('list-1')).toMatchObject({
-      body: '- [x] Milk\n- [ ] A \\*star\\*\n  - note'
+      excerpt: '- [x] Milk\n- [ ] A \\*star\\*\n  - note'
     })
+    expect((await getDocument(database, 'list-1'))?.body).toBe(
+      '- [x] Milk\n- [ ] A \\*star\\*\n  - note'
+    )
   })
 
   it('rebuilds every v5 row, drops projected orphans and keeps captured Documents', async () => {
@@ -191,7 +203,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
       syncedAt: null
     })
     // A Document whose v5 row was hard-deleted: still a projection, so it goes.
-    await database.documents.put({
+    await putDocument(database, {
       id: 'orphan-local',
       spaceId: context.id,
       sourceTable: 'notes',
@@ -207,9 +219,9 @@ describe('documents projection (ticket 08, phase 0)', () => {
       updatedAt: 1,
       deletedAt: null,
       syncedAt: null
-    } as Document & { sourceTable: string })
+    } as Document & { sourceTable: 'notes' })
     // Created after the cutover: no v5 row and no sourceTable, so it stays.
-    await database.documents.put({
+    await putDocument(database, {
       id: 'captured-local',
       spaceId: context.id,
       title: 'Comprar pan',
@@ -225,7 +237,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
       deletedAt: null,
       syncedAt: null
     })
-    await database.documents.put({
+    await putDocument(database, {
       id: 'server-only',
       spaceId: 'space-not-on-this-device',
       title: '',
@@ -280,14 +292,18 @@ describe('documents projection (ticket 08, phase 0)', () => {
     // Simulate a build that never projected, then edit one Document through
     // the Documents store.
     await database.documents.clear()
-    await database.documents.put({
+    await database.document_bodies.clear()
+    await putDocument(database, {
       ...toDocument('notes', note),
       sourceTable: 'notes',
       body: 'Edited through the store'
     } as Document & { sourceTable: 'notes' })
 
     expect(await backfillDocuments(database)).toBe(1)
-    expect((await database.documents.get(note.id))?.body).toBe(
+    expect(await database.documents.get(note.id)).toMatchObject({
+      excerpt: 'Edited through the store'
+    })
+    expect((await getDocument(database, note.id))?.body).toBe(
       'Edited through the store'
     )
     expect(await database.documents.get('entry-1')).toBeDefined()

@@ -130,6 +130,8 @@ export type SpaceMetadataRecord = {
   dekEpoch: number
   /** False for a Space published for v6 migration but not shared with anyone. */
   sharingEnabled: boolean
+  /** The owner's tombstone, shared so every device hides the Space. */
+  deletedAt: number | null
 }
 
 export type JoinRequestRow = {
@@ -387,11 +389,26 @@ export async function updateSpaceMetadata(
   )
 }
 
-export async function deleteSpace(
+/** Shares the owner's tombstone (or clears it on undo) with the account. */
+export async function setSpaceDeleted(
   client: SharingSupabaseClient,
-  spaceId: string
+  spaceId: string,
+  deletedAt: number | null
 ): Promise<void> {
-  unwrap(await client.rpc('delete_space', { p_space_id: spaceId }))
+  unwrap(
+    await client.rpc('set_space_deleted', {
+      p_space_id: spaceId,
+      p_deleted_at: deletedAt === null ? null : new Date(deletedAt).toISOString()
+    })
+  )
+}
+
+/** Hard-deletes the owner's Spaces whose tombstone outlived the retention. */
+export async function purgeDeletedSpaces(
+  client: SharingSupabaseClient
+): Promise<number> {
+  const data = unwrap(await client.rpc('purge_deleted_spaces'))
+  return typeof data === 'number' ? data : 0
 }
 
 export async function updateAlias(
@@ -487,10 +504,13 @@ export async function getSpaceMetadataRecord(
   client: SharingSupabaseClient,
   spaceId: string
 ): Promise<SpaceMetadataRecord> {
+  /* `*` rather than an explicit list: naming `sharing_enabled` here fails the
+     whole request on a backend that has not run the 2026-11-25 migration,
+     which would leave a new device unable to materialise any Space. */
   const data = unwrap(
     await client
       .from('spaces')
-      .select('id, encrypted_metadata, dek_epoch, sharing_enabled')
+      .select('*')
       .eq('id', spaceId)
       .maybeSingle()
   ) as {
@@ -498,6 +518,7 @@ export async function getSpaceMetadataRecord(
     encrypted_metadata: string
     dek_epoch: number
     sharing_enabled?: boolean
+    deleted_at?: string | null
   } | null
   if (!data) throw new SharingError('space_not_found')
   return {
@@ -507,7 +528,10 @@ export async function getSpaceMetadataRecord(
     // The column ships with the 2026-11-25 migration; `!== false` keeps older
     // fixtures and any transient null reading as shared, which is what every
     // pre-migration Space is.
-    sharingEnabled: data.sharing_enabled !== false
+    sharingEnabled: data.sharing_enabled !== false,
+    // The column ships with the 2026-11-27 migration. A backend without it has
+    // no tombstones, so every Space reads as alive.
+    deletedAt: data.deleted_at ? Date.parse(data.deleted_at) || null : null
   }
 }
 

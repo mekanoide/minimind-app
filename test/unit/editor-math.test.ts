@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import type { JSONContent } from '@tiptap/core'
 import { SafeBlockMath, SafeInlineMath } from '../../app/utils/editor/extensions/Mathematics'
 import { MermaidBlock } from '../../app/utils/editor/extensions/MermaidBlock'
+import { mathKindFromSource, renderMathHtml, withRowBreaks } from '../../app/utils/math'
 
 const mathManager = new MarkdownManager({
   extensions: [StarterKit, SafeInlineMath, SafeBlockMath]
@@ -46,6 +47,58 @@ describe('editor math syntax', () => {
   it('does not turn currency amounts into formulas', () => {
     const doc = mathManager.parse('$100 and $200')
     expect(collect(doc, 'inlineMath')).toHaveLength(0)
+  })
+})
+
+describe('formula kind from source', () => {
+  it('keeps a single line inline', () => {
+    expect(mathKindFromSource('E = mc^2')).toBe('inline')
+  })
+
+  it('turns a source with line breaks into a block', () => {
+    expect(mathKindFromSource('a + b\nc + d')).toBe('block')
+    expect(mathKindFromSource('a + b\r\nc + d')).toBe('block')
+  })
+
+  it('ignores line breaks at the edges', () => {
+    expect(mathKindFromSource('\n E = mc^2 \n')).toBe('inline')
+  })
+})
+
+describe('block formula row breaks', () => {
+  it('turns source line breaks into left-aligned rows', () => {
+    expect(withRowBreaks('a = b\nc = d')).toBe(
+      '\\begin{aligned}&a = b \\\\ &c = d\\end{aligned}'
+    )
+  })
+
+  it('drops empty rows and trims each one', () => {
+    expect(withRowBreaks('  a \n\n  b  ')).toBe(
+      '\\begin{aligned}&a \\\\ &b\\end{aligned}'
+    )
+  })
+
+  it('keeps the alignment points the author wrote', () => {
+    expect(withRowBreaks('x &= 1\ny &= 2')).toBe(
+      '\\begin{aligned}x &= 1 \\\\ y &= 2\\end{aligned}'
+    )
+  })
+
+  it('leaves a single-line source alone', () => {
+    expect(withRowBreaks('E = mc^2')).toBe('E = mc^2')
+  })
+
+  it('leaves a source with its own row separators or environment alone', () => {
+    expect(withRowBreaks('a \\\\ b')).toBe('a \\\\ b')
+    expect(withRowBreaks('\\begin{aligned}\na &= b\n\\end{aligned}')).toBe(
+      '\\begin{aligned}\na &= b\n\\end{aligned}'
+    )
+  })
+
+  it('renders the rows of a multi-line block', () => {
+    const html = renderMathHtml('a = b\nc = d', true)
+    expect(html).toContain('aligned')
+    expect(html).not.toContain('katex-error')
   })
 })
 

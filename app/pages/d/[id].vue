@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
 import * as Y from 'yjs'
-import {
-  applyAwarenessUpdate,
-  Awareness,
-  encodeAwarenessUpdate
-} from 'y-protocols/awareness'
+import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness'
 import { useDocumentsStore } from '../../stores/documents'
 import type { ProjectedDocument } from '../../services/document-projection'
 import {
@@ -17,14 +13,8 @@ import {
   sealCrdtPayload,
   unregisterOpenDocument
 } from '../../services/document-crdt'
-import {
-  appendCrdtUpdate,
-  catchUpDocumentCrdt
-} from '../../services/space-content-sync'
-import type {
-  CatchUpReport,
-  SpaceContentContext
-} from '../../services/space-content-sync'
+import { appendCrdtUpdate, catchUpDocumentCrdt } from '../../services/space-content-sync'
+import type { CatchUpReport, SpaceContentContext } from '../../services/space-content-sync'
 import {
   COMPACT_AFTER_UPDATES,
   COMPACT_IDLE_MS,
@@ -42,7 +32,7 @@ import { loadSpaceShare } from '../../services/space-sharing'
 import { presenceColor } from '../../utils/presence'
 
 definePageMeta({
-  layout: 'headerless'
+  layout: 'document'
 })
 
 const route = useRoute()
@@ -262,18 +252,14 @@ async function setupCrdt(loaded: ProjectedDocument): Promise<void> {
     transport.sendPresence({
       alias,
       color: aliasColor(alias),
-      awareness: encodePresenceBytes(
-        encodeAwarenessUpdate(awareness, [awareness.clientID])
-      )
+      awareness: encodePresenceBytes(encodeAwarenessUpdate(awareness, [awareness.clientID]))
     })
   }
 
   awareness.on('change', (_changes: unknown, origin: unknown) => {
     peers.value = [...awareness.getStates().entries()]
       .filter(([clientId]) => clientId !== awareness.clientID)
-      .map(([, state]) =>
-        String((state?.user as { name?: string } | undefined)?.name ?? '')
-      )
+      .map(([, state]) => String((state?.user as { name?: string } | undefined)?.name ?? ''))
       .filter(Boolean)
     if (origin !== 'remote') sendPresence()
   })
@@ -298,20 +284,18 @@ async function setupCrdt(loaded: ProjectedDocument): Promise<void> {
 
 const menuItems = computed(() => [
   {
-    label: doc.value?.favourite
-      ? t('remove_from_favourites')
-      : t('add_to_favourites'),
-    icon: 'i-mingcute-star-line',
+    label: doc.value?.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
+    icon: 'i-tabler-star',
     onClick: handleToggleFavourite
   },
   {
     label: t('notes.export'),
-    icon: 'i-mingcute-download-line',
+    icon: 'i-tabler-download',
     onClick: handleExport
   },
   {
     label: t('notes.delete'),
-    icon: 'i-mingcute-delete-line',
+    icon: 'i-tabler-trash',
     onClick: handleDelete
   }
 ])
@@ -396,7 +380,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.deleted'),
-    icon: 'i-mingcute-delete-line',
+    icon: 'i-tabler-trash',
     duration: 5000,
     actions: [
       {
@@ -435,7 +419,7 @@ watchDebounced(
         <template #left>
           <UButton
             variant="ghost"
-            icon="i-mingcute-arrow-left-line"
+            icon="i-tabler-arrow-left"
             size="lg"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             :aria-label="$t('back')"
@@ -454,7 +438,7 @@ watchDebounced(
         <template #right>
           <UButton
             variant="ghost"
-            icon="i-mingcute-search-line"
+            icon="i-tabler-search"
             size="lg"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
@@ -464,7 +448,7 @@ watchDebounced(
           <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
-              icon="i-mingcute-more-2-line"
+              icon="i-tabler-dots-vertical"
               size="lg"
               class="text-inherit"
               :aria-label="$t('open_menu')"
@@ -475,11 +459,7 @@ watchDebounced(
       <DocumentSearchBar v-else />
     </Transition>
     <!-- Content -->
-    <div
-      v-if="doc"
-      class="z-10 mx-auto px-4 mt-24 pb-2"
-      style="width: min(100%, 80ch)"
-    >
+    <div v-if="doc" class="z-10 mx-auto px-4 mt-24 pb-2" style="width: min(100%, 80ch)">
       <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
         {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
       </p>
@@ -493,16 +473,3 @@ watchDebounced(
     </div>
   </article>
 </template>
-
-<style scoped>
-article::before {
-  content: '';
-  display: block;
-  position: fixed;
-  inset: 0 0 auto 0;
-  width: 100%;
-  height: 0.5rem;
-  background-color: var(--ui-primary);
-  z-index: 10;
-}
-</style>

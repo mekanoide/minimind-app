@@ -22,9 +22,11 @@ import {
   clearSpaceRole,
   clearSpaceShare,
   loadSpaceShare,
+  loadSpaceSyncMarker,
   markSpaceReadOnly,
   saveSpaceRole,
-  saveSpaceShare
+  saveSpaceShare,
+  saveSpaceSyncMarker
 } from './space-sharing'
 
 /**
@@ -115,16 +117,34 @@ async function writeLocalSpace(
     epoch: number
     /** False for a personal Space published for the migration. */
     shared: boolean
+    /** An explicit re-join undoes a local delete; ordinary boots never do. */
+    revive?: boolean
+    /** The owner's tombstone as the server has it. */
+    remoteDeletedAt: number | null
   }
 ): Promise<{ space: Space; created: boolean }> {
-  const [existing, existingShare, spaces] = await Promise.all([
+  const [existing, existingShare, spaces, marker] = await Promise.all([
     ctx.database.spaces.get(input.spaceId),
     loadSpaceShare(ctx.database, input.spaceId),
-    ctx.database.spaces.toArray()
+    ctx.database.spaces.toArray(),
+    loadSpaceSyncMarker(ctx.database, input.spaceId)
   ])
 
   // The owner's local Space is the source of truth for its own name/colour.
   const ownerLocal = input.role === 'owner' ? existing : undefined
+  // A delete is local first: the tombstone wins until this device has published
+  // it. Once published, the server decides, so an undo on another device can
+  // revive the Space here too. An explicit re-join always clears the tombstone.
+  const localDeletedAt = existing?.deletedAt ?? null
+  const pushedDeletedAt = marker?.pushedDeletedAt ?? null
+  // Delete and undo are both local changes until the server has seen them.
+  const pendingLocalChange = localDeletedAt !== pushedDeletedAt
+
+  const deletedAt = input.revive
+    ? null
+    : pendingLocalChange
+      ? localDeletedAt
+      : input.remoteDeletedAt
   const now = Date.now()
 
   const space: Space = {
@@ -135,10 +155,18 @@ async function writeLocalSpace(
     position: existing?.position ?? nextPosition(spaces),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
-    deletedAt: null,
+    deletedAt,
     syncedAt: null
   }
   await ctx.database.spaces.put(space)
+
+  // Only record a sync state that came from (or was confirmed by) the server.
+  // A pending local change must stay unmarked so the next pass keeps it.
+  if (!pendingLocalChange || input.revive) {
+    await saveSpaceSyncMarker(ctx.database, input.spaceId, {
+      pushedDeletedAt: deletedAt
+    })
+  }
 
   await saveSpaceShare(ctx.database, {
     spaceId: input.spaceId,
@@ -164,6 +192,42 @@ async function writeLocalSpace(
   await clearSpaceReadOnly(ctx.database, input.spaceId)
 
   return { space, created: existing === undefined }
+}
+
+/**
+ * Applies the owner's tombstone to an existing local Space. A delete this
+ * device has not published yet wins; otherwise the server decides, so an undo
+ * on another device revives the Space here. Returns whether the row changed.
+ */
+export async function applySpaceTombstone(
+  database: MinimindDB,
+  spaceId: string,
+  remoteDeletedAt: number | null
+): Promise<boolean> {
+  const [local, marker] = await Promise.all([
+    database.spaces.get(spaceId),
+    loadSpaceSyncMarker(database, spaceId)
+  ])
+  if (!local) return false
+
+  const localDeletedAt = local.deletedAt
+  const pushedDeletedAt = marker?.pushedDeletedAt ?? null
+  // Covers a pending delete and a pending undo: both wait for their push.
+  const pendingLocalChange = localDeletedAt !== pushedDeletedAt
+  const deletedAt = pendingLocalChange ? localDeletedAt : remoteDeletedAt
+
+  if (deletedAt !== localDeletedAt) {
+    await database.spaces.update(spaceId, {
+      deletedAt,
+      updatedAt: Date.now()
+    })
+  }
+  if (!pendingLocalChange && pushedDeletedAt !== deletedAt) {
+    await saveSpaceSyncMarker(database, spaceId, {
+      pushedDeletedAt: deletedAt
+    })
+  }
+  return deletedAt !== localDeletedAt
 }
 
 /** Every Space id the device has a sharing marker for. */
@@ -217,6 +281,11 @@ export async function bootstrapSharedSpaces(
         ctx.client,
         membership.spaceId
       )
+
+      // A new device must not materialise a Space another device deleted.
+      const local = await ctx.database.spaces.get(membership.spaceId)
+      if (local === undefined && record.deletedAt !== null) continue
+
       const ownKey = pickKey(keysBySpace.get(membership.spaceId), record.dekEpoch)
       if (!ownKey) throw new SharingError('membership_key_not_found')
 
@@ -235,7 +304,8 @@ export async function bootstrapSharedSpaces(
         alias: membership.alias,
         dek,
         epoch: record.dekEpoch,
-        shared: record.sharingEnabled
+        shared: record.sharingEnabled,
+        remoteDeletedAt: record.deletedAt
       })
       if (created) materialized++
       else updated++
@@ -286,7 +356,10 @@ export async function adoptJoinedSpace(
     alias: input.alias,
     dek: input.dek,
     epoch: record.dekEpoch,
-    shared: true
+    shared: true,
+    // Joining again is the user's explicit decision to bring the Space back.
+    revive: true,
+    remoteDeletedAt: record.deletedAt
   })
 
   return {

@@ -1,7 +1,17 @@
 import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
-import type { Document } from '../../types/v6'
-import type { ProjectedDocument } from '../services/document-projection'
+import type {
+  Document,
+  DocumentSummary,
+  ProjectedDocument
+} from '../../types/v6'
+import {
+  getDocument,
+  listDocumentSummaries,
+  putDocument,
+  putDocumentSummary,
+  searchDocumentBodies
+} from '../services/document-records'
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
@@ -36,15 +46,19 @@ function toStorable(document: ProjectedDocument): ProjectedDocument {
 /**
  * The single store for Documents.
  *
- * Writes go to the `documents` table only. The v5 tables are a frozen rollback
- * copy: the projection used to mirror v5 rows into Documents, and that direction
- * is gone so neither side can silently overwrite the other.
+ * The list surface holds summaries only, so the dashboard never loads the
+ * Markdown of every Document. `getById` assembles the full Document on demand.
+ *
+ * Writes go to the `documents` and `document_bodies` tables only. The v5 tables
+ * are a frozen rollback copy: the projection used to mirror v5 rows into
+ * Documents, and that direction is gone so neither side can silently overwrite
+ * the other.
  */
 export const useDocumentsStore = defineStore('documents', () => {
   const spacesStore = useSpacesStore()
 
-  /** Documents of the Active Space, newest first. */
-  const documents = ref<ProjectedDocument[]>([])
+  /** Summaries of the Active Space's Documents, newest first. */
+  const documents = ref<DocumentSummary[]>([])
   let subscription: DbLiveQuerySubscription | null = null
   let generation = 0
 
@@ -53,8 +67,8 @@ export const useDocumentsStore = defineStore('documents', () => {
     const current = ++generation
 
     subscription = dbLiveQuery(async () => {
-      const rows = await db.documents.where('spaceId').equals(spaceId).toArray()
-      return (rows as ProjectedDocument[])
+      const rows = await listDocumentSummaries(db, spaceId)
+      return rows
         .filter((document) => document.deletedAt === null)
         .sort((a, b) => b.createdAt - a.createdAt)
     }).subscribe((rows) => {
@@ -81,8 +95,15 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   async function getById(id: string): Promise<ProjectedDocument | null> {
-    const row = await db.documents.get(id)
-    return (row as ProjectedDocument | undefined) ?? null
+    return getDocument(db, id)
+  }
+
+  /**
+   * Ids of Documents whose body matches `query`. Streams the body rows instead
+   * of materialising them, and only runs while the search bar has text.
+   */
+  async function searchBodies(query: string): Promise<Set<string>> {
+    return searchDocumentBodies(db, query)
   }
 
   async function createDocument(
@@ -108,13 +129,16 @@ export const useDocumentsStore = defineStore('documents', () => {
       deletedAt: null,
       syncedAt: null
     }
-    await db.documents.put(document)
+    await putDocument(db, document)
     return document
   }
 
   /**
    * Merges the changes into the stored Document. `id`, `createdAt` and the
    * soft-delete fields are not caller-writable.
+   *
+   * A change without `body` only rewrites the summary: toggling a favourite or
+   * adding a label must not re-copy a long Markdown body.
    */
   async function updateDocument(
     id: string,
@@ -132,7 +156,11 @@ export const useDocumentsStore = defineStore('documents', () => {
       deletedAt: current.deletedAt,
       syncedAt: current.syncedAt
     })
-    await db.documents.put(next)
+    if (changes.body === undefined) {
+      await putDocumentSummary(db, next)
+    } else {
+      await putDocument(db, next)
+    }
     return next
   }
 
@@ -142,13 +170,11 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (!current || isReadOnly(current.spaceId)) return false
 
     const now = Date.now()
-    await db.documents.put(
-      toStorable({
-        ...current,
-        deletedAt: now,
-        updatedAt: now
-      })
-    )
+    await putDocumentSummary(db, {
+      ...current,
+      deletedAt: now,
+      updatedAt: now
+    })
     return true
   }
 
@@ -156,13 +182,11 @@ export const useDocumentsStore = defineStore('documents', () => {
     const current = await getById(id)
     if (!current || isReadOnly(current.spaceId)) return false
 
-    await db.documents.put(
-      toStorable({
-        ...current,
-        deletedAt: null,
-        updatedAt: Date.now()
-      })
-    )
+    await putDocumentSummary(db, {
+      ...current,
+      deletedAt: null,
+      updatedAt: Date.now()
+    })
     return true
   }
 
@@ -214,6 +238,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   return {
     documents,
     getById,
+    searchBodies,
     createDocument,
     updateDocument,
     removeDocument,

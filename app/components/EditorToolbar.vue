@@ -11,87 +11,87 @@ const emit = defineEmits<{
 
 <template>
   <ToolbarButton
-    icon="i-mingcute-bold-line"
+    icon="i-tabler-bold"
     :label="$t('editor.bold')"
     :active="editor.isActive('bold')"
     @click="editor.chain().focus().toggleBold().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-italic-line"
+    icon="i-tabler-italic"
     :label="$t('editor.italic')"
     :active="editor.isActive('italic')"
     @click="editor.chain().focus().toggleItalic().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-underline-line"
+    icon="i-tabler-underline"
     :label="$t('editor.underline')"
     :active="editor.isActive('underline')"
     @click="editor.chain().focus().toggleUnderline().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-strikethrough-line"
+    icon="i-tabler-strikethrough"
     :label="$t('editor.strikethrough')"
     :active="editor.isActive('strike')"
     @click="editor.chain().focus().toggleStrike().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-link-line"
+    icon="i-tabler-link"
     :label="$t('editor.link')"
     :active="editor.isActive('link')"
     @click="emit('open-link-dialog')"
   />
   <ToolbarButton
-    icon="i-mingcute-formula-line"
+    icon="i-tabler-math"
     :label="$t('editor.convert_math')"
     :active="editor.isActive('inlineMath')"
     @click="emit('convert-math')"
   />
   <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
   <ToolbarButton
-    icon="i-mingcute-list-check-line"
+    icon="i-tabler-list"
     :label="$t('editor.bullet_list')"
     :active="editor.isActive('bulletList')"
     @click="editor.chain().focus().toggleBulletList().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-list-ordered-line"
+    icon="i-tabler-list-numbers"
     :label="$t('editor.ordered_list')"
     :active="editor.isActive('orderedList')"
     @click="editor.chain().focus().toggleOrderedList().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-list-check-2-line"
+    icon="i-tabler-list-check"
     :label="$t('editor.check_list')"
     :active="editor.isActive('taskList')"
     @click="editor.chain().focus().toggleTaskList().run()"
   />
   <ToolbarButton
-    icon="i-mingcute-code-line"
+    icon="i-tabler-code"
     :label="$t('editor.code_block')"
     :active="editor.isActive('codeBlock')"
     @click="editor.chain().focus().toggleCodeBlock().run()"
   />
   <USeparator orientation="vertical" position="center" class="mx-2 h-8 self-center" />
   <ToolbarButton
-    icon="i-mingcute-heading-1-line"
+    icon="i-tabler-h-1"
     :label="$t('editor.headings.h1')"
     :active="editor.isActive('heading', { level: 1 })"
     @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
   />
   <ToolbarButton
-    icon="i-mingcute-heading-2-line"
+    icon="i-tabler-h-2"
     :label="$t('editor.headings.h2')"
     :active="editor.isActive('heading', { level: 2 })"
     @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
   />
   <ToolbarButton
-    icon="i-mingcute-heading-3-line"
+    icon="i-tabler-h-3"
     :label="$t('editor.headings.h3')"
     :active="editor.isActive('heading', { level: 3 })"
     @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
   />
   <ToolbarButton
-    icon="i-mingcute-paragraph-line"
+    icon="i-tabler-clear-formatting"
     :label="$t('editor.normal_text')"
     :active="editor.isActive('paragraph')"
     @click="editor.chain().focus().setParagraph().run()"

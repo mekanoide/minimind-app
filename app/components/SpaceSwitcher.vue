@@ -31,7 +31,7 @@ async function handleSelectSpace(space: Space) {
   if (!spacesStore.canMoveContentToSpace(space.id)) {
     toast.add({
       title: t('spaces.move_shared_blocked'),
-      icon: 'i-mingcute-alert-line'
+      icon: 'i-tabler-alert-triangle'
     })
     spacesStore.clearPendingMove()
     return
@@ -56,7 +56,7 @@ async function handleSelectSpace(space: Space) {
     await spacesStore.moveDocumentsToSpace(pending.ids, space)
     toast.add({
       title: t('moved_successfully'),
-      icon: 'i-mingcute-check-line'
+      icon: 'i-tabler-check'
     })
   } catch (cause) {
     toast.add({
@@ -64,7 +64,7 @@ async function handleSelectSpace(space: Space) {
         cause instanceof SharedSpaceMoveError
           ? t('spaces.move_shared_blocked')
           : t('sharing.error'),
-      icon: 'i-mingcute-alert-line'
+      icon: 'i-tabler-alert-triangle'
     })
   } finally {
     spacesStore.clearPendingMove()
@@ -91,7 +91,7 @@ async function handleSelectSpace(space: Space) {
           </span>
           <UIcon
             v-if="isCurrentSpace(space)"
-            name="i-mingcute-check-line"
+            name="i-tabler-check"
             class="ml-auto"
             size="24"
           />

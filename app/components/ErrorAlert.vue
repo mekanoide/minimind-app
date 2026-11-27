@@ -9,7 +9,7 @@ const props = defineProps<{
     <UAlert
       :title="message"
       color="error"
-      icon="i-mingcute-alert-line"
+      icon="i-tabler-alert-triangle"
       class="shadow-lg"
     />
   </div>

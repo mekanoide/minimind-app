@@ -59,14 +59,14 @@ async function handleRevoke(sessionId: string) {
     await revokeSession(sessionId)
     toast.add({
       title: t('settings.revoke_session_success'),
-      icon: 'i-mingcute-check-line'
+      icon: 'i-tabler-check'
     })
     await loadSessions()
   } catch {
     toast.add({
       title: t('auth.errors.unknown_error'),
       color: 'error',
-      icon: 'i-mingcute-warning-line'
+      icon: 'i-tabler-alert-circle'
     })
   }
 }
@@ -75,7 +75,7 @@ async function handleRevoke(sessionId: string) {
 <template>
   <div class="space-y-3">
     <div v-if="isLoading" class="flex justify-center py-4">
-      <UIcon name="i-mingcute-loading-line" class="animate-spin text-xl" />
+      <UIcon name="i-tabler-loader" class="animate-spin text-xl" />
     </div>
     <template v-else>
       <div

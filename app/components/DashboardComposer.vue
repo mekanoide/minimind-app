@@ -177,7 +177,7 @@ function handleExpand(): void {
         @keydown="handleTitleKeydown"
       />
       <UButton
-        icon="i-mingcute-fullscreen-2-line"
+        icon="i-tabler-maximize"
         variant="ghost"
         color="neutral"
         size="lg"
@@ -204,7 +204,13 @@ function handleExpand(): void {
       <LabelSelectionButton v-model="labels" />
       <LabelList :labels="labels" />
       <div class="ms-auto flex items-center gap-2">
-        <UButton variant="outline" color="neutral" size="lg" :label="$t('close')" @click="handleClose" />
+        <UButton
+          variant="outline"
+          color="neutral"
+          size="lg"
+          :label="$t('close')"
+          @click="handleClose"
+        />
       </div>
     </div>
   </section>

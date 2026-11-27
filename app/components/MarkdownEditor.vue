@@ -256,6 +256,14 @@ const editor = useEditor({
         contentType: 'markdown'
       })
     }
+    /*
+     * A collaborative body written before the diagram node existed keeps its
+     * fence as a code block: the Y.Doc is the source of truth, so the Markdown
+     * projection no longer re-parses it. Convert those blocks once on open.
+     */
+    if (props.collab) {
+      nextTick(() => editor.commands.convertMermaidCodeBlocks())
+    }
     if (props.autofocus) editor.commands.focus('start')
   },
   onUpdate: ({ editor }) => {
@@ -293,11 +301,11 @@ function focusStart(): void {
 defineExpose({ focusStart })
 
 type MathDialogState = {
-  kind: 'inline' | 'block'
+  /** `null` while inserting: the dialog picks inline or block from the source. */
+  kind: 'inline' | 'block' | null
   latex: string
   /** Position of the node being edited; `null` when the dialog inserts one. */
   pos: number | null
-  insertAt: number
 }
 
 type DiagramDialogState = {
@@ -333,15 +341,10 @@ function blockInsertPos(active: Editor): number {
   return $from.depth === 1 ? $from.before(1) : $from.pos
 }
 
-function openMathFromMenu(kind: 'inline' | 'block'): void {
+function openMathFromMenu(): void {
   const active = editor.value
   if (!active || !props.editable) return
-  mathDialog.value = {
-    kind,
-    latex: '',
-    pos: null,
-    insertAt: kind === 'inline' ? active.state.selection.from : blockInsertPos(active)
-  }
+  mathDialog.value = { kind: null, latex: '', pos: null }
 }
 
 function openDiagramFromMenu(): void {
@@ -352,12 +355,25 @@ function openDiagramFromMenu(): void {
 
 function openMathEditor(kind: 'inline' | 'block', pos: number, latex: string): void {
   if (!props.editable) return
-  mathDialog.value = { kind, latex, pos, insertAt: pos }
+  mathDialog.value = { kind, latex, pos }
 }
 
 function openDiagramEditor(pos: number, code: string): void {
   if (!props.editable) return
   diagramDialog.value = { code, pos, insertAt: pos }
+}
+
+/** The kind of the formula node at `pos`, or `null` when there is none. */
+function mathKindAt(active: Editor, pos: number): 'inline' | 'block' | null {
+  const name = active.state.doc.nodeAt(pos)?.type.name
+  if (name === 'inlineMath') return 'inline'
+  if (name === 'blockMath') return 'block'
+  return null
+}
+
+/** Where a formula of `kind` lands: at the caret, or before the empty line. */
+function mathInsertPos(active: Editor, kind: 'inline' | 'block'): number {
+  return kind === 'inline' ? active.state.selection.from : blockInsertPos(active)
 }
 
 /**
@@ -367,44 +383,58 @@ function openDiagramEditor(pos: number, code: string): void {
  * An empty source means the formula is gone, so the node is removed and the
  * dialog goes back to inserting one where it stood.
  */
-function applyMath(latex: string): void {
+function applyMath(latex: string, kind: 'inline' | 'block'): void {
   const state = mathDialog.value
   const active = editor.value
   if (!state || !active) return
 
-  const { kind } = state
+  const currentPos = state.pos
+  const currentKind = currentPos === null ? null : mathKindAt(active, currentPos)
 
   if (!latex) {
-    if (state.pos === null) return
-    if (kind === 'inline') active.commands.deleteInlineMath({ pos: state.pos })
-    else active.commands.deleteBlockMath({ pos: state.pos })
-    state.insertAt = state.pos
+    if (currentPos !== null && currentKind === 'inline') {
+      active.commands.deleteInlineMath({ pos: currentPos })
+    } else if (currentPos !== null && currentKind === 'block') {
+      active.commands.deleteBlockMath({ pos: currentPos })
+    }
     state.pos = null
     return
   }
 
-  if (state.pos === null) {
-    const pos = state.insertAt
-    const inserted =
-      kind === 'inline'
-        ? active.commands.insertInlineMath({ latex, pos })
-        : active.commands.insertBlockMath({ latex, pos })
-    if (!inserted) return
-    state.pos = pos
-    // The command leaves the caret on the new node, and the next keystroke
-    // would replace (delete) the formula. Park the caret right after it.
-    const node = active.state.doc.nodeAt(pos)
-    const after = node
-      ? TextSelection.near(active.state.doc.resolve(pos + node.nodeSize), 1)
-      : null
-    if (after) active.commands.setTextSelection({ from: after.from, to: after.to })
+  // A node cannot switch between inline and block, so a source that changes
+  // group replaces it: the old formula is removed and the new one inserted.
+  if (currentPos !== null && currentKind !== null && currentKind !== kind) {
+    if (currentKind === 'inline') active.commands.deleteInlineMath({ pos: currentPos })
+    else active.commands.deleteBlockMath({ pos: currentPos })
+    state.pos = null
+  } else if (currentPos !== null && currentKind === null) {
+    // The node vanished under the dialog (a remote edit): insert a fresh one.
+    state.pos = null
+  }
+
+  const pos = state.pos
+  if (pos !== null) {
+    // Opening the dialog re-emits the source it already has: skip that write.
+    if (active.state.doc.nodeAt(pos)?.attrs.latex === latex) return
+    if (kind === 'inline') active.commands.updateInlineMath({ latex, pos })
+    else active.commands.updateBlockMath({ latex, pos })
     return
   }
 
-  // Opening the dialog re-emits the source it already has: skip that write.
-  if (active.state.doc.nodeAt(state.pos)?.attrs.latex === latex) return
-  if (kind === 'inline') active.commands.updateInlineMath({ latex, pos: state.pos })
-  else active.commands.updateBlockMath({ latex, pos: state.pos })
+  const insertPos = mathInsertPos(active, kind)
+  const inserted =
+    kind === 'inline'
+      ? active.commands.insertInlineMath({ latex, pos: insertPos })
+      : active.commands.insertBlockMath({ latex, pos: insertPos })
+  if (!inserted) return
+  state.pos = insertPos
+  // The command leaves the caret on the new node, and the next keystroke
+  // would replace (delete) the formula. Park the caret right after it.
+  const node = active.state.doc.nodeAt(insertPos)
+  const after = node
+    ? TextSelection.near(active.state.doc.resolve(insertPos + node.nodeSize), 1)
+    : null
+  if (after) active.commands.setTextSelection({ from: after.from, to: after.to })
 }
 
 /**
