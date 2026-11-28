@@ -34,6 +34,28 @@ function closeMenu(): void {
   isMenuOpen.value = false
 }
 
+const menuWrapper = useTemplateRef<HTMLElement>('menuWrapper')
+
+/**
+ * Outside clicks collapse the toolbar, as the BubbleMenu does. Pointerdown runs
+ * on capture, before focus moves, so the menu does not linger when the click
+ * lands on another control.
+ */
+function handleOutsidePointerDown(event: PointerEvent): void {
+  if (!isMenuOpen.value) return
+  const target = event.target
+  if (target instanceof Node && menuWrapper.value?.contains(target)) return
+  closeMenu()
+}
+
+watch(isMenuOpen, (open) => {
+  if (open) {
+    document.addEventListener('pointerdown', handleOutsidePointerDown, true)
+    return
+  }
+  document.removeEventListener('pointerdown', handleOutsidePointerDown, true)
+})
+
 /** Keeps the floating element centred on the line while it grows and shrinks. */
 function reposition(): void {
   if (!isMenuOpen.value || props.editor.isDestroyed) return
@@ -55,6 +77,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   props.editor.off('update', closeMenu)
   props.editor.off('selectionUpdate', closeMenu)
+  document.removeEventListener('pointerdown', handleOutsidePointerDown, true)
   setPlaceholderHidden(false)
 })
 </script>
@@ -80,6 +103,7 @@ onBeforeUnmount(() => {
     }"
   >
     <div
+      ref="menuWrapper"
       class="menu-wrapper flex flex-row justify-center items-center gap-1 bg-default rounded-xl ring ring-default shadow-md"
       :class="isMenuOpen ? 'is-open' : ''"
       @transitionend="reposition"
@@ -165,14 +189,6 @@ onBeforeUnmount(() => {
             @click="emit('insert-math')"
           />
         </section>
-        <USeparator orientation="vertical" class="mx-2 h-8" />
-        <UButton
-          icon="i-tabler-x"
-          :aria-label="$t('close')"
-          variant="ghost"
-          color="neutral"
-          @click="closeMenu"
-        />
       </template>
     </div>
   </FloatingMenu>
