@@ -132,7 +132,7 @@
     }
 
     & > * + * {
-      margin-block-start: 2em;
+      margin-block-start: 1.5em;
     }
 
     & :is(h1, h2, h3, h4) {
@@ -213,11 +213,15 @@
 
     a:hover,
     a:focus-visible {
-      @apply underline;
+      @apply underline underline-offset-4;
+    }
+
+    u {
+      @apply underline-offset-4;
     }
 
     blockquote {
-      @apply border-s-4 border-default ps-4 italic;
+      @apply border-s-4 border-default ps-4 italic text-toned;
     }
 
     hr {

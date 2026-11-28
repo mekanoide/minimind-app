@@ -29,7 +29,7 @@ watch(user, () => {
   <!-- Desktop Layout  -->
   <div v-else>
     <div
-      class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 md:p-6 border-r border-default border-l border-l-4 border-l-primary"
+      class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) py-2 px-4 md:px-6 md:py-3 border-r border-default border-l-4 border-l-primary"
     >
       <SidebarMenu />
     </div>
