@@ -188,6 +188,8 @@ auth:
   migrate_old_account: Migrar una cuenta antigua
   new_account: Crear cuenta
   new_account_description: Crea una cuenta con tu correo electrónico. Te enviaremos un código de un solo uso para acceder.
+  no_account_title: No encontramos una cuenta con ese correo
+  no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva o, si tenías una cuenta antigua con frase semilla, migrarla.
   email: Correo electrónico
   email_placeholder: "tu{'@'}ejemplo.com"
   send_code: Enviar código
@@ -205,6 +207,9 @@ auth:
   unlock_title: Desbloquea tus datos
   unlock_description: Este dispositivo todavía no tiene tu clave. Introduce tus seis palabras para desbloquear tus datos.
   unlock: Desbloquear
+  no_key_title: Esta cuenta todavía no tiene clave
+  no_key_description: No encontramos tu frase de recuperación en el servidor para {email}. Si estás creando una cuenta nueva, genera una frase nueva. Si esperabas entrar en una cuenta que ya tenías, migra tu cuenta antigua con su frase semilla.
+  create_passphrase: Generar una frase nueva
   legacy_seed_toggle: ¿Usas una cuenta antigua con frase semilla?
   legacy_seed_description: Accede con tus 12 palabras para convertirla en una cuenta de correo.
   conversion_required: Esta cuenta todavía usa la autenticación antigua con frase semilla. Accede con tu frase semilla para convertirla.

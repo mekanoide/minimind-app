@@ -42,7 +42,10 @@ afterEach(async () => {
 describe('email OTP', () => {
   it('sends an OTP for sign-up by default', async () => {
     const fake = new FakeAccountSupabase()
-    expect(await requestEmailOtp(fake, 'a@b.c')).toEqual({ error: null })
+    expect(await requestEmailOtp(fake, 'a@b.c')).toEqual({
+      error: null,
+      code: null
+    })
     expect(fake.authCalls).toEqual(['otp:a@b.c:true'])
   })
 
@@ -50,6 +53,21 @@ describe('email OTP', () => {
     const fake = new FakeAccountSupabase()
     await requestEmailOtp(fake, 'a@b.c', false)
     expect(fake.authCalls).toEqual(['otp:a@b.c:false'])
+  })
+
+  it('reports an unknown address instead of silently creating it', async () => {
+    const fake = new FakeAccountSupabase()
+    fake.otpError = {
+      message: 'Signups not allowed for otp',
+      code: 'otp_disabled'
+    }
+
+    // GoTrue answers `otp_disabled` when `shouldCreateUser` is false and the
+    // address has no account: the form uses it to ask before starting one.
+    expect(await requestEmailOtp(fake, 'a@b.c', false)).toEqual({
+      error: 'Signups not allowed for otp',
+      code: 'otp_disabled'
+    })
   })
 
   it('verifies the emailed code', async () => {

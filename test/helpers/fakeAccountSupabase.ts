@@ -13,6 +13,8 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
   tables = new Map<string, Map<string, unknown>>()
   authCalls: string[] = []
   rpcCalls: string[] = []
+  /** When set, the next OTP request returns this GoTrue error. */
+  otpError: { message?: string; code?: string } | null = null
   currentUser: {
     email?: string
     email_confirmed_at?: string | null
@@ -27,6 +29,7 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
       this.authCalls.push(
         `otp:${input.email}:${input.options?.shouldCreateUser ?? true}`
       )
+      if (this.otpError) return { data: {}, error: this.otpError }
       return { data: {}, error: null }
     },
     verifyOtp: async (input: {

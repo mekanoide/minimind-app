@@ -31,7 +31,7 @@ export const OTP_KEY_ALGORITHM = 'PBKDF2-AES-KW'
 
 const SEED_EMAIL_SUFFIX = '@anon.minimind.es'
 
-type AccountError = { message?: string } | null
+type AccountError = { message?: string; code?: string | null } | null
 
 export type AccountResult<T = unknown> = {
   data: T
@@ -95,20 +95,29 @@ function errorMessage(error: AccountError): string | null {
   return error?.message ?? null
 }
 
+/** GoTrue's machine-readable code, e.g. `otp_disabled` for an unknown email. */
+function errorCode(error: AccountError): string | null {
+  return error?.code ?? null
+}
+
 /**
  * Sends the email OTP for sign-in (`shouldCreateUser: false`) or sign-up
  * (`shouldCreateUser: true`, the default).
+ *
+ * With `shouldCreateUser: false`, an address that has no account is reported
+ * as `otp_disabled` instead of silently creating one. The sign-in form uses
+ * that to ask before starting an empty account.
  */
 export async function requestEmailOtp(
   client: AccountSupabaseClient,
   email: string,
   shouldCreateUser = true
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; code: string | null }> {
   const { error } = await client.auth.signInWithOtp({
     email,
     options: { shouldCreateUser }
   })
-  return { error: errorMessage(error) }
+  return { error: errorMessage(error), code: errorCode(error) }
 }
 
 /**

@@ -188,6 +188,8 @@ auth:
   migrate_old_account: Migrate an old account
   new_account: Create account
   new_account_description: Create an account with your email. We will send you a one-time code to sign in.
+  no_account_title: No account found for that email
+  no_account_description: There is no account for {email}. You can create a new account, or migrate an old one if you had a seed phrase.
   email: Email
   email_placeholder: "you{'@'}example.com"
   send_code: Send code
@@ -205,6 +207,9 @@ auth:
   unlock_title: Unlock your data
   unlock_description: This device does not have your key yet. Enter your six-word passphrase to unlock your data.
   unlock: Unlock
+  no_key_title: This account has no key yet
+  no_key_description: We could not find your recovery passphrase on the server for {email}. If you are creating a new account, generate a new passphrase. If you expected to get into an account you already had, migrate your old account with its seed phrase.
+  create_passphrase: Generate a new passphrase
   legacy_seed_toggle: Using an older seed account?
   legacy_seed_description: Sign in with your 12-word seed phrase to convert it to an email account.
   conversion_required: This account still uses the old seed authentication. Sign in with your seed phrase to convert it.

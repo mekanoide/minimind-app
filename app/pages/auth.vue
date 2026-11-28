@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import { generatePassphrase, validatePassphrase } from '~/utils/passphrase'
+import { classifyUnlockError } from '~/utils/auth'
 
 definePageMeta({
   layout: 'headerless'
@@ -23,7 +24,7 @@ const redirectTarget = computed(() => {
   return value
 })
 
-type Step = 'email' | 'code' | 'unlock' | 'passphrase'
+type Step = 'email' | 'code' | 'noAccount' | 'unlock' | 'noKey' | 'passphrase'
 
 const step = ref<Step>('email')
 const isLoading = ref(false)
@@ -33,6 +34,11 @@ const code = ref('')
 const passphraseInput = ref('')
 const generatedPassphrase = ref('')
 const hasSavedPassphrase = ref(false)
+/**
+ * The user picked "create account" on the no-account step, so a keyless
+ * account after verification is the expected one and needs no second prompt.
+ */
+const isCreatingAccount = ref(false)
 
 const showMigrationHint = computed(() => step.value === 'email' || step.value === 'code')
 
@@ -42,6 +48,7 @@ function resetFlow() {
   passphraseInput.value = ''
   generatedPassphrase.value = ''
   hasSavedPassphrase.value = false
+  isCreatingAccount.value = false
 }
 
 function validateEmail(): FormError[] {
@@ -60,13 +67,36 @@ async function handleSendCode() {
   }
 
   isLoading.value = true
-  const { error } = await auth.requestOtp(email.value.trim())
+  // Ask without creating the account: an address that has none answers
+  // `otp_disabled`, so a typo does not silently start an empty account that
+  // then holds the email the user wanted for their old one.
+  const { error, code: errorCode } = await auth.requestOtp(email.value.trim(), false)
+  isLoading.value = false
+
+  if (errorCode === 'otp_disabled') {
+    step.value = 'noAccount'
+    return
+  }
+  if (error) {
+    showError(error)
+    return
+  }
+  step.value = 'code'
+}
+
+/** Retries the OTP request, now allowing GoTrue to create the account. */
+async function handleRequestAccountCreation() {
+  if (isLoading.value) return
+
+  isLoading.value = true
+  const { error } = await auth.requestOtp(email.value.trim(), true)
   isLoading.value = false
 
   if (error) {
     showError(error)
     return
   }
+  isCreatingAccount.value = true
   step.value = 'code'
 }
 
@@ -110,23 +140,73 @@ async function resolveAfterVerification() {
   } catch (e) {
     const message = (e as { message?: string }).message ?? ''
 
-    if (message.includes('passphrase_required')) {
-      step.value = 'unlock'
-      return
+    switch (classifyUnlockError(message)) {
+      case 'passphrase':
+        step.value = 'unlock'
+        return
+      case 'migrate':
+        await navigateTo('/migrate')
+        return
+      case 'no-key':
+        // The account has no wrapped key. The form normally catches this
+        // before the OTP is requested, so reaching it here means the account
+        // already existed empty (for example, created before that check).
+        if (isCreatingAccount.value) {
+          try {
+            await startPassphraseSetup()
+          } catch (e) {
+            showError(e)
+          }
+          return
+        }
+        step.value = 'noKey'
+        return
+      default:
+        showError(message)
     }
-    if (message.includes('seed_account_requires_conversion')) {
-      navigateTo('/migrate')
-      return
-    }
-    if (!message.includes('No wrapped key')) {
-      showError(message)
-      return
-    }
+  }
+}
 
-    // No wrapped key yet: this is a brand-new account.
-    generatedPassphrase.value = await generatePassphrase()
-    hasSavedPassphrase.value = false
-    step.value = 'passphrase'
+/** Generates the passphrase for a brand-new account and opens the save step. */
+async function startPassphraseSetup() {
+  generatedPassphrase.value = await generatePassphrase()
+  hasSavedPassphrase.value = false
+  step.value = 'passphrase'
+}
+
+/**
+ * Creates the passphrase for the keyless account the OTP just signed in, only
+ * after the user has confirmed that this is the account they want.
+ */
+async function handleCreateAccount() {
+  if (isLoading.value) return
+
+  isLoading.value = true
+  try {
+    await startPassphraseSetup()
+  } catch (e) {
+    showError(e)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+/**
+ * Abandons the session created by the OTP so the user can try another address
+ * without keeping a stray account's session around.
+ */
+async function handleUseAnotherEmail() {
+  if (isLoading.value) return
+
+  isLoading.value = true
+  try {
+    await auth.discardSession()
+    endAuthFlow()
+    resetFlow()
+  } catch (e) {
+    showError(e)
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -173,8 +253,25 @@ async function handleCopyPassphrase() {
   })
 }
 
-function handleMigrate() {
-  navigateTo('/migrate')
+/**
+ * Sends the user to the seed migration. Any sign-in session has to go first:
+ * `/migrate` treats a signed-in account as already having an account, so it
+ * would skip the seed step and never find the old one. With no session the
+ * local sign-out is a no-op.
+ */
+async function handleMigrate() {
+  if (isLoading.value) return
+
+  isLoading.value = true
+  try {
+    await auth.discardSession()
+    endAuthFlow()
+    await navigateTo('/migrate')
+  } catch (e) {
+    showError(e)
+  } finally {
+    isLoading.value = false
+  }
 }
 
 function showMessage(description: string) {
@@ -260,6 +357,43 @@ function showError(error: unknown) {
         />
       </form>
 
+      <section
+        v-else-if="step === 'noAccount'"
+        class="space-y-6"
+        aria-labelledby="no-account-title"
+      >
+        <h2 id="no-account-title" class="text-lg font-bold">
+          {{ $t('auth.no_account_title') }}
+        </h2>
+        <p>{{ $t('auth.no_account_description', { email }) }}</p>
+        <UButton
+          block
+          size="xl"
+          :label="$t('auth.new_account')"
+          :loading="isLoading"
+          @click="handleRequestAccountCreation"
+        />
+        <UButton
+          block
+          size="xl"
+          variant="outline"
+          color="neutral"
+          :label="$t('auth.migrate_old_account')"
+          icon="i-tabler-arrow-right"
+          :disabled="isLoading"
+          @click="handleMigrate"
+        />
+        <UButton
+          block
+          size="xl"
+          variant="link"
+          color="neutral"
+          :label="$t('auth.use_other_email')"
+          :disabled="isLoading"
+          @click="resetFlow"
+        />
+      </section>
+
       <form v-else-if="step === 'unlock'" class="space-y-6" @submit.prevent="handleUnlock">
         <h2 class="text-lg font-bold">{{ $t('auth.unlock_title') }}</h2>
         <p>{{ $t('auth.unlock_description') }}</p>
@@ -272,7 +406,53 @@ function showError(error: unknown) {
           />
         </UFormField>
         <UButton block size="xl" type="submit" :label="$t('auth.unlock')" :loading="isLoading" />
+        <UButton
+          variant="link"
+          color="neutral"
+          class="w-full justify-center"
+          :label="$t('auth.use_other_email')"
+          :disabled="isLoading"
+          @click="handleUseAnotherEmail"
+        />
       </form>
+
+      <section
+        v-else-if="step === 'noKey'"
+        class="space-y-6"
+        aria-labelledby="no-key-title"
+      >
+        <h2 id="no-key-title" class="text-lg font-bold">
+          {{ $t('auth.no_key_title') }}
+        </h2>
+        <p>{{ $t('auth.no_key_description', { email }) }}</p>
+        <UButton
+          block
+          size="xl"
+          :label="$t('auth.create_passphrase')"
+          icon="i-tabler-key"
+          :loading="isLoading"
+          @click="handleCreateAccount"
+        />
+        <UButton
+          block
+          size="xl"
+          variant="outline"
+          color="neutral"
+          :label="$t('auth.migrate_old_account')"
+          icon="i-tabler-arrow-right"
+          :disabled="isLoading"
+          @click="handleMigrate"
+        />
+        <UButton
+          block
+          size="xl"
+          variant="link"
+          color="neutral"
+          :label="$t('auth.use_other_email')"
+          :disabled="isLoading"
+          @click="handleUseAnotherEmail"
+        />
+      </section>
 
       <form
         v-else-if="step === 'passphrase'"
@@ -305,6 +485,14 @@ function showError(error: unknown) {
           :label="$t('auth.continue')"
           :loading="isLoading"
           :disabled="!hasSavedPassphrase"
+        />
+        <UButton
+          variant="link"
+          color="neutral"
+          class="w-full justify-center"
+          :label="$t('auth.use_other_email')"
+          :disabled="isLoading"
+          @click="handleUseAnotherEmail"
         />
       </form>
     </section>

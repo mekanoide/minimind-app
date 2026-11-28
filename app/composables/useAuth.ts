@@ -182,11 +182,12 @@ export function useAuth() {
   }
 
   /**
-   * Sends the email OTP. Supabase creates the account if it does not exist,
-   * so a single form covers both sign-in and sign-up.
+   * Sends the email OTP. With `shouldCreateUser: false` an address without an
+   * account comes back as `otp_disabled`, which lets the form ask before
+   * creating an empty account.
    */
-  async function requestOtp(email: string) {
-    return requestEmailOtp(accountClient, email, true)
+  async function requestOtp(email: string, shouldCreateUser = true) {
+    return requestEmailOtp(accountClient, email, shouldCreateUser)
   }
 
   /**
@@ -203,6 +204,18 @@ export function useAuth() {
    */
   async function isSeedAccount() {
     return checkSeedAccount(accountClient)
+  }
+
+  /**
+   * Drops a session the sign-in form no longer wants: the OTP was verified for
+   * an address the user did not mean, or they chose to migrate an old account.
+   *
+   * The sign-out is local on purpose — nothing has been activated for this
+   * session yet, and a network failure must not leave the user stuck on the
+   * wrong account. The server session expires on its own.
+   */
+  async function discardSession() {
+    await supabase.auth.signOut({ scope: 'local' })
   }
 
   /**
@@ -382,6 +395,7 @@ export function useAuth() {
     isSeedAccount,
     setupNewAccount,
     unlockAccount,
+    discardSession,
     requestEmailChange,
     isEmailConfirmed,
     emailChangeState,
