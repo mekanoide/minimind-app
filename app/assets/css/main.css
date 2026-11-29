@@ -225,7 +225,7 @@
     }
 
     hr {
-      @apply border-default my-6;
+      @apply border-default my-16 mx-auto max-w-sm;
     }
 
     .tableWrapper {
