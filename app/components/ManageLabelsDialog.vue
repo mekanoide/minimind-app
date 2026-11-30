@@ -112,10 +112,9 @@ async function requestDelete(label: Label): Promise<void> {
 <template>
   <ResponsiveDialog v-model="open" :title="t('manage_labels')">
     <section class="space-y-4">
-      <p v-if="sortedLabels.length === 0" class="text-sm text-muted">
-        {{ t('no_labels') }}
-      </p>
-      <ul v-else class="flex max-h-[50dvh] flex-col gap-1 overflow-y-auto">
+      <LabelAddInput :disabled="!canManage" :autofocus="false" />
+      <EmptyNotice v-if="sortedLabels.length === 0" :title="t('no_labels')" />
+      <ul v-else class="flex max-h-[50dvh] flex-col overflow-y-auto">
         <li v-for="label in sortedLabels" :key="label.id" class="flex items-center gap-2">
           <template v-if="editingId === label.id">
             <UInput
@@ -144,7 +143,7 @@ async function requestDelete(label: Label): Promise<void> {
           <button
             v-else
             type="button"
-            class="w-full flex items-center content-start duration-200 gap-2 rounded-lg p-4 text-left transition-colors hover:bg-elevated disabled:cursor-default disabled:hover:bg-transparent"
+            class="w-full flex items-center content-start duration-200 gap-2 rounded-lg py-2 px-2 text-left transition-colors hover:bg-elevated disabled:cursor-default disabled:hover:bg-transparent"
             :disabled="!canManage"
             @click="startEditing(label)"
           >

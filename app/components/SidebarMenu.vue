@@ -17,8 +17,8 @@ const handleSignout = () => {
          the account row below stays reachable however many labels exist. -->
     <div class="flex-1 min-h-0 overflow-y-auto">
       <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
-      <!--       <USeparator v-if="isDesktop" class="mb-4" />
-      <GeneralNavigation /> -->
+      <USeparator v-if="isDesktop" class="my-4" />
+      <GeneralNavigation />
       <USeparator v-if="isDesktop" class="my-4" />
       <SidebarLabels />
     </div>
@@ -47,7 +47,7 @@ const handleSignout = () => {
         icon="i-tabler-refresh"
         :label="$t('sync.sync_data')"
       />
-      <InstallPwaButton size="xl" class="w-full" />
+      <InstallPwaButton size="lg" class="w-full" />
     </div>
   </section>
 </template>

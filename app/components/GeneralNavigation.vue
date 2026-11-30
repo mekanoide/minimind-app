@@ -10,6 +10,11 @@ const menuItems = [
     label: t('dashboard.title'),
     icon: 'i-tabler-home',
     to: '/'
+  },
+  {
+    label: t('settings.title'),
+    icon: 'i-tabler-adjustments-horizontal',
+    to: '/settings'
   }
 ]
 
@@ -19,30 +24,18 @@ function handleClose() {
 </script>
 
 <template>
-  <section class="space-y-4">
-    <div class="space-y-2">
-      <NuxtLink
-        v-for="item in menuItems"
-        :key="item.to"
-        :to="item.to"
-        size="xl"
-        exact-active-class="text-primary"
-        class="flex items-center gap-2 p-2 rounded-xl font-bold transition-all duration-300"
-        @click="handleClose"
-      >
-        <UIcon :name="item.icon" size="24" />
-        <span>{{ item.label }}</span>
-      </NuxtLink>
-    </div>
-    <USeparator />
+  <section class="space-y-2">
     <NuxtLink
-      to="/settings"
+      v-for="item in menuItems"
+      :key="item.to"
+      :to="item.to"
       size="xl"
-      class="flex items-center gap-2 rounded-xl p-2 font-bold transition-all duration-300"
+      exact-active-class="text-primary"
+      class="flex items-center gap-2 p-2 rounded-xl font-bold transition-all duration-300 hover:bg-elevated"
       @click="handleClose"
     >
-      <UIcon name="i-tabler-settings" size="24" />
-      <span>{{ $t('settings.title') }}</span>
+      <UIcon :name="item.icon" size="24" />
+      <span>{{ item.label }}</span>
     </NuxtLink>
   </section>
 </template>

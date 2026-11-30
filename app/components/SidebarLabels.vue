@@ -75,52 +75,31 @@ function usageOf(id: string): number {
   return usage.value[id] ?? 0
 }
 
-/** The inline "new label" row: open state and the name being typed. */
+/** The "new label" row is mounted only while the user is adding one. */
 const isAdding = ref(false)
-const newLabelName = ref('')
 
 const isManaging = ref(false)
 
 function startAddLabel(): void {
-  newLabelName.value = ''
   isAdding.value = true
 }
 
-function cancelAddLabel(): void {
+function closeAddLabel(): void {
   isAdding.value = false
-  newLabelName.value = ''
-}
-
-/**
- * Creates the label and closes the row. An empty name is the same as
- * discarding, and a duplicate name just resolves to the existing label.
- */
-async function submitNewLabel(): Promise<void> {
-  const name = newLabelName.value.trim()
-  if (!name) {
-    cancelAddLabel()
-    return
-  }
-  await labelsStore.addNewLabel(name)
-  cancelAddLabel()
 }
 </script>
 
 <template>
   <section class="space-y-2">
     <div class="flex items-center justify-between gap-2">
-      <h3
-        class="flex-1 font-bold text-lg ml-2"
-        :aria-expanded="isExpanded"
-        @click="isExpanded = !isExpanded"
-      >
+      <h3 class="flex-1 font-bold text-lg ml-2" :aria-expanded="isExpanded">
         {{ t('labels') }}
       </h3>
       <div class="flex items-center">
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-tabler-settings"
+          icon="i-tabler-adjustments-horizontal"
           :aria-label="t('manage_labels')"
           :title="t('manage_labels')"
           @click="isManaging = true"
@@ -136,44 +115,8 @@ async function submitNewLabel(): Promise<void> {
       </div>
     </div>
 
-    <div class="flex flex-col gap-1" :class="{ 'max-h-64 overflow-y-auto pr-1': isExpanded }">
-      <UInput
-        v-if="isAdding"
-        v-model="newLabelName"
-        size="lg"
-        class="w-full"
-        :ui="{ base: 'pe-18', trailing: 'gap-1' }"
-        :placeholder="t('new_label_placeholder')"
-        :maxlength="128"
-        autofocus
-        autocomplete="off"
-        @keydown.enter.prevent="submitNewLabel"
-        @keydown.esc.prevent="cancelAddLabel"
-      >
-        <template #trailing>
-          <UButton
-            variant="ghost"
-            color="neutral"
-            size="sm"
-            square
-            icon="i-tabler-check"
-            :aria-label="t('confirm')"
-            :title="t('confirm')"
-            :disabled="!newLabelName.trim()"
-            @click="submitNewLabel"
-          />
-          <UButton
-            variant="ghost"
-            color="neutral"
-            size="sm"
-            square
-            icon="i-tabler-x"
-            :aria-label="t('cancel')"
-            :title="t('cancel')"
-            @click="cancelAddLabel"
-          />
-        </template>
-      </UInput>
+    <div class="flex flex-col gap-1 overflow-y-auto">
+      <LabelAddInput v-if="isAdding" @created="closeAddLabel" @cancel="closeAddLabel" />
 
       <button
         v-for="label in visibleLabels"
@@ -184,7 +127,6 @@ async function submitNewLabel(): Promise<void> {
         :aria-pressed="isSelected(label.id)"
         @click="selectLabel(label.id)"
       >
-        <span class="text-muted">#</span>
         <span class="truncate">{{ label.name }}</span>
         <span class="text-muted">({{ usageOf(label.id) }})</span>
       </button>
