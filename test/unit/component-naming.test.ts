@@ -14,7 +14,7 @@ import { join, relative } from 'node:path'
 
 const COMPONENTS_DIR = join(process.cwd(), 'app/components')
 
-const DOMAINS = ['account', 'app', 'document', 'editor', 'label', 'logo', 'share', 'space', 'ui']
+const DOMAINS = ['account', 'app', 'document', 'editor', 'label', 'logo', 'share', 'space', 'ui', 'view']
 
 /**
  * Words that leak where a component shows up, how it adapts or how it is built.

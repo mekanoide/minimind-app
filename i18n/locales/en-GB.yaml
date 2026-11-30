@@ -5,6 +5,13 @@ dashboard:
   favourites: Favourites
   others: Everything else
 
+views:
+  navigation: Views
+  cards: Cards
+  flow: Flow
+  tasks: Tasks
+  coming_soon: Coming soon
+
 untitled: Untitled
 
 migrationNotice:

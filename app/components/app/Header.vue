@@ -11,6 +11,7 @@ const storeSearch = useSearchStore()
       <header v-if="!storeSearch.isOpen" class="flex items-center justify-between relative h-full">
         <div class="flex gap-1 items-center">
           <h1 class="text-2xl font-bold mr-4">{{ props.title }}</h1>
+          <slot name="title-actions" />
           <UButton
             variant="ghost"
             icon="i-tabler-search"

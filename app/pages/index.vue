@@ -200,18 +200,19 @@ async function handleCardAction(
 <template>
   <NuxtLayout name="default">
     <template #subheader>
-      <AppHeader :title="$t('dashboard.title')" />
-      <DocumentComposer
-        v-show="!searchStore.isOpen"
-        class="mb-2"
-        :content-placeholder="$t('dashboard.add_placeholder')"
-        :title-placeholder="$t('title_placeholder')"
-        draft-key="dashboard"
-        :disabled="spacesStore.isCurrentSpaceReadOnly"
-        @save="handleComposerSave"
-        @close="handleComposerClose"
-        @expand="handleExpandNote"
-      />
+      <ViewHeader>
+        <DocumentComposer
+          v-show="!searchStore.isOpen"
+          class="mb-2"
+          :content-placeholder="$t('dashboard.add_placeholder')"
+          :title-placeholder="$t('title_placeholder')"
+          draft-key="dashboard"
+          :disabled="spacesStore.isCurrentSpaceReadOnly"
+          @save="handleComposerSave"
+          @close="handleComposerClose"
+          @expand="handleExpandNote"
+        />
+      </ViewHeader>
     </template>
 
     <DocumentSelectionBar

@@ -5,6 +5,13 @@ dashboard:
   favourites: Favoritos
   others: El resto
 
+views:
+  navigation: Vistas
+  cards: Tarjetas
+  flow: Flujo
+  tasks: Tareas
+  coming_soon: Próximamente
+
 untitled: Sin título
 
 migrationNotice:

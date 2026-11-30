@@ -17,6 +17,7 @@ used as `<LabelAddInput>` and the folder prefix can never be forgotten.
 | `share/` | Sharing dialogs, tabs, rows, cards and the danger section |
 | `space/` | Space indicator, selector, item, move/edit/delete dialogs and sync badge |
 | `ui/` | Generic building blocks with no product domain: dialog, popover, menu, sheet, empty state, card grid |
+| `view/` | The fixed Views and their chrome: selector and per-View header |
 
 A folder is a product domain, never a place or a device. There is no `sidebar/`
 or `mobile/`: the breakpoint lives inside `ui/Dialog`, `ui/Menu`, etc.
