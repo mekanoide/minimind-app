@@ -16,14 +16,14 @@ watch(user, () => {
 <template>
   <!-- Mobile Layout  -->
   <div v-if="!isDesktop">
-    <MobileHeader>
+    <AppTopBar>
       <template #subheader><slot name="subheader" /></template>
-    </MobileHeader>
+    </AppTopBar>
     <main class="flex-1 px-4 mt-16 mb-40 bg-default">
-      <MigrationNotice class="mb-4" />
+      <AppMigrationNotice class="mb-4" />
       <slot />
     </main>
-    <MobileMenu />
+    <AppTabBar />
   </div>
 
   <!-- Desktop Layout  -->
@@ -31,7 +31,7 @@ watch(user, () => {
     <div
       class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 border-r border-default border-l-4 border-l-primary"
     >
-      <SidebarMenu />
+      <AppSidebar />
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
     <div class="ml-(--sidebar-width) pl-4 flex flex-col">
@@ -39,7 +39,7 @@ watch(user, () => {
         <slot name="subheader" />
       </div>
       <main class="p-6 bg-default">
-        <MigrationNotice class="mb-4" />
+        <AppMigrationNotice class="mb-4" />
         <slot />
       </main>
     </div>

@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useSpaceSyncStatusStore } from '../../app/stores/spaceSyncStatus'
-import SpaceSyncBadge from '../../app/components/SpaceSyncBadge.vue'
+import SpaceSyncBadge from '../../app/components/space/SyncBadge.vue'
 
 /**
  * The component reads `useI18n` (provided in production by @nuxtjs/i18n), which

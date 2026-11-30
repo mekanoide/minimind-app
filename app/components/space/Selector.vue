@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { useSpacesStore } from '../../stores/spaces'
+import type { Space } from '../../../types/v6'
+import { VueDraggable } from 'vue-draggable-plus'
+import { MAX_SPACES } from '../../constants/spaces'
+import { hasJoinIntent } from '../../constants/join'
+
+const spacesStore = useSpacesStore()
+
+const { t } = useI18n()
+
+const emit = defineEmits<{
+  (e: 'select'): void
+}>()
+
+const canAddNewSpace = computed(() => {
+  return spacesStore.spaces.length < MAX_SPACES
+})
+
+// The invitee's unfinished join lives in sessionStorage; the selector only
+// points back at /join, which owns the flow and the Space name.
+const hasPendingInvitation = ref(false)
+
+onMounted(() => {
+  hasPendingInvitation.value = hasJoinIntent()
+})
+
+async function openPendingInvitation() {
+  emit('select')
+  await navigateTo('/join')
+}
+
+const orderedSpaces = computed({
+  get: () => [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+  set: (value) => spacesStore.updateSpaceOrder(value as Space[])
+})
+
+async function handleAddNewSpace() {
+  if (!canAddNewSpace.value) return
+  const space = await spacesStore.addNewSpace(t('contexts.new_context'))
+  if (space) await spacesStore.setCurrentSpace(space)
+}
+</script>
+
+<template>
+  <section class="space-y-4">
+    <VueDraggable
+      v-model="orderedSpaces"
+      :animation="200"
+      :delay="200"
+      ghost-class="ghost"
+      chosen-class="chosen"
+      class="space-y-2"
+    >
+      <SpaceItem
+        v-for="space in orderedSpaces"
+        :key="space.id"
+        :space="space"
+        @select="emit('select')"
+      />
+    </VueDraggable>
+    <footer class="flex flex-col items-center gap-2">
+      <UButton
+        color="neutral"
+        size="lg"
+        class="self-center rounded-xl"
+        variant="outline"
+        :disabled="!canAddNewSpace"
+        :label="$t('contexts.new_context')"
+        icon="i-tabler-plus"
+        @click="handleAddNewSpace"
+      />
+      <UButton
+        v-if="hasPendingInvitation"
+        color="primary"
+        size="lg"
+        class="self-center rounded-xl"
+        variant="ghost"
+        :label="$t('spaces.pending_invitations')"
+        icon="i-tabler-mail"
+        @click="openPendingInvitation"
+      />
+    </footer>
+  </section>
+</template>

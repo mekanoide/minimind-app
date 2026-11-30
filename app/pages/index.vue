@@ -200,8 +200,8 @@ async function handleCardAction(
 <template>
   <NuxtLayout name="default">
     <template #subheader>
-      <DashboardHeader :title="$t('dashboard.title')" />
-      <DashboardComposer
+      <AppHeader :title="$t('dashboard.title')" />
+      <DocumentComposer
         v-show="!searchStore.isOpen"
         class="mb-2"
         :content-placeholder="$t('dashboard.add_placeholder')"
@@ -214,7 +214,7 @@ async function handleCardAction(
       />
     </template>
 
-    <SelectionMenu
+    <DocumentSelectionBar
       v-if="isSelecting"
       :count="selection.length"
       @close="clearSelection"
@@ -227,7 +227,7 @@ async function handleCardAction(
     <div v-if="filteredDocuments.length > 0" class="space-y-8">
       <section v-if="filteredFavourites.length > 0" class="space-y-3">
         <h2 class="font-bold text-dimmed">{{ $t('dashboard.favourites') }}</h2>
-        <CardContainer>
+        <UiCardGrid>
           <DocumentCard
             v-for="document in filteredFavourites"
             :key="document.id"
@@ -237,14 +237,14 @@ async function handleCardAction(
             @select="startSelection"
             @action="handleCardAction"
           />
-        </CardContainer>
+        </UiCardGrid>
       </section>
 
       <section v-if="filteredRegular.length > 0" class="space-y-3">
         <h2 v-if="filteredFavourites.length > 0" class="font-bold text-dimmed">
           {{ $t('dashboard.others') }}
         </h2>
-        <CardContainer>
+        <UiCardGrid>
           <DocumentCard
             v-for="document in filteredRegular"
             :key="document.id"
@@ -254,15 +254,15 @@ async function handleCardAction(
             @select="startSelection"
             @action="handleCardAction"
           />
-        </CardContainer>
+        </UiCardGrid>
       </section>
     </div>
-    <EmptyNotice
+    <UiEmptyState
       v-else
       :title="isFilteringContent ? $t('search_no_results') : $t('dashboard.empty')"
     />
 
-    <ResponsiveDialog v-model="isChoosingLabels">
+    <UiDialog v-model="isChoosingLabels">
       <div class="space-y-4">
         <LabelSelector v-model="labelsForSelection" />
         <footer class="flex justify-end gap-2">
@@ -279,6 +279,6 @@ async function handleCardAction(
           />
         </footer>
       </div>
-    </ResponsiveDialog>
+    </UiDialog>
   </NuxtLayout>
 </template>

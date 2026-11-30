@@ -143,12 +143,12 @@ useDynamicFavicon()
     </NuxtLayout>
     <NuxtRouteAnnouncer />
     <NuxtLoadingIndicator color="var(--ui-primary)" :height="4" />
-    <ConfirmationDialog />
-    <DeviceModeQuestion />
-    <LogoutPendingDialog />
-    <DonationReminder />
-    <SpaceSwitcher />
-    <OnboardingPanel v-if="appStore.isOnBoardingActive" />
+    <UiConfirmDialog />
+    <AppDeviceModeDialog />
+    <AccountLogoutPendingDialog />
+    <AppDonationDialog />
+    <SpaceMoveDialog />
+    <AppOnboardingPanel v-if="appStore.isOnBoardingActive" />
     <Transition name="fade">
       <div
         v-if="isBootstrapping && !currentSpace"
@@ -162,7 +162,7 @@ useDynamicFavicon()
         </div>
       </div>
     </Transition>
-    <CookieConsent />
+    <AppCookieBanner />
     <Transition appear name="slide-up">
       <div
         v-if="isSyncing"

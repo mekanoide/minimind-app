@@ -4,7 +4,7 @@ import type { Editor } from '@tiptap/core'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import type { EditorState } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import TableMenu from '../../../components/TableMenu.vue'
+import TableMenu from '../../../components/editor/TableMenu.vue'
 import { getTableCellInfo } from '../table-alignment'
 import { getEditorForView } from '../table-menu-registry'
 

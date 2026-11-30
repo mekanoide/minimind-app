@@ -166,7 +166,7 @@ async function handleDeleteAccount() {
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.sessions_description') }}
       </p>
-      <SessionList />
+      <AccountSessionList />
 
       <!-- Delete account -->
       <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
@@ -181,7 +181,7 @@ async function handleDeleteAccount() {
     </div>
 
     <!-- Dialogs -->
-    <SeedRotationDialog v-model="showSeedRotation" />
-    <RecoverySetupDialog v-model="showRecoverySetup" />
+    <AccountSeedRotationDialog v-model="showSeedRotation" />
+    <AccountRecoverySetupDialog v-model="showRecoverySetup" />
   </div>
 </template>

@@ -1,0 +1,76 @@
+<script lang="ts" setup>
+import type { Space } from "../../../types/v6";
+
+const props = defineProps<{
+  space: Space;
+}>();
+
+const open = defineModel<boolean>();
+
+const spacesStore = useSpacesStore();
+const { t } = useI18n();
+
+const draftName = ref("");
+const draftColor = ref("");
+
+// Re-seed on every open so a cancelled edit never leaks into the next one.
+watch(open, (value) => {
+  if (!value) return;
+  draftName.value = props.space.name;
+  draftColor.value = props.space.color;
+});
+
+const canSave = computed(() => draftName.value.trim().length > 0);
+
+async function handleSave() {
+  if (!canSave.value) return;
+  await spacesStore.updateSpace({
+    id: props.space.id,
+    name: draftName.value.trim(),
+    color: draftColor.value,
+  });
+  open.value = false;
+}
+</script>
+
+<template>
+  <UiDialog v-model="open" :title="t('contexts.context_edition')">
+    <section class="space-y-4">
+      <!-- The dialog title already says what this is: a single field keeps the
+           name visible in the input, and the label is announced, not drawn. -->
+      <UInput
+        v-model="draftName"
+        size="xl"
+        class="w-full"
+        type="text"
+        autofocus
+        :maxlength="32"
+        autocomplete="off"
+        :aria-label="t('contexts.context_name')"
+        @keydown.enter.stop="handleSave"
+      />
+      <div class="space-y-2">
+        <h4 class="text-sm font-bold text-muted">{{ t("contexts.pick_color") }}</h4>
+        <SpaceColorPicker :selected="draftColor" @select="draftColor = $event" />
+      </div>
+      <footer class="flex flex-wrap gap-2">
+        <UButton
+          variant="outline"
+          color="neutral"
+          size="xl"
+          icon="i-tabler-x"
+          :label="t('cancel')"
+          @click="open = false"
+        />
+        <UButton
+          color="primary"
+          size="xl"
+          icon="i-tabler-check"
+          :label="t('save')"
+          :disabled="!canSave"
+          @click="handleSave"
+        />
+      </footer>
+    </section>
+  </UiDialog>
+</template>

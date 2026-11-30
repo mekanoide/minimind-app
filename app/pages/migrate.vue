@@ -438,6 +438,6 @@ function showError(error: unknown) {
       </footer>
     </section>
 
-    <RecoveryDialog v-model="showRecovery" @recovered="handleRecoveredSeed" />
+    <AccountRecoveryDialog v-model="showRecovery" @recovered="handleRecoveredSeed" />
   </main>
 </template>

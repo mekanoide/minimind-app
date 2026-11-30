@@ -6,7 +6,7 @@ import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { Slice } from '@tiptap/pm/model'
-import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
+import EditorMarkdown from '../../app/components/editor/Markdown.vue'
 import { MarkdownClipboard } from '../../app/utils/editor/extensions/MarkdownClipboard'
 
 const tick = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -52,7 +52,7 @@ const i18nStub = {
 
 function mountEditor(content: string) {
   setActivePinia(createPinia())
-  return mountSuspended(MarkdownEditor, {
+  return mountSuspended(EditorMarkdown, {
     props: { modelValue: content },
     global: { plugins: [i18nStub] }
   })

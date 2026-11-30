@@ -39,7 +39,7 @@ vi.mock('../../app/stores/spaces', () => ({
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 
-import LabelAddInput from '../../app/components/LabelAddInput.vue'
+import LabelAddInput from '../../app/components/label/AddInput.vue'
 
 beforeEach(() => {
   setActivePinia(createPinia())

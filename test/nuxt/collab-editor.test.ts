@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import { XmlElement, XmlText } from 'yjs'
 import type { Doc } from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
-import MarkdownEditor from '../../app/components/MarkdownEditor.vue'
+import EditorMarkdown from '../../app/components/editor/Markdown.vue'
 import {
   createDocumentDoc,
   hasBodyContent
@@ -30,13 +30,13 @@ function mountCollabEditor(props: {
   seedMarkdown?: string
 }) {
   setActivePinia(createPinia())
-  return mountSuspended(MarkdownEditor, {
+  return mountSuspended(EditorMarkdown, {
     props,
     global: { plugins: [i18nStub] }
   })
 }
 
-describe('MarkdownEditor bound to a Y.Doc', () => {
+describe('EditorMarkdown bound to a Y.Doc', () => {
   it('seeds an empty collaborative document from Markdown', async () => {
     const doc = createDocumentDoc()
 
@@ -98,7 +98,7 @@ describe('MarkdownEditor bound to a Y.Doc', () => {
   })
 })
 
-describe('MarkdownEditor with presence', () => {
+describe('EditorMarkdown with presence', () => {
   it('mounts with an awareness instance and keeps rendering the body', async () => {
     const doc = createDocumentDoc()
     const awareness = new Awareness(doc)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import DocumentCard from '../../app/components/DocumentCard.vue'
+import DocumentCard from '../../app/components/document/Card.vue'
 import type { DocumentSummary } from '../../types/v6'
 import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
 
@@ -36,7 +36,7 @@ function mountCard(document: DocumentSummary) {
     global: {
       stubs: {
         NuxtTime: true,
-        LabelList: true,
+        LabelChips: true,
         UIcon: { props: ['name'], template: '<i :data-icon="name" />' }
       }
     }
