@@ -170,20 +170,25 @@ export const useSpacesStore = defineStore('spaces', () => {
   }
 
   /**
-   * Creates a Space with the next free colour. The first one becomes the
-   * Default Space.
+   * Creates a Space with the chosen colour, or the next free one when the
+   * caller has no preference. The first one becomes the Default Space.
    */
-  async function addNewSpace(name: string): Promise<Space | null> {
+  async function addNewSpace(name: string, color?: string): Promise<Space | null> {
     if (spaces.value.length >= MAX_SPACES) {
       console.warn('Max number of Spaces reached')
       return null
     }
 
+    const chosenColor =
+      color !== undefined && SPACE_COLOR_NAMES.includes(color)
+        ? color
+        : getNextAvailableColor()
+
     const now = Date.now()
     const space: Space = {
       id: crypto.randomUUID(),
       name,
-      color: getNextAvailableColor(),
+      color: chosenColor,
       isDefault: spaces.value.length === 0,
       position: getNextAvailablePosition(),
       createdAt: now,
@@ -317,6 +322,7 @@ export const useSpacesStore = defineStore('spaces', () => {
     moveDocumentsToSpace,
     clearPendingMove,
     checkIfTheresSpaces,
+    getNextAvailableColor,
     addNewSpace,
     updateSpace,
     removeSpace,

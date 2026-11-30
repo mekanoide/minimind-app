@@ -108,6 +108,7 @@ contexts:
   context_edition: Edición de espacio
   add_context: Añadir nuevo espacio
   new_context: Nuevo espacio
+  new_context_placeholder: Nuevo espacio...
   context_name: Nombre del espacio
   pick_color: Seleccionar color
   finish_editing: Finalizar edición

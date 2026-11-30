@@ -35,10 +35,18 @@ const orderedSpaces = computed({
   set: (value) => spacesStore.updateSpaceOrder(value as Space[])
 })
 
-async function handleAddNewSpace() {
+const isAdding = ref(false)
+
+function startAddSpace() {
   if (!canAddNewSpace.value) return
-  const space = await spacesStore.addNewSpace(t('contexts.new_context'))
-  if (space) await spacesStore.setCurrentSpace(space)
+  isAdding.value = true
+}
+
+/** Creating a Space selects it, so the switcher has nothing left to choose. */
+async function handleSpaceCreated(space: Space) {
+  isAdding.value = false
+  await spacesStore.setCurrentSpace(space)
+  emit('select')
 }
 </script>
 
@@ -60,7 +68,14 @@ async function handleAddNewSpace() {
       />
     </VueDraggable>
     <footer class="flex flex-col items-center gap-2">
+      <SpaceAddInput
+        v-if="isAdding"
+        class="w-full"
+        @created="handleSpaceCreated"
+        @cancel="isAdding = false"
+      />
       <UButton
+        v-else
         color="neutral"
         size="lg"
         class="self-center rounded-xl"
@@ -68,7 +83,7 @@ async function handleAddNewSpace() {
         :disabled="!canAddNewSpace"
         :label="$t('contexts.new_context')"
         icon="i-tabler-plus"
-        @click="handleAddNewSpace"
+        @click="startAddSpace"
       />
       <UButton
         v-if="hasPendingInvitation"

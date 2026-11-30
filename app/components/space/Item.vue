@@ -54,9 +54,8 @@ function handleSelectSpace() {
     <span class="flex-1 truncate text-left">
       {{ space.name }}
     </span>
-    <SpaceSyncBadge :space-id="space.id" />
-    <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0 opacity-80">
-      <UIcon :name="badge.icon" size="16" />
+    <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0">
+      <UIcon :name="badge.icon" size="24" />
       {{ badge.label }}
     </span>
     <span

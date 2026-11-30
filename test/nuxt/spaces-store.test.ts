@@ -166,6 +166,22 @@ describe('useSpacesStore', () => {
       expect(mockDb.spaces.add).toHaveBeenCalledOnce()
       expect(state.spaces.get(created!.id)).toEqual(created)
     })
+
+    it('uses the colour chosen by the caller', async () => {
+      const store = useSpacesStore()
+
+      const created = await store.addNewSpace('Work', '05')
+
+      expect(created).toMatchObject({ name: 'Work', color: '05' })
+    })
+
+    it('falls back to the next free colour when the chosen one is unknown', async () => {
+      const store = useSpacesStore()
+
+      const created = await store.addNewSpace('Work', 'not-a-colour')
+
+      expect(created?.color).toBe('01')
+    })
   })
 
   describe('sharing roles and read-only Spaces', () => {
