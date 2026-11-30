@@ -1,3 +1,5 @@
+import { resolvePrimaryColor } from '~/utils/primaryColor'
+
 const FAVICON_PATH =
   'M0 18C0 13.5817 3.58172 10 8 10C12.4183 10 16 13.5817 16 18L21.6569 12.3431C23.1571 10.8429 25.192 10 27.3137 10H28C32.4183 10 36 13.5817 36 18L41.6569 12.3431C43.1571 10.8429 45.192 10 47.3137 10H48C52.4183 10 56 13.5817 56 18V38C56 42.4183 52.4183 46 48 46C43.5817 46 40 42.4183 40 38V23.4242C40 21.4225 37.5799 20.4201 36.1645 21.8355C36.0592 21.9408 36 22.0837 36 22.2327V34C36 38.4183 32.4183 42 28 42C23.5817 42 20 38.4183 20 34V23.4242C20 21.4225 17.5799 20.4201 16.1645 21.8355C16.0592 21.9408 16 22.0837 16 22.2327V30C16 34.4183 12.4183 38 8 38C3.58172 38 0 34.4183 0 30V18Z'
 
@@ -42,26 +44,6 @@ export function applyFaviconColor(color: string): void {
     // Guarded so the head observer cannot retrigger itself forever.
     if (link.getAttribute('href') !== href) link.href = href
   }
-}
-
-/**
- * `--ui-primary` is a chain of custom properties (`var(--color-context-NN)`),
- * and a favicon cannot carry `var()` references. A real property makes the
- * browser resolve the chain, and its computed value is always absolute.
- *
- * Returns an empty string while the palette is not available yet.
- */
-function resolvePrimaryColor(): string {
-  const rootStyle = getComputedStyle(document.documentElement)
-  if (!rootStyle.getPropertyValue('--ui-primary').trim()) return ''
-
-  const probe = document.createElement('span')
-  probe.style.cssText =
-    'position:absolute;width:0;height:0;visibility:hidden;color:var(--ui-primary)'
-  document.body.append(probe)
-  const color = getComputedStyle(probe).color
-  probe.remove()
-  return color
 }
 
 export const useDynamicFavicon = () => {

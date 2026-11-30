@@ -134,6 +134,7 @@ watch(
 )
 
 useDynamicFavicon()
+useDynamicThemeColor()
 </script>
 
 <template>

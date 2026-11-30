@@ -157,6 +157,10 @@ export default defineNuxtConfig({
       description:
         'Notes and tasks that work without an internet connection. Optional cloud storage. Your data is yours.',
       display: 'standalone',
+      // The static colour of the installed window and its splash screen.
+      // `useDynamicThemeColor` overrides it in the page once the active
+      // space's palette has resolved; the manifest itself cannot change at
+      // runtime.
       theme_color: '#18181b',
       background_color: '#18181b',
       orientation: 'natural',
