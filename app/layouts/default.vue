@@ -29,7 +29,7 @@ watch(user, () => {
   <!-- Desktop Layout  -->
   <div v-else>
     <div
-      class="fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 border-r border-default border-l-4 border-l-primary"
+      class="sidebar fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 border-l-4 border-l-primary"
     >
       <AppSidebar />
     </div>
@@ -45,3 +45,17 @@ watch(user, () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.sidebar {
+  border-right: 1px solid transparent;
+  border-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 8px,
+      var(--ui-border) 8px,
+      var(--ui-border) 9px
+    )
+    1;
+}
+</style>

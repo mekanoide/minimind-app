@@ -19,7 +19,7 @@ const handleSignout = () => {
       <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
       <USeparator v-if="isDesktop" class="my-4" />
       <AppMainMenu />
-      <USeparator v-if="isDesktop" class="my-4" />
+      <USeparator class="my-4" />
       <LabelFilterList />
     </div>
     <!-- Bottom -->

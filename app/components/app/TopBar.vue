@@ -37,15 +37,11 @@ watch(directions, (newValue) => {
         icon="i-tabler-menu-2"
       />
       <template #content>
-        <div class="flex min-h-0 flex-1 flex-col gap-3">
-          <div class="min-h-0 flex-1 overflow-y-auto">
-            <AppSidebar />
-          </div>
-        </div>
+        <AppSidebar />
       </template>
     </USlideover>
     <!-- Space selector and actions -->
-    <SpaceIndicator />
+    <SpaceIndicator variant="mobile" />
     <!-- Sync status -->
     <AppSyncButton :online="isOnline" />
   </header>
