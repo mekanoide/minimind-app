@@ -16,7 +16,7 @@ used as `<LabelAddInput>` and the folder prefix can never be forgotten.
 | `logo/` | Brand assets (exempt from the role vocabulary) |
 | `share/` | Sharing dialogs, tabs, rows, cards and the danger section |
 | `space/` | Space indicator, selector, item, move/edit/delete dialogs and sync badge |
-| `ui/` | Generic building blocks with no product domain: dialog, popover, menu, sheet, empty state, card grid |
+| `ui/` | Generic building blocks with no product domain: dialog, popover, menu, drawer, empty state, card grid |
 | `view/` | The fixed Views and their chrome: selector and per-View header |
 
 A folder is a product domain, never a place or a device. There is no `sidebar/`
@@ -40,16 +40,16 @@ or `mobile/`: the breakpoint lives inside `ui/Dialog`, `ui/Menu`, etc.
 ## Role vocabulary
 
 `Bar`, `Badge`, `Button`, `Card`, `Chips`, `Composer`, `Container`, `Dialog`,
-`Field`, `Grid`, `Header`, `Indicator`, `Input`, `Item`, `List`, `Menu`,
-`Notice`, `Overlay`, `Panel`, `Picker`, `Popover`, `Row`, `Section`, `Selector`,
-`Sheet`, `State`, `Tab`, `Text`, `Toolbar`.
+`Drawer`, `Field`, `Grid`, `Header`, `Indicator`, `Input`, `Item`, `List`,
+`Menu`, `Notice`, `Overlay`, `Panel`, `Picker`, `Popover`, `Row`, `Section`,
+`Selector`, `State`, `Tab`, `Text`, `Toolbar`.
 
 - `Selector` lists options to choose from; `Picker` opens a chooser for a value
   (date, colour); `Menu` offers actions or navigation.
 - `List`/`Grid` lay out many items; `Item`, `Row` and `Card` are one entry.
 - `Bar` is a horizontal strip; `Toolbar` is a strip of tools.
 - `Notice` is a non-blocking message; `State` is a placeholder (empty, error).
-- `Sheet`, `Dialog` and `Popover` are the three modal surfaces.
+- `Drawer`, `Dialog` and `Popover` are the three modal surfaces.
 
 `test/unit/component-naming.test.ts` enforces the folder list, the no-repeat
 rule, the banned prefixes and unique tags. Extend the vocabulary here before

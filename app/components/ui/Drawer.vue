@@ -12,11 +12,11 @@ const props = withDefaults(
   { dismissible: true }
 )
 
-const sheet = useTemplateRef<HTMLDialogElement>('sheet')
+const drawer = useTemplateRef<HTMLDialogElement>('drawer')
 const body = useTemplateRef<HTMLElement>('body')
 const titleId = useId()
 
-const toolbarBottom = ref(0)
+const keyboardBottom = ref(0)
 
 /* The parent mounts this only while it is open, so a modal is opened once, on
    mount. `showModal()` supplies what the old panel hand-rolled: top layer,
@@ -24,31 +24,31 @@ const toolbarBottom = ref(0)
    restoration to the trigger. The panel is removed (not closed) on unmount, so
    only the entry animation runs — there is no leave state to transition. */
 onMounted(() => {
-  sheet.value?.showModal()
+  drawer.value?.showModal()
   body.value?.focus({ preventScroll: true })
 })
 
 /* Escape never closes the element natively: the parent owns `dismissible`, and
-   a blocking sheet has to stay put. `close()` runs first so the UA returns
+   a blocking drawer has to stay put. `close()` runs first so the UA returns
    focus to the trigger before the parent tears the element down. */
 function requestClose() {
   if (!props.dismissible) return
-  sheet.value?.close()
+  drawer.value?.close()
   emit('close')
 }
 
-/* The parent unmounts the sheet on its own for in-sheet actions (a confirm
+/* The parent unmounts the drawer on its own for in-drawer actions (a confirm
    button, a submit), so the focus restoration cannot hang off `requestClose`
    alone. */
 onBeforeUnmount(() => {
-  sheet.value?.close()
+  drawer.value?.close()
 })
 
 /* A modal dialog's box stops at its own edges, so a click that lands on the
-   backdrop targets the element itself. Padding lives on the inner wrapper,
-   which keeps clicks inside the sheet from reaching this handler. */
+   backdrop targets the element itself. Content inside the drawer never
+   reaches this handler. */
 function handleBackdropClick(event: MouseEvent) {
-  if (event.target !== sheet.value) return
+  if (event.target !== drawer.value) return
   requestClose()
 }
 
@@ -58,7 +58,7 @@ onMounted(() => {
       if (!window.visualViewport) return
       const viewport = window.visualViewport
       const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop
-      toolbarBottom.value = offsetBottom
+      keyboardBottom.value = offsetBottom
     }
 
     window.visualViewport.addEventListener('resize', updatePosition)
@@ -76,9 +76,9 @@ onMounted(() => {
 
 <template>
   <dialog
-    ref="sheet"
-    class="sheet shadow-lg rounded-t-3xl fixed! left-0 right-0 bg-elevated/60 backdrop-blur-xl"
-    :style="{ '--sheet-bottom': `${toolbarBottom}px` }"
+    ref="drawer"
+    class="drawer shadow-lg rounded-t-3xl fixed! inset-x-0 bg-elevated/60 backdrop-blur-xl p-4"
+    :style="{ '--drawer-bottom': `${keyboardBottom}px` }"
     :aria-labelledby="props.title ? titleId : undefined"
     @cancel.prevent="requestClose"
     @click="handleBackdropClick"
@@ -93,20 +93,21 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.sheet {
-  /* The UA dialog is centered with `inset-block: 0` and `margin: auto`; the
-     sheet is pinned to the bottom edge instead, above the soft keyboard. */
+.drawer {
+  /* The UA dialog is `width: fit-content` and `max-width: calc(100% - 6px -
+     2em)`, and Preflight zeroes its `margin: auto`. With `inset-x-0` alone it
+     shrinks to its content and sticks to the left edge, so both have to be
+     overridden to span the viewport. */
+  width: 100%;
+  max-width: 100%;
+
+  /* The UA dialog is centred with `inset-block: 0` and `margin: auto`; the
+     drawer is pinned to the bottom edge instead, above the soft keyboard. */
   inset-block-start: auto;
-  bottom: var(--sheet-bottom, 0px);
-  margin: 0;
-  border: 0;
-  color: inherit;
+  inset-block-end: var(--drawer-bottom, 0px);
   max-height: 85dvh;
   overflow-y: auto;
   opacity: 1;
-  translate: 0 0;
-  /* Only compositor properties: `all` also animated background, shadow and
-     padding, which forced a layout pass on every frame of the slide. */
   transition:
     opacity 240ms ease-out,
     translate 240ms ease-out;
@@ -117,17 +118,17 @@ onMounted(() => {
   }
 }
 
-.sheet::backdrop {
+.drawer::backdrop {
   background: light-dark(
     color-mix(in oklab, var(--ui-color-neutral-200) 20%, transparent),
     color-mix(in oklab, var(--ui-color-neutral-900) 20%, transparent)
   );
 }
 
-/* The sheet owns its own transition and the scoped selector outranks the global
-   reduced-motion rules, so the fade has to be restated here. */
+/* The drawer owns its own transition and the scoped selector outranks the
+   global reduced-motion rules, so the fade has to be restated here. */
 @media (prefers-reduced-motion: reduce) {
-  .sheet {
+  .drawer {
     transition-property: opacity;
   }
 }

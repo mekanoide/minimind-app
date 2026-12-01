@@ -40,12 +40,12 @@ function handleClose() {
       <slot />
     </template>
   </UModal>
-  <UiSheet
+  <UiDrawer
     v-else-if="!isDesktop && open"
     :title="props.title"
     :dismissible="props.dismissible"
     @close="handleClose"
   >
     <slot />
-  </UiSheet>
+  </UiDrawer>
 </template>

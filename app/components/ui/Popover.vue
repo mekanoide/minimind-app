@@ -32,8 +32,8 @@ function handleToggle() {
     <span @click="handleToggle">
       <slot />
     </span>
-    <UiSheet v-if="open" @close="handleClose">
+    <UiDrawer v-if="open" @close="handleClose">
       <slot name="content" />
-    </UiSheet>
+    </UiDrawer>
   </div>
 </template>
