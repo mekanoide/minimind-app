@@ -154,6 +154,9 @@ function handleExpand(): void {
   emit('expand', draft.value)
   reset()
 }
+
+/** The global capture shortcut focuses the same field a click would. */
+defineExpose({ focus: focusContent })
 </script>
 
 <template>

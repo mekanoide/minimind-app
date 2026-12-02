@@ -8,10 +8,12 @@ import {
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
   populateV6,
+  refreshDocumentExcerpts,
   splitLegacyDocumentBodies
 } from '../../app/utils/v6-upgrade'
 import type { MinimindDB } from '../../types/database'
 import type { V6MigrationSummary } from '../../types/v6'
+import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
 import {
   V5_SCHEMA,
   V5_SCHEMA_VERSION,
@@ -319,5 +321,45 @@ describe('v5 → v6 Dexie upgrade', () => {
     expect((await upgraded.document_bodies.get('legacy-doc'))?.body).toBe(
       'Legacy body'
     )
+  })
+
+  it('rebuilds short excerpts when the stored length grows', async () => {
+    const name = `minimind-v6-v13-${crypto.randomUUID()}`
+    const body = 'a'.repeat(DOCUMENT_EXCERPT_LENGTH + 50)
+
+    const v13 = new Dexie(name) as MinimindDB
+    v13.version(13).stores(V6_SCHEMA)
+    await v13.open()
+    await v13.documents.put({
+      id: 'old-excerpt',
+      spaceId: 'space-1',
+      title: 'Old excerpt',
+      excerpt: 'a'.repeat(280),
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
+      favourite: false,
+      labels: [],
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+      syncedAt: null
+    })
+    await v13.document_bodies.put({ id: 'old-excerpt', body })
+    await v13.close()
+
+    const upgraded = new Dexie(name) as MinimindDB
+    upgraded.version(13).stores(V6_SCHEMA)
+    upgraded
+      .version(14)
+      .stores(V6_SCHEMA)
+      .upgrade(refreshDocumentExcerpts)
+    await upgraded.open()
+    openDatabases.push(upgraded)
+
+    const summary = await upgraded.documents.get('old-excerpt')
+    expect(summary?.excerpt).toHaveLength(DOCUMENT_EXCERPT_LENGTH)
+    expect(summary?.excerpt).toBe(body.slice(0, DOCUMENT_EXCERPT_LENGTH))
   })
 })

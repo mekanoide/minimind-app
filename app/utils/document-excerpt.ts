@@ -1,12 +1,13 @@
 /**
- * How much of a Document body a list card needs.
+ * How much of a Document body the summary keeps for its previews.
  *
- * Cards clamp their preview to a few lines, but `line-clamp` only hides what is
- * already in the DOM: rendering the whole body of every Document would put
- * megabytes of markup and KaTeX output in the dashboard for one long note. The
- * excerpt is the bounded fragment the card parses and renders instead.
+ * Cards clamp the excerpt to four lines; Flow renders it whole. The stored
+ * fragment is the same for both, so a Document never shows two different
+ * previews of its own body. Rendering the entire body everywhere would put
+ * megabytes of markup and KaTeX output in a long list, so the excerpt stays
+ * bounded at roughly twenty lines.
  */
-export const DOCUMENT_EXCERPT_LENGTH = 280
+export const DOCUMENT_EXCERPT_LENGTH = 1200
 
 /** Bounded, render-ready prefix of a Document body. */
 export function createDocumentExcerpt(

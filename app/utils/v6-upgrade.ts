@@ -24,6 +24,7 @@ import {
   pickDefaultContext,
   taskToDocument
 } from './migration'
+import { createDocumentExcerpt } from './document-excerpt'
 import { toDocumentBody, toDocumentSummary } from './document-records'
 
 /**
@@ -34,7 +35,7 @@ import { toDocumentBody, toDocumentSummary } from './document-records'
  * and they are also the recovery copy: nothing here rewrites them.
  */
 
-export const V6_SCHEMA_VERSION = 13
+export const V6_SCHEMA_VERSION = 14
 
 export const V6_SCHEMA = {
   spaces: 'id, deletedAt',
@@ -199,6 +200,26 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
  * writes the split shape, so this pass only finds work on a database that was
  * already at v12.
  */
+/**
+ * v14: the stored excerpt grew from 280 to about 1200 characters so Cards and
+ * Flow can share it. Rows written before the change still hold the short
+ * fragment; rebuild them from the body table so both Views show the same text.
+ */
+export async function refreshDocumentExcerpts(tx: Transaction): Promise<void> {
+  const bodies = new Map<string, string>()
+  await tx.table<DocumentBody, string>('document_bodies').each((row) => {
+    bodies.set(row.id, row.body)
+  })
+
+  await tx
+    .table<DocumentSummary, string>('documents')
+    .toCollection()
+    .modify((document) => {
+      const body = bodies.get(document.id)
+      if (body !== undefined) document.excerpt = createDocumentExcerpt(body)
+    })
+}
+
 export async function splitLegacyDocumentBodies(
   tx: Transaction
 ): Promise<void> {

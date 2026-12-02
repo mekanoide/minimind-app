@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke, watchDebounced } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
+import { sortDocuments } from '../utils/document-views'
 
 definePageMeta({
   layout: false
@@ -13,11 +14,20 @@ const documentsStore = useDocumentsStore()
 const labelsStore = useLabelsStore()
 const { documents } = storeToRefs(documentsStore)
 const toast = useToast()
+const composer = useTemplateRef<{ focus: () => void }>('composer')
+useCaptureShortcut(composer)
 const {
   handleSave: handleComposerSave,
   handleClose: handleComposerClose,
   handleExpand: handleExpandNote
 } = useDocumentDraftComposer()
+
+const { layout, sort, load: loadViewPreferences, setLayout, setSort } = useDocumentViewPreferences()
+
+onMounted(loadViewPreferences)
+
+/** Cards reads the same space feed with the user's persisted order. */
+const sortedDocuments = computed(() => sortDocuments(documents.value, sort.value))
 
 /** Document ids selected from the cards; empty means the normal view. */
 const selection = ref<string[]>([])
@@ -53,10 +63,10 @@ watchDebounced(
 
 const filteredDocuments = computed(() => {
   const byLabels = labelsStore.isFiltering
-    ? documents.value.filter((document) =>
+    ? sortedDocuments.value.filter((document) =>
         document.labels.some((id) => labelsStore.selectedLabelIds.includes(id))
       )
-    : documents.value
+    : sortedDocuments.value
 
   const query = searchStore.searchTerm.trim().toLowerCase()
   if (!query) return byLabels
@@ -201,9 +211,13 @@ async function handleCardAction(
   <NuxtLayout name="default">
     <template #subheader>
       <ViewHeader>
+        <template #toolbar>
+          <!-- <ViewLayoutToggle :model-value="layout" @update:model-value="setLayout" /> -->
+          <ViewSortSelector :model-value="sort" @update:model-value="setSort" />
+        </template>
         <DocumentComposer
+          ref="composer"
           v-show="!searchStore.isOpen"
-          class="mb-2"
           :content-placeholder="$t('dashboard.add_placeholder')"
           :title-placeholder="$t('title_placeholder')"
           draft-key="dashboard"
@@ -228,7 +242,7 @@ async function handleCardAction(
     <div v-if="filteredDocuments.length > 0" class="space-y-8">
       <section v-if="filteredFavourites.length > 0" class="space-y-3">
         <h2 class="font-bold text-dimmed">{{ $t('dashboard.favourites') }}</h2>
-        <UiCardGrid>
+        <UiCardGrid :list="layout === 'list'">
           <DocumentCard
             v-for="document in filteredFavourites"
             :key="document.id"
@@ -245,7 +259,7 @@ async function handleCardAction(
         <h2 v-if="filteredFavourites.length > 0" class="font-bold text-dimmed">
           {{ $t('dashboard.others') }}
         </h2>
-        <UiCardGrid>
+        <UiCardGrid :list="layout === 'list'">
           <DocumentCard
             v-for="document in filteredRegular"
             :key="document.id"

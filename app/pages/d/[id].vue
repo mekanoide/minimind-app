@@ -4,6 +4,7 @@ import * as Y from 'yjs'
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness'
 import { useDocumentsStore } from '../../stores/documents'
 import type { ProjectedDocument } from '../../services/document-projection'
+import type { DocumentStatus } from '../../types/v6'
 import {
   encodeUpdate,
   createDocumentDoc,
@@ -288,6 +289,33 @@ const menuItems = computed(() => [
     icon: 'i-tabler-star',
     onClick: handleToggleFavourite
   },
+  { type: 'separator' },
+  { label: t('views.task'), type: 'label' },
+  {
+    label: t('views.not_a_task'),
+    icon: 'i-tabler-square',
+    checked: !doc.value?.status,
+    onClick: () => handleStatus(null)
+  },
+  {
+    label: t('tasks.pending'),
+    icon: 'i-tabler-circle',
+    checked: doc.value?.status === 'todo',
+    onClick: () => handleStatus('todo')
+  },
+  {
+    label: t('tasks.in_progress'),
+    icon: 'i-tabler-progress',
+    checked: doc.value?.status === 'doing',
+    onClick: () => handleStatus('doing')
+  },
+  {
+    label: t('tasks.completed'),
+    icon: 'i-tabler-circle-check',
+    checked: doc.value?.status === 'done',
+    onClick: () => handleStatus('done')
+  },
+  { type: 'separator' },
   {
     label: t('notes.export'),
     icon: 'i-tabler-download',
@@ -303,6 +331,13 @@ const menuItems = computed(() => [
 async function handleToggleFavourite() {
   if (!doc.value) return
   await documentsStore.toggleFavourite(doc.value.id)
+}
+
+/** Setting a status is what makes a Document a task (ADR-0004). */
+async function handleStatus(status: DocumentStatus) {
+  if (!doc.value) return
+  const updated = await documentsStore.updateDocument(doc.value.id, { status })
+  if (updated) doc.value.status = status
 }
 
 function handleExport() {

@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  compareDocuments,
+  fromDateInputValue,
+  groupDocumentsByDay,
+  sortDocuments,
+  sortTaskColumn,
+  startOfLocalDay,
+  toDateInputValue
+} from '../../app/utils/document-views'
+import type { DocumentSummary } from '../../types/v6'
+
+function makeDocument(
+  id: string,
+  overrides: Partial<DocumentSummary> = {}
+): DocumentSummary {
+  return {
+    id,
+    spaceId: 'space-1',
+    title: id,
+    excerpt: '',
+    status: null,
+    due: null,
+    priority: null,
+    position: null,
+    favourite: false,
+    labels: [],
+    createdAt: 1_000,
+    updatedAt: 1_000,
+    deletedAt: null,
+    syncedAt: null,
+    ...overrides
+  }
+}
+
+describe('document view sorting', () => {
+  const a = makeDocument('a', { title: 'Alpha', createdAt: 1, updatedAt: 30 })
+  const b = makeDocument('b', { title: 'beta', createdAt: 2, updatedAt: 20 })
+  const c = makeDocument('c', { title: 'Gamma', createdAt: 3, updatedAt: 10 })
+
+  it('orders by creation in both directions', () => {
+    expect(
+      sortDocuments([a, b, c], { by: 'creation', order: 'desc' }).map(
+        (document) => document.id
+      )
+    ).toEqual(['c', 'b', 'a'])
+    expect(
+      sortDocuments([a, b, c], { by: 'creation', order: 'asc' }).map(
+        (document) => document.id
+      )
+    ).toEqual(['a', 'b', 'c'])
+  })
+
+  it('orders titles case-insensitively', () => {
+    expect(
+      sortDocuments([c, a, b], { by: 'title', order: 'asc' }).map(
+        (document) => document.title
+      )
+    ).toEqual(['Alpha', 'beta', 'Gamma'])
+  })
+
+  it('orders by last update', () => {
+    expect(
+      sortDocuments([a, b, c], { by: 'updated', order: 'desc' }).map(
+        (document) => document.id
+      )
+    ).toEqual(['a', 'b', 'c'])
+  })
+
+  it('breaks ties by the newest document, then the id', () => {
+    const first = makeDocument('z', { createdAt: 5, updatedAt: 5 })
+    const second = makeDocument('y', { createdAt: 5, updatedAt: 5 })
+
+    expect(compareDocuments(first, second, { by: 'updated', order: 'asc' })).toBe(
+      1
+    )
+  })
+})
+
+describe('document day groups', () => {
+  it('groups by local day and keeps the incoming order', () => {
+    const today = new Date(2026, 11, 1, 12)
+    const yesterday = new Date(2026, 10, 30, 12)
+    const documents = [
+      makeDocument('today-2', { createdAt: today.getTime() + 1_000 }),
+      makeDocument('today-1', { createdAt: today.getTime() }),
+      makeDocument('yesterday', { createdAt: yesterday.getTime() })
+    ]
+
+    const groups = groupDocumentsByDay(documents)
+
+    expect(groups.map((group) => group.documents.map((document) => document.id))).toEqual([
+      ['today-2', 'today-1'],
+      ['yesterday']
+    ])
+    expect(groups[0]?.day).toBe(startOfLocalDay(today.getTime()))
+  })
+})
+
+describe('task columns', () => {
+  it('uses the manual position first and falls back to newest first', () => {
+    const positioned = makeDocument('positioned', { position: 1, createdAt: 1 })
+    const newer = makeDocument('newer', { createdAt: 20 })
+    const older = makeDocument('older', { createdAt: 10 })
+
+    expect(
+      sortTaskColumn([older, newer, positioned]).map((document) => document.id)
+    ).toEqual(['positioned', 'newer', 'older'])
+  })
+})
+
+describe('date input values', () => {
+  it('round-trips a local day', () => {
+    const value = '2026-12-01'
+    const timestamp = fromDateInputValue(value)
+
+    expect(timestamp).not.toBeNull()
+    expect(toDateInputValue(timestamp)).toBe(value)
+  })
+
+  it('treats an empty value as no date', () => {
+    expect(fromDateInputValue('')).toBeNull()
+    expect(toDateInputValue(null)).toBe('')
+  })
+})

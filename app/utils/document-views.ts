@@ -1,0 +1,115 @@
+import type { DocumentSummary } from '../../types/v6'
+import type { DocumentSort } from '../../types/views'
+
+/** Cards opens on the same order the store subscribes to: newest first. */
+export const DEFAULT_DOCUMENT_SORT: DocumentSort = {
+  by: 'creation',
+  order: 'desc'
+}
+
+function compareText(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: 'base' })
+}
+
+/**
+ * Orders two Documents for the Cards View. Ties fall back to the newest
+ * Document and then to the id, so the grid never reshuffles between renders.
+ */
+export function compareDocuments(
+  a: DocumentSummary,
+  b: DocumentSummary,
+  sort: DocumentSort
+): number {
+  const direction = sort.order === 'asc' ? 1 : -1
+
+  let result = 0
+  switch (sort.by) {
+    case 'title':
+      result = compareText(a.title, b.title)
+      break
+    case 'updated':
+      result = a.updatedAt - b.updatedAt
+      break
+    case 'creation':
+      result = a.createdAt - b.createdAt
+      break
+  }
+
+  if (result !== 0) return result * direction
+  return b.createdAt - a.createdAt || a.id.localeCompare(b.id)
+}
+
+export function sortDocuments(
+  documents: DocumentSummary[],
+  sort: DocumentSort
+): DocumentSummary[] {
+  return [...documents].sort((a, b) => compareDocuments(a, b, sort))
+}
+
+/**
+ * Order inside a Tasks column: the manual position when present, newest first
+ * otherwise. Status changes never rewrite positions, so the board can reshuffle
+ * without pretending to own an order the user did not set.
+ */
+export function sortTaskColumn(
+  documents: DocumentSummary[]
+): DocumentSummary[] {
+  return [...documents].sort((a, b) => {
+    const positionA = a.position ?? Number.MAX_SAFE_INTEGER
+    const positionB = b.position ?? Number.MAX_SAFE_INTEGER
+    if (positionA !== positionB) return positionA - positionB
+    return b.createdAt - a.createdAt
+  })
+}
+
+/** `YYYY-MM-DD` for a native date input, in the user's local day. */
+export function toDateInputValue(timestamp: number | null): string {
+  if (timestamp === null) return ''
+  const date = new Date(timestamp)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/** Local midnight of a `YYYY-MM-DD` value, or null when it is empty. */
+export function fromDateInputValue(value: string): number | null {
+  if (!value) return null
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day) return null
+  return new Date(year, month - 1, day).getTime()
+}
+
+export type DocumentDayGroup = {
+  /** Local midnight of the group, in epoch milliseconds. */
+  day: number
+  documents: DocumentSummary[]
+}
+
+/** Local midnight for a timestamp, so a feed groups by the user's day. */
+export function startOfLocalDay(timestamp: number): number {
+  const date = new Date(timestamp)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
+}
+
+/**
+ * Groups the feed by creation day, preserving the incoming order. The story
+ * runs newest first, so the groups come out newest first too.
+ */
+export function groupDocumentsByDay(
+  documents: DocumentSummary[]
+): DocumentDayGroup[] {
+  const groups: DocumentDayGroup[] = []
+
+  for (const document of documents) {
+    const day = startOfLocalDay(document.createdAt)
+    const last = groups[groups.length - 1]
+    if (last?.day === day) {
+      last.documents.push(document)
+    } else {
+      groups.push({ day, documents: [document] })
+    }
+  }
+
+  return groups
+}

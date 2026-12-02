@@ -10,8 +10,13 @@ const storeSearch = useSearchStore()
     <Transition name="slide-up">
       <header v-if="!storeSearch.isOpen" class="flex items-center justify-between relative h-full">
         <div class="flex gap-1 items-center">
-          <h1 class="text-2xl font-bold mr-4">{{ props.title }}</h1>
+          <!-- The View selector already names the active View; the heading
+               stays for screen readers so the document keeps its outline. -->
+          <h1 class="sr-only">{{ props.title }}</h1>
           <slot name="title-actions" />
+          <slot name="left" />
+        </div>
+        <div class="flex items-center justify-end gap-2">
           <UButton
             variant="ghost"
             icon="i-tabler-search"
@@ -20,9 +25,6 @@ const storeSearch = useSearchStore()
             :aria-label="$t('search')"
             @click="storeSearch.open()"
           />
-          <slot name="left" />
-        </div>
-        <div class="flex items-center justify-end gap-2">
           <slot name="right" />
         </div>
       </header>

@@ -11,6 +11,20 @@ views:
   flow: Flujo
   tasks: Tareas
   coming_soon: Próximamente
+  layout: Disposición
+  grid: Cuadrícula
+  list: Lista
+  empty: Aquí todavía no hay nada
+  move_to: Mover a
+  task_details: Detalles de la tarea
+  due_date: Fecha límite
+  no_due_date: Sin fecha límite
+  no_tasks: No hay tareas
+  clear: Quitar
+  more_actions: Más acciones
+  moved_to: '{title} → {status}'
+  task: Tarea
+  not_a_task: No es tarea
 
 untitled: Sin título
 
@@ -479,6 +493,7 @@ priority:
   low: Baja
   medium: Media
   high: Alta
+  none: Sin prioridad
 
 logout_guard:
   title: Cambios sin guardar en este dispositivo

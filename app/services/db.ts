@@ -8,6 +8,7 @@ import {
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
   populateV6,
+  refreshDocumentExcerpts,
   splitLegacyDocumentBodies
 } from '../utils/v6-upgrade'
 
@@ -122,6 +123,7 @@ function configureDatabase(name: string): MinimindDB {
     .upgrade(async (tx) => {
       await migrateV5ToV6(tx)
       await splitLegacyDocumentBodies(tx)
+      await refreshDocumentExcerpts(tx)
     })
   database.on('populate', populateV6)
 

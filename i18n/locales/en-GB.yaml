@@ -11,6 +11,20 @@ views:
   flow: Flow
   tasks: Tasks
   coming_soon: Coming soon
+  layout: Layout
+  grid: Grid
+  list: List
+  empty: Nothing here yet
+  move_to: Move to
+  task_details: Task details
+  due_date: Due date
+  no_due_date: No due date
+  no_tasks: No tasks
+  clear: Clear
+  more_actions: More actions
+  moved_to: '{title} → {status}'
+  task: Task
+  not_a_task: Not a task
 
 untitled: Untitled
 
@@ -479,6 +493,7 @@ priority:
   low: Low
   medium: Medium
   high: High
+  none: No priority
 
 logout_guard:
   title: Unsaved changes on this device

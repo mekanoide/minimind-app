@@ -49,10 +49,8 @@ describe('DocumentCard', () => {
 
     expect(wrapper.find('h3').exists()).toBe(false)
     expect(wrapper.text()).toContain('Comprar pan')
-    // The card still needs an accessible name.
-    expect(wrapper.find('[role="button"]').attributes('aria-label')).toBe(
-      'untitled'
-    )
+    // The card still needs a focusable control and an accessible name.
+    expect(wrapper.find('button.sr-only').text()).toBe('untitled')
 
     wrapper.unmount()
   })
@@ -62,10 +60,7 @@ describe('DocumentCard', () => {
       makeDocument({ title: 'Lista de la compra', excerpt: 'Comprar pan' })
     )
 
-    expect(wrapper.find('h3').text()).toBe('Lista de la compra')
-    expect(wrapper.find('[role="button"]').attributes('aria-label')).toBe(
-      'Lista de la compra'
-    )
+    expect(wrapper.find('h3 button').text()).toBe('Lista de la compra')
 
     wrapper.unmount()
   })

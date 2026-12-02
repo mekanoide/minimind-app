@@ -17,6 +17,9 @@ const title = computed(() => {
     <template v-if="isDesktop" #title-actions>
       <ViewSelector />
     </template>
+    <template v-if="$slots.toolbar" #left>
+      <slot name="toolbar" />
+    </template>
     <template v-if="$slots.right" #right>
       <slot name="right" />
     </template>
