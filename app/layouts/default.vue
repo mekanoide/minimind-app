@@ -19,7 +19,7 @@ watch(user, () => {
     <AppTopBar>
       <template #subheader><slot name="subheader" /></template>
     </AppTopBar>
-    <main class="flex-1 px-4 mt-16 mb-40 bg-default">
+    <main class="flex-1 px-4 mt-24 mb-40 bg-default">
       <AppMigrationNotice class="mb-4" />
       <slot />
     </main>
@@ -28,9 +28,7 @@ watch(user, () => {
 
   <!-- Desktop Layout  -->
   <div v-else>
-    <div
-      class="sidebar fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4 border-l-4 border-l-primary"
-    >
+    <div class="sidebar fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4">
       <AppSidebar />
     </div>
     <!-- Mobile Menu at the bottom of the screen -->
@@ -48,14 +46,14 @@ watch(user, () => {
 
 <style scoped>
 .sidebar {
-  border-right: 1px solid transparent;
-  border-image: repeating-linear-gradient(
+  border-right: 1px solid var(--ui-border);
+  /*   border-image: repeating-linear-gradient(
       to bottom,
       transparent,
       transparent 8px,
       var(--ui-border) 8px,
       var(--ui-border) 9px
     )
-    1;
+    1; */
 }
 </style>

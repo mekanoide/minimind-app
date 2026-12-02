@@ -32,8 +32,8 @@
   );
 
   --ui-border: light-dark(
-    color-mix(in oklab, var(--ui-color-neutral-900) 24%, transparent),
-    color-mix(in oklab, var(--ui-color-neutral-100) 24%, transparent)
+    color-mix(in oklab, var(--ui-color-neutral-900) 14%, transparent),
+    color-mix(in oklab, var(--ui-color-neutral-100) 16%, transparent)
   );
   --color-outline: var(--ui-border);
 

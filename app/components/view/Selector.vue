@@ -28,9 +28,7 @@ function linkClass(view: ViewDefinition): string {
   }
   return [
     'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors',
-    isActive(view)
-      ? 'bg-primary text-inverted'
-      : 'text-dimmed hover:bg-elevated hover:text-default'
+    isActive(view) ? 'bg-primary text-inverted' : 'text-dimmed hover:bg-elevated hover:text-default'
   ].join(' ')
 }
 
@@ -42,16 +40,18 @@ const navClass = computed(() =>
 </script>
 
 <template>
-  <nav :aria-label="t('views.navigation')" :class="navClass">
+  <nav :aria-label="t('views.navigation')" class="flex">
     <NuxtLink
       v-for="view in VIEWS"
       :key="view.id"
       :to="view.to"
+      size="xl"
+      class="flex gap-2 items-center px-6 py-2 border-y first:rounded-l-xl last:rounded-r-xl last:border-r border-l border-default"
       :aria-label="t(view.labelKey)"
       :aria-current="isActive(view) ? 'page' : undefined"
-      :class="linkClass(view)"
+      exact-active-class="bg-primary text-inverted border-primary"
     >
-      <UIcon :name="view.icon" :class="variant === 'bar' ? 'size-6' : 'size-4'" />
+      <UIcon :name="view.icon" size="24" />
       <span :class="variant === 'header' ? 'hidden md:inline' : undefined">
         {{ t(view.labelKey) }}
       </span>

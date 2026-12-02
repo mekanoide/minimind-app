@@ -20,7 +20,7 @@ const labels = computed(() => {
     <li
       v-for="label in labels"
       :key="label.id"
-      class="text-muted text-xs border border-current rounded-xl px-2 py-1"
+      class="text-muted text-xs border border-default rounded-xl px-2 py-1"
     >
       {{ label.name }}
     </li>
