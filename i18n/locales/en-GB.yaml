@@ -518,42 +518,50 @@ privacy:
   short_link: Privacy
   title: Privacy policy
   description:
-    - This privacy policy explains how Minimind handles your information. We designed Minimind with privacy as a core principle, collecting the absolute minimum data necessary.
+    - "This privacy policy explains how Minimind handles your information. Minimind is designed around privacy: the app runs on your device and keeps only the data needed to provide the service."
     - Minimind is developed in the European Union and all cloud data is stored on servers located in the EU, subject to the General Data Protection Regulation (GDPR).
+    - "If you have a privacy question or want to exercise any of the rights below, write to hello{'@'}minimind.es."
   data_collected_title: Data we collect
   data_collected:
-    - 'Minimind works 100% offline by default. If you use it without cloud sync, no data ever leaves your device.'
-    - 'If you enable cloud sync, an anonymous account is created using a seed phrase. The only identifier is a cryptographic hash — we never ask for your email, name, or any personal information.'
-    - 'Your content (notes, tasks, lists) is end-to-end encrypted before leaving your device. We cannot read, process, or access it.'
-    - 'We store only the encrypted data, timestamps, and structural metadata (space ids, sort order) necessary for synchronisation.'
-    - 'We do not use cookies for tracking. The only cookies used are a language preference cookie and a session cookie for authentication, both strictly necessary for the application to function.'
+    - 'Minimind works 100% offline by default. Without an account, all your content and preferences stay on your device and no data leaves it.'
+    - 'To use cloud sync you create an account with an email address. The email is used only to send one-time sign-in codes and to identify your account; we do not ask for your name and we do not use it for marketing. It is the only directly identifying personal data stored on our servers.'
+    - 'We also store the account identifier, your public encryption key, and an encrypted copy of your key material protected by your recovery passphrase. The passphrase never leaves your device in a form we can read.'
+    - 'Your content (documents, spaces and labels) is encrypted on your device before it is uploaded. We cannot read, process or recover it. The server stores ciphertext, timestamps and the structural metadata needed to sync (for example, which Space a document belongs to).'
+    - 'If you share a Space, the people you invite can read and edit its content. To manage that, the server stores memberships, the Space encryption keys wrapped for each member, the public keys and fingerprints used to verify members, and the invitations or join requests you approve. Members see the alias chosen for the Space, not your email address.'
+    - 'Your browser also stores data locally: the app database (IndexedDB), your session, your preferences and encrypted key material. This storage is needed for the app to work. If you decline the storage notice, we do not keep your language or colour preferences. Supabase authentication uses local storage, not advertising cookies.'
+    - 'We do not use analytics, advertising, tracking pixels or third-party cookies.'
   third_parties_title: Third parties
   third_parties:
-    - 'Minimind uses Supabase (supabase.com) as its cloud infrastructure provider for authentication and data storage. Supabase processes data on our behalf within the European Union.'
-    - 'No other third parties receive, process, or have access to your data. We do not use analytics, advertising, or tracking services of any kind.'
+    - 'Minimind uses Supabase (supabase.com) as its cloud infrastructure provider for authentication, email delivery and data storage. Supabase processes data on our behalf within the European Union.'
+    - 'No other third party receives, processes, or has access to your data. We do not use analytics, advertising, or tracking services of any kind.'
+    - 'Content you share with other members is visible to them, and they can export or copy it. Share only with people you trust.'
   your_rights_title: Your rights
   your_rights:
-    - 'Under the GDPR, you have the right to access, rectify, delete, and export your data.'
+    - 'Under the GDPR, you have the right to access, rectify, erase or restrict the processing of your data, to object to it, and to data portability.'
     - 'You can export all your data at any time from Settings as a ZIP file.'
-    - 'You can delete your account and all cloud data at any time from Settings. Deletion is immediate and irreversible.'
-    - 'Since your account is anonymous, we cannot identify you to process external requests. All data management is done directly from the application.'
+    - 'You can delete your account and all its cloud data at any time from Settings. Deletion cannot be undone.'
+    - 'Deleting your account does not delete the local-only Spaces on your devices; clear local data from Settings to remove them.'
+    - "To exercise these rights or ask a privacy question, email hello{'@'}minimind.es."
   retention_title: Data retention
-  retention: Your data is stored for as long as your account exists. When you delete your account, all associated data is immediately and permanently removed from our servers.
+  retention: Your cloud data is kept while your account exists. When you delete your account, we delete the account and its cloud data from our servers. Local data stays on your device until you clear it.
 
 terms:
   link: Terms and conditions
   short_link: Terms & conditions
   title: Terms and conditions
   description:
-    - Minimind is provided as-is. We do our best to make it work well and be useful, but we can't guarantee it will be free from errors or interruptions at all times.
-    - Minimind works entirely offline, on your device. You don't need an internet connection or an account to use it. If you choose to enable cloud sync, your data is stored on servers located in the European Union and is subject to European data protection legislation.
-    - All text content you create in Minimind is end-to-end encrypted. This means that not even we can read it, process it, or recover it. Your information is completely inaccessible to us.
-    - The account you use to sync your data to the cloud is anonymous. We don't ask for your email, name, or any personal information. We have no access to data that identifies you, even if we wanted to.
-    - We don't track, analyse, sell, or use your data in any way. Your information exists solely for you.
-    - You can delete your account and all your data at any time from the application settings. No questions asked, no hoops to jump through.
+    - Minimind is provided as-is. We do our best to keep it working well and useful, but we cannot guarantee that it will be free from errors or interruptions.
+    - Minimind works without an account and without an internet connection. If you create an account, your data is stored on servers in the European Union and is subject to European data protection law.
+    - "Your content is encrypted end to end on your device. We cannot read it, process it or recover it. Keep your recovery passphrase safe: without it, neither you nor we can decrypt your synced data."
+    - The content you create remains yours. You only grant us the technical permission needed to store and sync the encrypted copy for you.
+    - If you share a Space, you choose who can join and what they can access. Members can read, edit and export shared content. Share only with people you trust, and review membership when someone leaves.
+    - You are responsible for the content you store and share, and for keeping your device and passphrase secure. Do not use Minimind to store or share material you have no right to, or to disrupt the service or other users.
+    - You can export your data and delete your account at any time from Settings. We may suspend or discontinue the service; if we do, we will give you a reasonable opportunity to export your data.
+    - To the extent permitted by law, Minimind is not liable for loss of data resulting from a lost or forgotten passphrase, a lost device, or an interruption of the service. Nothing in these terms excludes liability that cannot be excluded by law.
+    - These terms may change as the service evolves. The current version is always available on this page.
 
 cookies:
-  description: We use non essential cookies to save your language and colour preferences. We don't us any cookies for analytics, advertise, tracking or any third-party cookies.
+  description: We use browser storage, not advertising cookies, to keep your session and your language and colour preferences. We do not use analytics, advertising, tracking or third-party cookies.
   accept: Accept
   decline: Decline
   privacy_link: Privacy policy
