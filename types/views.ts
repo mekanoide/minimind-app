@@ -1,6 +1,6 @@
 import type { SortOrder } from './sorting'
 
-/** Presentation of the Cards View. Flow and Tasks have a single layout. */
+/** Presentation of the Cards View. Flow and Board have a single layout. */
 export type DocumentLayout = 'grid' | 'list'
 
 /** Fields the Cards View can sort by. */

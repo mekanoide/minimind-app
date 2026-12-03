@@ -1,5 +1,5 @@
 /** The built-in Views of ADR-0004, in the order the selector shows them. */
-export type ViewId = 'cards' | 'flow' | 'tasks'
+export type ViewId = 'cards' | 'flow' | 'board'
 
 export type ViewDefinition = {
   id: ViewId
@@ -24,9 +24,9 @@ export const VIEWS: readonly ViewDefinition[] = [
     icon: 'i-tabler-list-details'
   },
   {
-    id: 'tasks',
-    to: '/tasks',
-    labelKey: 'views.tasks',
+    id: 'board',
+    to: '/board',
+    labelKey: 'views.board',
     icon: 'i-tabler-layout-kanban'
   }
 ]

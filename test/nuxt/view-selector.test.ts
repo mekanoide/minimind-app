@@ -12,7 +12,7 @@ describe('ViewSelector', () => {
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/',
       '/flow',
-      '/tasks'
+      '/board'
     ])
 
     wrapper.unmount()

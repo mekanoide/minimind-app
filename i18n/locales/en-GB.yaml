@@ -9,22 +9,23 @@ views:
   navigation: Views
   cards: Cards
   flow: Flow
-  tasks: Tasks
+  board: Board
   coming_soon: Coming soon
   layout: Layout
   grid: Grid
   list: List
   empty: Nothing here yet
   move_to: Move to
-  task_details: Task details
+  details: Details
   due_date: Due date
   no_due_date: No due date
-  no_tasks: No tasks
+  no_status: No status
+  no_documents: No documents
   clear: Clear
   more_actions: More actions
+  open_document: Open document
   moved_to: '{title} → {status}'
-  task: Task
-  not_a_task: Not a task
+  status: Status
 
 untitled: Untitled
 
@@ -78,9 +79,9 @@ lists:
 
 tasks:
   title: Tasks
-  pending: Pending
+  pending: To do
   in_progress: In progress
-  completed: Completed
+  completed: Done
   add: Add task
   new: New task
   save: Save task

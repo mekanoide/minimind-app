@@ -9,22 +9,23 @@ views:
   navigation: Vistas
   cards: Tarjetas
   flow: Flujo
-  tasks: Tareas
+  board: Tablero
   coming_soon: Próximamente
   layout: Disposición
   grid: Cuadrícula
   list: Lista
   empty: Aquí todavía no hay nada
   move_to: Mover a
-  task_details: Detalles de la tarea
+  details: Detalles
   due_date: Fecha límite
   no_due_date: Sin fecha límite
-  no_tasks: No hay tareas
+  no_status: Sin estado
+  no_documents: Sin documentos
   clear: Quitar
   more_actions: Más acciones
+  open_document: Abrir documento
   moved_to: '{title} → {status}'
-  task: Tarea
-  not_a_task: No es tarea
+  status: Estado
 
 untitled: Sin título
 
@@ -78,9 +79,9 @@ lists:
 
 tasks:
   title: Tareas
-  pending: Pendientes
-  in_progress: En progreso
-  completed: Completadas
+  pending: Por hacer
+  in_progress: En proceso
+  completed: Terminado
   add: Añadir tarea
   new: Nueva tarea
   save: Guardar tarea

@@ -37,7 +37,15 @@ function makeDocument(
 const stubs = {
   NuxtTime: true,
   LabelChips: true,
-  UIcon: { props: ['name'], template: '<i :data-icon="name" />' }
+  UIcon: { props: ['name'], template: '<i :data-icon="name" />' },
+  // The real Sortable needs a browser with layout; the column test drives the
+  // same `update:modelValue` contract the drag emits.
+  VueDraggable: {
+    name: 'VueDraggable',
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: '<ul><slot /></ul>'
+  }
 }
 
 describe('ViewLayoutToggle', () => {
@@ -99,39 +107,66 @@ describe('ViewKanbanCard', () => {
     expect(wrapper.find('[data-icon="i-tabler-flag"]').exists()).toBe(true)
   })
 
-  it('carries the Document id when a drag starts', async () => {
-    const data = new Map<string, string>()
+  it('never renders the untitled placeholder', async () => {
+    const wrapper = await mountSuspended(KanbanCard, {
+      props: {
+        document: makeDocument({ title: '', excerpt: 'A short excerpt' })
+      },
+      global: { stubs }
+    })
+
+    expect(wrapper.text()).not.toContain('untitled')
+    expect(wrapper.find('h3').exists()).toBe(false)
+    expect(wrapper.text()).toContain('A short excerpt')
+  })
+
+  it('spends its three lines on the title and the excerpt', async () => {
     const wrapper = await mountSuspended(KanbanCard, {
       props: { document: makeDocument() },
       global: { stubs }
     })
 
-    await wrapper.find('[draggable="true"]').trigger('dragstart', {
-      dataTransfer: {
-        effectAllowed: '',
-        setData: (key: string, value: string) => data.set(key, value)
-      }
+    expect(wrapper.find('h3 button').classes()).toContain('line-clamp-1')
+    expect(wrapper.find('.markdown-preview').classes()).toContain('line-clamp-2')
+  })
+
+  it('gives a three-line card to whichever field stands alone', async () => {
+    const titleOnly = await mountSuspended(KanbanCard, {
+      props: { document: makeDocument({ excerpt: '' }) },
+      global: { stubs }
+    })
+    const excerptOnly = await mountSuspended(KanbanCard, {
+      props: { document: makeDocument({ title: '' }) },
+      global: { stubs }
     })
 
-    expect(data.get('text/plain')).toBe('doc-1')
+    expect(titleOnly.find('h3 button').classes()).toContain('line-clamp-3')
+    expect(excerptOnly.find('.markdown-preview').classes()).toContain('line-clamp-3')
   })
 })
 
 describe('ViewKanbanColumn', () => {
-  it('reports the drop target status with the dragged Document', async () => {
+  it('reports the dropped order for its own column', async () => {
     const wrapper = await mountSuspended(KanbanColumn, {
       props: {
         status: 'doing',
         title: 'Doing',
-        documents: [makeDocument({ status: 'doing' })]
+        documents: [
+          makeDocument({ id: 'doc-1', status: 'doing' }),
+          makeDocument({ id: 'doc-2', status: 'doing' })
+        ]
       },
       global: { stubs }
     })
 
-    await wrapper.find('section').trigger('drop', {
-      dataTransfer: { getData: () => 'doc-1' }
-    })
+    await wrapper.findComponent({ name: 'VueDraggable' }).vm.$emit(
+      'update:modelValue',
+      [
+        makeDocument({ id: 'doc-2', status: 'doing' }),
+        makeDocument({ id: 'doc-1', status: 'doing' })
+      ]
+    )
 
-    expect(wrapper.emitted('drop')).toEqual([['doc-1', 'doing']])
+    expect(wrapper.emitted('reorder')).toEqual([[ 'doing', ['doc-2', 'doc-1'] ]])
   })
 })

@@ -290,9 +290,9 @@ const menuItems = computed(() => [
     onClick: handleToggleFavourite
   },
   { type: 'separator' },
-  { label: t('views.task'), type: 'label' },
+  { label: t('views.status'), type: 'label' },
   {
-    label: t('views.not_a_task'),
+    label: t('views.no_status'),
     icon: 'i-tabler-square',
     checked: !doc.value?.status,
     onClick: () => handleStatus(null)

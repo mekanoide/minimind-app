@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 import type {
   Document,
+  DocumentStatus,
   DocumentSummary,
   ProjectedDocument
 } from '../../types/v6'
@@ -41,6 +42,16 @@ export type DocumentInput = Partial<
 function toStorable(document: ProjectedDocument): ProjectedDocument {
   const raw = toRaw(document)
   return { ...raw, labels: [...(raw.labels ?? [])] }
+}
+
+/**
+ * The manual order of one column after a drop: every Document in it, in the
+ * order it now appears. Used by the Board, where dragging both reorders and,
+ * across columns, changes the status.
+ */
+export type DocumentOrder = {
+  status: DocumentStatus
+  ids: string[]
 }
 
 /**
@@ -164,6 +175,41 @@ export const useDocumentsStore = defineStore('documents', () => {
     return next
   }
 
+  /**
+   * Applies one or more column orders in a single write. Only rows whose
+   * position or status actually changed are touched, so a reorder does not
+   * stamp `updatedAt` on the whole column (and queue every row for sync).
+   *
+   * `status` travels with the order because dragging a card to another column
+   * is the same gesture as reordering it.
+   */
+  async function reorderDocuments(orders: DocumentOrder[]): Promise<void> {
+    const assignments = new Map<
+      string,
+      { position: number; status: DocumentStatus }
+    >()
+    for (const { status, ids } of orders) {
+      ids.forEach((id, position) => assignments.set(id, { position, status }))
+    }
+    if (assignments.size === 0) return
+
+    const rows = await db.documents.bulkGet([...assignments.keys()])
+    const now = Date.now()
+    const changes = rows.flatMap((row) => {
+      const assignment = row ? assignments.get(row.id) : undefined
+      if (!row || !assignment || isReadOnly(row.spaceId)) return []
+      if (
+        row.position === assignment.position &&
+        row.status === assignment.status
+      ) {
+        return []
+      }
+      return [{ key: row.id, changes: { ...assignment, updatedAt: now } }]
+    })
+    if (changes.length === 0) return
+    await db.documents.bulkUpdate(changes)
+  }
+
   /** Soft delete: the row stays as the local undo/rollback copy. */
   async function removeDocument(id: string): Promise<boolean> {
     const current = await getById(id)
@@ -241,6 +287,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     searchBodies,
     createDocument,
     updateDocument,
+    reorderDocuments,
     removeDocument,
     restoreDocument,
     toggleFavourite,

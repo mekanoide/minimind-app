@@ -3,8 +3,8 @@ import {
   compareDocuments,
   fromDateInputValue,
   groupDocumentsByDay,
+  sortBoardColumn,
   sortDocuments,
-  sortTaskColumn,
   startOfLocalDay,
   toDateInputValue
 } from '../../app/utils/document-views'
@@ -97,14 +97,14 @@ describe('document day groups', () => {
   })
 })
 
-describe('task columns', () => {
+describe('board columns', () => {
   it('uses the manual position first and falls back to newest first', () => {
     const positioned = makeDocument('positioned', { position: 1, createdAt: 1 })
     const newer = makeDocument('newer', { createdAt: 20 })
     const older = makeDocument('older', { createdAt: 10 })
 
     expect(
-      sortTaskColumn([older, newer, positioned]).map((document) => document.id)
+      sortBoardColumn([older, newer, positioned]).map((document) => document.id)
     ).toEqual(['positioned', 'newer', 'older'])
   })
 })

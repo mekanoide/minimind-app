@@ -47,11 +47,11 @@ export function sortDocuments(
 }
 
 /**
- * Order inside a Tasks column: the manual position when present, newest first
- * otherwise. Status changes never rewrite positions, so the board can reshuffle
- * without pretending to own an order the user did not set.
+ * Order inside a Board column: the manual position when present, newest first
+ * otherwise. A status change on its own keeps positions, so the card lands
+ * where its old order left it; dragging is what rewrites them.
  */
-export function sortTaskColumn(
+export function sortBoardColumn(
   documents: DocumentSummary[]
 ): DocumentSummary[] {
   return [...documents].sort((a, b) => {

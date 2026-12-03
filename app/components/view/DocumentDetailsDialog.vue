@@ -48,7 +48,7 @@ function save(): void {
 </script>
 
 <template>
-  <UiDialog v-model="open" :title="t('views.task_details')">
+  <UiDialog v-model="open" :title="t('views.details')">
     <form class="space-y-4" @submit.prevent="save">
       <label class="block space-y-1">
         <span class="text-sm font-bold">{{ t('views.due_date') }}</span>

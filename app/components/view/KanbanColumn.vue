@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus'
 import type { DocumentSummary } from '../../../types/v6'
-import type { TaskStatus } from '../../constants/tasks'
+import type { BoardStatus } from '../../constants/board'
 
 const props = withDefaults(
   defineProps<{
-    status: TaskStatus
+    status: BoardStatus
     title: string
     documents: DocumentSummary[]
     readonly?: boolean
@@ -13,45 +14,34 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (event: 'drop', id: string, status: TaskStatus): void
+  (event: 'reorder', status: BoardStatus, ids: string[]): void
   (event: 'open', document: DocumentSummary): void
   (event: 'details', document: DocumentSummary): void
-  (event: 'status', document: DocumentSummary, status: TaskStatus): void
+  (event: 'status', document: DocumentSummary, status: BoardStatus): void
 }>()
 
 const { t } = useI18n()
-const isOver = ref(false)
 
-function handleDragOver(event: DragEvent): void {
-  if (props.readonly) return
-  event.preventDefault()
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-  isOver.value = true
-}
-
-function handleDragLeave(event: DragEvent): void {
-  const next = event.relatedTarget as Node | null
-  if (next && (event.currentTarget as Node)?.contains(next)) return
-  isOver.value = false
-}
-
-function handleDrop(event: DragEvent): void {
-  isOver.value = false
-  if (props.readonly) return
-  const id = event.dataTransfer?.getData('text/plain')
-  if (!id) return
-  emit('drop', id, props.status)
-}
+/**
+ * Sortable writes the dropped order into this model; the setter turns it into
+ * ids and lets the Board persist positions. `documents` stays the source of
+ * truth, so a failed write cannot leave a phantom order behind.
+ */
+const ordered = computed({
+  get: () => props.documents,
+  set: (rows: DocumentSummary[]) =>
+    emit(
+      'reorder',
+      props.status,
+      rows.map((row) => row.id)
+    )
+})
 </script>
 
 <template>
   <section
-    class="flex min-h-32 flex-col gap-3 rounded-2xl border border-default p-3 transition-colors"
-    :class="isOver ? 'border-primary bg-elevated/40' : 'bg-elevated/10'"
+    class="flex min-h-32 flex-col gap-3 rounded-2xl border border-default bg-elevated/10 p-3"
     :aria-label="title"
-    @dragover="handleDragOver"
-    @dragleave="handleDragLeave"
-    @drop.prevent="handleDrop"
   >
     <header class="flex items-center gap-2">
       <h2 class="font-bold">{{ title }}</h2>
@@ -60,8 +50,18 @@ function handleDrop(event: DragEvent): void {
       </span>
     </header>
 
-    <ul v-if="documents.length > 0" class="space-y-2">
-      <li v-for="document in documents" :key="document.id">
+    <VueDraggable
+      v-model="ordered"
+      tag="ul"
+      group="board"
+      class="min-h-16 space-y-2"
+      :disabled="readonly"
+      :animation="150"
+      :delay="200"
+      :delay-on-touch-only="true"
+      ghost-class="opacity-40"
+    >
+      <li v-for="document in ordered" :key="document.id">
         <ViewKanbanCard
           :document="document"
           :readonly="readonly"
@@ -70,7 +70,9 @@ function handleDrop(event: DragEvent): void {
           @status="(target, status) => emit('status', target, status)"
         />
       </li>
-    </ul>
-    <p v-else class="text-sm text-dimmed">{{ t('views.no_tasks') }}</p>
+    </VueDraggable>
+    <p v-if="documents.length === 0" class="text-sm text-dimmed">
+      {{ t('views.no_documents') }}
+    </p>
   </section>
 </template>

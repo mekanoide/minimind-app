@@ -43,6 +43,14 @@ vi.mock('../../app/services/db', () => {
         bulkGet: async (ids: string[]) => ids.map((id) => state.rows.get(id)),
         bulkPut: async (rows: Record<string, unknown>[]) => {
           for (const row of rows) await putSummary(summary(row))
+        },
+        bulkUpdate: async (
+          changes: Array<{ key: string; changes: Record<string, unknown> }>
+        ) => {
+          for (const { key, changes: patch } of changes) {
+            const row = state.rows.get(key)
+            if (row) state.rows.set(key, structuredClone({ ...row, ...patch }))
+          }
         }
       },
       document_bodies: {
@@ -224,5 +232,50 @@ describe('useDocumentsStore', () => {
 
     await store.toggleFavourite(created!.id)
     expect((await store.getById(created!.id))?.favourite).toBe(false)
+  })
+
+  it('persists column orders as positions and statuses', async () => {
+    const store = useDocumentsStore()
+    const first = await store.createDocument({ body: 'One' })
+    const second = await store.createDocument({ body: 'Two' })
+
+    await store.reorderDocuments([
+      { status: 'doing', ids: [second!.id, first!.id] }
+    ])
+
+    expect(await store.getById(second!.id)).toMatchObject({
+      status: 'doing',
+      position: 0
+    })
+    expect(await store.getById(first!.id)).toMatchObject({
+      status: 'doing',
+      position: 1
+    })
+  })
+
+  it('skips rows whose position and status already match', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({ body: 'One' })
+    await store.reorderDocuments([{ status: null, ids: [created!.id] }])
+
+    const row = state.rows.get(created!.id)!
+    row.updatedAt = 1
+
+    await store.reorderDocuments([{ status: null, ids: [created!.id] }])
+
+    expect((await store.getById(created!.id))!.updatedAt).toBe(1)
+  })
+
+  it('leaves Documents in read-only Spaces in place when reordering', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({ body: 'One' })
+    state.spaceKind = () => 'read_only'
+
+    await store.reorderDocuments([{ status: 'done', ids: [created!.id] }])
+
+    expect(await store.getById(created!.id)).toMatchObject({
+      status: null,
+      position: null
+    })
   })
 })
