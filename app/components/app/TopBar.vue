@@ -5,12 +5,6 @@ const { directions } = useScroll(window, { behavior: 'smooth' })
 
 const isShowingHeader = ref<boolean>(true)
 
-const user = useSupabaseUser()
-
-const isOnline = computed(() => {
-  return user.value !== null
-})
-
 const isSidebarMenuOpen = ref<boolean>(false)
 
 watch(directions, (newValue) => {
@@ -43,10 +37,11 @@ watch(directions, (newValue) => {
     <!-- Space selector and actions -->
     <SpaceIndicator variant="mobile" />
     <!-- Sync status -->
-    <AppSyncButton :online="isOnline" />
+    <AppSyncButton />
   </header>
   <div
-    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/60"
+    v-if="$slots.subheader"
+    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/80"
     :class="isShowingHeader ? 'top-16' : 'top-0 shadow-lg'"
   >
     <slot name="subheader" />

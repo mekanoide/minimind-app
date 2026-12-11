@@ -39,22 +39,18 @@ const ordered = computed({
 </script>
 
 <template>
-  <section
-    class="flex min-h-32 flex-col gap-3 rounded-2xl border border-default bg-elevated/10 p-3"
-    :aria-label="title"
-  >
+  <section class="relative flex flex-col justify-start gap-2 rounded-2xl" :aria-label="title">
     <header class="flex items-center gap-2">
       <h2 class="font-bold">{{ title }}</h2>
-      <span class="rounded-full bg-elevated px-2 text-sm text-dimmed">
+      <span class="rounded-full bg-elevated px-2 text-sm text-muted">
         {{ documents.length }}
       </span>
     </header>
-
     <VueDraggable
       v-model="ordered"
       tag="ul"
       group="board"
-      class="min-h-16 space-y-2"
+      class="space-y-2 min-h-32"
       :disabled="readonly"
       :animation="150"
       :delay="200"
@@ -71,7 +67,7 @@ const ordered = computed({
         />
       </li>
     </VueDraggable>
-    <p v-if="documents.length === 0" class="text-sm text-dimmed">
+    <p v-if="documents.length === 0" class="text-lg font-bold text-dimmed absolute top-8">
       {{ t('views.no_documents') }}
     </p>
   </section>

@@ -1,14 +1,24 @@
 dashboard:
   title: Home
-  add_placeholder: Add something
+  scope: 'In {space}'
+  high_priority: High priority
+  in_progress: In progress
+  due_soon: Due soon
+  overdue: Overdue
+  recently_edited: Recently edited
+  section_empty: Nothing here
+  empty: Nothing pending
+  showing_first: 'Showing {count} of {total}'
+
+documents:
   empty: No content yet
   favourites: Favourites
   others: Everything else
 
 views:
   navigation: Views
-  cards: Cards
-  flow: Flow
+  documents: Documents
+  feed: Feed
   board: Board
   coming_soon: Coming soon
   layout: Layout
@@ -339,8 +349,10 @@ support:
   support_on_kofi: Support me on Ko-fi
 
 home: Home
+main_navigation: Main navigation
 back_home: Back to home
 add: Add
+add_placeholder: Add something
 create: Create
 edit: Edit
 delete: Delete

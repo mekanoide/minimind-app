@@ -41,14 +41,10 @@ async function copyFingerprint(fingerprint: string) {
         <li
           v-for="request in pending"
           :key="request.id"
-          class="space-y-3 p-4 rounded-xl bg-elevated/60"
+          class="space-y-3 p-4 rounded-xl bg-elevated/80"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <UIcon
-              name="i-tabler-user-plus"
-              class="text-primary shrink-0"
-              aria-hidden="true"
-            />
+            <UIcon name="i-tabler-user-plus" class="text-primary shrink-0" aria-hidden="true" />
             <div class="flex-1 min-w-0">
               <p class="text-base font-bold truncate">{{ request.alias }}</p>
               <p class="text-sm text-muted">

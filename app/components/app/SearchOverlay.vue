@@ -42,12 +42,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <section
-    class="z-50 bg-default/60 backdrop-blur-xl flex items-center gap-2"
-    :class="
-      isFixed
-        ? 'fixed left-0 right-0 top-2 p-4 shadow-md'
-        : 'absolute left-0 right-0 top-0 h-full'
-    "
+    class="p-4 md:px-8 z-50 bg-default/80 backdrop-blur-xl flex items-center gap-2 absolute inset-0"
   >
     <UInput
       v-model="searchStore.searchTerm"
@@ -56,7 +51,6 @@ function handleKeydown(e: KeyboardEvent) {
       icon="i-tabler-search"
       autofocus
       class="flex-1"
-      variant="none"
       :placeholder="placeholder"
       @keydown="isFixed ? handleKeydown : undefined"
     />

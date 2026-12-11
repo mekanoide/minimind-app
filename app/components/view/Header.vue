@@ -4,6 +4,7 @@ import { viewForPath } from '../../constants/views'
 const route = useRoute()
 const { t } = useI18n()
 const { isDesktop } = useDeviceType()
+const searchStore = useSearchStore()
 
 /** The title names the active View; the selector only switches between them. */
 const title = computed(() => {
@@ -13,16 +14,23 @@ const title = computed(() => {
 </script>
 
 <template>
-  <AppHeader :title="title">
-    <template v-if="isDesktop" #title-actions>
-      <ViewSelector />
-    </template>
-    <template v-if="$slots.toolbar" #left>
+  <header class="relative flex items-center justify-start gap-4 p-4 md:px-8">
+    <h1 class="font-bold text-xl">{{ title }}</h1>
+    <div class="flex gap-2 items-center">
       <slot name="toolbar" />
-    </template>
-    <template v-if="$slots.right" #right>
-      <slot name="right" />
-    </template>
-  </AppHeader>
-  <slot />
+      <UTooltip>
+        <UButton
+          variant="ghost"
+          icon="i-tabler-search"
+          size="xl"
+          color="neutral"
+          :aria-label="$t('search')"
+          @click="searchStore.open()"
+        />
+      </UTooltip>
+    </div>
+    <Transition name="slide-up">
+      <AppSearchOverlay v-if="searchStore.isOpen" />
+    </Transition>
+  </header>
 </template>

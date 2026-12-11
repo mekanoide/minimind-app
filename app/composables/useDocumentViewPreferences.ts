@@ -6,6 +6,8 @@ const LAYOUT_KEY = 'cards_layout'
 const SORT_BY_KEY = 'cards_sort_by'
 const SORT_ORDER_KEY = 'cards_sort_order'
 
+/** The `cards_` prefix is historical: renaming it would drop saved preferences. */
+
 const SORT_FIELDS: DocumentSortField[] = ['creation', 'title', 'updated']
 
 function isSortField(value: string | null): value is DocumentSortField {
@@ -13,7 +15,7 @@ function isSortField(value: string | null): value is DocumentSortField {
 }
 
 /**
- * Cards presents the same Documents with two layouts and four sort choices.
+ * Documents presents the same Documents with two layouts and four sort choices.
  * The preferences live in the account-scoped `preferences` table (the local
  * tier for anonymous users), so they follow the account, not the device, and
  * every Space shares them like v5 notes did.

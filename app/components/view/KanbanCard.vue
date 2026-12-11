@@ -75,42 +75,12 @@ function handlePreviewClick(event: MouseEvent): void {
 
 <template>
   <article
-    class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default bg-elevated/40 p-3 transition-colors hover:bg-elevated/10 active:cursor-grabbing active:bg-elevated"
+    class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default bg-elevated/40 p-3 transition-colors hover:bg-elevated/10 active:cursor-grabbing active:bg-elevated active:border-primary"
     @click="open"
   >
-    <header class="flex items-start gap-2">
-      <h3 v-if="title" class="min-w-0 flex-1 font-bold">
-        <button
-          type="button"
-          class="w-full text-start hover:underline"
-          :class="titleClamp"
-          @click.stop="open"
-        >
-          {{ title }}
-        </button>
-      </h3>
-      <!-- A card without a title still needs a focusable way in. -->
-      <button v-else type="button" class="sr-only" @click.stop="open">
-        {{ t('views.open_document') }}
-      </button>
-      <UDropdownMenu
-        class="ms-auto shrink-0"
-        :items="menuItems"
-        :content="{ align: 'end' }"
-        size="lg"
-      >
-        <UButton
-          icon="i-tabler-dots"
-          variant="ghost"
-          color="neutral"
-          size="md"
-          :aria-label="t('views.more_actions')"
-          @click.stop
-          @pointerdown.stop
-        />
-      </UDropdownMenu>
-    </header>
-
+    <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
+      {{ title }}
+    </h3>
     <div
       v-if="preview"
       class="markdown-preview text-toned text-sm leading-5 [&_*]:my-0 [&_*]:leading-5"
@@ -137,9 +107,9 @@ function handlePreviewClick(event: MouseEvent): void {
 
 <style scoped>
 .kanban-card {
-  rotate: random(-12deg, 12deg);
   &:active {
-    transform: rotate(random(-30deg, 30deg));
+    transition: all 300ms ease;
+    /*     transform: rotate(-2deg); */
   }
 }
 </style>

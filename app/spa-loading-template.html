@@ -108,13 +108,11 @@
         color: oklch(55% 0.006 285.885);
       }
       .boot-logo {
-        --logo-fill: oklch(45% 0.006 285.885 / 22%);
+        --logo-fill: oklch(45% 0.006 285.885 / 2%);
         --logo-shine: oklch(30% 0.01 285.885);
         --logo-glow: oklch(30% 0.01 285.885 / 45%);
         width: 3.5rem;
         height: 3.5rem;
-        /* The glow stroke sits centred on the silhouette, so it must be free
-           to bleed past the 56-unit viewBox instead of being clipped. */
         overflow: visible;
       }
       .boot-logo-mark {
@@ -126,7 +124,7 @@
       .boot-logo-shine {
         fill: none;
         stroke: var(--logo-shine);
-        stroke-width: 1;
+        stroke-width: 0.5;
         stroke-linecap: round;
         stroke-linejoin: round;
         /* dash values are percentages of the path because of pathLength="100" */
@@ -191,14 +189,6 @@
         }
         to {
           --shine-offset: -100px;
-        }
-      }
-      @keyframes glow {
-        from {
-          opacity: 35%;
-        }
-        to {
-          opacity: 100%;
         }
       }
       @media (prefers-color-scheme: dark) {

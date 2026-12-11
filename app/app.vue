@@ -12,7 +12,8 @@ const { start: startSharingRealtime, stop: stopSharingRealtime } = useSharingRea
 const {
   start: startContentSync,
   stop: stopContentSync,
-  syncAll: syncSpaceContent
+  syncAll: syncSpaceContent,
+  isSyncing: isSpaceContentSyncing
 } = useSpaceContentSync()
 const { active: authFlowActive } = useAuthFlow()
 
@@ -45,7 +46,9 @@ onBeforeUnmount(() => {
   stopContentSync()
 })
 
-const { isSyncing, isBootstrapping } = useSync()
+const { isSyncing: isLegacySyncing, isBootstrapping } = useSync()
+/** Announced content passes plus the legacy full sync; background passes stay silent. */
+const isSyncing = computed(() => isLegacySyncing.value || isSpaceContentSyncing.value)
 
 const { hasAccepted, consentStatus } = useCookieConsent()
 const colorMode = useColorMode()
@@ -153,7 +156,7 @@ useDynamicThemeColor()
     <Transition name="fade">
       <div
         v-if="isBootstrapping && !currentSpace"
-        class="fixed z-50 inset-0 bg-default/60 backdrop-blur-xl grid place-items-center"
+        class="fixed z-50 inset-0 bg-default/80 backdrop-blur-xl grid place-items-center"
       >
         <div class="text-center">
           <UIcon name="i-tabler-loader" class="animate-spin text-4xl mb-4 mx-auto text-primary" />

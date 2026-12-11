@@ -1,24 +1,23 @@
 <script lang="ts" setup>
-const { online } = defineProps<{
-  online: boolean
-}>()
-
 const { requestSignOut } = useLogout()
+const { t } = useI18n()
 const user = useSupabaseUser()
+const spacesStore = useSpacesStore()
 
-const isOpen = ref<boolean>(false)
+const online = computed(() => user.value !== null)
+const currentSpaceId = computed(() => spacesStore.currentSpace?.id)
+const spaceSyncView = useSpaceSyncView(currentSpaceId)
+/** Signed out, the control says offline: there is no account sync to report. */
+const syncView = computed(() => (online.value ? spaceSyncView.value : null))
 
 const email = computed(() => user.value?.email ?? '')
 
-const icon = computed(() => {
-  if (!online) {
-    return 'i-tabler-devices'
-  }
-  return 'i-tabler-cloud'
-})
+const baseIcon = computed(() => (online.value ? 'i-tabler-cloud' : 'i-tabler-devices'))
+const icon = computed(() => syncView.value?.icon ?? baseIcon.value)
+const label = computed(() => syncView.value?.label ?? t('sync.sync'))
+const iconClass = computed(() => syncView.value?.class)
 
 async function handleSignOut() {
-  isOpen.value = false
   await requestSignOut()
 }
 </script>
@@ -31,17 +30,18 @@ async function handleSignOut() {
       class="text-inverted"
       size="xl"
       :icon="icon"
-      :aria-label="$t('sync.sync')"
+      :ui="{ leadingIcon: iconClass }"
+      :aria-label="label"
+      :title="label"
     />
     <template #content>
-      <div v-if="online" class="space-y-4 max-w-xs">
-        <p>{{ $t('auth.connected') }}</p>
+      <div v-if="online" class="space-y-4 max-w-sm">
         <!-- The account this device is syncing with: the state line above only
              says local or synced. -->
         <p v-if="email" class="font-bold truncate" :title="email">
           {{ email }}
         </p>
-        <p class="text-neutral-700 dark:text-neutral-400">
+        <p class="text-toned">
           {{ $t('sync.online_description') }}
         </p>
         <UButton

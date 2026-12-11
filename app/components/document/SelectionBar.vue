@@ -14,7 +14,7 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="sticky top-2 z-20 mb-2 flex items-center justify-between gap-2 rounded-xl bg-elevated/60 p-2 shadow-lg backdrop-blur-xl"
+    class="sticky top-2 z-20 mb-2 flex items-center justify-between gap-2 rounded-xl bg-elevated/80 p-2 shadow-lg backdrop-blur-xl"
   >
     <div class="flex items-center gap-1">
       <UButton

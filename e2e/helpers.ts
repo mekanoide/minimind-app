@@ -13,7 +13,15 @@ export async function enterApp(page: Page): Promise<void> {
   const start = page.getByRole('button', { name: 'Use offline' })
   await start.click({ timeout: 5_000 }).catch(() => {})
 
+  await expect(page).toHaveURL(/\/$/)
   await expect(
-    page.getByRole('link', { name: 'Cards', exact: true }).first()
-  ).toHaveAttribute('aria-current', 'page')
+    page.getByRole('heading', { name: 'Home', exact: true })
+  ).toBeVisible()
+}
+
+/** Opens the collection of Documents, where capture and bulk actions live. */
+export async function goToDocuments(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Documents', exact: true }).first().click()
+
+  await expect(page).toHaveURL(/\/documents$/)
 }

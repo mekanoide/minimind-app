@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spike · Carpeta local de Minimind</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --line: color-mix(in srgb, currentColor 18%, transparent);
+        --soft: color-mix(in srgb, currentColor 7%, transparent);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      header, main {
+        max-width: 72rem;
+        margin-inline: auto;
+        padding: 1.5rem;
+      }
+      header { padding-bottom: 0.5rem; }
+      .tag {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0.25rem 0; font-size: 1.75rem; }
+      h2 { margin: 0; font-size: 1.1rem; }
+      p { margin-block: 0.4rem; }
+      section {
+        margin-block: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+      }
+      section > p:first-of-type { margin-top: 0.5rem; }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block: 0.75rem;
+      }
+      button {
+        font: inherit;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+        background: Canvas;
+        color: CanvasText;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      button.primary { font-weight: 650; }
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1rem;
+        margin: 0;
+      }
+      dt { font-weight: 650; }
+      dd { margin: 0; overflow-wrap: anywhere; }
+      pre {
+        overflow: auto;
+        max-height: 22rem;
+        margin: 0.5rem 0 0;
+        padding: 0.75rem;
+        border-radius: 0.4rem;
+        background: var(--soft);
+        font-size: 0.85rem;
+      }
+      ol#log {
+        max-height: 18rem;
+        overflow: auto;
+        margin: 0.5rem 0 0;
+        padding-left: 1.5rem;
+      }
+      ol#log li[data-level="error"] { color: #c0263a; }
+      ol#log li[data-level="ok"] { color: #0a7a3a; }
+      .hint { font-size: 0.875rem; opacity: 0.8; }
+      code { font-size: 0.9em; }
+      ul.caps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: 0.35rem 1rem;
+        margin: 0.5rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      ul.caps li { display: flex; justify-content: space-between; gap: 2rem; }
+      ul.caps li strong { white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p class="tag">Prototipo desechable · no forma parte de la app</p>
+      <h1>Carpeta local de Minimind</h1>
+      <p>
+        Valida la File System Access API con el flujo real del espejo: una
+        "BD" en IndexedDB, una carpeta elegida por el usuario, un manifiesto y
+        detección de cambios por hash. Solo escribe dentro de
+        <code>_minimind-spike/</code>.
+      </p>
+    </header>
+
+    <main>
+      <section aria-labelledby="caps-title">
+        <h2 id="caps-title">1. Capacidades del navegador</h2>
+        <ul class="caps" id="caps-list"></ul>
+        <p class="hint" id="ua"></p>
+      </section>
+
+      <section aria-labelledby="connection-title">
+        <h2 id="connection-title">2. Conectar la carpeta</h2>
+        <p class="hint">
+          Elige una carpeta vacía. El spike guarda el handle en IndexedDB y
+          escribe únicamente en <code>_minimind-spike/</code>. Recarga la
+          página para comprobar si el permiso sobrevive.
+        </p>
+        <div class="actions">
+          <button id="pick" class="primary" type="button">Elegir carpeta</button>
+          <button id="restore-permission" type="button" disabled>Recuperar permiso</button>
+          <button id="reload" type="button">Recargar página</button>
+          <button id="forget" type="button" disabled>Olvidar carpeta</button>
+        </div>
+        <dl id="connection-status"></dl>
+      </section>
+
+      <section aria-labelledby="write-title">
+        <h2 id="write-title">3. Escribir, leer y simular cambios</h2>
+        <p class="hint">
+          "Simular edición externa" cambia solo el archivo. "Simular cambio en
+          la BD" cambia solo IndexedDB. "Comprobar cambios" compara ambos
+          contra el manifiesto.
+        </p>
+        <div class="actions">
+          <button id="write-doc" class="primary" type="button" disabled>Escribir documento de prueba</button>
+          <button id="read-doc" type="button" disabled>Leer documento y hash</button>
+          <button id="external-edit" type="button" disabled>Simular edición externa</button>
+          <button id="db-edit" type="button" disabled>Simular cambio en la BD</button>
+          <button id="check" type="button" disabled>Comprobar cambios</button>
+        </div>
+        <pre id="io-output">Sin operaciones todavía.</pre>
+      </section>
+
+      <section aria-labelledby="conflict-title">
+        <h2 id="conflict-title">4. Resolver el resultado</h2>
+        <p class="hint">
+          Tres políticas para comparar: importar el archivo, exportar la BD o
+          conservar la versión externa como copia de conflicto.
+        </p>
+        <div class="actions">
+          <button id="resolve-import" type="button" disabled>Importar archivo a la BD</button>
+          <button id="resolve-export" type="button" disabled>Exportar BD al archivo</button>
+          <button id="conflict-copy" type="button" disabled>Crear copia de conflicto</button>
+        </div>
+        <pre id="conflict-output">Sin comprobaciones todavía.</pre>
+      </section>
+
+      <section aria-labelledby="layout-title">
+        <h2 id="layout-title">5. Renombrar, papelera y árbol</h2>
+        <div class="actions">
+          <button id="rename" type="button" disabled>Renombrar archivo</button>
+          <button id="trash" type="button" disabled>Mover a papelera</button>
+          <button id="tree" type="button" disabled>Listar árbol del sandbox</button>
+        </div>
+        <pre id="tree-output">Sin listado todavía.</pre>
+      </section>
+
+      <section aria-labelledby="perf-title">
+        <h2 id="perf-title">6. Rendimiento</h2>
+        <p class="hint">
+          Escribe y vuelve a leer (con hash) 50 documentos pequeños. Sirve para
+          saber si un espejo incremental es viable o si hay que agrupar.
+        </p>
+        <div class="actions">
+          <button id="perf" type="button" disabled>Escribir y leer 50 documentos</button>
+          <button id="observe" type="button" disabled>Observar cambios (experimental)</button>
+        </div>
+        <pre id="perf-output">Sin mediciones todavía.</pre>
+      </section>
+
+      <section aria-labelledby="report-title">
+        <h2 id="report-title">7. Informe</h2>
+        <p class="hint">
+          Copia el informe después de recargar y antes de recuperar el permiso:
+          ahí se ve si el navegador lo conserva.
+        </p>
+        <div class="actions">
+          <button id="copy-report" class="primary" type="button">Copiar informe</button>
+          <button id="download-report" type="button">Descargar informe.json</button>
+        </div>
+        <pre id="report-preview">Sin informe todavía.</pre>
+      </section>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Registro</h2>
+        <ol id="log"></ol>
+      </section>
+
+      <section aria-labelledby="cleanup-title">
+        <h2 id="cleanup-title">8. Limpieza</h2>
+        <p class="hint">
+          Borra <code>_minimind-spike/</code> de la carpeta elegida y el
+          documento simulado de IndexedDB. No toca nada más.
+        </p>
+        <div class="actions">
+          <button id="cleanup" type="button" disabled>Limpiar sandbox</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      const SPIKE_BUILD = '2026-12-09.1'
+      const SANDBOX = '_minimind-spike'
+      const DB_NAME = 'minimind-fsa-spike'
+      const HANDLE_STORE = 'handles'
+      const DOC_STORE = 'docs'
+      const HANDLE_KEY = 'vault'
+      const DOC_KEY = 'doc'
+
+      const $ = (selector) => document.querySelector(selector)
+
+      const state = {
+        handle: null,
+        permission: null,
+        manifest: null,
+        dbDoc: null,
+        lastCheck: null,
+        timings: {},
+        tree: null,
+        boot: null,
+        events: []
+      }
+
+      let observer = null
+
+      // ---------------------------------------------------------------------
+      // IndexedDB: handles + simulated database
+      // ---------------------------------------------------------------------
+
+      function openIdb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, 1)
+          request.onupgradeneeded = () => {
+            const database = request.result
+            if (!database.objectStoreNames.contains(HANDLE_STORE)) {
+              database.createObjectStore(HANDLE_STORE)
+            }
+            if (!database.objectStoreNames.contains(DOC_STORE)) {
+              database.createObjectStore(DOC_STORE)
+            }
+          }
+          request.onsuccess = () => resolve(request.result)
+          request.onerror = () => reject(request.error)
+        })
+      }
+
+      async function idbGet(store, key) {
+        const database = await openIdb()
+        return new Promise((resolve, reject) => {
+          const request = database
+            .transaction(store, 'readonly')
+            .objectStore(store)
+            .get(key)
+          request.onsuccess = () => resolve(request.result)
+          request.onerror = () => reject(request.error)
+        })
+      }
+
+      async function idbSet(store, key, value) {
+        const database = await openIdb()
+        return new Promise((resolve, reject) => {
+          const request = database
+            .transaction(store, 'readwrite')
+            .objectStore(store)
+            .put(value, key)
+          request.onsuccess = () => resolve()
+          request.onerror = () => reject(request.error)
+        })
+      }
+
+      async function idbDelete(store, key) {
+        const database = await openIdb()
+        return new Promise((resolve, reject) => {
+          const request = database
+            .transaction(store, 'readwrite')
+            .objectStore(store)
+            .delete(key)
+          request.onsuccess = () => resolve()
+          request.onerror = () => reject(request.error)
+        })
+      }
+
+      // ---------------------------------------------------------------------
+      // Small helpers
+      // ---------------------------------------------------------------------
+
+      function log(message, level = 'info') {
+        const item = document.createElement('li')
+        item.dataset.level = level
+        item.textContent = `${new Date().toLocaleTimeString()} · ${message}`
+        $('#log').append(item)
+        state.events.push({ at: new Date().toISOString(), level, message })
+        if (state.events.length > 300) state.events.shift()
+      }
+
+      async function hashBytes(buffer) {
+        const digest = await crypto.subtle.digest('SHA-256', buffer)
+        return [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, '0'))
+          .join('')
+      }
+
+      async function hashText(text) {
+        return hashBytes(new TextEncoder().encode(text))
+      }
+
+      async function queryPermission(handle) {
+        if (!handle || typeof handle.queryPermission !== 'function') {
+          return 'unsupported'
+        }
+        try {
+          return await handle.queryPermission({ mode: 'readwrite' })
+        } catch (error) {
+          return `error:${error.name}`
+        }
+      }
+
+      function mdContent(id) {
+        const now = new Date().toISOString()
+        return [
+          '---',
+          `id: ${id}`,
+          'status: todo',
+          `created: ${now}`,
+          `updated: ${now}`,
+          '---',
+          '',
+          '# Documento de prueba',
+          '',
+          'Este archivo lo escribe el spike de la carpeta local de Minimind.',
+          'La identidad va en el front-matter, no en el nombre del archivo.',
+          ''
+        ].join('\n')
+      }
+
+      function docPath(title) {
+        return `Personal/${title}.md`
+      }
+
+      function emptyManifest() {
+        return { version: 1, scope: 'local', syncedAt: null, files: {} }
+      }
+
+      // ---------------------------------------------------------------------
+      // Filesystem helpers
+      // ---------------------------------------------------------------------
+
+      async function sandboxDir(create = true) {
+        if (!state.handle) throw new Error('Elige una carpeta primero.')
+        return state.handle.getDirectoryHandle(SANDBOX, { create })
+      }
+
+      async function dirAt(root, parts, create = false) {
+        let directory = root
+        for (const part of parts) {
+          directory = await directory.getDirectoryHandle(part, { create })
+        }
+        return directory
+      }
+
+      async function writeText(root, path, content) {
+        const parts = path.split('/').filter(Boolean)
+        const name = parts.pop()
+        const directory = await dirAt(root, parts, true)
+        const fileHandle = await directory.getFileHandle(name, { create: true })
+        const writable = await fileHandle.createWritable()
+        await writable.write(content)
+        await writable.close()
+        return fileHandle
+      }
+
+      async function readText(root, path) {
+        const parts = path.split('/').filter(Boolean)
+        const name = parts.pop()
+        const directory = await dirAt(root, parts, false)
+        const fileHandle = await directory.getFileHandle(name)
+        const file = await fileHandle.getFile()
+        const buffer = await file.arrayBuffer()
+        return {
+          text: new TextDecoder().decode(buffer),
+          size: file.size,
+          lastModified: file.lastModified,
+          hash: await hashBytes(buffer)
+        }
+      }
+
+      async function removeEntryAt(root, path) {
+        const parts = path.split('/').filter(Boolean)
+        const name = parts.pop()
+        const directory = await dirAt(root, parts, false)
+        await directory.removeEntry(name, { recursive: true })
+      }
+
+      async function walk(directory, prefix = '') {
+        const rows = []
+        for await (const [name, entry] of directory.entries()) {
+          const path = prefix ? `${prefix}/${name}` : name
+          if (entry.kind === 'directory') {
+            rows.push({ path, kind: 'dir' })
+            rows.push(...(await walk(entry, path)))
+          } else {
+            const file = await entry.getFile()
+            rows.push({ path, kind: 'file', size: file.size })
+          }
+        }
+        return rows
+      }
+
+      // ---------------------------------------------------------------------
+      // Manifest
+      // ---------------------------------------------------------------------
+
+      async function loadManifest(root) {
+        try {
+          const { text } = await readText(root, '.minimind/manifest.json')
+          return JSON.parse(text)
+        } catch {
+          return null
+        }
+      }
+
+      async function ensureManifest(root) {
+        if (!state.manifest) {
+          state.manifest = (await loadManifest(root)) ?? emptyManifest()
+        }
+        return state.manifest
+      }
+
+      async function saveManifest(root, manifest) {
+        manifest.syncedAt = new Date().toISOString()
+        await writeText(
+          root,
+          '.minimind/manifest.json',
+          JSON.stringify(manifest, null, 2)
+        )
+        state.manifest = manifest
+      }
+
+      // ---------------------------------------------------------------------
+      // Simulated database
+      // ---------------------------------------------------------------------
+
+      async function ensureDbDoc() {
+        if (state.dbDoc) return state.dbDoc
+        const id = crypto.randomUUID()
+        const content = mdContent(id)
+        state.dbDoc = {
+          id,
+          title: 'Prueba de archivo',
+          content,
+          hash: await hashText(content),
+          updatedAt: new Date().toISOString()
+        }
+        await idbSet(DOC_STORE, DOC_KEY, state.dbDoc)
+        return state.dbDoc
+      }
+
+      async function saveDbDoc() {
+        await idbSet(DOC_STORE, DOC_KEY, state.dbDoc)
+      }
+
+      // ---------------------------------------------------------------------
+      // UI
+      // ---------------------------------------------------------------------
+
+      function renderCaps() {
+        const caps = [
+          ['Contexto seguro', window.isSecureContext],
+          ['showDirectoryPicker', typeof window.showDirectoryPicker === 'function'],
+          ['FileSystemObserver', 'FileSystemObserver' in window],
+          ['navigator.storage.persist', typeof navigator.storage?.persist === 'function']
+        ]
+        const list = $('#caps-list')
+        list.textContent = ''
+        for (const [label, ok] of caps) {
+          const item = document.createElement('li')
+          const name = document.createElement('span')
+          name.textContent = label
+          const value = document.createElement('strong')
+          value.textContent = ok ? 'sí' : 'no'
+          item.append(name, value)
+          list.append(item)
+        }
+      }
+
+      function renderConnection() {
+        const rows = [
+          ['Carpeta', state.handle?.name ?? '—'],
+          ['Permiso', state.permission ?? '—'],
+          ['Sandbox', `${SANDBOX}/`],
+          ['Handle guardado', state.handle ? 'sí (IndexedDB)' : 'no']
+        ]
+        const list = $('#connection-status')
+        list.textContent = ''
+        for (const [label, value] of rows) {
+          const dt = document.createElement('dt')
+          dt.textContent = label
+          const dd = document.createElement('dd')
+          dd.textContent = value
+          list.append(dt, dd)
+        }
+      }
+
+      function updateControls() {
+        const ready = Boolean(state.handle) && state.permission === 'granted'
+        const ids = [
+          'write-doc',
+          'read-doc',
+          'external-edit',
+          'db-edit',
+          'check',
+          'resolve-import',
+          'resolve-export',
+          'conflict-copy',
+          'rename',
+          'trash',
+          'tree',
+          'perf',
+          'observe',
+          'cleanup'
+        ]
+        for (const id of ids) {
+          $(`#${id}`).disabled = !ready
+        }
+        $('#restore-permission').disabled =
+          !state.handle || state.permission !== 'prompt'
+        $('#forget').disabled = !state.handle
+        $('#observe').textContent = observer
+          ? 'Detener observador'
+          : 'Observar cambios (experimental)'
+      }
+
+      function render() {
+        renderConnection()
+        updateControls()
+      }
+
+      function buildReport() {
+        return {
+          build: SPIKE_BUILD,
+          generatedAt: new Date().toISOString(),
+          url: location.href,
+          userAgent: navigator.userAgent,
+          language: navigator.language,
+          secureContext: window.isSecureContext,
+          handle: state.handle?.name ?? null,
+          permission: state.permission,
+          boot: state.boot,
+          sandbox: SANDBOX,
+          timings: state.timings,
+          lastCheck: state.lastCheck,
+          manifest: state.manifest,
+          dbDoc: state.dbDoc
+            ? {
+                id: state.dbDoc.id,
+                title: state.dbDoc.title,
+                hash: state.dbDoc.hash,
+                updatedAt: state.dbDoc.updatedAt,
+                bytes: state.dbDoc.content.length
+              }
+            : null,
+          tree: state.tree,
+          events: state.events
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // Actions
+      // ---------------------------------------------------------------------
+
+      async function pickDirectory() {
+        if (typeof window.showDirectoryPicker !== 'function') {
+          log('showDirectoryPicker no está disponible en este navegador.', 'error')
+          return
+        }
+        try {
+          const handle = await window.showDirectoryPicker({
+            id: 'minimind-vault',
+            mode: 'readwrite',
+            startIn: 'documents'
+          })
+          state.handle = handle
+          if (state.boot) state.boot.pickedInThisSession = true
+          await idbSet(HANDLE_STORE, HANDLE_KEY, handle)
+          state.permission = await queryPermission(handle)
+          log(`Carpeta elegida: "${handle.name}". Permiso: ${state.permission}.`, 'ok')
+          render()
+        } catch (error) {
+          if (error.name === 'AbortError') {
+            log('Selección de carpeta cancelada.')
+            return
+          }
+          log(`No se pudo elegir la carpeta: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function restorePermission() {
+        if (!state.handle) return
+        try {
+          const permission = await state.handle.requestPermission({
+            mode: 'readwrite'
+          })
+          state.permission = permission
+          log(`Permiso solicitado sobre el handle guardado: ${permission}.`, permission === 'granted' ? 'ok' : 'error')
+          render()
+        } catch (error) {
+          log(`requestPermission falló: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function writeDocument() {
+        try {
+          const root = await sandboxDir(true)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const path = docPath(dbDoc.title)
+          await writeText(root, path, dbDoc.content)
+          const info = await readText(root, path)
+          manifest.files[dbDoc.id] = {
+            path,
+            fileHash: info.hash,
+            dbHash: dbDoc.hash,
+            mtime: info.lastModified,
+            syncedAt: new Date().toISOString()
+          }
+          await saveManifest(root, manifest)
+          $('#io-output').textContent =
+            `Escrito: ${SANDBOX}/${path}\n` +
+            `id: ${dbDoc.id}\n` +
+            `hash archivo: ${info.hash}\n` +
+            `hash BD:      ${dbDoc.hash}\n` +
+            `bytes: ${info.size}\n` +
+            `lastModified: ${new Date(info.lastModified).toISOString()}`
+          log(`Documento escrito en ${SANDBOX}/${path}.`, 'ok')
+          render()
+        } catch (error) {
+          log(`Error al escribir: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function readDocument() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto; escribe el documento primero.')
+          const info = await readText(root, entry.path)
+          $('#io-output').textContent =
+            `Ruta: ${SANDBOX}/${entry.path}\n` +
+            `hash actual: ${info.hash}\n` +
+            `hash manifiesto: ${entry.fileHash}\n` +
+            `bytes: ${info.size}\n` +
+            `lastModified: ${new Date(info.lastModified).toISOString()}\n\n` +
+            info.text
+          log('Documento leído y hasheado.', 'ok')
+        } catch (error) {
+          log(`Error al leer: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function simulateExternalEdit() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('Escribe el documento primero.')
+          const info = await readText(root, entry.path)
+          const stamp = new Date().toISOString()
+          await writeText(
+            root,
+            entry.path,
+            `${info.text}\n> Edición hecha fuera de Minimind el ${stamp}\n`
+          )
+          log('Archivo modificado por fuera; la BD no se ha tocado.')
+          render()
+        } catch (error) {
+          log(`Error al simular la edición externa: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function simulateDbEdit() {
+        try {
+          const dbDoc = await ensureDbDoc()
+          const stamp = new Date().toISOString()
+          dbDoc.content = `${dbDoc.content.replace(/^updated: .*$/m, `updated: ${stamp}`)}\nCambio hecho en la BD el ${stamp}\n`
+          dbDoc.hash = await hashText(dbDoc.content)
+          dbDoc.updatedAt = stamp
+          await saveDbDoc()
+          log('Documento modificado en IndexedDB; el archivo no se ha tocado.')
+          render()
+        } catch (error) {
+          log(`Error al simular el cambio de BD: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function checkChanges() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto; escribe el documento primero.')
+
+          const info = await readText(root, entry.path)
+          const fileDirty = info.hash !== entry.fileHash
+          const dbDirty = dbDoc.hash !== entry.dbHash
+          let verdict
+          if (!fileDirty && !dbDirty) verdict = 'sincronizado'
+          else if (fileDirty && !dbDirty) verdict = 'importar archivo'
+          else if (!fileDirty && dbDirty) verdict = 'exportar BD'
+          else if (info.hash === dbDoc.hash) verdict = 'ambos iguales (sin conflicto)'
+          else verdict = 'conflicto'
+
+          state.lastCheck = {
+            at: new Date().toISOString(),
+            path: entry.path,
+            verdict,
+            fileDirty,
+            dbDirty,
+            fileHash: info.hash,
+            dbHash: dbDoc.hash,
+            baselineFileHash: entry.fileHash,
+            baselineDbHash: entry.dbHash
+          }
+          $('#conflict-output').textContent = JSON.stringify(state.lastCheck, null, 2)
+          const level = verdict === 'sincronizado' ? 'ok' : verdict === 'conflicto' ? 'error' : 'info'
+          log(`Comprobación: ${verdict}.`, level)
+        } catch (error) {
+          log(`Error al comprobar cambios: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function resolveImport() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto.')
+          const info = await readText(root, entry.path)
+
+          dbDoc.content = info.text
+          dbDoc.hash = info.hash
+          dbDoc.updatedAt = new Date().toISOString()
+          await saveDbDoc()
+
+          entry.fileHash = info.hash
+          entry.dbHash = info.hash
+          entry.mtime = info.lastModified
+          entry.syncedAt = new Date().toISOString()
+          await saveManifest(root, manifest)
+          log('Archivo importado a la BD; manifiesto actualizado.', 'ok')
+          render()
+        } catch (error) {
+          log(`Error al importar: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function resolveExport() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto.')
+
+          await writeText(root, entry.path, dbDoc.content)
+          const info = await readText(root, entry.path)
+          entry.fileHash = info.hash
+          entry.dbHash = dbDoc.hash
+          entry.mtime = info.lastModified
+          entry.syncedAt = new Date().toISOString()
+          await saveManifest(root, manifest)
+          log('BD exportada al archivo; manifiesto actualizado.', 'ok')
+          render()
+        } catch (error) {
+          log(`Error al exportar: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function conflictCopy() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto.')
+
+          const info = await readText(root, entry.path)
+          const stamp = new Date().toISOString().slice(0, 10)
+          const copyPath = `Personal/${dbDoc.title} (conflicto ${stamp}).md`
+          await writeText(root, copyPath, info.text)
+
+          await writeText(root, entry.path, dbDoc.content)
+          const written = await readText(root, entry.path)
+          entry.fileHash = written.hash
+          entry.dbHash = dbDoc.hash
+          entry.mtime = written.lastModified
+          entry.syncedAt = new Date().toISOString()
+          await saveManifest(root, manifest)
+          log(`Copia externa guardada en ${SANDBOX}/${copyPath}; el original quedó con la versión de la BD.`, 'ok')
+          render()
+        } catch (error) {
+          log(`Error al crear la copia de conflicto: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function renameDocument() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto.')
+
+          const from = entry.path
+          const to = docPath('Prueba renombrada')
+          const info = await readText(root, from)
+          await writeText(root, to, info.text)
+          if (to !== from) await removeEntryAt(root, from)
+          entry.path = to
+          await saveManifest(root, manifest)
+          log(`Archivo movido de ${from} a ${to} usando el manifiesto.`, 'ok')
+          render()
+        } catch (error) {
+          log(`Error al renombrar: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function trashDocument() {
+        try {
+          const root = await sandboxDir(false)
+          const dbDoc = await ensureDbDoc()
+          const manifest = await ensureManifest(root)
+          const entry = manifest.files[dbDoc.id]
+          if (!entry) throw new Error('No hay entrada en el manifiesto.')
+
+          const info = await readText(root, entry.path)
+          const name = entry.path.split('/').pop()
+          const trashPath = `.minimind/trash/${dbDoc.id}-${Date.now()}-${name}`
+          await writeText(root, trashPath, info.text)
+          await removeEntryAt(root, entry.path)
+          entry.trashedAt = new Date().toISOString()
+          entry.trashPath = trashPath
+          await saveManifest(root, manifest)
+          log(`Documento movido a ${SANDBOX}/${trashPath}.`, 'ok')
+          render()
+        } catch (error) {
+          log(`Error al mover a papelera: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function listTree() {
+        try {
+          const root = await sandboxDir(false)
+          const rows = await walk(root)
+          state.tree = rows
+          $('#tree-output').textContent = rows
+            .map((row) =>
+              row.kind === 'dir'
+                ? `[dir]  ${row.path}`
+                : `[file] ${row.path} (${row.size} B)`
+            )
+            .join('\n')
+          log(`Árbol listado: ${rows.length} entradas.`, 'ok')
+        } catch (error) {
+          log(`Error al listar: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function runPerf() {
+        try {
+          const root = await sandboxDir(true)
+          const count = 50
+          const startedWrite = performance.now()
+          for (let index = 1; index <= count; index++) {
+            const id = crypto.randomUUID()
+            const body = [
+              '---',
+              `id: ${id}`,
+              '---',
+              '',
+              `# Documento ${index}`,
+              '',
+              'lorem ipsum '.repeat(20)
+            ].join('\n')
+            await writeText(root, `Personal/Perf/doc-${String(index).padStart(2, '0')}.md`, body)
+          }
+          const startedRead = performance.now()
+          let bytes = 0
+          for (let index = 1; index <= count; index++) {
+            const info = await readText(
+              root,
+              `Personal/Perf/doc-${String(index).padStart(2, '0')}.md`
+            )
+            bytes += info.size
+          }
+          const finished = performance.now()
+          state.timings.perf50 = {
+            count,
+            writeMs: Math.round(startedRead - startedWrite),
+            readAndHashMs: Math.round(finished - startedRead),
+            totalBytes: bytes
+          }
+          $('#perf-output').textContent = JSON.stringify(state.timings.perf50, null, 2)
+          log(`50 documentos: escritura ${state.timings.perf50.writeMs} ms, lectura+hash ${state.timings.perf50.readAndHashMs} ms.`, 'ok')
+        } catch (error) {
+          log(`Error en la prueba de rendimiento: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function toggleObserver() {
+        if (observer) {
+          observer.disconnect()
+          observer = null
+          log('Observador detenido.')
+          updateControls()
+          return
+        }
+        if (typeof FileSystemObserver !== 'function') {
+          log('FileSystemObserver no está disponible; usa sondeo al recuperar el foco.', 'error')
+          return
+        }
+        try {
+          const root = await sandboxDir(false)
+          observer = new FileSystemObserver((records) => {
+            for (const record of records) {
+              const path = (record.relativePathComponents ?? []).join('/')
+              log(`Observer: ${record.type} ${path}`)
+            }
+          })
+          await observer.observe(root, { recursive: true })
+          log('Observando cambios en el sandbox durante esta sesión.')
+          updateControls()
+        } catch (error) {
+          observer = null
+          log(`No se pudo observar: ${error.name}: ${error.message}`, 'error')
+          updateControls()
+        }
+      }
+
+      async function cleanup() {
+        if (!state.handle) return
+        const confirmed = confirm(
+          `¿Borrar ${SANDBOX}/ de "${state.handle.name}" y el documento simulado? Solo se toca esa subcarpeta.`
+        )
+        if (!confirmed) return
+        try {
+          try {
+            await state.handle.removeEntry(SANDBOX, { recursive: true })
+          } catch (error) {
+            if (error.name !== 'NotFoundError') throw error
+          }
+          if (observer) {
+            observer.disconnect()
+            observer = null
+          }
+          await idbDelete(DOC_STORE, DOC_KEY)
+          state.dbDoc = null
+          state.manifest = null
+          state.lastCheck = null
+          state.timings = {}
+          state.tree = null
+          $('#io-output').textContent = 'Sandbox limpio.'
+          $('#conflict-output').textContent = 'Sandbox limpio.'
+          $('#tree-output').textContent = 'Sandbox limpio.'
+          $('#perf-output').textContent = 'Sandbox limpio.'
+          log('Sandbox eliminado y documento simulado borrado.', 'ok')
+          render()
+        } catch (error) {
+          log(`Error al limpiar: ${error.name}: ${error.message}`, 'error')
+        }
+      }
+
+      async function copyReport() {
+        const text = JSON.stringify(buildReport(), null, 2)
+        $('#report-preview').textContent = text
+        try {
+          await navigator.clipboard.writeText(text)
+          log('Informe copiado al portapapeles.', 'ok')
+        } catch {
+          log('No se pudo copiar; usa "Descargar informe.json".', 'error')
+        }
+      }
+
+      function downloadReport() {
+        const text = JSON.stringify(buildReport(), null, 2)
+        const blob = new Blob([text], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = 'minimind-fsa-spike-report.json'
+        anchor.click()
+        URL.revokeObjectURL(url)
+        log('Informe descargado.', 'ok')
+      }
+
+      async function forgetHandle() {
+        await idbDelete(HANDLE_STORE, HANDLE_KEY)
+        state.handle = null
+        state.permission = null
+        log('Handle olvidado; la carpeta no se ha tocado.')
+        render()
+      }
+
+      // ---------------------------------------------------------------------
+      // Boot
+      // ---------------------------------------------------------------------
+
+      async function boot() {
+        renderCaps()
+        $('#ua').textContent = `Build ${SPIKE_BUILD} · Navegador: ${navigator.userAgent}`
+
+        const useOpfs =
+          new URLSearchParams(location.search).get('opfs') === '1'
+
+        try {
+          const [handle, dbDoc] = await Promise.all([
+            idbGet(HANDLE_STORE, HANDLE_KEY),
+            idbGet(DOC_STORE, DOC_KEY)
+          ])
+          if (dbDoc) state.dbDoc = dbDoc
+          state.boot = {
+            at: new Date().toISOString(),
+            opfs: useOpfs,
+            hadStoredHandle: Boolean(handle),
+            restored: false,
+            pickedInThisSession: false
+          }
+          if (useOpfs) {
+            state.handle = await navigator.storage.getDirectory()
+            state.permission = 'granted'
+            log('Modo OPFS activado para automatización: no se usa una carpeta del usuario.')
+          } else if (handle) {
+            state.handle = handle
+            state.boot.restored = true
+            state.permission = await queryPermission(handle)
+            log(
+              `Handle restaurado: "${handle.name}". Permiso tras cargar: ${state.permission}.`
+            )
+            if (state.permission === 'prompt') {
+              log('El navegador pide confirmación; pulsa "Recuperar permiso" para probarla.', 'info')
+            }
+            if (state.permission === 'granted') {
+              log('El permiso sigue concedido tras recargar la página.', 'ok')
+            }
+          } else {
+            log('No hay carpeta guardada; elige una para empezar.')
+          }
+        } catch (error) {
+          log(`No se pudo restaurar el estado: ${error.name}: ${error.message}`, 'error')
+        }
+
+        render()
+      }
+
+      $('#pick').addEventListener('click', pickDirectory)
+      $('#restore-permission').addEventListener('click', restorePermission)
+      $('#reload').addEventListener('click', () => location.reload())
+      $('#forget').addEventListener('click', forgetHandle)
+      $('#write-doc').addEventListener('click', writeDocument)
+      $('#read-doc').addEventListener('click', readDocument)
+      $('#external-edit').addEventListener('click', simulateExternalEdit)
+      $('#db-edit').addEventListener('click', simulateDbEdit)
+      $('#check').addEventListener('click', checkChanges)
+      $('#resolve-import').addEventListener('click', resolveImport)
+      $('#resolve-export').addEventListener('click', resolveExport)
+      $('#conflict-copy').addEventListener('click', conflictCopy)
+      $('#rename').addEventListener('click', renameDocument)
+      $('#trash').addEventListener('click', trashDocument)
+      $('#tree').addEventListener('click', listTree)
+      $('#perf').addEventListener('click', runPerf)
+      $('#observe').addEventListener('click', toggleObserver)
+      $('#cleanup').addEventListener('click', cleanup)
+      $('#copy-report').addEventListener('click', copyReport)
+      $('#download-report').addEventListener('click', downloadReport)
+
+      boot()
+    </script>
+  </body>
+</html>

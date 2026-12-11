@@ -94,13 +94,13 @@ export default defineAppConfig({
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-xl shadow-lg p-2 bg-elevated/60 backdrop-blur-xl ring'
+        content: 'rounded-xl shadow-lg p-2 bg-elevated/80 backdrop-blur-xl ring'
       }
     },
     slideover: {
       slots: {
         overlay: 'bg-default/40',
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
       },
       variants: {
         side: {
@@ -127,7 +127,7 @@ export default defineAppConfig({
     drawer: {
       slots: {
         overlay: 'bg-default/40',
-        content: 'bg-elevated/60 backdrop-blur-xl ring-0 shadow-lg',
+        content: 'bg-elevated/80 backdrop-blur-xl ring-0 shadow-lg',
         container: 'rounded-xl shadow-lg'
       },
       variants: {
@@ -147,7 +147,7 @@ export default defineAppConfig({
     },
     contextMenu: {
       slots: {
-        content: 'rounded-xl shadow-lg bg-elevated/60 backdrop-blur-xl p-2 ring'
+        content: 'rounded-xl shadow-lg bg-elevated/80 backdrop-blur-xl p-2 ring'
       }
     },
     input: {
@@ -191,7 +191,7 @@ export default defineAppConfig({
         overlay: 'bg-default-200/60 dark:bg-neutral-900/60',
         header: 'text-2xl py-6 sm:px-6',
         close: 'absolute top-6 end-4',
-        content: 'bg-elevated/60 backdrop-blur-xl divide-y-0',
+        content: 'bg-elevated/80 backdrop-blur-xl divide-y-0',
         body: 'p-4 sm:p-4'
       },
       variants: {
@@ -229,12 +229,12 @@ export default defineAppConfig({
     },
     popover: {
       slots: {
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring'
       }
     },
     tooltip: {
       slots: {
-        content: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring'
+        content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring'
       }
     },
     separator: {
@@ -248,7 +248,7 @@ export default defineAppConfig({
     },
     toast: {
       slots: {
-        root: 'rounded-xl shadow-lg p-4 bg-elevated/60 backdrop-blur-xl ring-0'
+        root: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'
       }
     }
   }

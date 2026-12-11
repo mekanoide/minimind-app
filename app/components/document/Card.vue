@@ -98,22 +98,11 @@ function open(): void {
       @click="open"
     >
       <h3 v-if="title" class="font-bold text-xl">
-        <button type="button" class="text-start font-bold" @click="open">
-          {{ title }}
-        </button>
+        {{ title }}
       </h3>
-      <!-- A card without a title still needs a focusable way in. -->
-      <button v-else type="button" class="sr-only" @click="open">
-        {{ label }}
-      </button>
       <!-- Links inside the preview keep working: the card must not swallow
            their navigation. -->
-      <div
-        v-if="preview"
-        class="text-toned markdown-preview line-clamp-4"
-        @click.stop
-        v-html="preview"
-      />
+      <div v-if="preview" class="text-toned markdown-preview line-clamp-4" v-html="preview" />
       <LabelChips v-if="document.labels.length > 0" :labels="document.labels" />
       <footer class="flex items-center gap-2 text-sm text-dimmed">
         <NuxtTime
@@ -125,9 +114,7 @@ function open(): void {
         <UButton
           class="ms-auto"
           :icon="document.favourite ? 'i-tabler-star-filled' : 'i-tabler-star'"
-          :aria-label="
-            document.favourite ? t('remove_from_favourites') : t('add_to_favourites')
-          "
+          :aria-label="document.favourite ? t('remove_from_favourites') : t('add_to_favourites')"
           :aria-pressed="document.favourite"
           :color="document.favourite ? 'primary' : 'neutral'"
           variant="ghost"

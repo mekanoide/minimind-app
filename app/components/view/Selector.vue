@@ -14,21 +14,26 @@ const route = useRoute()
 const { t } = useI18n()
 
 const activeId = computed(() => viewForPath(route.path)?.id)
+const isHome = computed(() => {
+  const normalized = route.path.replace(/\/+$/, '') || '/'
+  return normalized === '/'
+})
 
 function isActive(view: ViewDefinition): boolean {
   return view.id === activeId.value
 }
 
-function linkClass(view: ViewDefinition): string {
+function linkClass(active: boolean): string {
   if (props.variant === 'bar') {
     return [
       'flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs font-bold transition-colors',
-      isActive(view) ? 'text-primary' : 'text-dimmed hover:text-default'
+      active ? 'text-primary' : 'text-dimmed hover:text-default'
     ].join(' ')
   }
+
   return [
     'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors',
-    isActive(view) ? 'bg-primary text-inverted' : 'text-dimmed hover:bg-elevated hover:text-default'
+    active ? 'bg-primary text-inverted' : 'text-dimmed hover:bg-elevated hover:text-default'
   ].join(' ')
 }
 
@@ -40,21 +45,26 @@ const navClass = computed(() =>
 </script>
 
 <template>
-  <nav :aria-label="t('views.navigation')" class="flex">
+  <nav :aria-label="t('views.navigation')" :class="navClass">
+    <NuxtLink
+      to="/"
+      :class="linkClass(isHome)"
+      :aria-label="t('home')"
+      :aria-current="isHome ? 'page' : undefined"
+    >
+      <UIcon name="i-tabler-home" :size="24" />
+      <span>{{ t('home') }}</span>
+    </NuxtLink>
     <NuxtLink
       v-for="view in VIEWS"
       :key="view.id"
       :to="view.to"
-      size="xl"
-      class="flex gap-2 items-center px-6 py-2 border-y first:rounded-l-xl last:rounded-r-xl last:border-r border-l border-default"
+      :class="linkClass(isActive(view))"
       :aria-label="t(view.labelKey)"
       :aria-current="isActive(view) ? 'page' : undefined"
-      exact-active-class="bg-primary text-inverted border-primary"
     >
-      <UIcon :name="view.icon" size="24" />
-      <span :class="variant === 'header' ? 'hidden md:inline' : undefined">
-        {{ t(view.labelKey) }}
-      </span>
+      <UIcon :name="view.icon" :size="24" />
+      <span>{{ t(view.labelKey) }}</span>
     </NuxtLink>
   </nav>
 </template>

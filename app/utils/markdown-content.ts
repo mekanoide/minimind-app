@@ -96,7 +96,7 @@ function createMarked({
     ]
   })
   if (escapeRawHtml) {
-    // Cards render one string per note into `v-html`; raw HTML in the source
+    // Documents render one string per note into `v-html`; raw HTML in the source
     // stays text there instead of becoming markup.
     instance.use({
       renderer: {
@@ -128,7 +128,7 @@ export function renderMarkdownToHtml(
 }
 
 /**
- * Preview cards: every formula inline, fences left as code.
+ * Preview documents: every formula inline, fences left as code.
  *
  * Cached because a note list re-renders many cards at once and KaTeX is the
  * expensive part of the three lines each card shows.

@@ -1,5 +1,5 @@
 <template>
-  <main class="pt-1 md:ml-1">
+  <main class="border-l-4 border-primary">
     <slot />
   </main>
 </template>

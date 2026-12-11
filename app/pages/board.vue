@@ -10,21 +10,11 @@ definePageMeta({
 
 const spacesStore = useSpacesStore()
 const documentsStore = useDocumentsStore()
-const searchStore = useSearchStore()
 const { documents } = storeToRefs(documentsStore)
 const { t } = useI18n()
 
 /** A polite announcement: one move, one message, not one per rendered card. */
 const statusMessage = ref('')
-
-const composer = useTemplateRef<{ focus: () => void }>('composer')
-useCaptureShortcut(composer)
-
-const {
-  handleSave: handleComposerSave,
-  handleClose: handleComposerClose,
-  handleExpand: handleExpandNote
-} = useDocumentDraftComposer()
 
 const isReadOnly = computed(() => spacesStore.isCurrentSpaceReadOnly)
 
@@ -40,10 +30,7 @@ function openDetails(document: DocumentSummary): void {
   isDetailsOpen.value = true
 }
 
-async function setStatus(
-  document: DocumentSummary,
-  status: BoardStatus
-): Promise<void> {
+async function setStatus(document: DocumentSummary, status: BoardStatus): Promise<void> {
   if (isReadOnly.value) return
   await documentsStore.updateDocument(document.id, { status })
 
@@ -59,9 +46,7 @@ async function setStatus(
  * A drag announces itself once, no matter how many rows the order rewrote: the
  * screen reader hears the move, not the bookkeeping.
  */
-function movedDocument(
-  orders: BoardOrder[]
-): { title: string; status: BoardStatus } | null {
+function movedDocument(orders: BoardOrder[]): { title: string; status: BoardStatus } | null {
   for (const order of orders) {
     for (const id of order.ids) {
       const document = documents.value.find((row) => row.id === id)
@@ -87,10 +72,7 @@ async function applyReorder(orders: BoardOrder[]): Promise<void> {
   })
 }
 
-async function saveDetails(payload: {
-  due: number | null
-  priority: Priority
-}): Promise<void> {
+async function saveDetails(payload: { due: number | null; priority: Priority }): Promise<void> {
   if (!selectedDocument.value || isReadOnly.value) return
   await documentsStore.updateDocument(selectedDocument.value.id, payload)
 }
@@ -100,18 +82,7 @@ async function saveDetails(payload: {
   <NuxtLayout name="default">
     <template #subheader>
       <ViewHeader>
-        <DocumentComposer
-          ref="composer"
-          v-show="!searchStore.isOpen"
-          class="mb-2"
-          :content-placeholder="$t('dashboard.add_placeholder')"
-          :title-placeholder="$t('title_placeholder')"
-          draft-key="board"
-          :disabled="isReadOnly"
-          @save="handleComposerSave"
-          @close="handleComposerClose"
-          @expand="handleExpandNote"
-        />
+        <ViewCaptureBar draft-key="board" class="mb-2" />
       </ViewHeader>
     </template>
 

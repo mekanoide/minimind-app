@@ -1,0 +1,57 @@
+import { computed, toValue } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
+import { useSpaceSyncStatusStore } from '../stores/spaceSyncStatus'
+
+export type SpaceSyncView = {
+  icon: string
+  class?: string
+  label: string
+}
+
+/**
+ * What the global sync control should show for one Space, or null while the
+ * last pass has nothing to report. The mapping lives here so every sync
+ * surface reads the same icons and wording.
+ */
+export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undefined>) {
+  const { t } = useI18n()
+  const statusStore = useSpaceSyncStatusStore()
+
+  return computed<SpaceSyncView | null>(() => {
+    const id = toValue(spaceId)
+    if (!id) return null
+
+    const current = statusStore.statusFor(id)
+    switch (current.phase) {
+      case 'syncing':
+        return {
+          icon: 'i-tabler-loader',
+          class: 'animate-spin opacity-70',
+          label: t('spaces.sync.syncing')
+        }
+      case 'offline':
+        return {
+          icon: 'i-tabler-devices',
+          class: 'opacity-70',
+          label: t('spaces.sync.offline')
+        }
+      case 'error':
+        return {
+          icon: 'i-tabler-alert-triangle',
+          class: 'text-error',
+          label: t('spaces.sync.error')
+        }
+      case 'unreadable':
+        return {
+          icon: 'i-tabler-lock',
+          class: 'text-warning',
+          label:
+            current.unreadable > 0
+              ? t('spaces.sync.unreadable', { count: current.unreadable })
+              : t('spaces.sync.key_missing')
+        }
+      default:
+        return null
+    }
+  })
+}

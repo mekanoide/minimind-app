@@ -58,7 +58,7 @@ async function handleDeleteAccount() {
 </script>
 
 <template>
-  <div class="space-y-12 max-w-4xl">
+  <div class="space-y-12 max-w-4xl mx-auto">
     <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.legal') }}</h2>

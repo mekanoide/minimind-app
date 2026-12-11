@@ -26,7 +26,7 @@ async function handleFinishOnboarding() {
 </script>
 
 <template>
-  <section class="fixed z-50 inset-0 bg-default/60 p-4 backdrop-blur-xl overflow-y-auto">
+  <section class="fixed z-50 inset-0 bg-default/80 p-4 backdrop-blur-xl overflow-y-auto">
     <div class="mx-auto max-w-2xl">
       <LogoIcon class="h-12 my-8 text-primary dark:text-primary mx-auto" />
       <h1 class="text-4xl font-bold mb-2">

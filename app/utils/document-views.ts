@@ -1,7 +1,7 @@
 import type { DocumentSummary } from '../../types/v6'
 import type { DocumentSort } from '../../types/views'
 
-/** Cards opens on the same order the store subscribes to: newest first. */
+/** Documents opens on the same order the store subscribes to: newest first. */
 export const DEFAULT_DOCUMENT_SORT: DocumentSort = {
   by: 'creation',
   order: 'desc'
@@ -12,7 +12,7 @@ function compareText(a: string, b: string): number {
 }
 
 /**
- * Orders two Documents for the Cards View. Ties fall back to the newest
+ * Orders two Documents for the Documents View. Ties fall back to the newest
  * Document and then to the id, so the grid never reshuffles between renders.
  */
 export function compareDocuments(

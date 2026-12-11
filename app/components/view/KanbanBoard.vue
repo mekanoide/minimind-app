@@ -22,9 +22,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 function documentsFor(status: BoardStatus): DocumentSummary[] {
-  return sortBoardColumn(
-    props.documents.filter((document) => document.status === status)
-  )
+  return sortBoardColumn(props.documents.filter((document) => document.status === status))
 }
 
 /**
@@ -54,9 +52,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 <template>
   <!-- Mobile keeps the four columns side by side and scrolls; desktop shows
        them together, so the board reads as one picture. -->
-  <div
-    class="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2 md:auto-cols-auto md:grid-flow-row md:grid-cols-4 md:overflow-visible"
-  >
+  <div class="grid grid-cols-4 gap-8 overflow-x-auto">
     <ViewKanbanColumn
       v-for="column in BOARD_COLUMNS"
       :key="String(column.status)"

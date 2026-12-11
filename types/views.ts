@@ -1,9 +1,9 @@
 import type { SortOrder } from './sorting'
 
-/** Presentation of the Cards View. Flow and Board have a single layout. */
+/** Presentation of the Documents View. Feed and Board have a single layout. */
 export type DocumentLayout = 'grid' | 'list'
 
-/** Fields the Cards View can sort by. */
+/** Fields the Documents View can sort by. */
 export type DocumentSortField = 'creation' | 'title' | 'updated'
 
 export type DocumentSort = {

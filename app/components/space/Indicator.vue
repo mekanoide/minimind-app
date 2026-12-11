@@ -3,8 +3,11 @@ import type { DropdownMenuItem } from '#ui/types'
 import { useSpaceSharing } from '../../composables/useSpaceSharing'
 
 const { variant } = defineProps<{
-  variant?: 'mobile' | null
+  /** `mobile` inverts the colours for the primary top bar; `icon` hides the
+      Space name for the shell rail. */
+  variant?: 'mobile' | 'icon' | null
 }>()
+const isIcon = computed(() => variant === 'icon')
 const spacesStore = useSpacesStore()
 const { t } = useI18n()
 const toast = useToast()
@@ -150,27 +153,23 @@ async function handleDeleteConfirmed() {
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-1">
-    <UiPopover v-model="isSelectorOpen" class="min-w-0 flex-1">
-      <UButton
-        variant="ghost"
-        color="neutral"
-        size="lg"
-        class="flex justify-center gap-2"
-        :class="variant === 'mobile' ? 'text-inverted' : 'text-default'"
-        :aria-label="$t('contexts.selector_title')"
-        :title="$t('contexts.selector_title')"
+  <div
+    class="flex min-w-0 items-center gap-1"
+    :class="isIcon ? 'flex-col items-stretch' : undefined"
+  >
+    <UiPopover v-model="isSelectorOpen" :class="isIcon ? 'w-full' : 'min-w-0 flex-1'">
+      <button
+        type="button"
+        class="flex justify-center gap-2 p-2 hover:bg-inverted/10 transition-color duration-200 rounded-xl"
+        :class="
+          isIcon ? 'w-full text-inverted' : variant === 'mobile' ? 'text-inverted' : 'text-default'
+        "
+        :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
+        :title="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
       >
-        <UIcon
-          name="i-tabler-layout-grid"
-          size="24"
-          class="shrink-0"
-          :class="variant === 'mobile' ? 'text-inverted' : 'text-primary'"
-        />
-        <span class="flex-1 text-left truncate">
+        <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
           {{ currentSpace?.name }}
         </span>
-        <SpaceSyncBadge v-if="currentSpace" :space-id="currentSpace.id" />
         <span
           v-if="pendingRequests > 0"
           class="rounded-full bg-primary text-inverted text-xs px-2 py-0.5 shrink-0"
@@ -178,13 +177,13 @@ async function handleDeleteConfirmed() {
         >
           {{ pendingRequests }}
         </span>
-      </UButton>
+      </button>
       <template #content>
         <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
       </template>
     </UiPopover>
 
-    <UiMenu v-if="currentSpace" :items="menuItems" class="shrink-0">
+    <UiMenu v-if="currentSpace" :items="menuItems" :class="isIcon ? 'w-full' : 'shrink-0'">
       <UButton
         variant="ghost"
         color="neutral"
@@ -192,7 +191,7 @@ async function handleDeleteConfirmed() {
         icon="i-tabler-dots-vertical"
         :aria-label="$t('spaces.more_actions')"
         :title="$t('spaces.more_actions')"
-        :class="variant === 'mobile' ? 'text-inverted' : 'text-default'"
+        :class="isIcon || variant === 'mobile' ? 'text-inverted' : 'text-default'"
       />
     </UiMenu>
 

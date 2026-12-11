@@ -201,8 +201,8 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
  * already at v12.
  */
 /**
- * v14: the stored excerpt grew from 280 to about 1200 characters so Cards and
- * Flow can share it. Rows written before the change still hold the short
+ * v14: the stored excerpt grew from 280 to about 1200 characters so Documents and
+ * Feed can share it. Rows written before the change still hold the short
  * fragment; rebuild them from the body table so both Views show the same text.
  */
 export async function refreshDocumentExcerpts(tx: Transaction): Promise<void> {

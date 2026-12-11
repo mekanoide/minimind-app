@@ -2,7 +2,6 @@
 const { isDesktop } = useDeviceType()
 const user = useSupabaseUser()
 const { maybeRedirect } = useSeedMigration()
-const spacesStore = useSpacesStore()
 
 onMounted(() => {
   maybeRedirect()
@@ -17,7 +16,9 @@ watch(user, () => {
   <!-- Mobile Layout  -->
   <div v-if="!isDesktop">
     <AppTopBar>
-      <template #subheader><slot name="subheader" /></template>
+      <template v-if="$slots.subheader" #subheader>
+        <slot name="subheader" />
+      </template>
     </AppTopBar>
     <main class="flex-1 px-4 mt-24 mb-40 bg-default">
       <AppMigrationNotice class="mb-4" />
@@ -27,16 +28,84 @@ watch(user, () => {
   </div>
 
   <!-- Desktop Layout  -->
-  <div v-else>
-    <div class="sidebar fixed top-0 left-0 bottom-0 w-(--sidebar-width) p-4">
-      <AppSidebar />
-    </div>
-    <!-- Mobile Menu at the bottom of the screen -->
-    <div class="ml-(--sidebar-width) pl-4 flex flex-col">
-      <div class="sticky top-0 px-6 z-30 bg-default/60 backdrop-blur-xl">
+  <div v-else class="flex min-h-dvh">
+    <nav
+      :aria-label="$t('main_navigation')"
+      class="max-h-dvh sticky top-0 bg-primary p-4 flex flex-col justify-between"
+    >
+      <div class="flex flex-col items-center gap-2">
+        <SpaceIndicator variant="icon" />
+        <UTooltip :text="$t('home')" :content="{ side: 'right' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler:home"
+            to="/"
+            class="relative text-inverted"
+            active-class="active"
+            size="xl"
+            :aria-label="$t('home')"
+          />
+        </UTooltip>
+        <UTooltip :text="$t('views.documents')" :content="{ side: 'right' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler:layout-dashboard"
+            to="/documents"
+            class="relative text-inverted"
+            active-class="active"
+            size="xl"
+            :aria-label="$t('views.documents')"
+          />
+        </UTooltip>
+        <UTooltip :text="$t('views.feed')" :content="{ side: 'right' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler:calendar-clock"
+            to="/feed"
+            size="xl"
+            class="relative text-inverted"
+            active-class="active"
+            :aria-label="$t('views.feed')"
+          />
+        </UTooltip>
+        <UTooltip :text="$t('views.board')" :content="{ side: 'right' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler:layout-kanban"
+            to="/board"
+            size="xl"
+            class="relative text-inverted"
+            active-class="active"
+            :aria-label="$t('views.board')"
+          />
+        </UTooltip>
+      </div>
+      <div class="flex flex-col items-center gap-2">
+        <UTooltip :text="$t('settings.title')" :content="{ side: 'right' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-tabler-adjustments"
+            to="/settings"
+            size="xl"
+            class="relative text-inverted"
+            active-class="active"
+            :aria-label="$t('settings.title')"
+          />
+        </UTooltip>
+        <AppSyncButton />
+      </div>
+    </nav>
+
+    <div class="flex-1 min-h-dvh">
+      <div v-if="$slots.subheader" class="sticky top-0 z-30 bg-default/80 backdrop-blur-xl">
         <slot name="subheader" />
       </div>
-      <main class="p-6 bg-default">
+      <main class="p-4 md:px-8 md:py-4 bg-default">
         <AppMigrationNotice class="mb-4" />
         <slot />
       </main>
@@ -45,15 +114,26 @@ watch(user, () => {
 </template>
 
 <style scoped>
-.sidebar {
-  border-right: 1px solid var(--ui-border);
-  /*   border-image: repeating-linear-gradient(
-      to bottom,
-      transparent,
-      transparent 8px,
-      var(--ui-border) 8px,
-      var(--ui-border) 9px
-    )
-    1; */
+.active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  z-index: 100;
+  right: -1rem;
+  width: 0.5rem;
+  height: 1.5rem;
+  border-radius: 5rem;
+  background-color: var(--ui-bg);
+  clip-path: polygon(100% 0%, 100% 100%, 0% 50%);
+  animation: appear 200ms ease-in-out forwards;
+}
+
+@keyframes appear {
+  from {
+    translate: 1rem -50%;
+  }
+  to {
+    translate: 0 -50%;
+  }
 }
 </style>

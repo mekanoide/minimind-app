@@ -1,5 +1,5 @@
 /** The built-in Views of ADR-0004, in the order the selector shows them. */
-export type ViewId = 'cards' | 'flow' | 'board'
+export type ViewId = 'documents' | 'feed' | 'board'
 
 export type ViewDefinition = {
   id: ViewId
@@ -12,15 +12,15 @@ export type ViewDefinition = {
 
 export const VIEWS: readonly ViewDefinition[] = [
   {
-    id: 'cards',
-    to: '/',
-    labelKey: 'views.cards',
+    id: 'documents',
+    to: '/documents',
+    labelKey: 'views.documents',
     icon: 'i-tabler-layout-grid'
   },
   {
-    id: 'flow',
-    to: '/flow',
-    labelKey: 'views.flow',
+    id: 'feed',
+    to: '/feed',
+    labelKey: 'views.feed',
     icon: 'i-tabler-list-details'
   },
   {

@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 const user = useSupabaseUser()
 const { requestSignOut } = useLogout()
-const { isDesktop } = useDeviceType()
 
 /** The email is the account identity, so it is shown as-is, legacy addresses included. */
 const userEmail = computed(() => user.value?.email ?? '')
@@ -12,13 +11,18 @@ const handleSignout = () => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 h-full content-between">
-    <!-- Top: views and quick label filters. This area shrinks and scrolls, so
-         the account row below stays reachable however many labels exist. -->
-    <div class="flex-1 min-h-0 overflow-y-auto">
-      <SpaceIndicator v-if="isDesktop" class="w-full mb-4" />
-      <USeparator v-if="isDesktop" class="my-4" />
-      <AppMainMenu />
+  <section class="flex flex-col justify-between">
+    <!-- Top: navigation and quick label filters. This area shrinks and scrolls,
+         so the account row below stays reachable however many labels exist. -->
+    <div class="flex-1">
+      <NuxtLink
+        to="/settings"
+        class="flex items-center gap-2 p-2 rounded-xl font-bold transition-all duration-300 hover:bg-elevated"
+        exact-active-class="text-primary"
+      >
+        <UIcon name="i-tabler-adjustments-horizontal" size="24" />
+        <span>{{ $t('settings.title') }}</span>
+      </NuxtLink>
       <USeparator class="my-4" />
       <LabelFilterList />
     </div>

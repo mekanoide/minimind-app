@@ -1,14 +1,24 @@
 dashboard:
   title: Inicio
-  add_placeholder: Añade algo
+  scope: 'En {space}'
+  high_priority: Prioridad alta
+  in_progress: En proceso
+  due_soon: Vencen pronto
+  overdue: Vencidos
+  recently_edited: Editados recientemente
+  section_empty: Nada por aquí
+  empty: No hay nada pendiente
+  showing_first: 'Mostrando {count} de {total}'
+
+documents:
   empty: Aún no hay contenido
   favourites: Favoritos
   others: El resto
 
 views:
   navigation: Vistas
-  cards: Tarjetas
-  flow: Flujo
+  documents: Documentos
+  feed: Feed
   board: Tablero
   coming_soon: Próximamente
   layout: Disposición
@@ -339,8 +349,10 @@ support:
   support_on_kofi: Apóyame en Ko-fi
 
 home: Inicio
+main_navigation: Navegación principal
 back_home: Volver a inicio
 add: Añadir
+add_placeholder: Añade algo
 create: Crear
 edit: Editar
 delete: Eliminar

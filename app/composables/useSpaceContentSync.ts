@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
 import { watchSpaceDocuments } from '../services/sharing-realtime'
@@ -29,6 +30,8 @@ import { useDatabase } from './useDatabase'
 
 /** Realtime is best effort; this keeps an idle device converging anyway. */
 const PERIODIC_SYNC_MS = 60_000
+/** A real debounce: a burst of edits syncs once, after the user goes quiet. */
+const SYNC_DEBOUNCE_MS = 1_500
 
 /**
  * Outcome of one Space's pass, for the status store: a Space that is not
@@ -64,17 +67,17 @@ export function useSpaceContentSync() {
   let stopRealtime: (() => void) | null = null
   let contentWatches: Array<{ unsubscribe: () => void }> = []
   let stopSpaceWatch: (() => void) | null = null
-  let syncTimer: ReturnType<typeof setTimeout> | null = null
   let periodicTimer: ReturnType<typeof setInterval> | null = null
-  let isSyncing = false
+  /** UI flag: only announced passes show progress. */
+  const isSyncing = ref(false)
+  /** Concurrency guard: background passes count too. */
+  let isRunning = false
+  /** A change arrived while a pass was running; run again when it ends. */
+  let rerunRequested = false
 
-  function scheduleSync(): void {
-    if (syncTimer) return
-    syncTimer = setTimeout(() => {
-      syncTimer = null
-      void syncAll()
-    }, 800)
-  }
+  const scheduleSync = useDebounceFn(() => {
+    void syncAll()
+  }, SYNC_DEBOUNCE_MS)
 
   /** Every active Space of this database, published or not. */
   async function activeSpaceIds(): Promise<string[]> {
@@ -181,8 +184,12 @@ export function useSpaceContentSync() {
   }
 
   /** One pass over every published Space, publishing new personal ones first. */
-  async function syncAll(): Promise<void> {
-    if (isSyncing || !import.meta.client) return
+  async function syncAll({ announce = true }: { announce?: boolean } = {}): Promise<void> {
+    if (!import.meta.client) return
+    if (isRunning) {
+      if (announce) rerunRequested = true
+      return
+    }
     // The sign-in form has not activated the account DB yet: a pass now would
     // read the previous database and publish its content into the new account.
     if (authFlowActive.value) return
@@ -233,7 +240,8 @@ export function useSpaceContentSync() {
       return
     }
 
-    isSyncing = true
+    isRunning = true
+    isSyncing.value = announce
     let trackedSpaceIds = active
     try {
       // Tombstones first: a delete made on another device hides the Space here
@@ -329,7 +337,12 @@ export function useSpaceContentSync() {
       }
       console.warn('[sharing] Could not sync Space content:', cause)
     } finally {
-      isSyncing = false
+      isRunning = false
+      isSyncing.value = false
+      if (rerunRequested) {
+        rerunRequested = false
+        scheduleSync()
+      }
     }
   }
 
@@ -340,7 +353,7 @@ export function useSpaceContentSync() {
 
   function start(): void {
     if (stopRealtime) return
-    void syncAll()
+    void syncAll({ announce: false })
 
     stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
     // Any local write to Space-synced content (create, edit, delete, favourite)
@@ -358,16 +371,13 @@ export function useSpaceContentSync() {
       () => spacesStore.currentSpace?.id,
       () => scheduleSync()
     )
-    periodicTimer = setInterval(() => void syncAll(), PERIODIC_SYNC_MS)
+    periodicTimer = setInterval(() => void syncAll({ announce: false }), PERIODIC_SYNC_MS)
     // `online` is handled by the shell, which syncs straight away.
     window.addEventListener('offline', handleOffline)
   }
 
   function stop(): void {
-    if (syncTimer) {
-      clearTimeout(syncTimer)
-      syncTimer = null
-    }
+    scheduleSync.cancel()
     stopRealtime?.()
     stopRealtime = null
     for (const watch of contentWatches) watch.unsubscribe()
@@ -382,5 +392,5 @@ export function useSpaceContentSync() {
     status.clear()
   }
 
-  return { start, stop, syncAll, contextFor }
+  return { start, stop, syncAll, contextFor, isSyncing }
 }
