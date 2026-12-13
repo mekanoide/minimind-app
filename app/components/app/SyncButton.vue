@@ -16,6 +16,8 @@ const baseIcon = computed(() => (online.value ? 'i-iconoven-cloud-check' : 'i-ic
 const icon = computed(() => syncView.value?.icon ?? baseIcon.value)
 const label = computed(() => syncView.value?.label ?? t('sync.sync'))
 const iconClass = computed(() => syncView.value?.class)
+/** Signed out, the action label is "Sync"; the tooltip says "Offline" instead. */
+const buttonTooltip = computed(() => (online.value ? label.value : t('sync.offline')))
 
 async function handleSignOut() {
   await requestSignOut()
@@ -24,16 +26,17 @@ async function handleSignOut() {
 
 <template>
   <UPopover>
-    <UButton
-      variant="ghost"
-      color="neutral"
-      class="text-inverted"
-      size="xl"
-      :icon="icon"
-      :ui="{ leadingIcon: iconClass }"
-      :aria-label="label"
-      :title="label"
-    />
+    <UTooltip :text="buttonTooltip">
+      <UButton
+        variant="ghost"
+        color="neutral"
+        class="text-inverted"
+        size="xl"
+        :icon="icon"
+        :ui="{ leadingIcon: iconClass }"
+        :aria-label="label"
+      />
+    </UTooltip>
     <template #content>
       <div v-if="online" class="space-y-4 max-w-sm">
         <!-- The account this device is syncing with: the state line above only
