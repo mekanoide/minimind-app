@@ -23,10 +23,11 @@ const passphraseError = computed(() => {
   return null
 })
 
-const canSubmit = computed(() =>
-  passphrase.value.length >= 8 &&
-  passphrase.value === passphraseConfirm.value &&
-  !isProcessing.value
+const canSubmit = computed(
+  () =>
+    passphrase.value.length >= 8 &&
+    passphrase.value === passphraseConfirm.value &&
+    !isProcessing.value
 )
 
 watch(seedInput, async (value) => {
@@ -47,13 +48,13 @@ async function handleSubmit() {
     step.value = 'done'
     toast.add({
       title: t('settings.recovery_passphrase_set'),
-      icon: 'i-tabler-check'
+      icon: 'i-iconoven-check'
     })
   } catch {
     toast.add({
       title: t('settings.recovery_passphrase_error'),
       color: 'error',
-      icon: 'i-tabler-alert-circle'
+      icon: 'i-iconoven-alert-circle'
     })
   } finally {
     isProcessing.value = false
@@ -74,10 +75,7 @@ function handleClose() {
 </script>
 
 <template>
-  <UiDialog
-    v-model="open"
-    :title="$t('settings.recovery_backup')"
-  >
+  <UiDialog v-model="open" :title="$t('settings.recovery_backup')">
     <div class="space-y-6">
       <!-- Step 1: Verify seed -->
       <template v-if="step === 'seed'">
@@ -137,12 +135,7 @@ function handleClose() {
       <!-- Step 3: Done -->
       <template v-if="step === 'done'">
         <p class="text-center py-4">{{ $t('settings.recovery_passphrase_set') }}</p>
-        <UButton
-          block
-          size="xl"
-          :label="$t('close')"
-          @click="handleClose"
-        />
+        <UButton block size="xl" :label="$t('close')" @click="handleClose" />
       </template>
     </div>
   </UiDialog>

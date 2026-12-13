@@ -159,7 +159,10 @@ useDynamicThemeColor()
         class="fixed z-50 inset-0 bg-default/80 backdrop-blur-xl grid place-items-center"
       >
         <div class="text-center">
-          <UIcon name="i-tabler-loader" class="animate-spin text-4xl mb-4 mx-auto text-primary" />
+          <UIcon
+            name="i-iconoven-spinner"
+            class="animate-spin text-4xl mb-4 mx-auto text-primary"
+          />
           <p class="text-lg font-medium">
             {{ $t('sync.syncing_data') }}
           </p>
@@ -175,7 +178,7 @@ useDynamicThemeColor()
         <div
           class="p-2 mx-auto bg-default shadow-lg rounded-xl flex items-center justify-center gap-2"
         >
-          <UIcon name="i-tabler-loader" class="animate-spin" />
+          <UIcon name="i-iconoven-spinner" class="animate-spin" />
           {{ $t('sync.syncing') }}
         </div>
       </div>

@@ -1,35 +1,35 @@
 <script lang="ts" setup>
-import type { Space } from "../../../types/v6";
+import type { Space } from '../../../types/v6'
 
 const props = defineProps<{
-  space: Space;
-}>();
+  space: Space
+}>()
 
-const open = defineModel<boolean>();
+const open = defineModel<boolean>()
 
-const spacesStore = useSpacesStore();
-const { t } = useI18n();
+const spacesStore = useSpacesStore()
+const { t } = useI18n()
 
-const draftName = ref("");
-const draftColor = ref("");
+const draftName = ref('')
+const draftColor = ref('')
 
 // Re-seed on every open so a cancelled edit never leaks into the next one.
 watch(open, (value) => {
-  if (!value) return;
-  draftName.value = props.space.name;
-  draftColor.value = props.space.color;
-});
+  if (!value) return
+  draftName.value = props.space.name
+  draftColor.value = props.space.color
+})
 
-const canSave = computed(() => draftName.value.trim().length > 0);
+const canSave = computed(() => draftName.value.trim().length > 0)
 
 async function handleSave() {
-  if (!canSave.value) return;
+  if (!canSave.value) return
   await spacesStore.updateSpace({
     id: props.space.id,
     name: draftName.value.trim(),
-    color: draftColor.value,
-  });
-  open.value = false;
+    color: draftColor.value
+  })
+  open.value = false
 }
 </script>
 
@@ -50,7 +50,7 @@ async function handleSave() {
         @keydown.enter.stop="handleSave"
       />
       <div class="space-y-2">
-        <h4 class="text-sm font-bold text-muted">{{ t("contexts.pick_color") }}</h4>
+        <h4 class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</h4>
         <SpaceColorPicker :selected="draftColor" @select="draftColor = $event" />
       </div>
       <footer class="flex flex-wrap gap-2">
@@ -58,14 +58,14 @@ async function handleSave() {
           variant="outline"
           color="neutral"
           size="xl"
-          icon="i-tabler-x"
+          icon="i-iconoven-close"
           :label="t('cancel')"
           @click="open = false"
         />
         <UButton
           color="primary"
           size="xl"
-          icon="i-tabler-check"
+          icon="i-iconoven-check"
           :label="t('save')"
           :disabled="!canSave"
           @click="handleSave"

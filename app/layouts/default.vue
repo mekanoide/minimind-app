@@ -40,7 +40,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler:home"
+            icon="i-iconoven:home"
             to="/"
             class="relative text-inverted"
             active-class="active"
@@ -52,7 +52,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-andrsrxn:layout"
+            icon="i-iconoven:dashboard"
             to="/documents"
             class="relative text-inverted"
             active-class="active"
@@ -64,7 +64,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-andrsrxn:timeline"
+            icon="i-iconoven:timeline-posts"
             to="/feed"
             size="xl"
             class="relative text-inverted"
@@ -76,7 +76,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-andrsrxn:chart-kanban"
+            icon="i-iconoven:kanban"
             to="/board"
             size="xl"
             class="relative text-inverted"
@@ -90,7 +90,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler-adjustments"
+            icon="i-iconoven:settings"
             to="/settings"
             size="xl"
             class="relative text-inverted"

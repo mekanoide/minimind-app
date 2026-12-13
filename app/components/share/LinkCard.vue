@@ -29,9 +29,9 @@ async function copyLink() {
   if (!props.activeLink) return
   try {
     await navigator.clipboard.writeText(props.activeLink.url)
-    toast.add({ title: t('sharing.links.copied'), icon: 'i-tabler-check' })
+    toast.add({ title: t('sharing.links.copied'), icon: 'i-iconoven-check' })
   } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-tabler-alert-triangle' })
+    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
   }
 }
 
@@ -76,7 +76,7 @@ async function confirmRevoke() {
           size="lg"
           variant="outline"
           color="neutral"
-          icon="i-tabler-copy"
+          icon="i-iconoven-copy"
           :label="t('sharing.links.copy')"
           @click="copyLink"
         />
@@ -84,7 +84,7 @@ async function confirmRevoke() {
           size="lg"
           variant="outline"
           color="neutral"
-          icon="i-tabler-refresh"
+          icon="i-iconoven-refresh"
           :label="t('sharing.links.rotate')"
           :disabled="isOffline"
           @click="confirmRotate"
@@ -93,7 +93,7 @@ async function confirmRevoke() {
           size="lg"
           variant="ghost"
           color="error"
-          icon="i-tabler-x"
+          icon="i-iconoven-close"
           :label="t('sharing.links.revoke')"
           :disabled="isOffline"
           @click="confirmRevoke"
@@ -107,7 +107,7 @@ async function confirmRevoke() {
       <UButton
         block
         size="xl"
-        icon="i-tabler-plus"
+        icon="i-iconoven-plus"
         :label="t('sharing.links.create')"
         :disabled="isOffline"
         @click="emit('create')"

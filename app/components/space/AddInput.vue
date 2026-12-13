@@ -79,7 +79,7 @@ async function submit(): Promise<void> {
           variant="ghost"
           color="neutral"
           square
-          icon="i-tabler-check"
+          icon="i-iconoven-check"
           :aria-label="t('confirm')"
           :title="t('confirm')"
           :disabled="!canSubmit"
@@ -89,7 +89,7 @@ async function submit(): Promise<void> {
           variant="ghost"
           color="neutral"
           square
-          icon="i-tabler-x"
+          icon="i-iconoven-close"
           :aria-label="t('cancel')"
           :title="t('cancel')"
           @click="cancel"

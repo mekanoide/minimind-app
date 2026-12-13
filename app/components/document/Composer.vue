@@ -180,7 +180,7 @@ defineExpose({ focus: focusContent })
         @keydown="handleTitleKeydown"
       />
       <UButton
-        icon="i-tabler-maximize"
+        icon="i-iconoven-maximize"
         variant="ghost"
         color="neutral"
         size="lg"

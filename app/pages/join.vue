@@ -392,9 +392,9 @@ async function copyFingerprint() {
   if (!fingerprint.value) return
   try {
     await navigator.clipboard.writeText(fingerprint.value)
-    toast.add({ title: t('sharing.copied'), icon: 'i-tabler-check' })
+    toast.add({ title: t('sharing.copied'), icon: 'i-iconoven-check' })
   } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-tabler-alert-triangle' })
+    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
   }
 }
 
@@ -427,7 +427,7 @@ function setMockState(value: JoinState) {
     </p>
 
     <section v-if="state === 'loading'" class="flex justify-center py-12">
-      <UIcon name="i-tabler-loader" class="animate-spin text-2xl" />
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
     </section>
 
     <section v-else-if="state === 'invalid_link'" class="space-y-4">
@@ -469,7 +469,7 @@ function setMockState(value: JoinState) {
           variant="ghost"
           color="neutral"
           size="sm"
-          icon="i-tabler-copy"
+          icon="i-iconoven-copy"
           :aria-label="$t('join.copy_fingerprint')"
           @click="copyFingerprint"
         />
@@ -498,7 +498,7 @@ function setMockState(value: JoinState) {
           variant="ghost"
           color="neutral"
           size="sm"
-          icon="i-tabler-copy"
+          icon="i-iconoven-copy"
           :aria-label="$t('join.copy_fingerprint')"
           @click="copyFingerprint"
         />

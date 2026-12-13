@@ -20,7 +20,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-tabler-arrow-left"
+        icon="i-iconoven-arrow-left"
         size="xl"
         :aria-label="t('exit_select_mode')"
         :title="t('exit_select_mode')"
@@ -32,7 +32,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-tabler-tag"
+        icon="i-iconoven-tag"
         size="xl"
         :aria-label="t('manage_labels')"
         :title="t('manage_labels')"
@@ -41,7 +41,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-tabler-star"
+        icon="i-iconoven-star"
         size="xl"
         :aria-label="t('toggle_favourites')"
         :title="t('toggle_favourites')"
@@ -50,7 +50,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-tabler-arrow-forward"
+        icon="i-iconoven-arrow-right"
         size="xl"
         :aria-label="t('move_to_another_context')"
         :title="t('move_to_another_context')"
@@ -59,7 +59,7 @@ const { t } = useI18n()
       <UButton
         variant="ghost"
         color="error"
-        icon="i-tabler-trash"
+        icon="i-iconoven-trash"
         size="xl"
         :aria-label="t('delete_selected')"
         :title="t('delete_selected')"

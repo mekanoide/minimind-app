@@ -64,7 +64,7 @@ async function handleFinishOnboarding() {
         color="neutral"
         class="mt-8 w-full justify-center"
         :label="$t('onboarding.migrate_old_account')"
-        icon="i-tabler-arrow-right"
+        icon="i-iconoven-arrow-right"
         @click="handleMigrate"
       />
     </div>

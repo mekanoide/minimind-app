@@ -58,7 +58,7 @@ function handlePreviewClick(event: MouseEvent): void {
       <footer class="flex items-center gap-2">
         <UIcon
           v-if="document.favourite"
-          name="i-tabler-star-filled"
+          name="i-iconoven-star"
           class="text-primary"
           aria-hidden="true"
         />

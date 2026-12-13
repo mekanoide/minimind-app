@@ -1,0 +1,8 @@
+{
+  // Iconify IntelliSense bakes its collection list into the extension build and
+  // does not scan @iconify-json/* packages, so Iconoven has to be registered
+  // explicitly for previews and completions to work.
+  "iconify.customCollectionJsonPaths": [
+    "node_modules/@iconify-json/iconoven/icons.json"
+  ]
+}

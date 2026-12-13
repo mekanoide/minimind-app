@@ -1,13 +1,13 @@
 <script lang="ts" setup>
-import { SPACE_COLOR_NAMES } from "../../constants/colors";
+import { SPACE_COLOR_NAMES } from '../../constants/colors'
 
 const props = defineProps<{
-  selected?: string;
-}>();
+  selected?: string
+}>()
 
 const emit = defineEmits<{
-  (e: "select", color: string): void;
-}>();
+  (e: 'select', color: string): void
+}>()
 </script>
 
 <template>
@@ -23,7 +23,7 @@ const emit = defineEmits<{
       <!-- A ring would vanish when the colour is also the primary one. -->
       <UIcon
         v-if="props.selected === colorName"
-        name="i-tabler-check"
+        name="i-iconoven-check"
         size="24"
         class="pointer-events-none absolute inset-0 m-auto text-inverted"
       />

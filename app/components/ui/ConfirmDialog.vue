@@ -18,7 +18,7 @@ const isOpen = computed({
         color="neutral"
         variant="outline"
         size="lg"
-        icon="i-tabler-x"
+        icon="i-iconoven-close"
         @click="cancelConfirmation"
       />
       <UButton
@@ -26,7 +26,7 @@ const isOpen = computed({
         color="primary"
         variant="solid"
         size="lg"
-        icon="i-tabler-check"
+        icon="i-iconoven-check"
         @click="confirm"
       />
     </footer>

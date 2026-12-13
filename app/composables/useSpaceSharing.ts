@@ -279,7 +279,7 @@ export function useSpaceSharing() {
   function notifyError(): void {
     toast.add({
       title: t(`sharing.errors.${error.value ?? 'failed'}`),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
   }
 

@@ -25,25 +25,25 @@ export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undef
     switch (current.phase) {
       case 'syncing':
         return {
-          icon: 'i-tabler-loader',
+          icon: 'i-iconoven-spinner',
           class: 'animate-spin opacity-70',
           label: t('spaces.sync.syncing')
         }
       case 'offline':
         return {
-          icon: 'i-tabler-devices',
+          icon: 'i-iconoven-desktop-and-laptop',
           class: 'opacity-70',
           label: t('spaces.sync.offline')
         }
       case 'error':
         return {
-          icon: 'i-tabler-alert-triangle',
+          icon: 'i-iconoven-alert-triangle',
           class: 'text-error',
           label: t('spaces.sync.error')
         }
       case 'unreadable':
         return {
-          icon: 'i-tabler-lock',
+          icon: 'i-iconoven-lock',
           class: 'text-warning',
           label:
             current.unreadable > 0

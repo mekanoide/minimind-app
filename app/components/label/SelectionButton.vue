@@ -14,7 +14,7 @@ onMounted(() => {
   <UiPopover>
     <UButton
       :aria-label="t('manage_labels')"
-      icon="i-tabler-tag"
+      icon="i-iconoven-tag"
       variant="ghost"
       color="neutral"
       size="lg"

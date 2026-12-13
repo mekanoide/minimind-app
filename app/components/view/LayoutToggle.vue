@@ -6,8 +6,8 @@ const model = defineModel<DocumentLayout>({ required: true })
 const { t } = useI18n()
 
 const options: { labelKey: string; value: DocumentLayout; icon: string }[] = [
-  { labelKey: 'views.grid', value: 'grid', icon: 'i-tabler-layout-grid' },
-  { labelKey: 'views.list', value: 'list', icon: 'i-tabler-list' }
+  { labelKey: 'views.grid', value: 'grid', icon: 'i-iconoven-grid' },
+  { labelKey: 'views.list', value: 'list', icon: 'i-iconoven-list-bullet' }
 ]
 </script>
 

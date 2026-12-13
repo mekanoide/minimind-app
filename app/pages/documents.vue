@@ -167,7 +167,7 @@ async function deleteDocuments(ids: string[]): Promise<void> {
 
   const toastInstance = toast.add({
     title: t('documents_deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     duration: 5000,
     actions: [
       {

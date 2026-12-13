@@ -82,7 +82,7 @@ async function handleSpaceCreated(space: Space) {
         variant="outline"
         :disabled="!canAddNewSpace"
         :label="$t('contexts.new_context')"
-        icon="i-tabler-plus"
+        icon="i-iconoven-plus"
         @click="startAddSpace"
       />
       <UButton
@@ -92,7 +92,7 @@ async function handleSpaceCreated(space: Space) {
         class="self-center rounded-xl"
         variant="ghost"
         :label="$t('spaces.pending_invitations')"
-        icon="i-tabler-mail"
+        icon="i-iconoven-mail"
         @click="openPendingInvitation"
       />
     </footer>

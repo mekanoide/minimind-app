@@ -53,7 +53,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => [
   { type: 'separator' },
   {
     label: t('views.details'),
-    icon: 'i-tabler-calendar-event',
+    icon: 'i-iconoven-calendar-event',
     disabled: props.readonly,
     onSelect: () => emit('details', props.document)
   }
@@ -94,11 +94,11 @@ function handlePreviewClick(event: MouseEvent): void {
       class="flex flex-wrap items-center gap-2 text-sm text-dimmed"
     >
       <span v-if="document.due" class="flex items-center gap-1">
-        <UIcon name="i-tabler-calendar" aria-hidden="true" />
+        <UIcon name="i-iconoven-calendar" aria-hidden="true" />
         <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
       </span>
       <span v-if="document.priority" class="flex items-center gap-1">
-        <UIcon name="i-tabler-flag" aria-hidden="true" />
+        <UIcon name="i-iconoven-flag" aria-hidden="true" />
         {{ priorityLabel }}
       </span>
     </div>

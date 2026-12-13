@@ -22,7 +22,7 @@ const title = computed(() => {
         <UTooltip>
           <UButton
             variant="ghost"
-            icon="i-tabler-tag"
+            icon="i-iconoven-tag"
             size="xl"
             color="neutral"
             :aria-label="$t('labels.title')"
@@ -31,7 +31,7 @@ const title = computed(() => {
         </UTooltip>
         <UButton
           variant="ghost"
-          icon="i-tabler-search"
+          icon="i-iconoven-search"
           size="xl"
           color="neutral"
           :aria-label="$t('search')"

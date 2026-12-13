@@ -20,13 +20,13 @@ export type BoardOrder = {
 }
 
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { status: null, labelKey: 'views.no_status', icon: 'i-tabler-square' },
-  { status: 'todo', labelKey: 'tasks.pending', icon: 'i-tabler-circle' },
-  { status: 'doing', labelKey: 'tasks.in_progress', icon: 'i-tabler-progress' },
+  { status: null, labelKey: 'views.no_status', icon: 'i-iconoven-square' },
+  { status: 'todo', labelKey: 'tasks.pending', icon: 'i-iconoven-circle' },
+  { status: 'doing', labelKey: 'tasks.in_progress', icon: 'i-iconoven-progress-circle' },
   {
     status: 'done',
     labelKey: 'tasks.completed',
-    icon: 'i-tabler-circle-check'
+    icon: 'i-iconoven-check-circle'
   }
 ]
 

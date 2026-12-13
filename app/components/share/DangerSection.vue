@@ -44,7 +44,7 @@ async function confirmRotateKey() {
           size="lg"
           variant="outline"
           color="error"
-          icon="i-tabler-lock"
+          icon="i-iconoven-lock"
           :label="t('sharing.danger.rotate_key')"
           :title="disabledReason"
           :disabled="isOffline"
@@ -60,7 +60,7 @@ async function confirmRotateKey() {
           size="lg"
           variant="ghost"
           color="error"
-          icon="i-tabler-trash"
+          icon="i-iconoven-trash"
           :label="t('sharing.danger.delete_space')"
           @click="emit('delete-space')"
         />

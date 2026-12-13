@@ -59,14 +59,14 @@ async function handleRevoke(sessionId: string) {
     await revokeSession(sessionId)
     toast.add({
       title: t('settings.revoke_session_success'),
-      icon: 'i-tabler-check'
+      icon: 'i-iconoven-check'
     })
     await loadSessions()
   } catch {
     toast.add({
       title: t('auth.errors.unknown_error'),
       color: 'error',
-      icon: 'i-tabler-alert-circle'
+      icon: 'i-iconoven-alert-circle'
     })
   }
 }
@@ -75,7 +75,7 @@ async function handleRevoke(sessionId: string) {
 <template>
   <div class="space-y-3">
     <div v-if="isLoading" class="flex justify-center py-4">
-      <UIcon name="i-tabler-loader" class="animate-spin text-xl" />
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-xl" />
     </div>
     <template v-else>
       <div
@@ -86,11 +86,7 @@ async function handleRevoke(sessionId: string) {
         <div>
           <div class="font-medium flex items-center gap-2">
             {{ session.device_name }}
-            <UBadge
-              v-if="session.is_current"
-              size="sm"
-              color="primary"
-            >
+            <UBadge v-if="session.is_current" size="sm" color="primary">
               {{ $t('settings.current_session') }}
             </UBadge>
           </div>

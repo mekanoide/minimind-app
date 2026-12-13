@@ -249,7 +249,7 @@ async function handleCopyPassphrase() {
   await navigator.clipboard.writeText(generatedPassphrase.value)
   toast.add({
     title: t('auth.passphrase_copied'),
-    icon: 'i-tabler-check'
+    icon: 'i-iconoven-check'
   })
 }
 
@@ -279,7 +279,7 @@ function showMessage(description: string) {
     title: t('auth.error'),
     description,
     color: 'error',
-    icon: 'i-tabler-alert-circle'
+    icon: 'i-iconoven-alert-circle'
   })
 }
 
@@ -379,7 +379,7 @@ function showError(error: unknown) {
           variant="outline"
           color="neutral"
           :label="$t('auth.migrate_old_account')"
-          icon="i-tabler-arrow-right"
+          icon="i-iconoven-arrow-right"
           :disabled="isLoading"
           @click="handleMigrate"
         />
@@ -416,11 +416,7 @@ function showError(error: unknown) {
         />
       </form>
 
-      <section
-        v-else-if="step === 'noKey'"
-        class="space-y-6"
-        aria-labelledby="no-key-title"
-      >
+      <section v-else-if="step === 'noKey'" class="space-y-6" aria-labelledby="no-key-title">
         <h2 id="no-key-title" class="text-lg font-bold">
           {{ $t('auth.no_key_title') }}
         </h2>
@@ -429,7 +425,7 @@ function showError(error: unknown) {
           block
           size="xl"
           :label="$t('auth.create_passphrase')"
-          icon="i-tabler-key"
+          icon="i-iconoven-key"
           :loading="isLoading"
           @click="handleCreateAccount"
         />
@@ -439,7 +435,7 @@ function showError(error: unknown) {
           variant="outline"
           color="neutral"
           :label="$t('auth.migrate_old_account')"
-          icon="i-tabler-arrow-right"
+          icon="i-iconoven-arrow-right"
           :disabled="isLoading"
           @click="handleMigrate"
         />
@@ -468,7 +464,7 @@ function showError(error: unknown) {
           <UButton
             variant="ghost"
             color="primary"
-            icon="i-tabler-copy"
+            icon="i-iconoven-copy"
             size="lg"
             :aria-label="$t('auth.copy')"
             @click="handleCopyPassphrase"
@@ -505,7 +501,7 @@ function showError(error: unknown) {
         variant="outline"
         color="neutral"
         :label="$t('auth.migrate_old_account')"
-        icon="i-tabler-arrow-right"
+        icon="i-iconoven-arrow-right"
         @click="handleMigrate"
       />
     </section>

@@ -42,7 +42,7 @@ const items = computed<DropdownMenuItem[]>(() => [
 <template>
   <UDropdownMenu :items="items" :content="{ align: 'end' }" size="lg">
     <UButton
-      icon="i-tabler-arrows-sort"
+      icon="i-iconoven-sort"
       variant="ghost"
       color="neutral"
       size="lg"
@@ -58,7 +58,7 @@ const items = computed<DropdownMenuItem[]>(() => [
         class="w-full"
         :color="item.checked ? 'primary' : 'neutral'"
         size="lg"
-        :trailing-icon="item.checked ? 'i-tabler-check' : ''"
+        :trailing-icon="item.checked ? 'i-iconoven-check' : ''"
         :label="item.label"
       />
     </template>

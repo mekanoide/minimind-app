@@ -15,19 +15,19 @@ export const VIEWS: readonly ViewDefinition[] = [
     id: 'documents',
     to: '/documents',
     labelKey: 'views.documents',
-    icon: 'i-tabler-layout-grid'
+    icon: 'i-iconoven-grid'
   },
   {
     id: 'feed',
     to: '/feed',
     labelKey: 'views.feed',
-    icon: 'i-tabler-list-details'
+    icon: 'i-iconoven-list-details'
   },
   {
     id: 'board',
     to: '/board',
     labelKey: 'views.board',
-    icon: 'i-tabler-layout-kanban'
+    icon: 'i-iconoven-kanban'
   }
 ]
 

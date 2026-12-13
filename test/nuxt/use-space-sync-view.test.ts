@@ -37,7 +37,7 @@ describe('useSpaceSyncView', () => {
     store.setSyncing('space-1')
 
     expect(view.value).toMatchObject({
-      icon: 'i-tabler-loader',
+      icon: 'i-iconoven-spinner',
       class: 'animate-spin opacity-70',
       label: 'spaces.sync.syncing'
     })
@@ -48,7 +48,7 @@ describe('useSpaceSyncView', () => {
     store.setOffline(['space-1'])
 
     expect(view.value).toMatchObject({
-      icon: 'i-tabler-devices',
+      icon: 'i-iconoven-desktop-and-laptop',
       label: 'spaces.sync.offline'
     })
   })
@@ -58,7 +58,7 @@ describe('useSpaceSyncView', () => {
     store.setError('space-1', 'sharing.errors.failed')
 
     expect(view.value).toMatchObject({
-      icon: 'i-tabler-alert-triangle',
+      icon: 'i-iconoven-alert-triangle',
       class: 'text-error',
       label: 'spaces.sync.error'
     })
@@ -69,7 +69,7 @@ describe('useSpaceSyncView', () => {
     store.setSynced('space-1', 2)
 
     expect(view.value).toMatchObject({
-      icon: 'i-tabler-lock',
+      icon: 'i-iconoven-lock',
       class: 'text-warning',
       label: 'spaces.sync.unreadable {"count":2}'
     })

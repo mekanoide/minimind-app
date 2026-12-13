@@ -48,7 +48,7 @@ function handleKeydown(e: KeyboardEvent) {
       v-model="searchStore.searchTerm"
       type="text"
       size="xl"
-      icon="i-tabler-search"
+      icon="i-iconoven-search"
       autofocus
       class="flex-1"
       :placeholder="placeholder"
@@ -63,7 +63,7 @@ function handleKeydown(e: KeyboardEvent) {
         }}
       </span>
       <UButton
-        icon="i-tabler-chevron-up"
+        icon="i-iconoven-chevron-up"
         variant="ghost"
         color="neutral"
         :disabled="searchStore.totalMatches === 0"
@@ -71,7 +71,7 @@ function handleKeydown(e: KeyboardEvent) {
         @click="searchStore.goToPrevious()"
       />
       <UButton
-        icon="i-tabler-chevron-down"
+        icon="i-iconoven-chevron-down"
         variant="ghost"
         color="neutral"
         :disabled="searchStore.totalMatches === 0"
@@ -80,7 +80,7 @@ function handleKeydown(e: KeyboardEvent) {
       />
     </div>
     <UButton
-      icon="i-tabler-x"
+      icon="i-iconoven-close"
       variant="ghost"
       color="neutral"
       :aria-label="t('close')"

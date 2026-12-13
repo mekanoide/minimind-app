@@ -12,7 +12,7 @@ const syncView = computed(() => (online.value ? spaceSyncView.value : null))
 
 const email = computed(() => user.value?.email ?? '')
 
-const baseIcon = computed(() => (online.value ? 'i-tabler-cloud' : 'i-tabler-devices'))
+const baseIcon = computed(() => (online.value ? 'i-iconoven-cloud-check' : 'i-iconoven-cloud-off'))
 const icon = computed(() => syncView.value?.icon ?? baseIcon.value)
 const label = computed(() => syncView.value?.label ?? t('sync.sync'))
 const iconClass = computed(() => syncView.value?.class)
@@ -47,7 +47,7 @@ async function handleSignOut() {
         <UButton
           :label="$t('auth.logout')"
           color="neutral"
-          icon="i-tabler-logout"
+          icon="i-iconoven-log-out"
           variant="outline"
           class="w-full"
           size="xl"
@@ -61,7 +61,7 @@ async function handleSignOut() {
         <UButton
           :label="$t('sync.sync_data')"
           color="primary"
-          icon="i-tabler-refresh"
+          icon="i-iconoven-refresh"
           class="w-full"
           size="xl"
           to="/auth"

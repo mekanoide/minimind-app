@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
     >
       <UButton
         v-if="!isMenuOpen"
-        icon="i-tabler-plus"
+        icon="i-iconoven-plus"
         :aria-label="$t('editor.insert_block')"
         aria-haspopup="true"
         variant="outline"
@@ -121,19 +121,19 @@ onBeforeUnmount(() => {
       <template v-else>
         <section class="flex gap-1">
           <UiToolbarButton
-            icon="i-tabler-h-1"
+            icon="i-iconoven-heading-1"
             :label="$t('editor.headings.h1')"
             :active="editor.isActive('heading', { level: 1 })"
             @click="editor.chain().focus().toggleHeading({ level: 1 }).run()"
           />
           <UiToolbarButton
-            icon="i-tabler-h-2"
+            icon="i-iconoven-heading-2"
             :label="$t('editor.headings.h2')"
             :active="editor.isActive('heading', { level: 2 })"
             @click="editor.chain().focus().toggleHeading({ level: 2 }).run()"
           />
           <UiToolbarButton
-            icon="i-tabler-h-3"
+            icon="i-iconoven-heading-3"
             :label="$t('editor.headings.h3')"
             :active="editor.isActive('heading', { level: 3 })"
             @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
@@ -142,19 +142,19 @@ onBeforeUnmount(() => {
         <USeparator orientation="vertical" class="mx-2 h-8" />
         <section class="flex gap-1">
           <UiToolbarButton
-            icon="i-tabler-list"
+            icon="i-iconoven-list-bullet"
             :label="$t('editor.bullet_list')"
             :active="editor.isActive('bulletList')"
             @click="editor.chain().focus().toggleBulletList().run()"
           />
           <UiToolbarButton
-            icon="i-tabler-list-numbers"
+            icon="i-iconoven-list-numbered"
             :label="$t('editor.ordered_list')"
             :active="editor.isActive('orderedList')"
             @click="editor.chain().focus().toggleOrderedList().run()"
           />
           <UiToolbarButton
-            icon="i-tabler-list-check"
+            icon="i-iconoven-list-check"
             :label="$t('editor.check_list')"
             :active="editor.isActive('taskList')"
             @click="editor.chain().focus().toggleTaskList().run()"
@@ -163,19 +163,19 @@ onBeforeUnmount(() => {
         <USeparator orientation="vertical" class="mx-2 h-8" />
         <section class="flex gap-1">
           <UiToolbarButton
-            icon="i-tabler-code"
+            icon="i-iconoven-code"
             :label="$t('editor.code_block')"
             :active="editor.isActive('codeBlock')"
             @click="editor.chain().focus().toggleCodeBlock().run()"
           />
           <UiToolbarButton
-            icon="i-tabler-quote"
+            icon="i-iconoven-quote"
             :label="$t('editor.blockquote')"
             :active="editor.isActive('blockquote')"
             @click="editor.chain().focus().toggleBlockquote().run()"
           />
           <UiToolbarButton
-            icon="i-tabler-table"
+            icon="i-iconoven-table"
             :label="$t('editor.insert_table')"
             :active="editor.isActive('table')"
             @click="
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
             "
           />
           <UiToolbarButton
-            icon="i-tabler-math"
+            icon="i-iconoven-math"
             :label="$t('editor.insert_math')"
             :active="false"
             @click="emit('insert-math')"

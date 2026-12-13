@@ -289,9 +289,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.5.17
         version: 0.5.17
-      '@iconify-json/tabler':
-        specifier: ^1.2.47
-        version: 1.2.47
+      '@iconify-json/iconoven':
+        specifier: ^1.2.1
+        version: 1.2.1
       '@nuxt/schema':
         specifier: ^4.7.0
         version: 4.7.0
@@ -1465,8 +1465,8 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@iconify-json/tabler@1.2.47':
-    resolution: {integrity: sha512-WwdoigbGoDtA6BBSSprYMVOMZIBqAGfDAqc64d2Vzl6iln/F6Rvcto6gQJ8K5pjEiSDlRnwYIUcDSa9+c2SXNw==}
+  '@iconify-json/iconoven@1.2.1':
+    resolution: {integrity: sha512-Vio1/pSFZtmQbH3I/L5nvg8QMYVtPgVMXnu4TW17DQlwfAsZ69B2OUUf8sSyBasRgabDmNIxtBEmOpVLj+pO/Q==}
 
   '@iconify/collections@1.0.770':
     resolution: {integrity: sha512-+sCpHxSI25IQlsZVBwK9VQz2o2vz6/vovbCoa3afLZGc0uLPdG4HqnWO1zNhVPAW+VwCx3OatRaCU4/gXiutfQ==}
@@ -9188,7 +9188,7 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.46(typescript@5.9.3)
 
-  '@iconify-json/tabler@1.2.47':
+  '@iconify-json/iconoven@1.2.1':
     dependencies:
       '@iconify/types': 2.0.0
 

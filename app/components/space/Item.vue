@@ -18,13 +18,13 @@ const pendingRequests = computed(() => spacesStore.pendingRequestsFor(space.id))
 const badge = computed(() => {
   if (kind.value === 'read_only') {
     return {
-      icon: 'i-tabler-lock',
+      icon: 'i-iconoven-lock',
       label: t('spaces.badge.read_only')
     }
   }
   if (kind.value === 'member') {
     return {
-      icon: 'i-tabler-users',
+      icon: 'i-iconoven-users',
       label: t('spaces.badge.member')
     }
   }
@@ -67,7 +67,7 @@ function handleSelectSpace() {
     </span>
     <UIcon
       v-if="space.id === spacesStore.currentSpace?.id"
-      name="i-tabler-check"
+      name="i-iconoven-check"
       class="ml-auto"
       size="24"
     />

@@ -28,14 +28,14 @@ async function handleRecover() {
       toast.add({
         title: t('auth.recovery_not_found'),
         color: 'error',
-        icon: 'i-tabler-alert-circle'
+        icon: 'i-iconoven-alert-circle'
       })
     }
   } catch {
     toast.add({
       title: t('auth.recovery_error'),
       color: 'error',
-      icon: 'i-tabler-alert-circle'
+      icon: 'i-iconoven-alert-circle'
     })
   } finally {
     isProcessing.value = false
@@ -49,7 +49,7 @@ async function handleCopySeed() {
   await navigator.clipboard.writeText(recoveredSeed.value)
   toast.add({
     title: t('auth.seed_copied'),
-    icon: 'i-tabler-check'
+    icon: 'i-iconoven-check'
   })
 }
 
@@ -109,7 +109,7 @@ function handleClose() {
           <UButton
             variant="ghost"
             color="primary"
-            icon="i-tabler-copy"
+            icon="i-iconoven-copy"
             size="lg"
             :aria-label="$t('auth.copy')"
             @click="handleCopySeed"

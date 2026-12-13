@@ -286,44 +286,44 @@ async function setupCrdt(loaded: ProjectedDocument): Promise<void> {
 const menuItems = computed(() => [
   {
     label: doc.value?.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
-    icon: 'i-tabler-star',
+    icon: 'i-iconoven-star',
     onClick: handleToggleFavourite
   },
   { type: 'separator' },
   { label: t('views.status'), type: 'label' },
   {
     label: t('views.no_status'),
-    icon: 'i-tabler-square',
+    icon: 'i-iconoven-square',
     checked: !doc.value?.status,
     onClick: () => handleStatus(null)
   },
   {
     label: t('tasks.pending'),
-    icon: 'i-tabler-circle',
+    icon: 'i-iconoven-circle',
     checked: doc.value?.status === 'todo',
     onClick: () => handleStatus('todo')
   },
   {
     label: t('tasks.in_progress'),
-    icon: 'i-tabler-progress',
+    icon: 'i-iconoven-progress-circle',
     checked: doc.value?.status === 'doing',
     onClick: () => handleStatus('doing')
   },
   {
     label: t('tasks.completed'),
-    icon: 'i-tabler-circle-check',
+    icon: 'i-iconoven-check-circle',
     checked: doc.value?.status === 'done',
     onClick: () => handleStatus('done')
   },
   { type: 'separator' },
   {
     label: t('notes.export'),
-    icon: 'i-tabler-download',
+    icon: 'i-iconoven-download',
     onClick: handleExport
   },
   {
     label: t('notes.delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     onClick: handleDelete
   }
 ])
@@ -415,7 +415,7 @@ async function handleDelete() {
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     duration: 5000,
     actions: [
       {
@@ -454,7 +454,7 @@ watchDebounced(
         <template #left>
           <UButton
             variant="ghost"
-            icon="i-tabler-arrow-left"
+            icon="i-iconoven-arrow-left"
             size="lg"
             :ui="{ base: 'text-current hover:bg-white/20' }"
             :aria-label="$t('back')"
@@ -473,7 +473,7 @@ watchDebounced(
         <template #right>
           <UButton
             variant="ghost"
-            icon="i-tabler-search"
+            icon="i-iconoven-search"
             size="lg"
             class="text-inherit"
             :aria-label="$t('document_search.open')"
@@ -483,7 +483,7 @@ watchDebounced(
           <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
-              icon="i-tabler-dots-vertical"
+              icon="i-iconoven-more-vertical"
               size="lg"
               class="text-inherit"
               :aria-label="$t('open_menu')"

@@ -28,7 +28,7 @@ watch(directions, (newValue) => {
         :title="$t('open_menu')"
         variant="ghost"
         class="text-current"
-        icon="i-tabler-menu-2"
+        icon="i-iconoven-menu"
       />
       <template #content>
         <AppSidebar />

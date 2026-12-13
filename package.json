@@ -73,7 +73,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
-    "@iconify-json/tabler": "^1.2.47",
+    "@iconify-json/iconoven": "^1.2.1",
     "@nuxt/schema": "^4.7.0",
     "@nuxt/test-utils": "^4.4.0",
     "@nuxt/types": "^2.18.1",

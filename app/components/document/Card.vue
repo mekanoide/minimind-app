@@ -30,24 +30,24 @@ const preview = computed(() => renderMarkdownPreview(props.document.excerpt))
 const menuItems = computed<DropdownMenuItem[]>(() => [
   {
     label: t('select'),
-    icon: 'i-tabler-square-check',
+    icon: 'i-iconoven-checkbox',
     onSelect: () => emit('select', props.document)
   },
   { type: 'separator' },
   {
     label: props.document.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
-    icon: 'i-tabler-star',
+    icon: 'i-iconoven-star',
     onSelect: () => emit('action', props.document, 'favourite')
   },
   {
     label: t('move_to_another_context'),
-    icon: 'i-tabler-arrow-forward',
+    icon: 'i-iconoven-arrow-right',
     onSelect: () => emit('action', props.document, 'move')
   },
   { type: 'separator' },
   {
     label: t('delete'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     color: 'error',
     onSelect: () => emit('action', props.document, 'delete')
   }
@@ -113,7 +113,7 @@ function open(): void {
         />
         <UButton
           class="ms-auto"
-          :icon="document.favourite ? 'i-tabler-star-filled' : 'i-tabler-star'"
+          :icon="document.favourite ? 'i-iconoven-star' : 'i-iconoven-star'"
           :aria-label="document.favourite ? t('remove_from_favourites') : t('add_to_favourites')"
           :aria-pressed="document.favourite"
           :color="document.favourite ? 'primary' : 'neutral'"

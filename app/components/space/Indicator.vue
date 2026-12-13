@@ -53,7 +53,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
   if (canEdit.value) {
     items.push({
       label: t('edit'),
-      icon: 'i-tabler-pencil',
+      icon: 'i-iconoven-pencil',
       onClick: () => {
         isEditOpen.value = true
       }
@@ -63,7 +63,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
   if (canShare.value) {
     items.push({
       label: kind.value === 'member' ? t('sharing.tabs.members') : t('share'),
-      icon: 'i-tabler-users',
+      icon: 'i-iconoven-users',
       onClick: () => {
         void openShare(false)
       }
@@ -72,7 +72,7 @@ const menuItems = computed<DropdownMenuItem[]>(() => {
 
   items.push({
     label: deleteLabel.value,
-    icon: kind.value === 'member' ? 'i-tabler-logout' : 'i-tabler-trash',
+    icon: kind.value === 'member' ? 'i-iconoven-log-out' : 'i-iconoven-trash',
     disabled: !deleteAllowed.value,
     onClick: () => {
       void handleDelete()
@@ -136,7 +136,7 @@ async function handleDeleteConfirmed() {
 
   const toastInstance = toast.add({
     title: t('contexts.deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     duration: 5000,
     actions: [
       {
@@ -162,7 +162,7 @@ async function handleDeleteConfirmed() {
           :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
           :title="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
         >
-          <UIcon name="i-tabler:layout-grid" size="24" />
+          <UIcon name="i-iconoven:grid" size="24" />
           <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
             {{ currentSpace?.name }}
           </span>
@@ -185,7 +185,7 @@ async function handleDeleteConfirmed() {
         variant="ghost"
         color="neutral"
         size="lg"
-        icon="i-tabler-dots-vertical"
+        icon="i-iconoven-more-vertical"
         :aria-label="$t('spaces.more_actions')"
         :title="$t('spaces.more_actions')"
         :class="isIcon || variant === 'mobile' ? 'text-inverted' : 'text-default'"

@@ -85,7 +85,7 @@ async function handleDeleteSpace(): Promise<void> {
       v-if="isLoading"
       class="flex items-center justify-center gap-3 py-10 text-muted"
     >
-      <UIcon name="i-tabler-loader" class="animate-spin text-2xl" />
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
       <span>{{ t('sharing.loading') }}</span>
     </div>
     <p v-else-if="error" class="text-sm text-error">
@@ -143,7 +143,7 @@ async function handleDeleteSpace(): Promise<void> {
         variant="outline"
         color="neutral"
         size="xl"
-        icon="i-tabler-x"
+        icon="i-iconoven-close"
         :label="t('close')"
         @click="open = false"
       />

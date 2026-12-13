@@ -57,10 +57,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (
-    e: 'create',
-    payload: { title: string; content: string; labels: string[] }
-  ): void
+  (e: 'create', payload: { title: string; content: string; labels: string[] }): void
 }>()
 
 const title = ref('')
@@ -72,16 +69,11 @@ const contentTextarea = useTemplateRef('contentTextarea')
 
 /** El panel se abre en cuanto hay algo que guardar. */
 const isExpanded = computed(
-  () =>
-    title.value.trim().length > 0 ||
-    content.value.trim().length > 0 ||
-    labels.value.length > 0
+  () => title.value.trim().length > 0 || content.value.trim().length > 0 || labels.value.length > 0
 )
 
 const canSubmit = computed(
-  () =>
-    !props.disabled &&
-    (title.value.trim().length > 0 || content.value.trim().length > 0)
+  () => !props.disabled && (title.value.trim().length > 0 || content.value.trim().length > 0)
 )
 
 function focusTitle(): void {
@@ -169,7 +161,7 @@ async function handleSubmit(): Promise<void> {
         <div class="ms-auto flex items-center gap-2">
           <UButton size="lg" :label="$t('create')" :disabled="!canSubmit" @click="handleSubmit" />
           <UButton
-            icon="i-tabler-x"
+            icon="i-iconoven-close"
             variant="ghost"
             color="neutral"
             size="lg"
@@ -191,7 +183,7 @@ Detalles que el implementador no debe reinterpretar:
 - `isComposing` evita crear mientras un IME compone (japonés, chino, etc.).
 - El componente se vacía **inmediatamente** al emitir (mismo patrón que `JournalComposer` y `NewListItem`). Si el padre no puede crear la nota, el borrador no se recupera; el padre muestra el toast de error.
 - `labels` es la única opción de metadatos de Notas. No se renderiza `DeadlinePicker` ni se añade un slot vacío: el panel crecerá con `DeadlinePicker`/`PrioritySelector` cuando el compositor se monte en Tareas.
-- Botón de cerrar (`i-tabler-x`): llama a `reset()` y colapsa; no emite nada.
+- Botón de cerrar (`i-iconoven-close`): llama a `reset()` y colapsa; no emite nada.
 
 ### 3. `app/pages/notes/index.vue` — montar el compositor y retirar los botones de añadir
 
@@ -227,14 +219,14 @@ async function handleCreateNote(payload: {
   if (!note) {
     useToast().add({
       title: t('sharing.error'),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
     return
   }
   const toast = useToast()
   const toastInstance = toast.add({
     title: t('notes.created'),
-    icon: 'i-tabler-check',
+    icon: 'i-iconoven-check',
     duration: 5000,
     actions: [
       {

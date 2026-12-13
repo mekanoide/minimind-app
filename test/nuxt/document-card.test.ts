@@ -81,17 +81,17 @@ describe('DocumentCard', () => {
     wrapper.unmount()
   })
 
-  it('marks a favourite Document with a star', async () => {
+  it('marks a favourite Document as pressed', async () => {
     const favourite = await mountCard(makeDocument({ favourite: true }))
-    expect(favourite.find('[data-icon="i-tabler-star-filled"]').exists()).toBe(
-      true
-    )
+    expect(
+      favourite.find('button[aria-pressed="true"]').exists()
+    ).toBe(true)
     favourite.unmount()
 
     const regular = await mountCard(makeDocument({ favourite: false }))
-    expect(regular.find('[data-icon="i-tabler-star-filled"]').exists()).toBe(
-      false
-    )
+    expect(
+      regular.find('button[aria-pressed="true"]').exists()
+    ).toBe(false)
     regular.unmount()
   })
 })

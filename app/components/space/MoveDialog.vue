@@ -19,8 +19,7 @@ const isOpen = computed({
   }
 })
 
-const isCurrentSpace = (space: Space) =>
-  space.id === spacesStore.currentSpace?.id
+const isCurrentSpace = (space: Space) => space.id === spacesStore.currentSpace?.id
 
 async function handleSelectSpace(space: Space) {
   const pending = spacesStore.pendingMove
@@ -31,7 +30,7 @@ async function handleSelectSpace(space: Space) {
   if (!spacesStore.canMoveContentToSpace(space.id)) {
     toast.add({
       title: t('spaces.move_shared_blocked'),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
     spacesStore.clearPendingMove()
     return
@@ -56,7 +55,7 @@ async function handleSelectSpace(space: Space) {
     await spacesStore.moveDocumentsToSpace(pending.ids, space)
     toast.add({
       title: t('moved_successfully'),
-      icon: 'i-tabler-check'
+      icon: 'i-iconoven-check'
     })
   } catch (cause) {
     toast.add({
@@ -64,7 +63,7 @@ async function handleSelectSpace(space: Space) {
         cause instanceof SharedSpaceMoveError
           ? t('spaces.move_shared_blocked')
           : t('sharing.error'),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
   } finally {
     spacesStore.clearPendingMove()
@@ -89,12 +88,7 @@ async function handleSelectSpace(space: Space) {
           <span class="flex-1 truncate text-left">
             {{ space.name }}
           </span>
-          <UIcon
-            v-if="isCurrentSpace(space)"
-            name="i-tabler-check"
-            class="ml-auto"
-            size="24"
-          />
+          <UIcon v-if="isCurrentSpace(space)" name="i-iconoven-check" class="ml-auto" size="24" />
         </UButton>
       </li>
     </ul>

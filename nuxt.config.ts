@@ -96,8 +96,10 @@ export default defineNuxtConfig({
     }
   },
   icon: {
+    // The whole interface resolves icons from Iconoven; bundle the collection
+    // so the local icon API can serve it.
     serverBundle: {
-      collections: ['tabler']
+      collections: ['iconoven']
     }
   },
   ui: {},

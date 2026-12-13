@@ -52,14 +52,14 @@ function confirmDelete() {
           variant="outline"
           color="neutral"
           size="xl"
-          icon="i-tabler-x"
+          icon="i-iconoven-close"
           :label="t('cancel')"
           @click="open = false"
         />
         <UButton
           color="error"
           size="xl"
-          icon="i-tabler-trash"
+          icon="i-iconoven-trash"
           :label="t('sharing.danger.delete_space')"
           :disabled="!canDelete"
           @click="confirmDelete"

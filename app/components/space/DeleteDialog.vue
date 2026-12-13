@@ -45,14 +45,14 @@ function handleConfirm() {
           variant="outline"
           color="neutral"
           size="xl"
-          icon="i-tabler-x"
+          icon="i-iconoven-close"
           :label="t('cancel')"
           @click="open = false"
         />
         <UButton
           color="error"
           size="xl"
-          icon="i-tabler-trash"
+          icon="i-iconoven-trash"
           :label="t('delete')"
           :disabled="!canDelete"
           @click="handleConfirm"

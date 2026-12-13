@@ -106,7 +106,7 @@ describe('ViewKanbanCard', () => {
     })
 
     expect(wrapper.text()).toContain('priority.high')
-    expect(wrapper.find('[data-icon="i-tabler-flag"]').exists()).toBe(true)
+    expect(wrapper.find('[data-icon="i-iconoven-flag"]').exists()).toBe(true)
   })
 
   it('never renders the untitled placeholder', async () => {

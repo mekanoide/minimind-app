@@ -66,7 +66,7 @@ async function submitRename(label: Label): Promise<void> {
   if (isDuplicate(name, label.id)) {
     toast.add({
       title: t('label_name_duplicate'),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
     return
   }
@@ -93,7 +93,7 @@ async function requestDelete(label: Label): Promise<void> {
 
   const toastInstance = toast.add({
     title: t('label_deleted'),
-    icon: 'i-tabler-trash',
+    icon: 'i-iconoven-trash',
     duration: 5000,
     actions: [
       {
@@ -133,7 +133,7 @@ async function requestDelete(label: Label): Promise<void> {
             <UButton
               variant="ghost"
               color="neutral"
-              icon="i-tabler-trash"
+              icon="i-iconoven-trash"
               :aria-label="t('delete_label')"
               :title="t('delete_label')"
               @mousedown.prevent

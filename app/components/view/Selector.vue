@@ -52,7 +52,7 @@ const navClass = computed(() =>
       :aria-label="t('home')"
       :aria-current="isHome ? 'page' : undefined"
     >
-      <UIcon name="i-tabler-home" :size="24" />
+      <UIcon name="i-iconoven-home" :size="24" />
       <span>{{ t('home') }}</span>
     </NuxtLink>
     <NuxtLink

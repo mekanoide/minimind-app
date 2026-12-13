@@ -96,7 +96,7 @@ onBeforeUnmount(() => stopWatching?.())
     v-if="visible && verification?.summary"
     :color="verification?.ok ? 'primary' : 'error'"
     variant="soft"
-    :icon="verification?.ok ? 'i-tabler-circle-check' : 'i-tabler-alert-triangle'"
+    :icon="verification?.ok ? 'i-iconoven-check-circle' : 'i-iconoven-alert-triangle'"
     :title="title"
     :description="description"
     close

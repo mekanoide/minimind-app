@@ -99,7 +99,7 @@ function closeAddLabel(): void {
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-tabler-adjustments-horizontal"
+          icon="i-iconoven-sliders"
           :aria-label="t('manage_labels')"
           :title="t('manage_labels')"
           @click="isManaging = true"
@@ -107,7 +107,7 @@ function closeAddLabel(): void {
         <UButton
           variant="ghost"
           color="neutral"
-          icon="i-tabler-plus"
+          icon="i-iconoven-plus"
           :aria-label="t('add_label')"
           :title="t('add_label')"
           @click="startAddLabel"

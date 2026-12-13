@@ -43,7 +43,7 @@ export function useDraftComposer(target: DraftTarget) {
   function reportFailure(): void {
     toast.add({
       title: t('sharing.error'),
-      icon: 'i-tabler-alert-triangle'
+      icon: 'i-iconoven-alert-triangle'
     })
   }
 

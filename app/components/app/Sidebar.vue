@@ -20,7 +20,7 @@ const handleSignout = () => {
         class="flex items-center gap-2 p-2 rounded-xl font-bold transition-all duration-300 hover:bg-elevated"
         exact-active-class="text-primary"
       >
-        <UIcon name="i-tabler-adjustments-horizontal" size="24" />
+        <UIcon name="i-iconoven-sliders" size="24" />
         <span>{{ $t('settings.title') }}</span>
       </NuxtLink>
       <USeparator class="my-4" />
@@ -36,7 +36,7 @@ const handleSignout = () => {
           variant="ghost"
           size="lg"
           color="neutral"
-          icon="i-tabler-logout"
+          icon="i-iconoven-log-out"
           :aria-label="$t('auth.logout')"
           @click="handleSignout()"
         />
@@ -48,7 +48,7 @@ const handleSignout = () => {
         color="primary"
         size="lg"
         to="/auth"
-        icon="i-tabler-refresh"
+        icon="i-iconoven-refresh"
         :label="$t('sync.sync_data')"
       />
       <AppInstallPwaButton size="lg" class="w-full" />
