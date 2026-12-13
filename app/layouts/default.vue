@@ -35,6 +35,7 @@ watch(user, () => {
     >
       <div class="flex flex-col items-center gap-2">
         <SpaceIndicator variant="icon" />
+        <USeparator orientation="horizontal" class="my-4" />
         <UTooltip :text="$t('home')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"
@@ -51,7 +52,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler:layout-dashboard"
+            icon="i-andrsrxn:layout"
             to="/documents"
             class="relative text-inverted"
             active-class="active"
@@ -63,7 +64,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler:calendar-clock"
+            icon="i-andrsrxn:timeline"
             to="/feed"
             size="xl"
             class="relative text-inverted"
@@ -75,7 +76,7 @@ watch(user, () => {
           <UButton
             variant="ghost"
             color="neutral"
-            icon="i-tabler:layout-kanban"
+            icon="i-andrsrxn:chart-kanban"
             to="/board"
             size="xl"
             class="relative text-inverted"

@@ -19,6 +19,16 @@ const title = computed(() => {
     <div class="flex gap-2 items-center">
       <slot name="toolbar" />
       <UTooltip>
+        <UTooltip>
+          <UButton
+            variant="ghost"
+            icon="i-tabler-tag"
+            size="xl"
+            color="neutral"
+            :aria-label="$t('labels.title')"
+            @click="searchStore.open()"
+          />
+        </UTooltip>
         <UButton
           variant="ghost"
           icon="i-tabler-search"

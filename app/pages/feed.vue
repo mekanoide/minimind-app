@@ -30,7 +30,7 @@ function openDocument(document: DocumentSummary): void {
       </ViewHeader>
     </template>
 
-    <div v-if="groups.length > 0" class="mx-auto">
+    <div v-if="groups.length > 0" class="mx-auto w-full max-w-4xl">
       <section v-for="group in groups" :key="group.day" class="space-y-2">
         <USeparator :label="groupLabel(group.day)" />
         <ViewFeedEntry

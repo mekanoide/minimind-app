@@ -153,36 +153,33 @@ async function handleDeleteConfirmed() {
 </script>
 
 <template>
-  <div
-    class="flex min-w-0 items-center gap-1"
-    :class="isIcon ? 'flex-col items-stretch' : undefined"
-  >
+  <div class="flex min-w-0 items-center gap-1">
     <UiPopover v-model="isSelectorOpen" :class="isIcon ? 'w-full' : 'min-w-0 flex-1'">
-      <button
-        type="button"
-        class="flex justify-center gap-2 p-2 hover:bg-inverted/10 transition-color duration-200 rounded-xl"
-        :class="
-          isIcon ? 'w-full text-inverted' : variant === 'mobile' ? 'text-inverted' : 'text-default'
-        "
-        :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
-        :title="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
-      >
-        <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
-          {{ currentSpace?.name }}
-        </span>
-        <span
-          v-if="pendingRequests > 0"
-          class="rounded-full bg-primary text-inverted text-xs px-2 py-0.5 shrink-0"
-          :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+      <UTooltip :name="currentSpace?.name">
+        <button
+          type="button"
+          class="flex justify-center gap-2 p-2 hover:bg-inverted/10 transition-color duration-200 rounded-xl text-inverted"
+          :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
+          :title="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
         >
-          {{ pendingRequests }}
-        </span>
-      </button>
+          <UIcon name="i-tabler:layout-grid" size="24" />
+          <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
+            {{ currentSpace?.name }}
+          </span>
+          <span
+            v-if="pendingRequests > 0"
+            class="rounded-full text-sm px-2 py-0.5 shrink-0"
+            :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+          >
+            {{ pendingRequests }}
+          </span>
+        </button>
+      </UTooltip>
       <template #content>
         <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
       </template>
     </UiPopover>
-
+    <!--
     <UiMenu v-if="currentSpace" :items="menuItems" :class="isIcon ? 'w-full' : 'shrink-0'">
       <UButton
         variant="ghost"
@@ -194,7 +191,7 @@ async function handleDeleteConfirmed() {
         :class="isIcon || variant === 'mobile' ? 'text-inverted' : 'text-default'"
       />
     </UiMenu>
-
+    -->
     <SpaceEditDialog v-if="currentSpace" v-model="isEditOpen" :space="currentSpace" />
     <SpaceDeleteDialog
       v-if="currentSpace"
