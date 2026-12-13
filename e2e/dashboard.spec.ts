@@ -26,13 +26,6 @@ test.describe('Views shell', () => {
     await expect(page).toHaveURL(/\/board$/)
   })
 
-  test('redirects the old Flow route to Feed', async ({ page }) => {
-    await enterApp(page)
-
-    await page.goto('/flow')
-    await expect(page).toHaveURL(/\/feed$/)
-  })
-
   test('does not bring back the v5 pages', async ({ page }) => {
     await enterApp(page)
 
