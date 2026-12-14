@@ -41,7 +41,7 @@ const emit = defineEmits<{
     @click="emit('open-link-dialog')"
   />
   <UiToolbarButton
-    icon="i-iconoven-math"
+    icon="i-iconoven-sigma"
     :label="$t('editor.convert_math')"
     :active="editor.isActive('inlineMath')"
     @click="emit('convert-math')"
@@ -60,7 +60,7 @@ const emit = defineEmits<{
     @click="editor.chain().focus().toggleOrderedList().run()"
   />
   <UiToolbarButton
-    icon="i-iconoven-list-check"
+    icon="i-iconoven-task-check"
     :label="$t('editor.check_list')"
     :active="editor.isActive('taskList')"
     @click="editor.chain().focus().toggleTaskList().run()"
@@ -91,7 +91,7 @@ const emit = defineEmits<{
     @click="editor.chain().focus().toggleHeading({ level: 3 }).run()"
   />
   <UiToolbarButton
-    icon="i-iconoven-clear-format"
+    icon="i-iconoven-paragraph"
     :label="$t('editor.normal_text')"
     :active="editor.isActive('paragraph')"
     @click="editor.chain().focus().setParagraph().run()"

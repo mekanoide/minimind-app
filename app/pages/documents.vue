@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onKeyStroke, watchDebounced } from '@vueuse/core'
+import { onKeyStroke } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
 import { sortDocuments } from '../utils/document-views'
 
@@ -9,9 +9,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const spacesStore = useSpacesStore()
-const searchStore = useSearchStore()
 const documentsStore = useDocumentsStore()
-const labelsStore = useLabelsStore()
 const { documents } = storeToRefs(documentsStore)
 const toast = useToast()
 
@@ -22,54 +20,11 @@ onMounted(loadViewPreferences)
 /** Documents reads the same space feed with the user's persisted order. */
 const sortedDocuments = computed(() => sortDocuments(documents.value, sort.value))
 
+const { filteredDocuments, isFiltering } = useFilteredDocuments(sortedDocuments)
+
 /** Document ids selected from the cards; empty means the normal view. */
 const selection = ref<string[]>([])
 const isSelecting = computed(() => selection.value.length > 0)
-
-const isFilteringContent = computed(
-  () => labelsStore.isFiltering || searchStore.searchTerm.trim().length > 0
-)
-
-/**
- * Documents whose Markdown matches the search term. Bodies are streamed only
- * while the search bar has text: the list itself never reads them.
- */
-const bodyMatchIds = ref<Set<string>>(new Set())
-const searchGeneration = ref(0)
-
-watchDebounced(
-  () => searchStore.searchTerm,
-  async (term) => {
-    const generation = ++searchGeneration.value
-    const query = term.trim()
-    if (!query) {
-      bodyMatchIds.value = new Set()
-      return
-    }
-    const matches = await documentsStore.searchBodies(query)
-    if (generation === searchGeneration.value) {
-      bodyMatchIds.value = matches
-    }
-  },
-  { debounce: 200 }
-)
-
-const filteredDocuments = computed(() => {
-  const byLabels = labelsStore.isFiltering
-    ? sortedDocuments.value.filter((document) =>
-        document.labels.some((id) => labelsStore.selectedLabelIds.includes(id))
-      )
-    : sortedDocuments.value
-
-  const query = searchStore.searchTerm.trim().toLowerCase()
-  if (!query) return byLabels
-  return byLabels.filter(
-    (document) =>
-      document.title.toLowerCase().includes(query) ||
-      (document.excerpt ?? '').toLowerCase().includes(query) ||
-      bodyMatchIds.value.has(document.id)
-  )
-})
 
 /** v5 parity: favourites get their own block above the rest. */
 const filteredFavourites = computed(() =>
@@ -77,14 +32,6 @@ const filteredFavourites = computed(() =>
 )
 const filteredRegular = computed(() =>
   filteredDocuments.value.filter((document) => !document.favourite)
-)
-
-watch(
-  () => filteredDocuments.value.length,
-  (matches) => {
-    searchStore.totalMatches = matches
-  },
-  { immediate: true }
 )
 
 watch(documents, (rows) => {
@@ -257,7 +204,7 @@ async function handleCardAction(
     </div>
     <UiEmptyState
       v-else
-      :title="isFilteringContent ? $t('search_no_results') : $t('documents.empty')"
+      :title="isFiltering ? $t('search_no_results') : $t('documents.empty')"
     />
 
     <UiDialog v-model="isChoosingLabels">

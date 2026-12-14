@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  calendarDayToTimestamp,
   compareDocuments,
+  filterDocumentsByDays,
+  filterDocumentsByLabels,
   fromDateInputValue,
   groupDocumentsByDay,
   sortBoardColumn,
@@ -77,6 +80,32 @@ describe('document view sorting', () => {
   })
 })
 
+describe('document label filtering', () => {
+  const work = makeDocument('work', { labels: ['work', 'urgent'] })
+  const home = makeDocument('home', { labels: ['home'] })
+  const loose = makeDocument('loose')
+
+  it('keeps every Document when no label is selected', () => {
+    expect(filterDocumentsByLabels([work, home, loose], [])).toEqual([
+      work,
+      home,
+      loose
+    ])
+  })
+
+  it('keeps the Documents that carry any of the selected labels', () => {
+    expect(
+      filterDocumentsByLabels([work, home, loose], ['home', 'urgent']).map(
+        (document) => document.id
+      )
+    ).toEqual(['work', 'home'])
+  })
+
+  it('drops every Document when the selection matches none', () => {
+    expect(filterDocumentsByLabels([work, home, loose], ['missing'])).toEqual([])
+  })
+})
+
 describe('document day groups', () => {
   it('groups by local day and keeps the incoming order', () => {
     const today = new Date(2026, 11, 1, 12)
@@ -106,6 +135,38 @@ describe('board columns', () => {
     expect(
       sortBoardColumn([older, newer, positioned]).map((document) => document.id)
     ).toEqual(['positioned', 'newer', 'older'])
+  })
+})
+
+describe('calendar day filter', () => {
+  it('maps a calendar day to local midnight', () => {
+    const afternoon = new Date(2026, 11, 14, 15, 30).getTime()
+
+    expect(calendarDayToTimestamp({ year: 2026, month: 12, day: 14 })).toBe(
+      startOfLocalDay(afternoon)
+    )
+  })
+
+  it('keeps only the Documents created on the selected days', () => {
+    const day = new Date(2026, 11, 14, 9).getTime()
+    const nextDay = new Date(2026, 11, 15, 9).getTime()
+    const days = new Set([startOfLocalDay(day)])
+
+    const kept = filterDocumentsByDays(
+      [
+        makeDocument('today-morning', { createdAt: day }),
+        makeDocument('today-night', {
+          createdAt: new Date(2026, 11, 14, 23).getTime()
+        }),
+        makeDocument('tomorrow', { createdAt: nextDay })
+      ],
+      days
+    )
+
+    expect(kept.map((document) => document.id)).toEqual([
+      'today-morning',
+      'today-night'
+    ])
   })
 })
 

@@ -34,6 +34,9 @@ views:
   clear: Clear
   more_actions: More actions
   open_document: Open document
+  add_document: Add document
+  filter_by_date: Filter by date
+  clear_date_filter: Clear date filter
   moved_to: '{title} → {status}'
   status: Status
 

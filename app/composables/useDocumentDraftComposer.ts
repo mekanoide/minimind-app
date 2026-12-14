@@ -10,7 +10,10 @@ export function useDocumentDraftComposer() {
       documentsStore.updateDocument(input.id, {
         title: input.title,
         body: input.body,
-        labels: input.labels
+        labels: input.labels,
+        status: input.status,
+        priority: input.priority,
+        due: input.due
       }),
     remove: (id) => documentsStore.removeDocument(id),
     path: (id) => `/d/${id}`

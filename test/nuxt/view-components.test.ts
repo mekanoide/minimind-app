@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { createPinia, setActivePinia } from 'pinia'
+import { CalendarDate } from '@internationalized/date'
 import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import LayoutToggle from '../../app/components/view/LayoutToggle.vue'
+import CalendarPicker from '../../app/components/view/CalendarPicker.vue'
+import ViewHeader from '../../app/components/view/Header.vue'
 import FeedEntry from '../../app/components/view/FeedEntry.vue'
 import KanbanCard from '../../app/components/view/KanbanCard.vue'
 import KanbanColumn from '../../app/components/view/KanbanColumn.vue'
@@ -47,6 +51,37 @@ const stubs = {
     template: '<ul><slot /></ul>'
   }
 }
+
+describe('ViewHeader', () => {
+  it('renders the capture passed as its default slot', async () => {
+    setActivePinia(createPinia())
+    const wrapper = await mountSuspended(ViewHeader, {
+      route: '/documents',
+      slots: { default: '<p data-capture>Capture field</p>' },
+      global: { mocks: { $t: (key: string) => key } }
+    })
+
+    expect(wrapper.find('[data-capture]').text()).toBe('Capture field')
+    wrapper.unmount()
+  })
+})
+
+describe('ViewCalendarPicker', () => {
+  it('highlights the trigger while a date filter is active', async () => {
+    const wrapper = await mountSuspended(CalendarPicker, {
+      props: { modelValue: [], availableDays: new Set() },
+      global: { stubs }
+    })
+
+    expect(wrapper.find('button').attributes('aria-pressed')).toBe('false')
+
+    await wrapper.setProps({
+      modelValue: [new CalendarDate(2026, 12, 14)]
+    })
+
+    expect(wrapper.find('button').attributes('aria-pressed')).toBe('true')
+  })
+})
 
 describe('ViewLayoutToggle', () => {
   it('reports the layout the user picks', async () => {
@@ -161,6 +196,46 @@ describe('ViewKanbanCard', () => {
 })
 
 describe('ViewKanbanColumn', () => {
+  it('creates a titled Document in its own column and stays open', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: []
+      },
+      global: { stubs }
+    })
+
+    expect(wrapper.find('h2').text()).toBe('Doing')
+
+    const addButton = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'views.add_document')
+    await addButton?.trigger('click')
+
+    const input = wrapper.find('input')
+    await input.setValue('Write the note')
+    await input.trigger('keydown', { key: 'Enter' })
+
+    expect(wrapper.emitted('create')).toEqual([['doing', 'Write the note']])
+    expect((input.element as HTMLInputElement).value).toBe('')
+    expect(wrapper.find('input').exists()).toBe(true)
+  })
+
+  it('hides the column capture in a read-only Space', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: [],
+        readonly: true
+      },
+      global: { stubs }
+    })
+
+    expect(wrapper.text()).not.toContain('views.add_document')
+  })
+
   it('reports the dropped order for its own column', async () => {
     const wrapper = await mountSuspended(KanbanColumn, {
       props: {

@@ -61,7 +61,7 @@ async function handleCreateLabel() {
 </script>
 
 <template>
-  <div class="min-w-24 grid space-y-2">
+  <div class="min-w-16 max-w-xs grid space-y-2">
     <UInput
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
@@ -103,7 +103,7 @@ async function handleCreateLabel() {
       </UButton>
       <p
         v-if="filteredLabels.length === 0 && !canCreateLabel"
-        class="text-sm text-neutral-500 px-2 py-1"
+        class="text-sm text-dimmed px-2 py-1"
       >
         {{ t('no_labels') }}
       </p>

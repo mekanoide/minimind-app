@@ -240,15 +240,7 @@ export default defineAppConfig({
         content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring'
       }
     },
-    separator: {
-      variants: {
-        color: {
-          neutral: {
-            border: 'border-default'
-          }
-        }
-      }
-    },
+    separator: {},
     toast: {
       slots: {
         root: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl ring-0'

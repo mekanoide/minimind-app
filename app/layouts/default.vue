@@ -34,20 +34,7 @@ watch(user, () => {
       class="max-h-dvh sticky top-0 bg-primary p-4 flex flex-col justify-between"
     >
       <div class="flex flex-col items-center gap-2">
-        <SpaceIndicator variant="icon" />
-        <USeparator orientation="horizontal" class="my-4" />
-        <UTooltip :text="$t('home')" :content="{ side: 'right' }">
-          <UButton
-            variant="ghost"
-            color="neutral"
-            icon="i-iconoven:home"
-            to="/"
-            class="relative text-inverted"
-            active-class="active"
-            size="xl"
-            :aria-label="$t('home')"
-          />
-        </UTooltip>
+        <SpaceIndicator variant="icon" class="mb-8" />
         <UTooltip :text="$t('views.documents')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"

@@ -33,20 +33,61 @@ describe('useDocumentDraftComposer', () => {
   it('creates a Document from the capture, mapping the body field', async () => {
     const { handleSave } = useDocumentDraftComposer()
 
-    handleSave({ title: '', content: 'Comprar pan', labels: [] })
+    handleSave({
+      title: '',
+      content: 'Comprar pan',
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
+    })
 
     await vi.waitFor(() => expect(documents.createDocument).toHaveBeenCalled())
     expect(documents.createDocument).toHaveBeenCalledWith({
       title: '',
       body: 'Comprar pan',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
+    })
+  })
+
+  it('keeps the chosen status on later saves', async () => {
+    const { handleSave } = useDocumentDraftComposer()
+    useComposerDraftStore().setNoteId('doc-1')
+
+    handleSave({
+      title: '',
+      content: 'Comprar pan',
+      labels: [],
+      status: 'doing',
+      priority: 'high',
+      due: 1_000
+    })
+
+    await vi.waitFor(() => expect(documents.updateDocument).toHaveBeenCalled())
+    expect(documents.updateDocument).toHaveBeenCalledWith('doc-1', {
+      title: '',
+      body: 'Comprar pan',
+      labels: [],
+      status: 'doing',
+      priority: 'high',
+      due: 1_000
     })
   })
 
   it('opens the captured Document in its unified page', async () => {
     const { handleExpand } = useDocumentDraftComposer()
 
-    handleExpand({ title: '', content: 'Comprar pan', labels: [] })
+    handleExpand({
+      title: '',
+      content: 'Comprar pan',
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
+    })
 
     await vi.waitFor(() => expect(navigation.to).toHaveBeenCalled())
     expect(navigation.to).toHaveBeenCalledWith('/d/doc-1')

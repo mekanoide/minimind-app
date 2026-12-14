@@ -20,9 +20,9 @@ export type BoardOrder = {
 }
 
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { status: null, labelKey: 'views.no_status', icon: 'i-iconoven-square' },
-  { status: 'todo', labelKey: 'tasks.pending', icon: 'i-iconoven-circle' },
-  { status: 'doing', labelKey: 'tasks.in_progress', icon: 'i-iconoven-progress-circle' },
+  { status: null, labelKey: 'views.no_status', icon: 'i-iconoven-line-dashed' },
+  { status: 'todo', labelKey: 'tasks.pending', icon: 'i-iconoven-launch-tower' },
+  { status: 'doing', labelKey: 'tasks.in_progress', icon: 'i-iconoven-progress-ring' },
   {
     status: 'done',
     labelKey: 'tasks.completed',
@@ -32,8 +32,5 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
 
 /** Label key for a status, including the unstatused column. */
 export function boardStatusLabelKey(status: BoardStatus): string {
-  return (
-    BOARD_COLUMNS.find((column) => column.status === status)?.labelKey ??
-    'views.no_status'
-  )
+  return BOARD_COLUMNS.find((column) => column.status === status)?.labelKey ?? 'views.no_status'
 }

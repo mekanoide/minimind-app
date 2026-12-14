@@ -8,8 +8,10 @@ const props = withDefaults(
   defineProps<{
     documents: DocumentSummary[]
     readonly?: boolean
+    /** Drag reordering is off while a filter hides part of the columns. */
+    sortable?: boolean
   }>(),
-  { readonly: false }
+  { readonly: false, sortable: true }
 )
 
 const emit = defineEmits<{
@@ -17,6 +19,7 @@ const emit = defineEmits<{
   (event: 'details', document: DocumentSummary): void
   (event: 'status', document: DocumentSummary, status: BoardStatus): void
   (event: 'reorder', orders: BoardOrder[]): void
+  (event: 'create', status: BoardStatus, title: string): void
 }>()
 
 const { t } = useI18n()
@@ -60,10 +63,12 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
       :title="t(column.labelKey)"
       :documents="documentsFor(column.status)"
       :readonly="readonly"
+      :sortable="sortable"
       @reorder="queueOrder"
       @open="emit('open', $event)"
       @details="emit('details', $event)"
       @status="(document, next) => emit('status', document, next)"
+      @create="(column, title) => emit('create', column, title)"
     />
   </div>
 </template>

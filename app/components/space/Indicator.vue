@@ -162,7 +162,7 @@ async function handleDeleteConfirmed() {
           :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
           :title="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
         >
-          <UIcon name="i-iconoven:grid" size="24" />
+          <LogoIcon width="24" />
           <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
             {{ currentSpace?.name }}
           </span>

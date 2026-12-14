@@ -31,7 +31,11 @@ function mountComposer(
     global: {
       plugins: [i18nStub],
       // The label picker is not what these cases exercise.
-      stubs: { LabelSelectionButton: true, LabelChips: true }
+      stubs: {
+        LabelSelectionButton: true,
+        LabelChips: true,
+        DocumentStatusSelectionButton: true
+      }
     }
   })
 }
@@ -94,7 +98,34 @@ describe('DocumentComposer', () => {
     expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
       title: '',
       content: 'Comprar pan',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
+    })
+
+    wrapper.unmount()
+  })
+
+  it('saves the chosen status with the draft', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountComposer()
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    wrapper
+      .findComponent({ name: 'DocumentStatusSelectionButton' })
+      .vm.$emit('update:status', 'doing')
+    await nextTick()
+    await runAutosave()
+
+    expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: [],
+      status: 'doing',
+      priority: null,
+      due: null
     })
 
     wrapper.unmount()
@@ -124,7 +155,10 @@ describe('DocumentComposer', () => {
     expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
       title: '',
       content: '',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
     })
 
     wrapper.unmount()
@@ -140,7 +174,10 @@ describe('DocumentComposer', () => {
     expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
       title: '',
       content: 'Comprar pan',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
     })
     expect(wrapper.emitted('close')).toBeUndefined()
 
@@ -173,7 +210,10 @@ describe('DocumentComposer', () => {
     expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
       title: '',
       content: 'Comprar pan',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
     })
 
     await nextTick()
@@ -212,7 +252,10 @@ describe('DocumentComposer', () => {
     expect(wrapper.emitted('expand')?.[0]?.[0]).toEqual({
       title: 'Lista de la compra',
       content: 'Comprar pan',
-      labels: []
+      labels: [],
+      status: null,
+      priority: null,
+      due: null
     })
     expect(wrapper.emitted('close')).toBeUndefined()
 

@@ -5,8 +5,13 @@ import { boardStatusLabelKey } from '../constants/board'
 import { selectDashboardSections } from '../utils/dashboard'
 import { startOfLocalDay } from '../utils/document-views'
 
+/**
+ * The dashboard is parked until after the next deploy. The route stays here so
+ * the page is not lost, but it redirects before the component is rendered.
+ */
 definePageMeta({
-  layout: false
+  layout: false,
+  redirect: '/documents'
 })
 
 const { t, locale } = useI18n()

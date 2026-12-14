@@ -13,6 +13,8 @@ const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
 const { t } = useI18n()
 
+const { filteredDocuments, isFiltering } = useFilteredDocuments(documents)
+
 /** A polite announcement: one move, one message, not one per rendered card. */
 const statusMessage = ref('')
 
@@ -28,6 +30,12 @@ function openDocument(document: DocumentSummary): void {
 function openDetails(document: DocumentSummary): void {
   selectedDocument.value = document
   isDetailsOpen.value = true
+}
+
+/** The column owns the status; the title is the only thing the user types. */
+async function createDocument(status: BoardStatus, title: string): Promise<void> {
+  if (isReadOnly.value) return
+  await documentsStore.createDocument({ title, status })
 }
 
 async function setStatus(document: DocumentSummary, status: BoardStatus): Promise<void> {
@@ -81,21 +89,24 @@ async function saveDetails(payload: { due: number | null; priority: Priority }):
 <template>
   <NuxtLayout name="default">
     <template #subheader>
-      <ViewHeader>
-        <ViewCaptureBar draft-key="board" class="mb-2" />
-      </ViewHeader>
+      <!-- The Board captures inside each column, not in the header. -->
+      <ViewHeader />
     </template>
 
+    <!-- The columns render even when they are empty: each one keeps its capture
+         field, so the Board is also the way to start from nothing. A filtered
+         board only sees part of every column, so dragging waits for the filter
+         to clear; the cards keep their stored positions meanwhile. -->
     <ViewKanbanBoard
-      v-if="documents.length > 0"
-      :documents="documents"
+      :documents="filteredDocuments"
       :readonly="isReadOnly"
+      :sortable="!isFiltering"
       @open="openDocument"
       @details="openDetails"
       @status="setStatus"
       @reorder="applyReorder"
+      @create="createDocument"
     />
-    <UiEmptyState v-else :title="$t('views.empty')" />
 
     <p class="sr-only" role="status">{{ statusMessage }}</p>
 

@@ -52,15 +52,15 @@ const items = computed<DropdownMenuItem[]>(() => [
       <h3 v-if="item.type === 'label'" class="font-bold text-muted">
         {{ item.label }}
       </h3>
-      <UButton
+      <button
         v-else-if="item.type !== 'separator'"
-        variant="ghost"
-        class="w-full"
-        :color="item.checked ? 'primary' : 'neutral'"
+        class="w-full flex gap-2 items-center justify-between"
+        :class="item.checked ? 'text-primary' : 'text-neutral'"
         size="lg"
-        :trailing-icon="item.checked ? 'i-iconoven-check' : ''"
-        :label="item.label"
-      />
+      >
+        {{ item.label }}
+        <UIcon v-show="item.checked" name="i-iconoven-check" size="16" />
+      </button>
     </template>
   </UDropdownMenu>
 </template>

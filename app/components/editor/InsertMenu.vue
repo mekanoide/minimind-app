@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
             @click="editor.chain().focus().toggleOrderedList().run()"
           />
           <UiToolbarButton
-            icon="i-iconoven-list-check"
+            icon="i-iconoven-task-check"
             :label="$t('editor.check_list')"
             :active="editor.isActive('taskList')"
             @click="editor.chain().focus().toggleTaskList().run()"
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
             "
           />
           <UiToolbarButton
-            icon="i-iconoven-math"
+            icon="i-iconoven-sigma"
             :label="$t('editor.insert_math')"
             :active="false"
             @click="emit('insert-math')"

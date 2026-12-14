@@ -46,6 +46,39 @@ export function sortDocuments(
   return [...documents].sort((a, b) => compareDocuments(a, b, sort))
 }
 
+/** Local midnight for a `{ year, month, day }` calendar value. */
+export function calendarDayToTimestamp(date: {
+  year: number
+  month: number
+  day: number
+}): number {
+  return new Date(date.year, date.month - 1, date.day).getTime()
+}
+
+/** Keeps the Documents created on any of the given local days. */
+export function filterDocumentsByDays(
+  documents: DocumentSummary[],
+  days: ReadonlySet<number>
+): DocumentSummary[] {
+  return documents.filter((document) =>
+    days.has(startOfLocalDay(document.createdAt))
+  )
+}
+
+/**
+ * Keeps the Documents that carry at least one of the selected labels. An empty
+ * selection is not a filter, so every Document survives it.
+ */
+export function filterDocumentsByLabels(
+  documents: DocumentSummary[],
+  labelIds: string[]
+): DocumentSummary[] {
+  if (labelIds.length === 0) return documents
+  return documents.filter((document) =>
+    document.labels.some((id) => labelIds.includes(id))
+  )
+}
+
 /**
  * Order inside a Board column: the manual position when present, newest first
  * otherwise. A status change on its own keeps positions, so the card lands

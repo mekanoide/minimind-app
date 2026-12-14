@@ -21,12 +21,14 @@ const { t } = useI18n()
 const dueValue = ref('')
 const priority = ref<Priority>(null)
 
-const priorityOptions: { value: Priority; labelKey: string }[] = [
-  { value: null, labelKey: 'priority.none' },
+/** `null` is the default priority: the medium step. */
+const priorityOptions: { value: Exclude<Priority, null>; labelKey: string }[] = [
   { value: 'low', labelKey: 'priority.low' },
   { value: 'medium', labelKey: 'priority.medium' },
   { value: 'high', labelKey: 'priority.high' }
 ]
+
+const effectivePriority = computed(() => priority.value ?? 'medium')
 
 watch(
   [open, () => props.document],
@@ -69,9 +71,9 @@ function save(): void {
             :key="String(option.value)"
             type="button"
             :label="t(option.labelKey)"
-            :variant="priority === option.value ? 'solid' : 'outline'"
-            :color="priority === option.value ? 'primary' : 'neutral'"
-            :aria-pressed="priority === option.value"
+            :variant="effectivePriority === option.value ? 'solid' : 'outline'"
+            :color="effectivePriority === option.value ? 'primary' : 'neutral'"
+            :aria-pressed="effectivePriority === option.value"
             size="lg"
             @click="priority = option.value"
           />

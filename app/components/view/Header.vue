@@ -3,44 +3,59 @@ import { viewForPath } from '../../constants/views'
 
 const route = useRoute()
 const { t } = useI18n()
-const { isDesktop } = useDeviceType()
 const searchStore = useSearchStore()
+const labelsStore = useLabelsStore()
 
 /** The title names the active View; the selector only switches between them. */
 const title = computed(() => {
   const view = viewForPath(route.path)
   return view ? t(view.labelKey) : ''
 })
+
+/** The toolbar and the sidebar write the same filter, so both stay in sync. */
+const labelFilter = computed<string[]>({
+  get: () => labelsStore.selectedLabelIds,
+  set: (ids) => labelsStore.setLabelFilter(ids)
+})
 </script>
 
 <template>
-  <header class="relative flex items-center justify-start gap-4 p-4 md:px-8">
-    <h1 class="font-bold text-xl">{{ title }}</h1>
+  <header class="relative flex items-center justify-between gap-4 p-4 md:px-8">
     <div class="flex gap-2 items-center">
+      <h1 class="font-bold text-xl">{{ title }}</h1>
       <slot name="toolbar" />
-      <UTooltip>
-        <UTooltip>
-          <UButton
-            variant="ghost"
-            icon="i-iconoven-tag"
-            size="xl"
-            color="neutral"
-            :aria-label="$t('labels.title')"
-            @click="searchStore.open()"
-          />
-        </UTooltip>
+    </div>
+    <div>
+      <UiPopover>
         <UButton
           variant="ghost"
-          icon="i-iconoven-search"
+          icon="i-iconoven-tag"
           size="xl"
           color="neutral"
-          :aria-label="$t('search')"
-          @click="searchStore.open()"
+          :aria-label="$t('filter_by_labels')"
+          :title="$t('filter_by_labels')"
         />
-      </UTooltip>
+        <template #content>
+          <LabelSelector v-model="labelFilter" />
+        </template>
+      </UiPopover>
+      <UButton
+        variant="ghost"
+        icon="i-iconoven-search"
+        size="xl"
+        color="neutral"
+        :aria-label="$t('search')"
+        :title="$t('search')"
+        @click="searchStore.open()"
+      />
     </div>
     <Transition name="slide-up">
       <AppSearchOverlay v-if="searchStore.isOpen" />
     </Transition>
   </header>
+  <!-- The per-View capture field sits under the title row, inside the sticky
+       subheader, so it stays reachable while the list scrolls. -->
+  <div v-if="$slots.default" class="px-4 pb-4 md:px-8">
+    <slot />
+  </div>
 </template>

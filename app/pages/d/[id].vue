@@ -4,7 +4,6 @@ import * as Y from 'yjs'
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness'
 import { useDocumentsStore } from '../../stores/documents'
 import type { ProjectedDocument } from '../../services/document-projection'
-import type { DocumentStatus } from '../../types/v6'
 import {
   encodeUpdate,
   createDocumentDoc,
@@ -290,32 +289,6 @@ const menuItems = computed(() => [
     onClick: handleToggleFavourite
   },
   { type: 'separator' },
-  { label: t('views.status'), type: 'label' },
-  {
-    label: t('views.no_status'),
-    icon: 'i-iconoven-square',
-    checked: !doc.value?.status,
-    onClick: () => handleStatus(null)
-  },
-  {
-    label: t('tasks.pending'),
-    icon: 'i-iconoven-circle',
-    checked: doc.value?.status === 'todo',
-    onClick: () => handleStatus('todo')
-  },
-  {
-    label: t('tasks.in_progress'),
-    icon: 'i-iconoven-progress-circle',
-    checked: doc.value?.status === 'doing',
-    onClick: () => handleStatus('doing')
-  },
-  {
-    label: t('tasks.completed'),
-    icon: 'i-iconoven-check-circle',
-    checked: doc.value?.status === 'done',
-    onClick: () => handleStatus('done')
-  },
-  { type: 'separator' },
   {
     label: t('notes.export'),
     icon: 'i-iconoven-download',
@@ -334,10 +307,15 @@ async function handleToggleFavourite() {
 }
 
 /** Setting a status is what makes a Document a task (ADR-0004). */
-async function handleStatus(status: DocumentStatus) {
+async function handleProgress(
+  changes: Partial<Pick<ProjectedDocument, 'status' | 'priority' | 'due'>>
+) {
   if (!doc.value) return
-  const updated = await documentsStore.updateDocument(doc.value.id, { status })
-  if (updated) doc.value.status = status
+  const updated = await documentsStore.updateDocument(doc.value.id, changes)
+  if (!updated) return
+  doc.value.status = updated.status
+  doc.value.priority = updated.priority
+  doc.value.due = updated.due
 }
 
 function handleExport() {
@@ -480,6 +458,15 @@ watchDebounced(
             @click="searchStore.open()"
           />
           <LabelSelectionButton v-if="doc" v-model="doc.labels" />
+          <DocumentStatusSelectionButton
+            v-if="doc"
+            :status="doc.status"
+            :priority="doc.priority"
+            :due="doc.due"
+            @update:status="handleProgress({ status: $event })"
+            @update:priority="handleProgress({ priority: $event })"
+            @update:due="handleProgress({ due: $event })"
+          />
           <UDropdownMenu :items="menuItems" size="lg">
             <UButton
               variant="ghost"
