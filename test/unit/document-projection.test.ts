@@ -89,6 +89,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     expect(await database.documents.get(note.id)).toMatchObject({
       id: note.id,
       spaceId: context.id,
+      type: 'document',
       title: 'A note',
       excerpt: 'Body text',
       favourite: true,
@@ -149,6 +150,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
 
     await waitForDocument(database, 'task-1', (document) => document?.title === 'Ship it')
     expect(await database.documents.get('task-1')).toMatchObject({
+      type: 'task',
       excerpt: 'Details',
       status: 'done',
       due: 1_700_000_000_000,
@@ -182,6 +184,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
 
     await waitForDocument(database, 'list-1', (document) => document?.title === 'Shopping')
     expect(await database.documents.get('list-1')).toMatchObject({
+      type: 'document',
       excerpt: '- [x] Milk\n- [ ] A \\*star\\*\n  - note'
     })
     expect((await getDocument(database, 'list-1'))?.body).toBe(
@@ -206,6 +209,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     await putDocument(database, {
       id: 'orphan-local',
       spaceId: context.id,
+      type: 'document',
       sourceTable: 'notes',
       title: '',
       body: '',
@@ -224,6 +228,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     await putDocument(database, {
       id: 'captured-local',
       spaceId: context.id,
+      type: 'document',
       title: 'Comprar pan',
       body: 'Comprar pan',
       status: null,
@@ -240,6 +245,7 @@ describe('documents projection (ticket 08, phase 0)', () => {
     await putDocument(database, {
       id: 'server-only',
       spaceId: 'space-not-on-this-device',
+      type: 'document',
       title: '',
       body: '',
       status: null,

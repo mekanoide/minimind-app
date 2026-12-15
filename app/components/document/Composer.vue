@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import type { Priority } from '../../../types/content'
-import type { DocumentStatus } from '../../../types/v6'
-
 /**
  * Always-visible capture line for the dashboard page header. The Markdown body is
  * the line itself; the title, labels and the finish action are only revealed
@@ -31,9 +28,6 @@ interface ComposerPayload {
   title: string
   content: string
   labels: string[]
-  status: DocumentStatus
-  priority: Priority
-  due: number | null
 }
 
 const emit = defineEmits<{
@@ -46,7 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const draftStore = useComposerDraftStore()
-const { title, content, labels, status, priority, due } = storeToRefs(draftStore)
+const { title, content, labels } = storeToRefs(draftStore)
 watch(
   () => props.draftKey,
   (key) => draftStore.begin(key),
@@ -61,10 +55,7 @@ const isExpanded = computed(
   () =>
     content.value.trim().length > 0 ||
     title.value.trim().length > 0 ||
-    labels.value.length > 0 ||
-    status.value !== null ||
-    priority.value !== null ||
-    due.value !== null
+    labels.value.length > 0
 )
 
 const canSubmit = computed(
@@ -98,10 +89,7 @@ function handleContentKeydown(event: KeyboardEvent): void {
 const draft = computed<ComposerPayload>(() => ({
   title: title.value.trim(),
   content: content.value,
-  labels: [...labels.value],
-  status: status.value,
-  priority: priority.value,
-  due: due.value
+  labels: [...labels.value]
 }))
 
 /**
@@ -124,7 +112,7 @@ function flushSave(): void {
   if (canSubmit.value) emit('save', draft.value)
 }
 
-watch([title, content, labels, status, priority, due], scheduleSave, { deep: true })
+watch([title, content, labels], scheduleSave, { deep: true })
 
 /* A breakpoint swap unmounts this instance: the last keystrokes must not wait
    for the next mount to reach the note. */
@@ -221,12 +209,6 @@ defineExpose({ focus: focusContent })
     <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">
       <LabelSelectionButton v-model="labels" />
       <!-- <LabelChips :labels="labels" /> -->
-      <DocumentStatusSelectionButton
-        v-model:status="status"
-        v-model:priority="priority"
-        v-model:due="due"
-        :disabled="disabled"
-      />
       <div class="ms-auto flex items-center gap-2">
         <UButton
           variant="outline"

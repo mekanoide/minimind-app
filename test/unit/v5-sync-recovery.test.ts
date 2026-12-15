@@ -125,6 +125,7 @@ describe('recoverV5SyncedContent', () => {
     )
 
     expect(await db.documents.get('entry-1')).toMatchObject({
+      type: 'journal',
       title: '',
       excerpt: 'Dear diary'
     })
@@ -142,6 +143,7 @@ describe('recoverV5SyncedContent', () => {
     const local: Document = {
       id: 'note-1',
       spaceId: SPACE_ID,
+      type: 'document',
       title: 'Edited locally',
       body: 'Newer body',
       status: null,

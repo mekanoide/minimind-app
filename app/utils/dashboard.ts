@@ -60,7 +60,9 @@ export function selectDashboardSections(
 ): DashboardSections {
   const today = startOfDay(now).getTime()
   const dueSoonEnd = endOfDay(addDays(new Date(now), DUE_SOON_WINDOW_DAYS)).getTime()
-  const open = documents.filter(isOpen)
+  // The dashboard is a task overview: notes and journal entries never appear.
+  const tasks = documents.filter((document) => document.type === 'task')
+  const open = tasks.filter(isOpen)
 
   return {
     highPriority: toSection(
@@ -89,7 +91,7 @@ export function selectDashboardSections(
         .sort(compareByDueThenUpdated)
     ),
     recentlyEdited: toSection(
-      [...documents].sort(
+      [...tasks].sort(
         (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)
       )
     )

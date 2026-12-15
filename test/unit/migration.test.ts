@@ -116,6 +116,7 @@ describe('noteToDocument', () => {
     expect(noteToDocument(note)).toEqual({
       id: 'note-1',
       spaceId: 'ctx-life',
+      type: 'document',
       title: 'My note',
       body: '# Hello',
       status: null,
@@ -162,6 +163,7 @@ describe('taskToDocument', () => {
     expect(taskToDocument(task)).toEqual({
       id: 'task-1',
       spaceId: 'ctx-work',
+      type: 'task',
       title: 'Plan the migration',
       body: 'Break it into tickets.',
       status: 'todo',
@@ -251,6 +253,7 @@ describe('listToDocument', () => {
     expect(listToDocument(list)).toEqual({
       id: 'list-1',
       spaceId: 'ctx-life',
+      type: 'document',
       title: 'Groceries',
       body: '',
       status: null,
@@ -276,6 +279,7 @@ describe('entryToDocument', () => {
     expect(entryToDocument(entry)).toEqual({
       id: 'entry-1',
       spaceId: 'ctx-life',
+      type: 'journal',
       title: '',
       body: 'Today was good',
       status: null,

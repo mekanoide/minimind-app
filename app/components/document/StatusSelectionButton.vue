@@ -2,7 +2,7 @@
 import { CalendarDate } from '@internationalized/date'
 import type { DateValue } from '@internationalized/date'
 import type { Priority } from '../../../types/content'
-import type { DocumentStatus } from '../../../types/v6'
+import type { TaskStatus } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
 import { calendarDayToTimestamp } from '../../utils/document-views'
 
@@ -13,7 +13,7 @@ const props = withDefaults(
   { disabled: false }
 )
 
-const status = defineModel<DocumentStatus>('status', { default: null })
+const status = defineModel<TaskStatus>('status', { default: 'idea' })
 const priority = defineModel<Priority>('priority', { default: null })
 const due = defineModel<number | null>('due', { default: null })
 
@@ -31,7 +31,7 @@ const PRIORITY_OPTIONS: readonly {
   { value: 'high', labelKey: 'priority.high' }
 ]
 
-/** The trigger mirrors the chosen status; `null` is the inbox column. */
+/** The trigger mirrors the chosen status; `idea` is the first column. */
 const currentColumn = computed(
   () => BOARD_COLUMNS.find((column) => column.status === status.value) ?? BOARD_COLUMNS[0]!
 )
@@ -39,7 +39,7 @@ const currentColumn = computed(
 const triggerLabel = computed(() => `${t('views.status')}: ${t(currentColumn.value.labelKey)}`)
 
 const hasDetails = computed(
-  () => status.value !== null || effectivePriority.value !== 'medium' || due.value !== null
+  () => status.value !== 'idea' || effectivePriority.value !== 'medium' || due.value !== null
 )
 
 const isPickingDue = ref(false)

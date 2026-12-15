@@ -31,6 +31,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
   return {
     id: DOC_ID,
     spaceId: SPACE_ID,
+    type: 'document',
     title: 'First document',
     body: 'Body text',
     status: null,
@@ -144,6 +145,7 @@ describe('pushSpaceContent', () => {
       1
     )
     expect(metadata).toMatchObject({
+      type: 'document',
       title: 'Groceries',
       labels: ['home'],
       status: null,
@@ -210,6 +212,7 @@ describe('pullSpaceContent', () => {
     expect(await pullSpaceContent(ctx)).toBe(1)
     expect(await db.documents.get('remote-doc')).toMatchObject({
       spaceId: SPACE_ID,
+      type: 'document',
       title: 'Remote',
       excerpt: 'Remote body',
       labels: ['work'],
@@ -256,6 +259,7 @@ describe('pullSpaceContent', () => {
 
     expect(await pullSpaceContent(ctx)).toBe(2)
     expect(await db.documents.get('legacy-task')).toMatchObject({
+      type: 'task',
       status: 'done',
       due: START + 86_400_000,
       priority: 'high',
@@ -263,6 +267,9 @@ describe('pullSpaceContent', () => {
       excerpt: 'With tests'
     })
     expect((await getDocument(db, 'legacy-task'))?.body).toBe('With tests')
+    expect(await db.documents.get('legacy-list')).toMatchObject({
+      type: 'document'
+    })
     expect((await getDocument(db, 'legacy-list'))?.body).toBe(
       '- [x] Milk\n- [ ] Bread\n  Sourdough'
     )

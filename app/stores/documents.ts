@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 import type {
   Document,
-  DocumentStatus,
   DocumentSummary,
-  ProjectedDocument
+  ProjectedDocument,
+  TaskStatus
 } from '../../types/v6'
 import {
   getDocument,
@@ -18,11 +18,27 @@ import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
 import { useSpacesStore } from './spaces'
 
-/** Fields a caller may set when creating or editing a Document. */
+/** Fields a caller may set when creating a Document. */
 export type DocumentInput = Partial<
   Pick<
     Document,
     | 'spaceId'
+    | 'type'
+    | 'title'
+    | 'body'
+    | 'status'
+    | 'due'
+    | 'priority'
+    | 'position'
+    | 'favourite'
+    | 'labels'
+  >
+>
+
+/** Fields a caller may change after creation; the type is immutable. */
+export type DocumentUpdate = Partial<
+  Pick<
+    Document,
     | 'title'
     | 'body'
     | 'status'
@@ -50,7 +66,7 @@ function toStorable(document: ProjectedDocument): ProjectedDocument {
  * across columns, changes the status.
  */
 export type DocumentOrder = {
-  status: DocumentStatus
+  status: TaskStatus
   ids: string[]
 }
 
@@ -124,15 +140,23 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (isReadOnly(spaceId)) return null
 
     const now = Date.now()
+    const type = input.type ?? 'document'
+    const taskMetadata =
+      type === 'task'
+        ? {
+            status: input.status ?? 'idea',
+            due: input.due ?? null,
+            priority: input.priority ?? null,
+            position: input.position ?? null
+          }
+        : { status: null, due: null, priority: null, position: null }
     const document: Document = {
       id: crypto.randomUUID(),
       spaceId: spaceId as string,
+      type,
       title: input.title ?? '',
       body: input.body ?? '',
-      status: input.status ?? null,
-      due: input.due ?? null,
-      priority: input.priority ?? null,
-      position: input.position ?? null,
+      ...taskMetadata,
       favourite: input.favourite ?? false,
       labels: [...(input.labels ?? [])],
       createdAt: now,
@@ -153,7 +177,7 @@ export const useDocumentsStore = defineStore('documents', () => {
    */
   async function updateDocument(
     id: string,
-    changes: DocumentInput
+    changes: DocumentUpdate
   ): Promise<ProjectedDocument | null> {
     const current = await getById(id)
     if (!current || isReadOnly(current.spaceId)) return null
@@ -162,11 +186,20 @@ export const useDocumentsStore = defineStore('documents', () => {
       ...current,
       ...changes,
       id: current.id,
+      type: current.type,
       createdAt: current.createdAt,
       updatedAt: Date.now(),
       deletedAt: current.deletedAt,
       syncedAt: current.syncedAt
     })
+    if (next.type !== 'task') {
+      next.status = null
+      next.due = null
+      next.priority = null
+      next.position = null
+    } else if (next.status === null) {
+      next.status = current.status ?? 'idea'
+    }
     if (changes.body === undefined) {
       await putDocumentSummary(db, next)
     } else {
@@ -186,7 +219,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   async function reorderDocuments(orders: DocumentOrder[]): Promise<void> {
     const assignments = new Map<
       string,
-      { position: number; status: DocumentStatus }
+      { position: number; status: TaskStatus }
     >()
     for (const { status, ids } of orders) {
       ids.forEach((id, position) => assignments.set(id, { position, status }))
@@ -197,7 +230,14 @@ export const useDocumentsStore = defineStore('documents', () => {
     const now = Date.now()
     const changes = rows.flatMap((row) => {
       const assignment = row ? assignments.get(row.id) : undefined
-      if (!row || !assignment || isReadOnly(row.spaceId)) return []
+      if (
+        !row ||
+        !assignment ||
+        row.type !== 'task' ||
+        isReadOnly(row.spaceId)
+      ) {
+        return []
+      }
       if (
         row.position === assignment.position &&
         row.status === assignment.status

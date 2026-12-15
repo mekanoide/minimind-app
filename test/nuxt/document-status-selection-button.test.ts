@@ -26,7 +26,7 @@ const stubs = { UiPopover: UiPopoverStub, UCalendar: UCalendarStub }
 
 function mount() {
   return mountSuspended(StatusSelectionButton, {
-    props: { status: null, priority: null, due: null },
+    props: { status: 'idea', priority: null, due: null },
     global: { stubs }
   })
 }
@@ -75,7 +75,7 @@ describe('DocumentStatusSelectionButton', () => {
   it('offers a clear action when a deadline is set', async () => {
     const wrapper = await mountSuspended(StatusSelectionButton, {
       props: {
-        status: null,
+        status: 'idea',
         priority: null,
         due: new Date(2026, 11, 14).getTime()
       },

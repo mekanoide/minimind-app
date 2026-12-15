@@ -9,11 +9,19 @@ import type { Priority } from './content'
  * produced only when exporting to a `.md` file (ADR-0002).
  */
 
-export type DocumentStatus = 'todo' | 'doing' | 'done' | null
+/** A Task always sits in one Board column; `idea` is the first one. */
+export type TaskStatus = 'idea' | 'todo' | 'doing' | 'done'
+
+/** Non-task Documents carry no status. */
+export type DocumentStatus = TaskStatus | null
+
+/** The collection a Document belongs to. Each built-in View shows one. */
+export type DocumentType = 'document' | 'journal' | 'task'
 
 export type Document = {
   id: string
   spaceId: string
+  type: DocumentType
   /** The file name of the document (ADR-0002). */
   title: string
   /** The Markdown body. */

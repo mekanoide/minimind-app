@@ -30,63 +30,49 @@ beforeEach(() => {
 })
 
 describe('useDocumentDraftComposer', () => {
-  it('creates a Document from the capture, mapping the body field', async () => {
-    const { handleSave } = useDocumentDraftComposer()
+  it('creates a Document with the collection type and maps the body field', async () => {
+    const { handleSave } = useDocumentDraftComposer('journal')
 
     handleSave({
       title: '',
       content: 'Comprar pan',
-      labels: [],
-      status: null,
-      priority: null,
-      due: null
+      labels: []
     })
 
     await vi.waitFor(() => expect(documents.createDocument).toHaveBeenCalled())
     expect(documents.createDocument).toHaveBeenCalledWith({
+      type: 'journal',
       title: '',
       body: 'Comprar pan',
-      labels: [],
-      status: null,
-      priority: null,
-      due: null
+      labels: []
     })
   })
 
-  it('keeps the chosen status on later saves', async () => {
-    const { handleSave } = useDocumentDraftComposer()
+  it('updates the same Document on later saves without changing its type', async () => {
+    const { handleSave } = useDocumentDraftComposer('document')
     useComposerDraftStore().setNoteId('doc-1')
 
     handleSave({
-      title: '',
+      title: 'Compra',
       content: 'Comprar pan',
-      labels: [],
-      status: 'doing',
-      priority: 'high',
-      due: 1_000
+      labels: ['home']
     })
 
     await vi.waitFor(() => expect(documents.updateDocument).toHaveBeenCalled())
     expect(documents.updateDocument).toHaveBeenCalledWith('doc-1', {
-      title: '',
+      title: 'Compra',
       body: 'Comprar pan',
-      labels: [],
-      status: 'doing',
-      priority: 'high',
-      due: 1_000
+      labels: ['home']
     })
   })
 
   it('opens the captured Document in its unified page', async () => {
-    const { handleExpand } = useDocumentDraftComposer()
+    const { handleExpand } = useDocumentDraftComposer('document')
 
     handleExpand({
       title: '',
       content: 'Comprar pan',
-      labels: [],
-      status: null,
-      priority: null,
-      due: null
+      labels: []
     })
 
     await vi.waitFor(() => expect(navigation.to).toHaveBeenCalled())

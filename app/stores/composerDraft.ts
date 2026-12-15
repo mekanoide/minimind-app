@@ -1,6 +1,4 @@
 import { defineStore } from 'pinia'
-import type { Priority } from '../../types/content'
-import type { DocumentStatus } from '../../types/v6'
 
 /**
  * Draft of the dashboard composer.
@@ -16,9 +14,6 @@ export const useComposerDraftStore = defineStore('composerDraft', () => {
   const title = ref('')
   const content = ref('')
   const labels = ref<string[]>([])
-  const status = ref<DocumentStatus>(null)
-  const priority = ref<Priority>(null)
-  const due = ref<number | null>(null)
   /**
    * Note the draft has already created. The composer writes as the user types,
    * so the id has to sit here: the page persists from an async handler that
@@ -43,9 +38,6 @@ export const useComposerDraftStore = defineStore('composerDraft', () => {
     title.value = ''
     content.value = ''
     labels.value = []
-    status.value = null
-    priority.value = null
-    due.value = null
   }
 
   function setNoteId(next: string | null): void {
@@ -56,9 +48,6 @@ export const useComposerDraftStore = defineStore('composerDraft', () => {
     title,
     content,
     labels,
-    status,
-    priority,
-    due,
     noteId,
     begin,
     clear,

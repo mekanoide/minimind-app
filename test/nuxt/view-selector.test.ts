@@ -11,8 +11,8 @@ describe('ViewSelector', () => {
 
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/documents',
-      '/feed',
-      '/board'
+      '/journal',
+      '/tasks'
     ])
 
     wrapper.unmount()
@@ -33,13 +33,13 @@ describe('ViewSelector', () => {
 
   it('marks only the active View with aria-current', async () => {
     const wrapper = await mountSuspended(ViewSelector, {
-      route: '/feed',
+      route: '/journal',
       props: { variant: 'bar' }
     })
     const current = wrapper.findAll('[aria-current="page"]')
 
     expect(current).toHaveLength(1)
-    expect(current[0]?.attributes('href')).toBe('/feed')
+    expect(current[0]?.attributes('href')).toBe('/journal')
 
     wrapper.unmount()
   })

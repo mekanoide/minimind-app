@@ -1,5 +1,3 @@
-import type { Priority } from '../../types/content'
-import type { DocumentStatus } from '../../types/v6'
 import { useComposerDraftStore } from '../stores/composerDraft'
 
 export type ComposerPayload = {
@@ -7,9 +5,6 @@ export type ComposerPayload = {
   title: string
   content: string
   labels: string[]
-  status: DocumentStatus
-  priority: Priority
-  due: number | null
 }
 
 /**
@@ -22,18 +17,12 @@ export type DraftTarget = {
     title: string
     body: string
     labels: string[]
-    status: DocumentStatus
-    priority: Priority
-    due: number | null
   }): Promise<{ id: string } | null>
   update(input: {
     id: string
     title: string
     body: string
     labels: string[]
-    status: DocumentStatus
-    priority: Priority
-    due: number | null
   }): Promise<unknown>
   remove(id: string): Promise<unknown>
   /** Detail page that opens the captured entry. */
@@ -63,10 +52,7 @@ export function useDraftComposer(target: DraftTarget) {
     const entry = await target.create({
       title: payload.title,
       body: payload.content,
-      labels: payload.labels,
-      status: payload.status,
-      priority: payload.priority,
-      due: payload.due
+      labels: payload.labels
     })
     if (!entry) reportFailure()
     return entry
@@ -96,10 +82,7 @@ export function useDraftComposer(target: DraftTarget) {
         id: entryId,
         title: payload.title,
         body: payload.content,
-        labels: payload.labels,
-        status: payload.status,
-        priority: payload.priority,
-        due: payload.due
+        labels: payload.labels
       })
       return
     }

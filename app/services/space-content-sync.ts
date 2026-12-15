@@ -1,4 +1,9 @@
-import type { Document, DocumentSummary } from '../../types/v6'
+import type {
+  Document,
+  DocumentSummary,
+  DocumentType,
+  TaskStatus
+} from '../../types/v6'
 import type { MinimindDB } from '../../types/database'
 import { getDocument, putDocument } from './document-records'
 import { appendDocumentUpdates, getSpaceEpoch, loadSpaceKeyring } from './sharing'
@@ -35,6 +40,7 @@ import type { Doc } from 'yjs'
  * Document fields only.
  */
 export type DocumentMetadataPayload = {
+  type?: DocumentType
   title?: string
   favourite?: boolean
   labels?: string[]
@@ -152,15 +158,33 @@ function priority(value: unknown): Document['priority'] {
   return value === 'low' || value === 'medium' || value === 'high' ? value : null
 }
 
+function typeOf(metadata: DocumentMetadataPayload): DocumentType {
+  if (
+    metadata.type === 'document' ||
+    metadata.type === 'journal' ||
+    metadata.type === 'task'
+  ) {
+    return metadata.type
+  }
+  if (metadata.kind === 'task') return 'task'
+  if (metadata.kind === 'entry') return 'journal'
+  return 'document'
+}
+
 function statusOf(
   metadata: DocumentMetadataPayload
-): Document['status'] {
-  if (metadata.status === 'todo' || metadata.status === 'doing' || metadata.status === 'done') {
+): TaskStatus {
+  if (
+    metadata.status === 'idea' ||
+    metadata.status === 'todo' ||
+    metadata.status === 'doing' ||
+    metadata.status === 'done'
+  ) {
     return metadata.status
   }
   if (metadata.completed === true) return 'done'
   if (metadata.completed === false) return 'todo'
-  return null
+  return 'idea'
 }
 
 /** Rebuilds a checklist from a v5 list payload. */
@@ -182,6 +206,7 @@ function legacyListBody(items: LegacyListItem[]): string {
 
 function metadataOf(document: Document): DocumentMetadataPayload {
   return {
+    type: document.type,
     title: document.title,
     favourite: document.favourite,
     labels: document.labels,
@@ -213,16 +238,21 @@ function documentFromRemote(input: {
     text(input.body.content) ||
     text(input.body.description) ||
     legacyListBody(items)
+  const type = typeOf(input.metadata)
+  const isTask = type === 'task'
 
   return {
     id: input.id,
     spaceId: input.spaceId,
+    type,
     title: text(input.metadata.title),
     body,
-    status: statusOf(input.metadata),
-    due: numberOrNull(input.metadata.due ?? input.metadata.dueDate),
-    priority: priority(input.metadata.priority),
-    position: numberOrNull(input.metadata.position),
+    status: isTask ? statusOf(input.metadata) : null,
+    due: isTask
+      ? numberOrNull(input.metadata.due ?? input.metadata.dueDate)
+      : null,
+    priority: isTask ? priority(input.metadata.priority) : null,
+    position: isTask ? numberOrNull(input.metadata.position) : null,
     favourite: bool(input.metadata.favourite),
     labels: stringArray(input.metadata.labels),
     createdAt: input.createdAt,

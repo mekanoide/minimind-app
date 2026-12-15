@@ -38,11 +38,10 @@ function handleSelectSpace() {
 </script>
 
 <template>
-  <UButton
-    variant="ghost"
-    size="xl"
-    color="neutral"
-    class="w-full flex items-center justify-between gap-2"
+  <button
+    type="button"
+    class="w-full flex items-center justify-between gap-2 p-2 hover:bg-accented/50 transition-colors duration-200 rounded-xl"
+    :class="{ 'text-primary': space.id === spacesStore.currentSpace?.id }"
     @click="handleSelectSpace"
   >
     <div
@@ -67,9 +66,9 @@ function handleSelectSpace() {
     </span>
     <UIcon
       v-if="space.id === spacesStore.currentSpace?.id"
-      name="i-iconoven-check"
-      class="ml-auto"
+      name="i-iconoven-check-circle"
+      class="ml-auto text-current"
       size="24"
     />
-  </UButton>
+  </button>
 </template>

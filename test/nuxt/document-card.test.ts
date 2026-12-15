@@ -13,6 +13,7 @@ function makeDocument(
   return {
     id: 'doc-1',
     spaceId: 'space-1',
+    type: 'document',
     title: '',
     excerpt: '',
     status: null,

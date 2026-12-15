@@ -42,6 +42,16 @@ const priorityLabel = computed(() =>
   props.document.priority ? t(PRIORITY_LABEL_KEYS[props.document.priority]) : ''
 )
 
+const priorityIcon = computed(() => {
+  if (props.document.priority === 'high') {
+    return 'i-iconoven-fire'
+  }
+  if (props.document.priority === 'low') {
+    return 'i-iconoven-sleep'
+  }
+  return
+})
+
 const menuItems = computed<DropdownMenuItem[]>(() => [
   { label: t('views.move_to'), type: 'label' },
   ...BOARD_COLUMNS.map((column) => ({
@@ -98,8 +108,8 @@ function handlePreviewClick(event: MouseEvent): void {
         <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
       </span>
       <span v-if="document.priority" class="flex items-center gap-1">
-        <UIcon name="i-iconoven-flag" aria-hidden="true" />
-        {{ priorityLabel }}
+        <UIcon :name="priorityIcon" aria-hidden="true" />
+        <span class="sr-only">{{ priorityLabel }}</span>
       </span>
     </div>
   </article>

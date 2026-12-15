@@ -1,5 +1,5 @@
 /** The built-in Views of ADR-0004, in the order the selector shows them. */
-export type ViewId = 'documents' | 'feed' | 'board'
+export type ViewId = 'documents' | 'journal' | 'tasks'
 
 export type ViewDefinition = {
   id: ViewId
@@ -18,15 +18,15 @@ export const VIEWS: readonly ViewDefinition[] = [
     icon: 'i-iconoven-grid'
   },
   {
-    id: 'feed',
-    to: '/feed',
-    labelKey: 'views.feed',
+    id: 'journal',
+    to: '/journal',
+    labelKey: 'views.journal',
     icon: 'i-iconoven-list-details'
   },
   {
-    id: 'board',
-    to: '/board',
-    labelKey: 'views.board',
+    id: 'tasks',
+    to: '/tasks',
+    labelKey: 'views.tasks',
     icon: 'i-iconoven-kanban'
   }
 ]

@@ -33,8 +33,7 @@ function mountComposer(
       // The label picker is not what these cases exercise.
       stubs: {
         LabelSelectionButton: true,
-        LabelChips: true,
-        DocumentStatusSelectionButton: true
+        LabelChips: true
       }
     }
   })
@@ -99,33 +98,6 @@ describe('DocumentComposer', () => {
       title: '',
       content: 'Comprar pan',
       labels: [],
-      status: null,
-      priority: null,
-      due: null
-    })
-
-    wrapper.unmount()
-  })
-
-  it('saves the chosen status with the draft', async () => {
-    vi.useFakeTimers()
-    const wrapper = await mountComposer()
-    await nextTick()
-    await typeContent(wrapper, 'Comprar pan')
-
-    wrapper
-      .findComponent({ name: 'DocumentStatusSelectionButton' })
-      .vm.$emit('update:status', 'doing')
-    await nextTick()
-    await runAutosave()
-
-    expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
-      title: '',
-      content: 'Comprar pan',
-      labels: [],
-      status: 'doing',
-      priority: null,
-      due: null
     })
 
     wrapper.unmount()
@@ -156,9 +128,6 @@ describe('DocumentComposer', () => {
       title: '',
       content: '',
       labels: [],
-      status: null,
-      priority: null,
-      due: null
     })
 
     wrapper.unmount()
@@ -175,9 +144,6 @@ describe('DocumentComposer', () => {
       title: '',
       content: 'Comprar pan',
       labels: [],
-      status: null,
-      priority: null,
-      due: null
     })
     expect(wrapper.emitted('close')).toBeUndefined()
 
@@ -211,9 +177,6 @@ describe('DocumentComposer', () => {
       title: '',
       content: 'Comprar pan',
       labels: [],
-      status: null,
-      priority: null,
-      due: null
     })
 
     await nextTick()
@@ -253,9 +216,6 @@ describe('DocumentComposer', () => {
       title: 'Lista de la compra',
       content: 'Comprar pan',
       labels: [],
-      status: null,
-      priority: null,
-      due: null
     })
     expect(wrapper.emitted('close')).toBeUndefined()
 

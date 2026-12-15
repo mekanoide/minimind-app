@@ -1,12 +1,21 @@
 import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { enterApp, goToDocuments } from './helpers'
 
 /**
- * The capture bar is the only capture point (ADR-0004) and it lives on every
- * View. These flows exercise the same Document through Documents and Feed.
+ * Each built-in View owns one Document type. These flows capture in a View and
+ * check the collection stays separate from the other Views.
  */
+async function addTaskInColumn(page: Page, column: string, title: string): Promise<void> {
+  const region = page.getByRole('region', { name: column })
+  await region.getByRole('button', { name: 'Add document' }).click()
+  const input = region.locator('input')
+  await input.fill(title)
+  await input.press('Enter')
+}
+
 test.describe('Views capture', () => {
-  test('captures on Documents and reads the Document in Feed', async ({ page }) => {
+  test('captures a Document on Documents and keeps it out of Journal', async ({ page }) => {
     await enterApp(page)
     await goToDocuments(page)
 
@@ -19,9 +28,11 @@ test.describe('Views capture', () => {
       page.getByRole('main').getByText('Captured from the Documents view')
     ).toBeVisible({ timeout: 10_000 })
 
-    await page.getByRole('link', { name: 'Feed', exact: true }).first().click()
-    await expect(page).toHaveURL(/\/feed$/)
-    await expect(page.getByText('Captured from the Documents view')).toBeVisible()
+    await page.getByRole('link', { name: 'Journal', exact: true }).first().click()
+    await expect(page).toHaveURL(/\/journal$/)
+    await expect(
+      page.getByText('Captured from the Documents view')
+    ).toHaveCount(0)
   })
 
   test('focuses the capture bar with the n shortcut', async ({ page }) => {
@@ -32,7 +43,7 @@ test.describe('Views capture', () => {
     await page.keyboard.press('n')
     await expect(documentsComposer).toBeFocused()
 
-    await page.getByRole('link', { name: 'Feed', exact: true }).first().click()
+    await page.getByRole('link', { name: 'Journal', exact: true }).first().click()
 
     const composer = page.locator('[contenteditable="true"]').first()
     await expect(composer).toBeVisible()
@@ -60,87 +71,77 @@ test.describe('Views capture', () => {
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('shows a Document without status in the No status column', async ({
+  test('captures a Task on Tasks without showing it in Documents', async ({
     page
   }) => {
     await enterApp(page)
-    await goToDocuments(page)
+    await page.goto('/tasks')
 
-    const composer = page.locator('[contenteditable="true"]').first()
-    await composer.click()
-    await composer.fill('Body without status')
-    await page.getByPlaceholder('Title...').fill('Untriaged document')
+    await addTaskInColumn(page, 'Ideas', 'Untriaged task')
 
+    const ideas = page.getByRole('region', { name: 'Ideas' })
     await expect(
-      page
-        .getByRole('main')
-        .getByRole('button', { name: 'Untriaged document', exact: true })
-    ).toBeVisible({ timeout: 10_000 })
-
-    await page.goto('/board')
-    const noStatus = page.getByRole('region', { name: 'No status' })
-    await expect(
-      noStatus.getByRole('button', { name: 'Untriaged document', exact: true })
+      ideas.getByRole('button', { name: 'Untriaged task', exact: true })
     ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Documents', exact: true }).first().click()
+    await expect(page).toHaveURL(/\/documents$/)
+    await expect(
+      page.getByText('Untriaged task', { exact: true })
+    ).toHaveCount(0)
   })
 
-  test('turns a Document into a task from the editor menu', async ({ page }) => {
+  test('shows task metadata only on a Task page', async ({ page }) => {
     await enterApp(page)
-    await goToDocuments(page)
+    await page.goto('/tasks')
+    await addTaskInColumn(page, 'Ready', 'Task with progress')
 
+    await page
+      .getByRole('region', { name: 'Ready' })
+      .getByRole('button', { name: 'Task with progress', exact: true })
+      .click()
+    await expect(page).toHaveURL(/\/d\//)
+    await expect(
+      page.getByRole('button', { name: /^Status:/ })
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(page).toHaveURL(/\/tasks$/)
+
+    await goToDocuments(page)
     const composer = page.locator('[contenteditable="true"]').first()
     await composer.click()
-    await composer.fill('Body for the task')
-    await page.getByPlaceholder('Title...').fill('E2E task')
+    await composer.fill('Body without progress')
+    await page.getByPlaceholder('Title...').fill('Plain document')
 
     const title = page
       .getByRole('main')
-      .getByRole('button', { name: 'E2E task', exact: true })
+      .getByRole('button', { name: 'Plain document', exact: true })
     await expect(title).toBeVisible({ timeout: 10_000 })
     await title.click()
-
     await expect(page).toHaveURL(/\/d\//)
-
-    await page.getByRole('button', { name: 'Open menu' }).click()
-    await page.getByRole('menuitem', { name: 'To do', exact: true }).click()
-
-    // The status write is async; let it reach IndexedDB before the reload.
-    await page.waitForTimeout(500)
-    await page.goto('/board')
-    await expect(page).toHaveURL(/\/board$/)
     await expect(
-      page.getByRole('main').getByRole('button', { name: 'E2E task', exact: true })
-    ).toBeVisible()
+      page.getByRole('button', { name: /^Status:/ })
+    ).toHaveCount(0)
   })
 
-  test('moves a Document between columns by dragging its card', async ({
+  test('moves a Task between columns by dragging its card', async ({
     page
   }) => {
     await enterApp(page)
-    await goToDocuments(page)
+    await page.goto('/tasks')
 
-    const composer = page.locator('[contenteditable="true"]').first()
-    await composer.click()
-    await composer.fill('Body for the dragged card')
-    await page.getByPlaceholder('Title...').fill('Dragged card')
-
-    await expect(
-      page
-        .getByRole('main')
-        .getByRole('button', { name: 'Dragged card', exact: true })
-    ).toBeVisible({ timeout: 10_000 })
-
-    await page.goto('/board')
-    const inbox = page.getByRole('region', { name: 'No status' })
-    const todo = page.getByRole('region', { name: 'To do' })
+    await addTaskInColumn(page, 'Ideas', 'Dragged card')
+    const ideas = page.getByRole('region', { name: 'Ideas' })
+    const ready = page.getByRole('region', { name: 'Ready' })
 
     // The whole card is the handle: grabbing the title is enough.
-    await inbox
+    await ideas
       .getByRole('button', { name: 'Dragged card', exact: true })
-      .dragTo(todo)
+      .dragTo(ready)
 
     await expect(
-      todo.getByRole('button', { name: 'Dragged card', exact: true })
+      ready.getByRole('button', { name: 'Dragged card', exact: true })
     ).toBeVisible()
   })
 
@@ -148,29 +149,21 @@ test.describe('Views capture', () => {
     page
   }) => {
     await enterApp(page)
-    await goToDocuments(page)
+    await page.goto('/tasks')
 
-    const composer = page.locator('[contenteditable="true"]').first()
+    const ideas = page.getByRole('region', { name: 'Ideas' })
     for (const title of ['First card', 'Second card']) {
-      await composer.click()
-      await composer.fill(`Body for ${title}`)
-      await page.getByPlaceholder('Title...').fill(title)
+      await addTaskInColumn(page, 'Ideas', title)
       await expect(
-        page
-          .getByRole('main')
-          .getByRole('button', { name: title, exact: true })
-      ).toBeVisible({ timeout: 10_000 })
-      // The composer keeps editing the same draft until it is closed.
-      await page.getByRole('button', { name: 'Close', exact: true }).click()
+        ideas.getByRole('button', { name: title, exact: true })
+      ).toBeVisible()
     }
 
-    await page.goto('/board')
-    const inbox = page.getByRole('region', { name: 'No status' })
-    const first = inbox.getByRole('button', {
+    const first = ideas.getByRole('button', {
       name: 'First card',
       exact: true
     })
-    const second = inbox.getByRole('button', {
+    const second = ideas.getByRole('button', {
       name: 'Second card',
       exact: true
     })
@@ -184,15 +177,15 @@ test.describe('Views capture', () => {
     })
     await page.mouse.up()
 
-    await expect(inbox.locator('ul > li').first()).toContainText('First card')
-    await expect(page).toHaveURL(/\/board$/)
+    await expect(ideas.locator('ul > li').first()).toContainText('First card')
+    await expect(page).toHaveURL(/\/tasks$/)
 
     await page.waitForTimeout(500)
     await page.reload()
 
     await expect(
       page
-        .getByRole('region', { name: 'No status' })
+        .getByRole('region', { name: 'Ideas' })
         .locator('ul > li')
         .first()
     ).toContainText('First card')

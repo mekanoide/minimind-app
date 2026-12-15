@@ -1,5 +1,20 @@
-import type { DocumentSummary } from '../../types/v6'
+import type { DocumentSummary, DocumentType } from '../../types/v6'
 import type { DocumentSort } from '../../types/views'
+
+/** Route of the built-in View that owns each Document type. */
+export const DOCUMENT_TYPE_ROUTES: Record<DocumentType, string> = {
+  document: '/documents',
+  journal: '/journal',
+  task: '/tasks'
+}
+
+/** Keeps the Documents that belong to one View's collection. */
+export function filterDocumentsByType(
+  documents: DocumentSummary[],
+  type: DocumentType
+): DocumentSummary[] {
+  return documents.filter((document) => document.type === type)
+}
 
 /** Documents opens on the same order the store subscribes to: newest first. */
 export const DEFAULT_DOCUMENT_SORT: DocumentSort = {

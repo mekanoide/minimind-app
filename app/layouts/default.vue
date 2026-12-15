@@ -1,7 +1,12 @@
 <script setup lang="ts">
 const { isDesktop } = useDeviceType()
+const route = useRoute()
 const user = useSupabaseUser()
 const { maybeRedirect } = useSeedMigration()
+
+/** The Tasks board fills the visible area above the mobile tab bar instead of
+ *  padding the bottom of a scrolling page. */
+const isTasksView = computed(() => route.path === '/tasks')
 
 onMounted(() => {
   maybeRedirect()
@@ -20,7 +25,10 @@ watch(user, () => {
         <slot name="subheader" />
       </template>
     </AppTopBar>
-    <main class="flex-1 px-4 mt-24 mb-40 bg-default">
+    <main
+      class="flex-1 px-4 mt-24 bg-default"
+      :class="isTasksView ? '' : 'mb-40'"
+    >
       <AppMigrationNotice class="mb-4" />
       <slot />
     </main>
@@ -47,28 +55,28 @@ watch(user, () => {
             :aria-label="$t('views.documents')"
           />
         </UTooltip>
-        <UTooltip :text="$t('views.feed')" :content="{ side: 'right' }">
+        <UTooltip :text="$t('views.journal')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"
             color="neutral"
             icon="i-iconoven:timeline-posts"
-            to="/feed"
+            to="/journal"
             size="xl"
             class="relative text-inverted"
             active-class="active"
-            :aria-label="$t('views.feed')"
+            :aria-label="$t('views.journal')"
           />
         </UTooltip>
-        <UTooltip :text="$t('views.board')" :content="{ side: 'right' }">
+        <UTooltip :text="$t('views.tasks')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"
             color="neutral"
             icon="i-iconoven:kanban"
-            to="/board"
+            to="/tasks"
             size="xl"
             class="relative text-inverted"
             active-class="active"
-            :aria-label="$t('views.board')"
+            :aria-label="$t('views.tasks')"
           />
         </UTooltip>
       </div>

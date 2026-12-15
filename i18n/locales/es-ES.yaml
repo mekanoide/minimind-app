@@ -18,8 +18,8 @@ documents:
 views:
   navigation: Vistas
   documents: Documentos
-  feed: Feed
-  board: Tablero
+  journal: Diario
+  tasks: Tareas
   coming_soon: Próximamente
   layout: Disposición
   grid: Cuadrícula
@@ -29,7 +29,6 @@ views:
   details: Detalles
   due_date: Fecha límite
   no_due_date: Sin fecha límite
-  no_status: Sin estado
   no_documents: Sin documentos
   clear: Quitar
   more_actions: Más acciones
@@ -92,8 +91,9 @@ lists:
 
 tasks:
   title: Tareas
-  pending: Por hacer
-  in_progress: En proceso
+  ideas: Ideas
+  ready: Listo
+  in_progress: En progreso
   completed: Terminado
   add: Añadir tarea
   new: Nueva tarea

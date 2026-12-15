@@ -82,16 +82,12 @@ async function handleCreateLabel() {
       @click="handleCreateLabel"
     />
     <div class="max-h-[50dvh] overflow-y-auto">
-      <UButton
+      <button
         v-for="label in filteredLabels"
         :key="label.id"
-        class="w-full justify-between"
+        class="flex w-full justify-between items-center px-4 py-2 hover:bg-accented/50 rounded-xl"
         :class="{ 'text-primary': model.includes(label.id) }"
-        variant="ghost"
-        color="neutral"
-        size="lg"
         :title="label.name"
-        :trailing-icon="model.includes(label.id) ? 'i-iconoven-check' : ''"
         @click="toggleLabel(label.id)"
       >
         <span class="flex min-w-0 flex-1 items-center gap-1 text-left">
@@ -100,7 +96,13 @@ async function handleCreateLabel() {
             ({{ usageOf(label.id) }})
           </span>
         </span>
-      </UButton>
+        <UIcon
+          v-if="model.includes(label.id)"
+          name="i-iconoven-check-circle"
+          color="primary"
+          size="24"
+        />
+      </button>
       <p
         v-if="filteredLabels.length === 0 && !canCreateLabel"
         class="text-sm text-dimmed px-2 py-1"

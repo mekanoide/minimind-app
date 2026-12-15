@@ -22,6 +22,7 @@ function makeDocument(
   return {
     id: 'doc-1',
     spaceId: 'space-1',
+    type: 'document',
     title: 'Document',
     excerpt: 'A short excerpt',
     status: null,
@@ -208,10 +209,11 @@ describe('ViewKanbanColumn', () => {
 
     expect(wrapper.find('h2').text()).toBe('Doing')
 
-    const addButton = wrapper
-      .findAll('button')
-      .find((button) => button.text() === 'views.add_document')
-    await addButton?.trigger('click')
+    const addButton = wrapper.find('button[aria-label="views.add_document"]')
+    expect(wrapper.find('header').find('button').attributes('aria-label')).toBe(
+      'views.add_document'
+    )
+    await addButton.trigger('click')
 
     const input = wrapper.find('input')
     await input.setValue('Write the note')
@@ -220,6 +222,28 @@ describe('ViewKanbanColumn', () => {
     expect(wrapper.emitted('create')).toEqual([['doing', 'Write the note']])
     expect((input.element as HTMLInputElement).value).toBe('')
     expect(wrapper.find('input').exists()).toBe(true)
+  })
+
+  it('hides the capture when focus leaves the form', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: []
+      },
+      global: { stubs }
+    })
+
+    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    expect(wrapper.find('button[aria-label="cancel"]').exists()).toBe(false)
+    const input = wrapper.find('input')
+    await input.setValue('Half-written task')
+    await input.trigger('focusout', { relatedTarget: null })
+
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
   })
 
   it('hides the column capture in a read-only Space', async () => {
@@ -233,7 +257,9 @@ describe('ViewKanbanColumn', () => {
       global: { stubs }
     })
 
-    expect(wrapper.text()).not.toContain('views.add_document')
+    expect(
+      wrapper.find('button[aria-label="views.add_document"]').exists()
+    ).toBe(false)
   })
 
   it('reports the dropped order for its own column', async () => {

@@ -169,7 +169,7 @@ describe('account-scoped databases', () => {
       { id: 'note-1', contextId: 'ctx-1', title: 'Hello', content: 'Body', preview: 'Body', favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null }
     ] as never)
     await putDocument(local, {
-      id: 'document-1', spaceId: 'ctx-1', title: 'Captured', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null
+      id: 'document-1', spaceId: 'ctx-1', type: 'document', title: 'Captured', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 3, updatedAt: 3, deletedAt: null, syncedAt: null
     })
     await local.spaces.put({
       id: 'ctx-1', name: 'Life', color: '01', isDefault: true, position: 0, createdAt: 1, updatedAt: 1, deletedAt: null, syncedAt: null
@@ -239,11 +239,11 @@ describe('account-scoped databases', () => {
       syncedAt: null
     } as never)
     await putDocument(local, {
-      id: 'note-local', spaceId: 'ctx-local', title: '', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
+      id: 'note-local', spaceId: 'ctx-local', type: 'document', title: '', body: 'Comprar pan', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
     })
     await local.preferences.put({ key: 'space_role:ctx-shared', value: 'member' }, 'space_role:ctx-shared')
     await putDocument(local, {
-      id: 'document-shared', spaceId: 'ctx-shared', title: '', body: 'Server copy', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
+      id: 'document-shared', spaceId: 'ctx-shared', type: 'document', title: '', body: 'Server copy', status: null, due: null, priority: null, position: null, favourite: false, labels: [], createdAt: 2, updatedAt: 2, deletedAt: null, syncedAt: null
     })
     await local.changes.add({
       id: crypto.randomUUID(),

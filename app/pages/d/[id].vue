@@ -29,6 +29,7 @@ import {
 } from '../../services/space-broadcast'
 import type { BroadcastClient, SpaceBroadcast } from '../../services/space-broadcast'
 import { loadSpaceShare } from '../../services/space-sharing'
+import { DOCUMENT_TYPE_ROUTES } from '../../utils/document-views'
 import { presenceColor } from '../../utils/presence'
 
 definePageMeta({
@@ -306,7 +307,7 @@ async function handleToggleFavourite() {
   await documentsStore.toggleFavourite(doc.value.id)
 }
 
-/** Setting a status is what makes a Document a task (ADR-0004). */
+/** Only tasks carry status, priority and due date. */
 async function handleProgress(
   changes: Partial<Pick<ProjectedDocument, 'status' | 'priority' | 'due'>>
 ) {
@@ -376,7 +377,9 @@ onBeforeUnmount(() => {
 })
 
 function handleBack() {
-  navigateTo('/')
+  navigateTo(
+    doc.value ? DOCUMENT_TYPE_ROUTES[doc.value.type] : DOCUMENT_TYPE_ROUTES.document
+  )
 }
 
 /**
@@ -459,7 +462,7 @@ watchDebounced(
           />
           <LabelSelectionButton v-if="doc" v-model="doc.labels" />
           <DocumentStatusSelectionButton
-            v-if="doc"
+            v-if="doc && doc.type === 'task'"
             :status="doc.status"
             :priority="doc.priority"
             :due="doc.due"
@@ -478,7 +481,7 @@ watchDebounced(
           </UDropdownMenu>
         </template>
       </DocumentHeader>
-      <AppSearchOverlay v-else variant="fixed" />
+      <AppSearchOverlay v-else />
     </Transition>
     <!-- Content -->
     <div v-if="doc" class="z-10 mx-auto px-4 my-24" style="width: min(100%, 80ch)">

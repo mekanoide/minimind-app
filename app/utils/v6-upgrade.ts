@@ -39,7 +39,8 @@ export const V6_SCHEMA_VERSION = 14
 
 export const V6_SCHEMA = {
   spaces: 'id, deletedAt',
-  documents: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
+  documents:
+    'id, spaceId, type, deletedAt, [spaceId+deletedAt], [spaceId+type+deletedAt]',
   document_bodies: 'id',
   space_labels: 'id, spaceId, deletedAt, [spaceId+deletedAt]',
   v5_backup: 'table'
@@ -202,7 +203,7 @@ export async function migrateV5ToV6(tx: Transaction): Promise<void> {
  */
 /**
  * v14: the stored excerpt grew from 280 to about 1200 characters so Documents and
- * Feed can share it. Rows written before the change still hold the short
+ * Journal can share it. Rows written before the change still hold the short
  * fragment; rebuild them from the body table so both Views show the same text.
  */
 export async function refreshDocumentExcerpts(tx: Transaction): Promise<void> {

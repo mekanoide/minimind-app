@@ -1,6 +1,6 @@
 import type { SortOrder } from './sorting'
 
-/** Presentation of the Documents View. Feed and Board have a single layout. */
+/** Presentation of the Documents View. Journal and Tasks have a single layout. */
 export type DocumentLayout = 'grid' | 'list'
 
 /** Fields the Documents View can sort by. */

@@ -53,9 +53,10 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 </script>
 
 <template>
-  <!-- Mobile keeps the four columns side by side and scrolls; desktop shows
-       them together, so the board reads as one picture. -->
-  <div class="grid grid-cols-4 gap-8 overflow-x-auto">
+  <!-- Mobile keeps the four columns side by side and scrolls horizontally.
+       Each column owns its vertical scroll, so the Board never grows the page
+       and long collections stay inside their status. -->
+  <div class="grid h-full min-h-0 grid-cols-4 gap-8 overflow-x-auto">
     <ViewKanbanColumn
       v-for="column in BOARD_COLUMNS"
       :key="String(column.status)"

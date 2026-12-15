@@ -5,12 +5,12 @@ describe('view definitions', () => {
   it('maps the three routes to their Views', () => {
     expect(VIEWS.map((view) => view.to)).toEqual([
       '/documents',
-      '/feed',
-      '/board'
+      '/journal',
+      '/tasks'
     ])
     expect(viewForPath('/documents')?.id).toBe('documents')
-    expect(viewForPath('/feed')?.id).toBe('feed')
-    expect(viewForPath('/board/')?.id).toBe('board')
+    expect(viewForPath('/journal')?.id).toBe('journal')
+    expect(viewForPath('/tasks/')?.id).toBe('tasks')
   })
 
   it('has no View for Home or the editor route', () => {

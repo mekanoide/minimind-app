@@ -103,8 +103,13 @@ describe('useDocumentsStore', () => {
 
     expect(created).toMatchObject({
       spaceId: 'space-1',
+      type: 'document',
       title: '',
       body: 'Comprar pan',
+      status: null,
+      due: null,
+      priority: null,
+      position: null,
       favourite: false,
       labels: [],
       deletedAt: null,
@@ -116,6 +121,66 @@ describe('useDocumentsStore', () => {
     })
     expect(state.rows.get(created!.id)).not.toHaveProperty('body')
     expect(state.bodies.get(created!.id)).toBe('Comprar pan')
+  })
+
+  it('creates a Task with its task metadata and drops it from other types', async () => {
+    const store = useDocumentsStore()
+
+    const task = await store.createDocument({
+      type: 'task',
+      title: 'Ship it',
+      status: 'doing',
+      priority: 'high',
+      due: 1_000,
+      position: 2
+    })
+    const idea = await store.createDocument({ type: 'task', title: 'Maybe' })
+    const journal = await store.createDocument({
+      type: 'journal',
+      body: 'Dear diary',
+      status: 'doing',
+      priority: 'high',
+      due: 1_000,
+      position: 2
+    })
+
+    expect(task).toMatchObject({
+      type: 'task',
+      status: 'doing',
+      priority: 'high',
+      due: 1_000,
+      position: 2
+    })
+    expect(idea).toMatchObject({ type: 'task', status: 'idea' })
+    expect(journal).toMatchObject({
+      type: 'journal',
+      status: null,
+      priority: null,
+      due: null,
+      position: null
+    })
+  })
+
+  it('does not accept task metadata when updating a non-task Document', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({ type: 'document', title: 'Note' })
+
+    const updated = await store.updateDocument(created!.id, {
+      title: 'Renamed',
+      status: 'doing',
+      priority: 'high',
+      due: 1_000,
+      position: 2
+    })
+
+    expect(updated).toMatchObject({
+      type: 'document',
+      title: 'Renamed',
+      status: null,
+      priority: null,
+      due: null,
+      position: null
+    })
   })
 
   it('does not create a Document in a read-only Space', async () => {
@@ -234,10 +299,10 @@ describe('useDocumentsStore', () => {
     expect((await store.getById(created!.id))?.favourite).toBe(false)
   })
 
-  it('persists column orders as positions and statuses', async () => {
+  it('persists column orders as positions and statuses of tasks', async () => {
     const store = useDocumentsStore()
-    const first = await store.createDocument({ body: 'One' })
-    const second = await store.createDocument({ body: 'Two' })
+    const first = await store.createDocument({ type: 'task', body: 'One' })
+    const second = await store.createDocument({ type: 'task', body: 'Two' })
 
     await store.reorderDocuments([
       { status: 'doing', ids: [second!.id, first!.id] }
@@ -255,25 +320,41 @@ describe('useDocumentsStore', () => {
 
   it('skips rows whose position and status already match', async () => {
     const store = useDocumentsStore()
-    const created = await store.createDocument({ body: 'One' })
-    await store.reorderDocuments([{ status: null, ids: [created!.id] }])
+    const created = await store.createDocument({ type: 'task', body: 'One' })
+    await store.reorderDocuments([{ status: 'idea', ids: [created!.id] }])
 
     const row = state.rows.get(created!.id)!
     row.updatedAt = 1
 
-    await store.reorderDocuments([{ status: null, ids: [created!.id] }])
+    await store.reorderDocuments([{ status: 'idea', ids: [created!.id] }])
 
     expect((await store.getById(created!.id))!.updatedAt).toBe(1)
   })
 
   it('leaves Documents in read-only Spaces in place when reordering', async () => {
     const store = useDocumentsStore()
-    const created = await store.createDocument({ body: 'One' })
+    const created = await store.createDocument({ type: 'task', body: 'One' })
     state.spaceKind = () => 'read_only'
 
     await store.reorderDocuments([{ status: 'done', ids: [created!.id] }])
 
     expect(await store.getById(created!.id)).toMatchObject({
+      status: 'idea',
+      position: null
+    })
+  })
+
+  it('leaves non-task Documents untouched when reordering a Board column', async () => {
+    const store = useDocumentsStore()
+    const created = await store.createDocument({
+      type: 'document',
+      title: 'Note'
+    })
+
+    await store.reorderDocuments([{ status: 'done', ids: [created!.id] }])
+
+    expect(await store.getById(created!.id)).toMatchObject({
+      type: 'document',
       status: null,
       position: null
     })

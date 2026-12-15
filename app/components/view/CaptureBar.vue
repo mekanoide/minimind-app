@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import type { DocumentType } from '../../../types/v6'
+
 const props = defineProps<{
   /** Which View owns the draft slot, so drafts never leak between Views. */
   draftKey: string
+  /** Collection the captured Document belongs to. */
+  type: DocumentType
 }>()
 
 const spacesStore = useSpacesStore()
@@ -14,7 +18,7 @@ const {
   handleSave: handleComposerSave,
   handleClose: handleComposerClose,
   handleExpand: handleExpandNote
-} = useDocumentDraftComposer()
+} = useDocumentDraftComposer(props.type)
 </script>
 
 <template>

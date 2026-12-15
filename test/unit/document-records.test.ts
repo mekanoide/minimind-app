@@ -17,6 +17,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
   return {
     id: 'doc-1',
     spaceId: SPACE_ID,
+    type: 'document',
     title: 'A document',
     body: 'Body text',
     status: null,

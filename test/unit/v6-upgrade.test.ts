@@ -99,6 +99,7 @@ describe('v5 → v6 Dexie upgrade', () => {
 
     expect(await db.documents.get('note-welcome')).toMatchObject({
       spaceId: 'ctx-life',
+      type: 'document',
       title: 'Welcome',
       excerpt: '# Welcome\n\nYour first note.',
       favourite: true,
@@ -118,6 +119,7 @@ describe('v5 → v6 Dexie upgrade', () => {
 
     expect(await db.documents.get('task-plan')).toMatchObject({
       spaceId: 'ctx-work',
+      type: 'task',
       title: 'Plan the migration',
       excerpt: 'Break the v6 migration into tickets.',
       status: 'todo',
@@ -134,6 +136,7 @@ describe('v5 → v6 Dexie upgrade', () => {
     })
 
     expect(await db.documents.get('list-groceries')).toMatchObject({
+      type: 'document',
       title: 'Groceries'
     })
     expect(await bodyOf(db, 'list-groceries')).toBe(
@@ -147,6 +150,7 @@ describe('v5 → v6 Dexie upgrade', () => {
     )
 
     expect(await db.documents.get('entry-today')).toMatchObject({
+      type: 'journal',
       title: '',
       excerpt: 'Today I restarted the v6 implementation.'
     })

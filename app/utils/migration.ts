@@ -6,7 +6,7 @@ import type {
   Note,
   Task
 } from '../../types/content'
-import type { Document, Label, Space } from '../../types/v6'
+import type { Document, DocumentType, Label, Space } from '../../types/v6'
 
 /**
  * Migration transform: v5 entity types → v6 domain model (ADR-0001, ADR-0002,
@@ -32,11 +32,13 @@ function baseDocument(
     updatedAt,
     deletedAt,
     syncedAt
-  }: Pick<Document, 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'>
+  }: Pick<Document, 'createdAt' | 'updatedAt' | 'deletedAt' | 'syncedAt'>,
+  type: DocumentType = 'document'
 ): Document {
   return {
     id,
     spaceId,
+    type,
     title: '',
     body: '',
     status: null,
@@ -109,7 +111,7 @@ export function noteToDocument(note: Note): Document {
 
 export function taskToDocument(task: Task): Document {
   return {
-    ...baseDocument(task.id, task.contextId, task),
+    ...baseDocument(task.id, task.contextId, task, 'task'),
     title: task.title,
     body: task.description,
     status: task.completed ? 'done' : 'todo',
@@ -155,7 +157,7 @@ export function listToDocument(list: List): Document {
 
 export function entryToDocument(entry: JournalEntry): Document {
   return {
-    ...baseDocument(entry.id, entry.contextId, entry),
+    ...baseDocument(entry.id, entry.contextId, entry, 'journal'),
     body: entry.content
   }
 }

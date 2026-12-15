@@ -4,6 +4,7 @@ import {
   compareDocuments,
   filterDocumentsByDays,
   filterDocumentsByLabels,
+  filterDocumentsByType,
   fromDateInputValue,
   groupDocumentsByDay,
   sortBoardColumn,
@@ -20,6 +21,7 @@ function makeDocument(
   return {
     id,
     spaceId: 'space-1',
+    type: 'document',
     title: id,
     excerpt: '',
     status: null,
@@ -103,6 +105,20 @@ describe('document label filtering', () => {
 
   it('drops every Document when the selection matches none', () => {
     expect(filterDocumentsByLabels([work, home, loose], ['missing'])).toEqual([])
+  })
+})
+
+describe('document type filtering', () => {
+  it('keeps only the Documents that belong to one View collection', () => {
+    const note = makeDocument('note', { type: 'document' })
+    const journal = makeDocument('journal', { type: 'journal' })
+    const task = makeDocument('task', { type: 'task' })
+
+    expect(
+      filterDocumentsByType([note, journal, task], 'journal').map(
+        (document) => document.id
+      )
+    ).toEqual(['journal'])
   })
 })
 

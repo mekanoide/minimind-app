@@ -18,9 +18,10 @@ function makeDocument(
   return {
     id: 'doc-1',
     spaceId: 'space-1',
+    type: 'task',
     title: 'Document',
     excerpt: '',
-    status: null,
+    status: 'idea',
     due: null,
     priority: null,
     position: null,
@@ -35,6 +36,27 @@ function makeDocument(
 }
 
 describe('dashboard sections', () => {
+  it('ignores notes and journal entries', () => {
+    const note = makeDocument({
+      id: 'note',
+      type: 'document',
+      priority: 'high',
+      updatedAt: 50
+    })
+    const journal = makeDocument({
+      id: 'journal',
+      type: 'journal',
+      status: 'doing',
+      updatedAt: 60
+    })
+
+    const sections = selectDashboardSections([note, journal], NOW)
+
+    expect(sections.highPriority.documents).toEqual([])
+    expect(sections.inProgress.documents).toEqual([])
+    expect(sections.recentlyEdited.documents).toEqual([])
+  })
+
   it('keeps done Documents out of the pending blocks but not out of the recent ones', () => {
     const done = makeDocument({
       id: 'done',

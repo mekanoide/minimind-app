@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
-import { sortDocuments } from '../utils/document-views'
+import {
+  filterDocumentsByType,
+  sortDocuments
+} from '../utils/document-views'
 
 definePageMeta({
   layout: false
@@ -17,8 +20,12 @@ const { layout, sort, load: loadViewPreferences, setSort } = useDocumentViewPref
 
 onMounted(loadViewPreferences)
 
-/** Documents reads the same space feed with the user's persisted order. */
-const sortedDocuments = computed(() => sortDocuments(documents.value, sort.value))
+/** Documents owns notes only, ordered with the user's persisted preference. */
+const viewDocuments = computed(() =>
+  filterDocumentsByType(documents.value, 'document')
+)
+
+const sortedDocuments = computed(() => sortDocuments(viewDocuments.value, sort.value))
 
 const { filteredDocuments, isFiltering } = useFilteredDocuments(sortedDocuments)
 
@@ -155,7 +162,7 @@ async function handleCardAction(
           <!-- <ViewLayoutToggle :model-value="layout" @update:model-value="setLayout" /> -->
           <ViewSortSelector :model-value="sort" @update:model-value="setSort" />
         </template>
-        <ViewCaptureBar draft-key="documents" />
+        <ViewCaptureBar draft-key="documents" type="document" />
       </ViewHeader>
     </template>
 

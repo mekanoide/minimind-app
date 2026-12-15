@@ -18,8 +18,8 @@ documents:
 views:
   navigation: Views
   documents: Documents
-  feed: Feed
-  board: Board
+  journal: Journal
+  tasks: Tasks
   coming_soon: Coming soon
   layout: Layout
   grid: Grid
@@ -29,7 +29,6 @@ views:
   details: Details
   due_date: Due date
   no_due_date: No due date
-  no_status: No status
   no_documents: No documents
   clear: Clear
   more_actions: More actions
@@ -92,7 +91,8 @@ lists:
 
 tasks:
   title: Tasks
-  pending: To do
+  ideas: Ideas
+  ready: Ready
   in_progress: In progress
   completed: Done
   add: Add task

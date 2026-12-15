@@ -1,10 +1,10 @@
-import type { DocumentStatus } from '../../types/v6'
+import type { TaskStatus } from '../../types/v6'
 
 /**
- * A Board column groups Documents by status. `null` is the unstatused inbox:
- * every Document appears in exactly one column.
+ * A Board column groups Tasks by status. Every Task belongs to exactly one
+ * column; there is no unstatused inbox.
  */
-export type BoardStatus = DocumentStatus
+export type BoardStatus = TaskStatus
 
 export type BoardColumn = {
   status: BoardStatus
@@ -20,8 +20,8 @@ export type BoardOrder = {
 }
 
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { status: null, labelKey: 'views.no_status', icon: 'i-iconoven-line-dashed' },
-  { status: 'todo', labelKey: 'tasks.pending', icon: 'i-iconoven-launch-tower' },
+  { status: 'idea', labelKey: 'tasks.ideas', icon: 'i-iconoven-line-dashed' },
+  { status: 'todo', labelKey: 'tasks.ready', icon: 'i-iconoven-launch-tower' },
   { status: 'doing', labelKey: 'tasks.in_progress', icon: 'i-iconoven-progress-ring' },
   {
     status: 'done',
@@ -30,7 +30,7 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
   }
 ]
 
-/** Label key for a status, including the unstatused column. */
+/** Label key for a Task status. */
 export function boardStatusLabelKey(status: BoardStatus): string {
-  return BOARD_COLUMNS.find((column) => column.status === status)?.labelKey ?? 'views.no_status'
+  return BOARD_COLUMNS.find((column) => column.status === status)?.labelKey ?? 'tasks.ideas'
 }

@@ -1,7 +1,7 @@
 /**
  * How much of a Document body the summary keeps for its previews.
  *
- * Documents clamp the excerpt to four lines; Feed renders it whole. The stored
+ * Documents clamp the excerpt to four lines; Journal renders it whole. The stored
  * fragment is the same for both, so a Document never shows two different
  * previews of its own body. Rendering the entire body everywhere would put
  * megabytes of markup and KaTeX output in a long list, so the excerpt stays
