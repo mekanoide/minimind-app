@@ -1,16 +1,16 @@
-<script lang="ts" setup>
-import type { Label } from '../../../types/v6'
+<script setup lang="ts">
+import type { Label } from '../../types/v6'
 
-const open = defineModel<boolean>()
-
+const { t } = useI18n()
+const router = useRouter()
 const labelsStore = useLabelsStore()
 const spacesStore = useSpacesStore()
-const { t } = useI18n()
 const toast = useToast()
 const { openConfirmation } = useConfirmation()
 
 /** A read-only Space copies the labels but cannot change them. */
 const canManage = computed(() => !spacesStore.isCurrentSpaceReadOnly)
+const spaceName = computed(() => spacesStore.currentSpace?.name ?? '')
 
 const sortedLabels = computed<Label[]>(() =>
   [...labelsStore.labels].sort((a, b) => {
@@ -20,16 +20,20 @@ const sortedLabels = computed<Label[]>(() =>
   })
 )
 
+onMounted(() => {
+  labelsStore.refreshLabelUsage()
+})
+
 const editingId = ref<string | null>(null)
 const draftName = ref('')
 
-watch(open, (value) => {
-  if (!value) {
-    cancelEditing()
+function goBack(): void {
+  if (import.meta.client && window.history.length > 1) {
+    router.back()
     return
   }
-  labelsStore.refreshLabelUsage()
-})
+  void navigateTo('/documents')
+}
 
 function usageOf(id: string): number {
   return labelsStore.labelUsage[id] ?? 0
@@ -110,11 +114,29 @@ async function requestDelete(label: Label): Promise<void> {
 </script>
 
 <template>
-  <UiDialog v-model="open" :title="t('manage_labels')">
+  <div class="space-y-8 max-w-4xl mx-auto">
+    <header class="space-y-2">
+      <UButton
+        variant="ghost"
+        color="neutral"
+        icon="i-iconoven-arrow-left"
+        :label="t('back')"
+        class="-ml-2"
+        @click="goBack"
+      />
+      <h1 class="text-2xl font-bold">{{ t('manage_labels') }}</h1>
+      <p v-if="spaceName" class="text-muted">
+        {{ t('labels_for_space', { space: spaceName }) }}
+      </p>
+      <p v-if="!canManage" class="text-muted">
+        {{ t('spaces.read_only.banner') }}
+      </p>
+    </header>
+
     <section class="space-y-4">
       <LabelAddInput :disabled="!canManage" :autofocus="false" />
       <UiEmptyState v-if="sortedLabels.length === 0" :title="t('no_labels')" />
-      <ul v-else class="flex max-h-[50dvh] flex-col overflow-y-auto">
+      <ul v-else class="flex flex-col">
         <li v-for="label in sortedLabels" :key="label.id" class="flex items-center gap-2">
           <template v-if="editingId === label.id">
             <UInput
@@ -153,5 +175,5 @@ async function requestDelete(label: Label): Promise<void> {
         </li>
       </ul>
     </section>
-  </UiDialog>
+  </div>
 </template>

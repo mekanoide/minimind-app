@@ -78,8 +78,6 @@ function usageOf(id: string): number {
 /** The "new label" row is mounted only while the user is adding one. */
 const isAdding = ref(false)
 
-const isManaging = ref(false)
-
 function startAddLabel(): void {
   isAdding.value = true
 }
@@ -102,7 +100,7 @@ function closeAddLabel(): void {
           icon="i-iconoven-sliders"
           :aria-label="t('manage_labels')"
           :title="t('manage_labels')"
-          @click="isManaging = true"
+          to="/labels"
         />
         <UButton
           variant="ghost"
@@ -141,6 +139,4 @@ function closeAddLabel(): void {
       </button>
     </div>
   </section>
-
-  <LabelManageDialog v-model="isManaging" />
 </template>

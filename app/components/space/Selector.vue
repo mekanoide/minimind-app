@@ -52,6 +52,18 @@ async function handleSpaceCreated(space: Space) {
 
 <template>
   <section class="space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="flex-1 font-bold text-lg ml-2">{{ t('contexts.title') }}</h3>
+      <UButton
+        variant="ghost"
+        color="neutral"
+        icon="i-iconoven-sliders"
+        :aria-label="t('manage_spaces')"
+        :title="t('manage_spaces')"
+        to="/spaces"
+        @click="emit('select')"
+      />
+    </div>
     <VueDraggable
       v-model="orderedSpaces"
       :animation="200"

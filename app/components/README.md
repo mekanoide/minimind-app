@@ -12,10 +12,10 @@ used as `<LabelAddInput>` and the folder prefix can never be forgotten.
 | `app/` | Application shell and global flows: sidebar, menus, bars, search overlay, migration, consent, onboarding |
 | `document/` | Composer, card, header and selection bar of a Document |
 | `editor/` | Markdown editor, toolbars, and the math/diagram/table dialogs |
-| `label/` | Label picker, chips, filter list and the manage dialog |
+| `label/` | Label picker, chips, filter list and add input |
 | `logo/` | Brand assets (exempt from the role vocabulary) |
 | `share/` | Sharing dialogs, tabs, rows, cards and the danger section |
-| `space/` | Space indicator, selector, item, and move/edit/delete dialogs |
+| `space/` | Space indicator, selector, item, and move/delete dialogs |
 | `ui/` | Generic building blocks with no product domain: dialog, popover, menu, drawer, empty state, card grid |
 | `view/` | The fixed Views and their chrome: selector, per-View header and capture bar |
 
@@ -29,7 +29,7 @@ or `mobile/`: the breakpoint lives inside `ui/Dialog`, `ui/Menu`, etc.
 2. The name describes what the component **is**, not where it is rendered:
    `LabelFilterList`, not `SidebarLabels`; `DocumentComposer`, not
    `DashboardComposer`.
-3. No verbs first: `label/ManageDialog.vue`, not `ManageLabelsDialog.vue`.
+3. No verbs first: `label/Selector.vue`, not `LabelSelector.vue`.
 4. No page, device, breakpoint or implementation words: no `Dashboard`,
    `Mobile`, `Desktop`, `Page`, `Responsive`, `Sticky`. `app/Sidebar.vue` is the
    exception: it names the shell region itself.
