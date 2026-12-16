@@ -1,3 +1,13 @@
+/*
+ * Nuxt UI marks focus on text fields with a translucent 3px outline on top of
+ * the inset ring, which reads as a double border. Replace it with one 2px
+ * primary ring drawn by an inset outline: unlike the inset box-shadow ring, it
+ * follows the global squircle corner shape cleanly and does not affect layout.
+ * Important overrides the theme's focus-visible utilities.
+ */
+const fieldFocus =
+  'focus-visible:outline-2! focus-visible:-outline-offset-2! focus-visible:outline-primary! focus-visible:ring-0!'
+
 export default defineAppConfig({
   ui: {
     colors: {
@@ -54,13 +64,29 @@ export default defineAppConfig({
       upload: 'i-iconoven-upload',
       warning: 'i-iconoven-warning-triangle'
     },
+    alert: {
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: { root: 'bg-primary-bg text-inverted' }
+        }
+      ]
+    },
     badge: {
       slots: {
         base: 'text-xs px-2 py-1 gap-1 rounded-xl',
         leadingIcon: 'size-4',
         leadingAvatarSize: '3xs',
         trailingIcon: 'size-4'
-      }
+      },
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: 'bg-primary-bg text-inverted'
+        }
+      ]
     },
     button: {
       slots: {
@@ -75,7 +101,8 @@ export default defineAppConfig({
         {
           color: 'primary',
           variant: 'solid',
-          class: 'text-inverted'
+          class:
+            'bg-primary-bg text-inverted hover:bg-primary-bg/90 active:bg-primary-bg/85 disabled:bg-primary-bg aria-disabled:bg-primary-bg'
         },
         {
           color: 'neutral',
@@ -87,6 +114,17 @@ export default defineAppConfig({
           variant: 'ghost',
           class:
             'hover:bg-neutral-900/10 hover:dark:bg-neutral-100/10 active:bg-neutral-900/20 active:dark:bg-neutral-100/20'
+        }
+      ]
+    },
+    calendar: {
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: {
+            cellTrigger: 'data-selected:bg-primary-bg data-selected:text-inverted'
+          }
         }
       ]
     },
@@ -125,6 +163,20 @@ export default defineAppConfig({
     checkbox: {
       slots: {
         base: 'rounded-xl border border-default'
+      },
+      variants: {
+        color: {
+          primary: {
+            indicator: 'bg-primary-bg'
+          }
+        }
+      }
+    },
+    chip: {
+      variants: {
+        color: {
+          primary: 'bg-primary-bg'
+        }
       }
     },
     drawer: {
@@ -155,14 +207,26 @@ export default defineAppConfig({
     },
     input: {
       slots: {
-        base: 'rounded-xl bg-transparent'
+        base: 'rounded-xl'
+      },
+      variants: {
+        variant: {
+          outline: fieldFocus,
+          subtle: fieldFocus
+        }
       }
     },
     inputMenu: {
       slots: {
         base: 'rounded-xl',
-        tagsItem: 'rounded-xl bg-primary text-inverted font-bold ring',
+        tagsItem: 'rounded-xl bg-primary-bg text-inverted font-bold ring',
         tagsItemDelete: 'text-inverted'
+      },
+      variants: {
+        variant: {
+          outline: fieldFocus,
+          subtle: fieldFocus
+        }
       }
     },
     link: {
@@ -213,18 +277,48 @@ export default defineAppConfig({
     select: {
       slots: {
         base: 'rounded-xl'
+      },
+      variants: {
+        variant: {
+          outline: fieldFocus,
+          subtle: fieldFocus
+        }
       }
     },
     selectMenu: {
       slots: {
         base: 'rounded-xl',
-        tagsItem: 'rounded-xl bg-primary dark:text-inverted font-bold',
+        tagsItem: 'rounded-xl bg-primary-bg text-inverted font-bold',
         tagsItemDelete: 'text-inverted'
+      },
+      variants: {
+        variant: {
+          outline: fieldFocus,
+          subtle: fieldFocus
+        }
+      }
+    },
+    switch: {
+      slots: {
+        thumb: 'bg-[var(--ui-text-inverted)]'
+      },
+      variants: {
+        color: {
+          primary: {
+            base: 'data-[state=checked]:bg-primary-bg'
+          }
+        }
       }
     },
     textarea: {
       slots: {
         base: 'rounded-xl bg-transparent'
+      },
+      variants: {
+        variant: {
+          outline: fieldFocus,
+          subtle: fieldFocus
+        }
       },
       variant: {
         outline: 'bg-transparent ring-neutral-900/20 dark:ring-neutral-100/20'

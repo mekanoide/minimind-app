@@ -47,7 +47,7 @@ function handleSelectSpace() {
     <div
       class="w-5 h-5 rounded-xl"
       :style="{
-        backgroundColor: `var(--color-context-${space.color})`
+        backgroundColor: `var(--color-context-${space.color}-bg)`
       }"
     ></div>
     <span class="flex-1 truncate text-left">

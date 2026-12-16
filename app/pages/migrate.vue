@@ -274,7 +274,7 @@ function showError(error: unknown) {
             class="inline-flex items-center justify-center size-6 rounded-full"
             :class="[
               index < activeStepIndex
-                ? 'bg-primary text-inverted'
+                ? 'bg-primary-bg text-inverted'
                 : index === activeStepIndex
                   ? 'ring-2 ring-primary text-primary font-bold'
                   : 'bg-elevated text-muted'

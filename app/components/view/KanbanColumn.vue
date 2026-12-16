@@ -87,7 +87,7 @@ const ordered = computed({
 
 <template>
   <section
-    class="relative flex h-full min-h-0 flex-col justify-start gap-2 rounded-2xl"
+    class="relative flex h-full min-h-0 flex-col justify-start gap-2 rounded-xl"
     :aria-label="title"
   >
     <header class="flex shrink-0 items-center gap-2">

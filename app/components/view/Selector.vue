@@ -29,7 +29,7 @@ function linkClass(active: boolean): string {
 
   return [
     'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors',
-    active ? 'bg-primary text-inverted' : 'text-dimmed hover:bg-elevated hover:text-default'
+    active ? 'bg-primary-bg text-inverted' : 'text-dimmed hover:bg-elevated hover:text-default'
   ].join(' ')
 }
 

@@ -17,7 +17,7 @@ const emit = defineEmits<{
         type="button"
         class="rounded-lg w-full h-full min-h-12"
         :aria-pressed="props.selected === colorName"
-        :style="{ backgroundColor: `var(--color-context-${colorName})` }"
+        :style="{ backgroundColor: `var(--color-context-${colorName}-bg)` }"
         @click="emit('select', colorName)"
       />
       <!-- A ring would vanish when the colour is also the primary one. -->

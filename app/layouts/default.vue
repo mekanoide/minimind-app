@@ -36,7 +36,7 @@ watch(user, () => {
   <div v-else class="flex min-h-dvh">
     <nav
       :aria-label="$t('main_navigation')"
-      class="max-h-dvh sticky top-0 bg-primary p-4 flex flex-col justify-between"
+      class="max-h-dvh sticky top-0 p-4 flex flex-col justify-between"
     >
       <div class="flex flex-col items-center gap-2">
         <SpaceIndicator variant="icon" class="mb-8" />
@@ -107,6 +107,10 @@ watch(user, () => {
 </template>
 
 <style scoped>
+nav {
+  background: var(--gradient-primary);
+}
+
 .active::after {
   content: '';
   position: absolute;

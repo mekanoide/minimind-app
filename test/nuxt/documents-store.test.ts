@@ -161,6 +161,26 @@ describe('useDocumentsStore', () => {
     })
   })
 
+  it('clamps journal bodies to the journal content limit', async () => {
+    const store = useDocumentsStore()
+    const tooLong = 'a'.repeat(2000 + 100)
+
+    const created = await store.createDocument({
+      type: 'journal',
+      body: tooLong
+    })
+    expect(created?.body).toHaveLength(2000)
+
+    const updated = await store.updateDocument(created!.id, { body: tooLong })
+    expect(updated?.body).toHaveLength(2000)
+
+    const document = await store.createDocument({
+      type: 'document',
+      body: tooLong
+    })
+    expect(document?.body).toHaveLength(2100)
+  })
+
   it('does not accept task metadata when updating a non-task Document', async () => {
     const store = useDocumentsStore()
     const created = await store.createDocument({ type: 'document', title: 'Note' })

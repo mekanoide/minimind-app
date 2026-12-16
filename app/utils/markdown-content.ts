@@ -3,6 +3,7 @@ import type { Tokens } from 'marked'
 import { escapeAttribute, escapeHtml } from './escape-html'
 import { findInlineMath, parseBlockMath, renderMathHtml } from './math'
 import { findMermaidFenceStart, parseMermaidFence } from './mermaid-fence'
+import { JOURNAL_ENTRY_MAX_LENGTH } from '../constants/journal'
 
 /**
  * Read-only Markdown → HTML for the surfaces outside the editor. Their formula
@@ -124,7 +125,10 @@ function parseWith(instance: Marked, content: string | null | undefined): string
 export function renderMarkdownToHtml(
   content: string | null | undefined
 ): string {
-  return parseWith(documentRenderer, content)
+  return parseWith(
+    documentRenderer,
+    content?.slice(0, JOURNAL_ENTRY_MAX_LENGTH)
+  )
 }
 
 /**

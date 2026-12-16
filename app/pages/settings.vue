@@ -176,8 +176,26 @@ async function handleDeleteAccount() {
       <UButton size="xl" :label="$t('settings.delete_account')" @click="handleDeleteAccount" />
     </section>
     <USeparator />
-    <div class="text-xs text-neutral-700 dark:text-neutral-400">
-      {{ $t('version') }} {{ version }}
+    <div class="space-y-1 text-xs text-neutral-700 dark:text-neutral-400">
+      <div>{{ $t('version') }} {{ version }}</div>
+      <p>
+        {{ $t('settings.typeface') }}:
+        <a
+          href="https://luciole-vision.com/en/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline"
+          >Luciole</a
+        >
+        — © Laurent Bourcellier &amp; Jonathan Fabreguettes (Perez),
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline"
+          >CC BY 4.0</a
+        >.
+      </p>
     </div>
 
     <!-- Dialogs -->

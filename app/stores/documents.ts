@@ -16,6 +16,7 @@ import {
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
+import { limitDocumentContent } from '../constants/journal'
 import { useSpacesStore } from './spaces'
 
 /** Fields a caller may set when creating a Document. */
@@ -155,7 +156,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       spaceId: spaceId as string,
       type,
       title: input.title ?? '',
-      body: input.body ?? '',
+      body: limitDocumentContent(type, input.body ?? ''),
       ...taskMetadata,
       favourite: input.favourite ?? false,
       labels: [...(input.labels ?? [])],
@@ -185,6 +186,10 @@ export const useDocumentsStore = defineStore('documents', () => {
     const next: ProjectedDocument = toStorable({
       ...current,
       ...changes,
+      body:
+        changes.body === undefined
+          ? current.body
+          : limitDocumentContent(current.type, changes.body),
       id: current.id,
       type: current.type,
       createdAt: current.createdAt,

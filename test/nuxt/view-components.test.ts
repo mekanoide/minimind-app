@@ -10,6 +10,7 @@ import FeedEntry from '../../app/components/view/FeedEntry.vue'
 import KanbanCard from '../../app/components/view/KanbanCard.vue'
 import KanbanColumn from '../../app/components/view/KanbanColumn.vue'
 import type { DocumentSummary } from '../../types/v6'
+import { JOURNAL_ENTRY_MAX_LENGTH } from '../../app/constants/journal'
 
 mockNuxtImport('useI18n', () => () => ({
   t: (key: string) => key,
@@ -110,6 +111,20 @@ describe('ViewFeedEntry', () => {
 
     expect(wrapper.text()).toContain(excerpt)
     expect(wrapper.find('.line-clamp-4').exists()).toBe(false)
+  })
+
+  it('never renders more than the journal content limit', async () => {
+    const tail = 'TAIL-AFTER-THE-LIMIT'
+    const excerpt = `${'a'.repeat(JOURNAL_ENTRY_MAX_LENGTH)}${tail}`
+    const wrapper = await mountSuspended(FeedEntry, {
+      props: { document: makeDocument({ type: 'journal', excerpt }) },
+      global: { stubs }
+    })
+
+    expect(wrapper.text()).toContain('a'.repeat(JOURNAL_ENTRY_MAX_LENGTH))
+    expect(wrapper.text()).not.toContain(tail)
+
+    wrapper.unmount()
   })
 
   it('shows only the content when there is no title and opens the Document', async () => {

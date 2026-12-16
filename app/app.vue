@@ -115,12 +115,18 @@ onMounted(() => {
 
 /**
  * Applies the given color to the UI as the primary color.
- * Does so by updating the '--ui-primary' CSS variable.
+ * Updates both the foreground and background primary tones.
  * @param {string} color - a valid CSS color value
  */
 function applyTheme(color: string) {
-  // Update CSS Variable
-  document.documentElement.style.setProperty('--ui-primary', `var(--color-context-${color})`)
+  document.documentElement.style.setProperty(
+    '--ui-primary',
+    `var(--color-context-${color}-fg)`
+  )
+  document.documentElement.style.setProperty(
+    '--ui-primary-bg',
+    `var(--color-context-${color}-bg)`
+  )
 }
 
 watch(

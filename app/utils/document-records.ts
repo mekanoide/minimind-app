@@ -19,7 +19,7 @@ export function toDocumentSummary(
   const { body, ...summary } = document
   return {
     ...summary,
-    excerpt: createDocumentExcerpt(body)
+    excerpt: createDocumentExcerpt(body, document.type)
   }
 }
 

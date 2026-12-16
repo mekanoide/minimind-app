@@ -20,12 +20,12 @@ const labelFilter = computed<string[]>({
 </script>
 
 <template>
-  <header class="relative flex items-center justify-between gap-4 p-4 md:px-8">
+  <header class="relative flex items-center justify-between gap-4 md:px-8">
     <div class="flex gap-2 items-center">
       <h1 class="font-bold text-xl">{{ title }}</h1>
       <slot name="toolbar" />
     </div>
-    <div>
+    <div class="flex py-4">
       <UiPopover>
         <UButton
           variant="ghost"
@@ -55,7 +55,7 @@ const labelFilter = computed<string[]>({
   </header>
   <!-- The per-View capture field sits under the title row, inside the sticky
        subheader, so it stays reachable while the list scrolls. -->
-  <div v-if="$slots.default" class="px-4 pb-4 md:px-8">
+  <div v-if="$slots.default" class="mb-4 md:px-8">
     <slot />
   </div>
 </template>

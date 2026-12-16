@@ -81,7 +81,7 @@ async function handleSelectSpace(space: Space) {
           class="w-full flex text-inverted items-center justify-between gap-2"
           :disabled="isCurrentSpace(space)"
           :style="{
-            backgroundColor: `var(--color-context-${space.color})`
+            backgroundColor: `var(--color-context-${space.color}-bg)`
           }"
           @click="handleSelectSpace(space)"
         >

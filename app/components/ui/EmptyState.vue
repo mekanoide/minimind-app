@@ -5,5 +5,5 @@ const props = defineProps<{
 </script>
 
 <template>
-  <p class="text-xl font-bold text-neutral-500">{{ props.title }}</p>
+  <p class="text-xl font-bold text-muted">{{ props.title }}</p>
 </template>

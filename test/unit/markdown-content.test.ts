@@ -3,6 +3,7 @@ import {
   renderMarkdownPreview,
   renderMarkdownToHtml
 } from '../../app/utils/markdown-content'
+import { JOURNAL_ENTRY_MAX_LENGTH } from '../../app/constants/journal'
 
 describe('renderMarkdownToHtml', () => {
   it('renders an inline formula with KaTeX', () => {
@@ -45,6 +46,15 @@ describe('renderMarkdownToHtml', () => {
     const html = renderMarkdownToHtml('```js\nconst x = 1\n```')
     expect(html).toContain('<code class="language-js">')
     expect(html).not.toContain('mermaid-block')
+  })
+
+  it('never renders more than the journal content limit', () => {
+    const tail = 'TAIL-AFTER-THE-LIMIT'
+    const html = renderMarkdownToHtml(
+      `${'a'.repeat(JOURNAL_ENTRY_MAX_LENGTH)}${tail}`
+    )
+    expect(html).toContain('a'.repeat(JOURNAL_ENTRY_MAX_LENGTH))
+    expect(html).not.toContain(tail)
   })
 })
 

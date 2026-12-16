@@ -217,7 +217,9 @@ export async function refreshDocumentExcerpts(tx: Transaction): Promise<void> {
     .toCollection()
     .modify((document) => {
       const body = bodies.get(document.id)
-      if (body !== undefined) document.excerpt = createDocumentExcerpt(body)
+      if (body !== undefined) {
+        document.excerpt = createDocumentExcerpt(body, document.type)
+      }
     })
 }
 

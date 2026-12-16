@@ -1,6 +1,44 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
 
+/*
+ * Luciole 2.002 — © Laurent Bourcellier & Jonathan Fabreguettes (Perez)
+ * CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+ * Self-hosted so the full character set (arrows and math symbols included)
+ * reaches the browser; see public/licenses/Luciole-CC-BY-4.0.txt.
+ */
+@font-face {
+  font-family: 'Luciole';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/Luciole-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Luciole';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/Luciole-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Luciole';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/Luciole-Italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Luciole';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/Luciole-BoldItalic.woff2') format('woff2');
+}
+
 /* One declaration per colour, both modes inside `light-dark()`: it resolves
    against the used `color-scheme`, which the class-based dark mode flips below.
    `color-scheme` must be declared where the tokens are: the build's Lightning
@@ -10,20 +48,46 @@
 :root {
   color-scheme: light dark;
 
-  --color-context-01: light-dark(oklch(0.5 0.2 18), oklch(0.7 0.2 18));
-  --color-context-02: light-dark(oklch(0.58 0.2 48), oklch(0.74 0.2 48));
-  --color-context-03: light-dark(oklch(0.6 0.2 78), oklch(0.8 0.2 78));
-  --color-context-04: light-dark(oklch(0.56 0.2 108), oklch(0.8 0.2 108));
-  --color-context-05: light-dark(oklch(0.6 0.2 138), oklch(0.74 0.2 138));
-  --color-context-06: light-dark(oklch(0.6 0.18 168), oklch(0.8 0.18 168));
-  --color-context-07: light-dark(oklch(0.6 0.16 198), oklch(0.68 0.16 198));
-  --color-context-08: light-dark(oklch(0.6 0.21 228), oklch(0.68 0.21 228));
-  --color-context-09: light-dark(oklch(0.6 0.18 258), oklch(0.8 0.18 258));
-  --color-context-10: light-dark(oklch(0.6 0.12 288), oklch(0.7 0.12 288));
-  --color-context-11: light-dark(oklch(0.6 0.2 318), oklch(0.7 0.2 318));
-  --color-context-12: light-dark(oklch(0.64 0.16 348), oklch(0.82 0.16 348));
+  /* Each context colour has two tones: `-bg` for filled surfaces (solid buttons,
+     bars, selections, checkboxes) and `-fg` for text, icons, borders and focus
+     rings. The vivid `-bg` tone is shared by both modes and carries dark text
+     (`--ui-text-inverted`); `-fg` is tuned for the page background of each mode
+     and its own 10–15% tints, meeting WCAG AA (>= 4.5:1) everywhere. */
+  --color-context-01-bg: oklch(0.7 0.2 18);
+  --color-context-01-fg: light-dark(oklch(0.468 0.187 18), oklch(0.7 0.2 18));
+  --color-context-02-bg: oklch(0.74 0.2 48);
+  --color-context-02-fg: light-dark(oklch(0.465 0.126 48), oklch(0.74 0.2 48));
+  --color-context-03-bg: oklch(0.8 0.2 78);
+  --color-context-03-fg: light-dark(oklch(0.461 0.096 78), oklch(0.8 0.2 78));
+  --color-context-04-bg: oklch(0.76 0.2 112);
+  --color-context-04-fg: light-dark(oklch(0.455 0.1 112), oklch(0.8 0.2 112));
+  --color-context-05-bg: oklch(0.74 0.2 138);
+  --color-context-05-fg: light-dark(oklch(0.445 0.137 138), oklch(0.74 0.2 138));
+  --color-context-06-bg: light-dark(oklch(0.76 0.16 168), oklch(0.8 0.18 168));
+  --color-context-06-fg: light-dark(oklch(0.445 0.09 168), oklch(0.8 0.18 168));
+  --color-context-07-bg: oklch(0.68 0.16 198);
+  --color-context-07-fg: light-dark(oklch(0.448 0.076 198), oklch(0.68 0.16 198));
+  --color-context-08-bg: oklch(0.68 0.21 228);
+  --color-context-08-fg: light-dark(oklch(0.451 0.088 228), oklch(0.68 0.21 228));
+  --color-context-09-bg: oklch(0.8 0.18 258);
+  --color-context-09-fg: light-dark(oklch(0.46 0.17 258), oklch(0.8 0.18 258));
+  --color-context-10-bg: oklch(0.7 0.2 288);
+  --color-context-10-fg: light-dark(oklch(0.465 0.266 288), oklch(0.7 0.2 288));
+  --color-context-11-bg: oklch(0.7 0.2 318);
+  --color-context-11-fg: light-dark(oklch(0.47 0.228 318), oklch(0.7 0.2 318));
+  --color-context-12-bg: oklch(0.82 0.16 348);
+  --color-context-12-fg: light-dark(oklch(0.468 0.196 348), oklch(0.82 0.16 348));
 
-  --ui-primary: var(--color-context-01);
+  /* Nuxt UI's primary colour is the foreground tone: text-primary, ring-primary,
+     border-primary and the component states that carry them resolve from it. */
+  --ui-primary: var(--color-context-01-fg);
+  /* Filled primary surfaces opt into the background tone (`bg-primary-bg`). */
+  --ui-primary-bg: var(--color-context-01-bg);
+  /* Primary surfaces are bright in both modes, so their foreground stays dark. */
+  --ui-text-inverted: var(--ui-color-neutral-900);
+  /* Secondary text levels tuned for AA on the page and elevated backgrounds. */
+  --ui-text-muted: light-dark(oklch(0.49 0 0), var(--ui-color-neutral-400));
+  --ui-text-dimmed: light-dark(oklch(0.51 0 0), oklch(0.65 0 0));
   --ui-bg: light-dark(var(--ui-color-neutral-200), var(--ui-color-neutral-900));
   --ui-text: light-dark(var(--ui-color-neutral-900), var(--ui-color-neutral-200));
   --ui-bg-elevated: light-dark(
@@ -46,13 +110,19 @@
      previews alike: one asset, so both surfaces show the same mark. */
   --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
 
-  accent-color: var(--ui-primary);
+  accent-color: var(--ui-primary-bg);
+
+  --gradient-primary: linear-gradient(
+    135deg,
+    oklch(from var(--ui-primary-bg) calc(l + 0.05) c h) 20%,
+    var(--ui-primary-bg) 80%
+  );
 }
 
 @theme {
-  --font-sans: 'Lexend', system-ui, sans-serif;
+  --font-sans: 'Luciole', system-ui, sans-serif;
   --font-mono: 'Commit Mono', ui-monospace, monospace;
-  --shadow-lg:
+  /*   --shadow-lg:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
     0 0.5rem 2rem rgb(0 0 0 / 0.15);
   --shadow-xl:
@@ -60,7 +130,12 @@
     0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15);
   --shadow-2xl:
     0 0.125rem 0.25rem rgb(0 0 0 / 0.15), 0 0.125rem 0.5rem rgb(0 0 0 / 0.15),
-    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15);
+    0 0.5rem 2rem rgb(0 0 0 / 0.15), 0 1rem 4rem rgb(0 0 0 / 0.15), 0 2rem 8rem rgb(0 0 0 / 0.15); */
+}
+
+@theme inline {
+  /* Background tone for filled primary surfaces. */
+  --color-primary-bg: var(--ui-primary-bg);
 }
 
 @layer base {
@@ -73,7 +148,7 @@
   }
 
   ::selection {
-    @apply bg-primary;
+    @apply bg-primary-bg;
     color: var(--ui-text-inverted);
   }
 
@@ -86,7 +161,7 @@
   :where(*),
   :where(*)::before,
   :where(*)::after {
-    corner-shape: squircle;
+    corner-shape: rounded;
   }
 
   html {
@@ -181,10 +256,10 @@
         @apply flex-1 min-w-0;
       }
       & > li > label > input {
-        @apply relative w-5 h-5 rounded-md appearance-none border border-default bg-transparent;
+        @apply relative w-5 h-5 rounded-md appearance-none ring ring-default bg-transparent;
       }
       & > li > label > input:checked {
-        @apply bg-primary border-primary text-inverted;
+        @apply bg-primary-bg ring-primary-bg text-inverted;
       }
       & > li > label > input:checked::after {
         content: '';
@@ -260,7 +335,7 @@
     }
 
     .tiptap-mathematics-render--editable:hover {
-      @apply rounded-xl bg-primary/20;
+      @apply rounded-xl bg-primary-bg/20;
     }
 
     .tiptap-mathematics-render[data-type='block-math'] {
@@ -296,7 +371,7 @@
     }
 
     input[type='checkbox']:checked {
-      @apply bg-primary text-inverted relative;
+      @apply bg-primary-bg text-inverted relative;
     }
 
     /* Code styling */
@@ -421,11 +496,11 @@
        appearance away is the only way to colour them. */
     input[type='checkbox'] {
       @apply relative my-0 me-1 inline-block w-4 h-4 align-middle
-             appearance-none rounded-md border border-default bg-transparent;
+             appearance-none rounded-md ring ring-default bg-transparent;
       opacity: 1;
     }
     input[type='checkbox']:checked {
-      @apply border-primary bg-primary text-inverted;
+      @apply ring-primary-bg bg-primary-bg text-inverted;
     }
     input[type='checkbox']:checked::after {
       content: '';
@@ -441,11 +516,11 @@
   }
 
   .search-highlight {
-    @apply bg-primary/30 rounded-md text-default;
+    @apply bg-primary-bg/30 rounded-md text-default;
   }
 
   .search-highlight--current {
-    @apply bg-primary text-inverted rounded-md;
+    @apply bg-primary-bg text-inverted rounded-md;
   }
 
   /**

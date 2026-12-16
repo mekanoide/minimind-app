@@ -19,7 +19,11 @@ const i18nStub = {
 }
 
 function mountComposer(
-  props: { disabled?: boolean; draftKey?: string } = {}
+  props: {
+    disabled?: boolean
+    draftKey?: string
+    contentMaxLength?: number | null
+  } = {}
 ) {
   return mountSuspended(DocumentComposer, {
     props: {
@@ -292,6 +296,24 @@ describe('DocumentComposer', () => {
     expect(store.noteId).toBeNull()
 
     tasks.unmount()
+  })
+
+  it('clamps the draft to the body length limit before autosaving', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountComposer({ contentMaxLength: 10 })
+    await nextTick()
+
+    await typeContent(wrapper, '1234567890abcdef')
+    await runAutosave()
+
+    expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+      title: '',
+      content: '1234567890',
+      labels: [],
+    })
+    expect(wrapper.text()).toContain('10/10')
+
+    wrapper.unmount()
   })
 
   it('is not editable in a read-only Space', async () => {

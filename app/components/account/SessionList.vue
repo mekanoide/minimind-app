@@ -90,7 +90,7 @@ async function handleRevoke(sessionId: string) {
               {{ $t('settings.current_session') }}
             </UBadge>
           </div>
-          <div class="text-sm text-neutral-500">
+          <div class="text-sm text-muted">
             {{ $t('settings.last_active') }}: {{ formatLastActive(session.last_active) }}
           </div>
         </div>
@@ -103,7 +103,7 @@ async function handleRevoke(sessionId: string) {
           @click="handleRevoke(session.id)"
         />
       </div>
-      <p v-if="sessions.length === 0" class="text-neutral-500 text-center py-4">
+      <p v-if="sessions.length === 0" class="text-muted text-center py-4">
         {{ $t('settings.no_sessions') }}
       </p>
     </template>

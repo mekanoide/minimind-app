@@ -4,10 +4,30 @@ import { TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { TableKit } from '@tiptap/extension-table'
+import Typography from '@tiptap/extension-typography'
 import { MarkdownTableInput } from '../../app/utils/editor/extensions/MarkdownTableInput'
+import { TypographyEmDash } from '../../app/utils/editor/extensions/TypographyEmDash'
 import { setColumnAlignment } from '../../app/utils/editor/table-alignment'
 
-const extensions = [StarterKit, Markdown, TableKit, MarkdownTableInput]
+const extensions = [
+  StarterKit,
+  Markdown,
+  TableKit,
+  Typography.configure({ emDash: false }),
+  MarkdownTableInput,
+  TypographyEmDash
+]
+
+/** Simulate DOM typing so input rules run as they do in the editor. */
+function typeText(editor: Editor, text: string): void {
+  for (const char of text) {
+    const { from, to } = editor.state.selection
+    const handled = editor.view.someProp('handleTextInput', (handle) =>
+      handle(editor.view, from, to, char)
+    )
+    if (!handled) editor.view.dispatch(editor.state.tr.insertText(char, from, to))
+  }
+}
 
 function alignments(editor: Editor): Array<string | undefined> {
   const table = editor.getJSON().content?.find((node) => node.type === 'table')
@@ -98,6 +118,65 @@ describe('Markdown tables', () => {
       'a',
       'b'
     ])
+
+    editor.destroy()
+  })
+
+  it('keeps a typed separator row intact and converts it to a table on Enter', () => {
+    const editor = new Editor({
+      extensions,
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: '| a | b |' }] },
+          { type: 'paragraph' }
+        ]
+      }
+    })
+
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+    typeText(editor, '| --- | --- |')
+    expect(editor.state.doc.child(1).textContent).toBe('| --- | --- |')
+
+    editor.view.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    )
+
+    const first = editor.getJSON().content?.[0]
+    expect(first?.type).toBe('table')
+    const header = first?.content?.[0]
+    expect(header?.content?.map((cell) => cell.content?.[0]?.content?.[0]?.text)).toEqual([
+      'a',
+      'b'
+    ])
+
+    editor.destroy()
+  })
+
+  it('still converts a double hyphen to an em dash outside a separator row', () => {
+    const editor = new Editor({ extensions, content: '' })
+
+    typeText(editor, 'a -- b')
+    expect(editor.getText()).toBe('a — b')
+
+    editor.destroy()
+  })
+
+  it('converts an em dash on a non-separator line below a pipe-bearing header', () => {
+    const editor = new Editor({
+      extensions,
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: '| a | b |' }] },
+          { type: 'paragraph' }
+        ]
+      }
+    })
+
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+    typeText(editor, 'not a table -- yet')
+    expect(editor.state.doc.child(1).textContent).toBe('not a table — yet')
 
     editor.destroy()
   })

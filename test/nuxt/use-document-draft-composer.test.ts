@@ -48,6 +48,24 @@ describe('useDocumentDraftComposer', () => {
     })
   })
 
+  it('clamps a journal draft body before writing it', async () => {
+    const { handleSave } = useDocumentDraftComposer('journal')
+
+    handleSave({
+      title: '',
+      content: 'a'.repeat(2000 + 10),
+      labels: []
+    })
+
+    await vi.waitFor(() => expect(documents.createDocument).toHaveBeenCalled())
+    expect(documents.createDocument).toHaveBeenCalledWith({
+      type: 'journal',
+      title: '',
+      body: 'a'.repeat(2000),
+      labels: []
+    })
+  })
+
   it('updates the same Document on later saves without changing its type', async () => {
     const { handleSave } = useDocumentDraftComposer('document')
     useComposerDraftStore().setNoteId('doc-1')

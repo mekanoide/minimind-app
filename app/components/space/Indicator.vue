@@ -29,7 +29,7 @@ function handleSelect() {
           class="flex justify-center gap-2 p-2 hover:bg-inverted/10 transition-color duration-200 rounded-xl text-inverted"
           :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
         >
-          <LogoIcon width="24" />
+          <LogoIcon width="24" v-if="variant !== 'mobile'" />
           <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
             {{ currentSpace?.name }}
           </span>

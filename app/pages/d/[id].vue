@@ -31,6 +31,7 @@ import type { BroadcastClient, SpaceBroadcast } from '../../services/space-broad
 import { loadSpaceShare } from '../../services/space-sharing'
 import { DOCUMENT_TYPE_ROUTES } from '../../utils/document-views'
 import { presenceColor } from '../../utils/presence'
+import { JOURNAL_ENTRY_MAX_LENGTH } from '../../constants/journal'
 
 definePageMeta({
   layout: 'document'
@@ -377,9 +378,7 @@ onBeforeUnmount(() => {
 })
 
 function handleBack() {
-  navigateTo(
-    doc.value ? DOCUMENT_TYPE_ROUTES[doc.value.type] : DOCUMENT_TYPE_ROUTES.document
-  )
+  navigateTo(doc.value ? DOCUMENT_TYPE_ROUTES[doc.value.type] : DOCUMENT_TYPE_ROUTES.document)
 }
 
 /**
@@ -470,7 +469,7 @@ watchDebounced(
             @update:priority="handleProgress({ priority: $event })"
             @update:due="handleProgress({ due: $event })"
           />
-          <UDropdownMenu :items="menuItems" size="lg">
+          <UDropdownMenu :items="menuItems" size="xl">
             <UButton
               variant="ghost"
               icon="i-iconoven-more-vertical"
@@ -494,6 +493,7 @@ watchDebounced(
         :collab="collab"
         :seed-markdown="crdtSeed"
         :placeholder="$t('content_markdown_placeholder')"
+        :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
       />
     </div>
   </article>

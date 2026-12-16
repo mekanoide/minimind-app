@@ -40,7 +40,7 @@ const items = computed<DropdownMenuItem[]>(() => [
 </script>
 
 <template>
-  <UDropdownMenu :items="items" :content="{ align: 'end' }" size="lg">
+  <UDropdownMenu :items="items" :content="{ align: 'end' }" size="xl">
     <UButton
       icon="i-iconoven-sort"
       variant="ghost"
@@ -59,7 +59,7 @@ const items = computed<DropdownMenuItem[]>(() => [
         size="lg"
       >
         {{ item.label }}
-        <UIcon v-show="item.checked" name="i-iconoven-check" size="16" />
+        <UIcon v-show="item.checked" name="i-iconoven-check" size="24" />
       </button>
     </template>
   </UDropdownMenu>

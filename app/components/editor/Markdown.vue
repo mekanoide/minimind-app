@@ -20,6 +20,8 @@ import { TabExtension } from '../../utils/editor/extensions/TabExtension'
 import { SearchHighlight } from '../../utils/editor/extensions/SearchHighlight'
 import { MarkdownClipboard } from '../../utils/editor/extensions/MarkdownClipboard'
 import { MarkdownTableInput } from '../../utils/editor/extensions/MarkdownTableInput'
+import { MarkdownLengthLimit } from '../../utils/editor/extensions/MarkdownLengthLimit'
+import { TypographyEmDash } from '../../utils/editor/extensions/TypographyEmDash'
 import { SafeBlockMath, SafeInlineMath } from '../../utils/editor/extensions/Mathematics'
 import { MermaidBlock } from '../../utils/editor/extensions/MermaidBlock'
 import { KATEX_OPTIONS } from '../../utils/math'
@@ -52,19 +54,24 @@ const props = withDefaults(
     autofocus?: boolean
     /** Whether the body accepts edits. Off in a read-only Space. */
     editable?: boolean
+    /** Maximum Markdown length; null leaves the body unlimited. */
+    maxLength?: number | null
   }>(),
   {
     placeholder: '',
     collab: null,
     seedMarkdown: '',
     autofocus: true,
-    editable: true
+    editable: true,
+    maxLength: null
   }
 )
 
 const content = defineModel<string>()
 const editorContainer = useTemplateRef('editorContainer')
 const searchStore = useSearchStore()
+const counterId = useId()
+const currentLength = computed(() => content.value?.length ?? 0)
 
 const lowlight = createLowlight(all)
 
@@ -118,11 +125,13 @@ const editor = useEditor({
     }),
     TabExtension,
     SearchHighlight,
-    CharacterCount,
-    // The em-dash input rule turns the `--` of a GFM separator row into `—`
-    // while it is typed, so the typed-table handler could never see
-    // `| --- | --- |`. Paste and import are unaffected.
+    CharacterCount.configure({ limit: props.maxLength, autoTrim: false }),
+    MarkdownLengthLimit.configure({ limit: props.maxLength }),
+    // Disable Typography's em-dash rule so it cannot turn the `--` of a GFM
+    // separator row into `—` while it is typed; TypographyEmDash restores the
+    // replacement everywhere except on that separator line.
     Typography.configure({ emDash: false }),
+    TypographyEmDash,
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { View: TableMenuView } }),
@@ -179,7 +188,8 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       spellcheck: 'false',
-      class: 'prose h-full focus:outline-none'
+      class: 'prose h-full focus:outline-none',
+      ...(props.maxLength ? { 'aria-describedby': counterId } : {})
     },
     handlePaste: (view, event) => {
       const clipboard = event.clipboardData
@@ -195,6 +205,11 @@ const editor = useEditor({
       const activeEditor = editor.value
       const markdown = activeEditor?.markdown
       if (!activeEditor || !markdown) return false
+
+      const remaining =
+        props.maxLength === null || props.maxLength === undefined
+          ? null
+          : Math.max(0, props.maxLength - activeEditor.getMarkdown().length)
 
       const before = view.state.doc
       /**
@@ -229,8 +244,11 @@ const editor = useEditor({
           return handled()
         }
 
-        // VSCode (or plain text): parse the clipboard as Markdown.
-        const nodes = markdown.parse(text).content ?? []
+        // VSCode (or plain text): parse the clipboard as Markdown. Slice the
+        // source first so a long paste fills the remaining budget instead of
+        // being rejected whole by the length limit.
+        const source = remaining === null ? text : text.slice(0, remaining)
+        const nodes = markdown.parse(source).content ?? []
         if (nodes.length === 0) return false
         if (nodes.length === 1 && nodes[0]?.type === 'paragraph') {
           const inline = nodes[0].content ?? []
@@ -524,6 +542,14 @@ onBeforeUnmount(() => {
 <template>
   <section ref="editorContainer">
     <EditorContent :editor="editor" />
+    <p
+      v-if="maxLength"
+      :id="counterId"
+      class="mt-1 text-end text-xs text-muted tabular-nums"
+      :aria-label="$t('editor.character_count', { count: currentLength, max: maxLength })"
+    >
+      {{ currentLength }}/{{ maxLength }}
+    </p>
     <EditorBubbleToolbar v-if="editor" :editor="editor" :teleport-target="editorContainer" />
     <EditorInsertMenu
       v-if="editor"

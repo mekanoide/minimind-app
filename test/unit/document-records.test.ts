@@ -9,6 +9,7 @@ import {
   searchDocumentBodies
 } from '../../app/services/document-records'
 import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
+import { JOURNAL_ENTRY_MAX_LENGTH } from '../../app/constants/journal'
 
 const db = getLocalDatabase()
 const SPACE_ID = 'space-1'
@@ -52,6 +53,14 @@ describe('document records', () => {
     })
     expect(summary).not.toHaveProperty('body')
     expect(JSON.stringify(summary).length).toBeLessThan(2000)
+  })
+
+  it('keeps a journal excerpt whole up to the journal limit', async () => {
+    const body = `${'a'.repeat(JOURNAL_ENTRY_MAX_LENGTH)}tail`
+    await putDocument(db, makeDocument({ type: 'journal', body }))
+
+    const [summary] = await listDocumentSummaries(db, SPACE_ID)
+    expect(summary?.excerpt).toBe('a'.repeat(JOURNAL_ENTRY_MAX_LENGTH))
   })
 
   it('rebuilds the full Document for the editor', async () => {

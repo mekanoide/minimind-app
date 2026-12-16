@@ -1,0 +1,15 @@
+Luciole typeface
+===============
+
+Luciole © Laurent Bourcellier & Jonathan Fabreguettes (Perez) – 2019-2026.
+Version 2.002. Font files distributed unmodified from the official webfonts
+package.
+
+Licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Source:
+https://luciole-vision.com/en/index.html
+
+The font files are bundled with Minimind and served as web assets.

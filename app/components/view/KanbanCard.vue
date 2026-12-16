@@ -84,35 +84,37 @@ function handlePreviewClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <article
-    class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default bg-elevated/40 p-3 transition-colors hover:bg-elevated/10 active:cursor-grabbing active:bg-elevated active:border-primary"
-    @click="open"
-  >
-    <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
-      {{ title }}
-    </h3>
-    <div
-      v-if="preview"
-      class="markdown-preview text-toned text-sm leading-5 [&_*]:my-0 [&_*]:leading-5"
-      :class="previewClamp"
-      @click.stop="handlePreviewClick"
-      v-html="preview"
-    />
-
-    <div
-      v-if="document.due || document.priority"
-      class="flex flex-wrap items-center gap-2 text-sm text-dimmed"
+  <UContextMenu :items="menuItems" size="xl">
+    <article
+      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default bg-elevated/40 p-3 transition-colors hover:bg-elevated/10 active:cursor-grabbing active:bg-elevated active:border-primary"
+      @click="open"
     >
-      <span v-if="document.due" class="flex items-center gap-1">
-        <UIcon name="i-iconoven-calendar" aria-hidden="true" />
-        <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
-      </span>
-      <span v-if="document.priority" class="flex items-center gap-1">
-        <UIcon :name="priorityIcon" aria-hidden="true" />
-        <span class="sr-only">{{ priorityLabel }}</span>
-      </span>
-    </div>
-  </article>
+      <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
+        {{ title }}
+      </h3>
+      <div
+        v-if="preview"
+        class="markdown-preview text-toned text-sm leading-5 [&_*]:my-0 [&_*]:leading-5"
+        :class="previewClamp"
+        @click.stop="handlePreviewClick"
+        v-html="preview"
+      />
+
+      <div
+        v-if="document.due || document.priority"
+        class="flex flex-wrap items-center gap-2 text-sm text-dimmed"
+      >
+        <span v-if="document.due" class="flex items-center gap-1">
+          <UIcon name="i-iconoven-calendar" aria-hidden="true" />
+          <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
+        </span>
+        <span v-if="document.priority" class="flex items-center gap-1">
+          <UIcon :name="priorityIcon" aria-hidden="true" />
+          <span class="sr-only">{{ priorityLabel }}</span>
+        </span>
+      </div>
+    </article>
+  </UContextMenu>
 </template>
 
 <style scoped>

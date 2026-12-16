@@ -29,7 +29,7 @@ const t = (key: string): string => {
       <UiToolbarButton
         icon="i-iconoven-align-left"
         variant="ghost"
-        active-class="bg-primary/10 text-primary!"
+        active-class="bg-primary-bg/10 text-primary!"
         :active="alignment === 'left'"
         :aria-pressed="alignment === 'left'"
         :label="t('editor.table.align_left')"
@@ -39,7 +39,7 @@ const t = (key: string): string => {
       <UiToolbarButton
         icon="i-iconoven-align-center"
         variant="ghost"
-        active-class="bg-primary/10 text-primary!"
+        active-class="bg-primary-bg/10 text-primary!"
         :active="alignment === 'center'"
         :aria-pressed="alignment === 'center'"
         :label="t('editor.table.align_center')"
@@ -49,7 +49,7 @@ const t = (key: string): string => {
       <UiToolbarButton
         icon="i-iconoven-align-right"
         variant="ghost"
-        active-class="bg-primary/10 text-primary!"
+        active-class="bg-primary-bg/10 text-primary!"
         :active="alignment === 'right'"
         :aria-pressed="alignment === 'right'"
         :label="t('editor.table.align_right')"

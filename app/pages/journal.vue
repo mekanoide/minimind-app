@@ -13,9 +13,11 @@ definePageMeta({
   layout: false
 })
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const spacesStore = useSpacesStore()
 const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
+const toast = useToast()
 
 /** Journal owns journal entries only. */
 const viewDocuments = computed(() => filterDocumentsByType(documents.value, 'journal'))
@@ -51,6 +53,43 @@ function groupLabel(day: number): string {
 function openDocument(document: DocumentSummary): void {
   void navigateTo(`/d/${document.id}`)
 }
+
+async function deleteEntry(document: DocumentSummary): Promise<void> {
+  const removed = await documentsStore.removeDocuments([document.id])
+  if (removed.length === 0) return
+
+  const toastInstance = toast.add({
+    title: t('journal.deleted'),
+    icon: 'i-iconoven-trash',
+    duration: 5000,
+    actions: [
+      {
+        label: t('undo'),
+        size: 'md',
+        onClick: async () => {
+          await documentsStore.restoreDocuments(removed)
+          toast.remove(toastInstance.id)
+        }
+      }
+    ]
+  })
+}
+
+async function handleEntryAction(
+  document: DocumentSummary,
+  action: 'favourite' | 'move' | 'delete'
+): Promise<void> {
+  switch (action) {
+    case 'favourite':
+      await documentsStore.toggleFavourite(document.id)
+      return
+    case 'move':
+      spacesStore.openSpaceSwitcherForMove([document.id])
+      return
+    case 'delete':
+      await deleteEntry(document)
+  }
+}
 </script>
 
 <template>
@@ -60,7 +99,7 @@ function openDocument(document: DocumentSummary): void {
         <template #toolbar>
           <ViewCalendarPicker v-model="selectedDates" :available-days="availableDays" />
         </template>
-        <ViewCaptureBar draft-key="feed" type="journal" class="mx-auto max-w-4xl" />
+        <ViewCaptureBar draft-key="feed" type="journal" />
       </ViewHeader>
     </template>
 
@@ -72,11 +111,13 @@ function openDocument(document: DocumentSummary): void {
           :key="document.id"
           :document="document"
           @open="openDocument"
+          @action="handleEntryAction"
         />
       </section>
     </div>
     <UiEmptyState
       v-else
+      class="mx-auto w-full max-w-4xl"
       :title="isFiltering || isFilteringByDate ? $t('search_no_results') : $t('views.empty')"
     />
   </NuxtLayout>

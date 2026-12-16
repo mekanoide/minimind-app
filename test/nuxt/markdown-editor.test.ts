@@ -50,10 +50,13 @@ const i18nStub = {
   }
 }
 
-function mountEditor(content: string) {
+function mountEditor(
+  content: string,
+  props: { maxLength?: number | null } = {}
+) {
   setActivePinia(createPinia())
   return mountSuspended(EditorMarkdown, {
-    props: { modelValue: content },
+    props: { modelValue: content, ...props },
     global: { plugins: [i18nStub] }
   })
 }
@@ -201,6 +204,38 @@ describe('Markdown paste into the editor', () => {
     await tick()
 
     expect(wrapper.find('h2').text()).toBe('Título')
+
+    wrapper.unmount()
+  })
+})
+
+describe('Markdown length limit', () => {
+  it('truncates a paste to the remaining budget instead of rejecting it', async () => {
+    const wrapper = await mountEditor('', { maxLength: 10 })
+    await tick()
+
+    expect(wrapper.text()).toContain('0/10')
+
+    paste(wrapper.find('.ProseMirror').element, '1234567890abcdef')
+    await tick()
+
+    expect(lastEmitted(wrapper)).toBe('1234567890')
+    expect(wrapper.text()).toContain('10/10')
+    expect(wrapper.find('.ProseMirror').attributes('aria-describedby')).toBe(
+      wrapper.find('p[id]').attributes('id')
+    )
+
+    wrapper.unmount()
+  })
+
+  it('uses the space left by existing content', async () => {
+    const wrapper = await mountEditor('1234567', { maxLength: 10 })
+    await tick()
+
+    paste(wrapper.find('.ProseMirror').element, 'abcdef')
+    await tick()
+
+    expect(lastEmitted(wrapper)).toBe('abc1234567')
 
     wrapper.unmount()
   })

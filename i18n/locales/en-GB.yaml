@@ -160,6 +160,7 @@ settings:
   export_data: Export data
   export_data_description: Download all your data as a ZIP file with your notes, lists and tasks.
   color_mode: Color mode
+  typeface: Typeface
   legal: Legal and contact
   privacy: Privacy
   shared_device: Shared device
@@ -482,6 +483,7 @@ editor:
   insert_math: Formula
   convert_math: Convert to formula
   diagram: Diagram
+  character_count: "{count} of {max} characters"
   math_dialog:
     title: Math formula
     latex_label: LaTeX source

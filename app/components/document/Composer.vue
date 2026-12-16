@@ -19,8 +19,10 @@ const props = withDefaults(
      */
     draftKey: string
     disabled?: boolean
+    /** Maximum Markdown length of the body; null leaves it unlimited. */
+    contentMaxLength?: number | null
   }>(),
-  { disabled: false }
+  { disabled: false, contentMaxLength: null }
 )
 
 /** What the composer hands to the page. */
@@ -47,15 +49,26 @@ watch(
   { immediate: true }
 )
 
+/**
+ * The editor refuses to grow past the limit, but a draft restored from a
+ * previous session can already be longer: clamp it before it is emitted.
+ */
+watch(
+  content,
+  (value) => {
+    const maxLength = props.contentMaxLength
+    if (maxLength === null || maxLength === undefined) return
+    if (value.length > maxLength) content.value = value.slice(0, maxLength)
+  },
+  { immediate: true }
+)
+
 const contentEditor = useTemplateRef<{ focusStart: () => void } | null>('contentEditor')
 const section = useTemplateRef<HTMLElement>('section')
 
 /** The panel opens once there is something worth saving. */
 const isExpanded = computed(
-  () =>
-    content.value.trim().length > 0 ||
-    title.value.trim().length > 0 ||
-    labels.value.length > 0
+  () => content.value.trim().length > 0 || title.value.trim().length > 0 || labels.value.length > 0
 )
 
 const canSubmit = computed(
@@ -165,7 +178,7 @@ defineExpose({ focus: focusContent })
 <template>
   <section
     ref="section"
-    class="rounded-2xl border border-default bg-elevated/40 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40"
+    class="rounded-xl ring ring-default bg-elevated/40 transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary mx-auto max-w-4xl"
     :class="disabled ? 'opacity-60 cursor-not-allowed' : ''"
     :title="disabled ? $t('spaces.badge.read_only') : undefined"
     @click.self="focusContent"
@@ -176,7 +189,7 @@ defineExpose({ focus: focusContent })
         v-model="title"
         variant="none"
         size="xl"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 font-bold"
         :placeholder="titlePlaceholder"
         :disabled="disabled"
         :aria-label="$t('title')"
@@ -204,6 +217,7 @@ defineExpose({ focus: focusContent })
         :autofocus="false"
         :editable="!disabled"
         :placeholder="contentPlaceholder"
+        :max-length="contentMaxLength"
       />
     </div>
     <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">

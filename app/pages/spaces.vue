@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Space } from '../../types/v6'
+import { MAX_SPACES } from '../constants/spaces'
 import { useSpaceSharing } from '../composables/useSpaceSharing'
 
 const { t } = useI18n()
@@ -16,6 +17,8 @@ const orderedSpaces = computed(() =>
 const editingId = ref<string | null>(null)
 const draftName = ref('')
 const openColorId = ref<string | null>(null)
+const isAdding = ref(false)
+const canAddSpace = computed(() => spacesStore.spaces.length < MAX_SPACES)
 
 const deleteTarget = ref<Space | null>(null)
 const isDeleteOpen = ref(false)
@@ -87,6 +90,15 @@ async function saveTitle(space: Space): Promise<void> {
   cancelEditTitle()
   if (!name || name === space.name) return
   await spacesStore.updateSpace({ id, name })
+}
+
+function startAddSpace(): void {
+  if (!canAddSpace.value) return
+  isAdding.value = true
+}
+
+function handleSpaceCreated(): void {
+  isAdding.value = false
 }
 
 function setColorPickerOpen(space: Space, open: boolean): void {
@@ -169,11 +181,11 @@ async function handleDeleteConfirmed(): Promise<void> {
     <header class="space-y-2">
       <h1 class="text-2xl font-bold">{{ t('manage_spaces') }}</h1>
     </header>
-    <ul class="flex flex-col gap-2">
+    <ul>
       <li
         v-for="space in orderedSpaces"
         :key="space.id"
-        class="rounded-xl border border-default p-2"
+        class="p-2 py-4 border-b border-default last:border-0"
       >
         <div class="flex items-center gap-2">
           <UiPopover
@@ -184,7 +196,7 @@ async function handleDeleteConfirmed(): Promise<void> {
             <button
               type="button"
               class="w-5 h-5 rounded-xl shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              :style="{ backgroundColor: `var(--color-context-${space.color})` }"
+              :style="{ backgroundColor: `var(--color-context-${space.color}-bg)` }"
               :aria-label="t('contexts.pick_color')"
               :title="t('contexts.pick_color')"
             />
@@ -198,12 +210,12 @@ async function handleDeleteConfirmed(): Promise<void> {
           <div
             v-else
             class="w-5 h-5 rounded-xl shrink-0"
-            :style="{ backgroundColor: `var(--color-context-${space.color})` }"
+            :style="{ backgroundColor: `var(--color-context-${space.color}-bg)` }"
           />
           <UInput
             v-if="editingId === space.id"
             v-model="draftName"
-            size="sm"
+            size="lg"
             class="min-w-0 flex-1"
             type="text"
             autofocus
@@ -248,6 +260,25 @@ async function handleDeleteConfirmed(): Promise<void> {
         </div>
       </li>
     </ul>
+
+    <footer class="flex flex-col items-start gap-2 p-2 pt-0">
+      <SpaceAddInput
+        v-if="isAdding"
+        class="w-full max-w-sm"
+        @created="handleSpaceCreated"
+        @cancel="isAdding = false"
+      />
+      <UButton
+        v-else
+        variant="outline"
+        color="neutral"
+        size="lg"
+        icon="i-iconoven-plus"
+        :label="$t('contexts.new_context')"
+        :disabled="!canAddSpace"
+        @click="startAddSpace"
+      />
+    </footer>
 
     <SpaceDeleteDialog
       v-if="deleteTarget"
