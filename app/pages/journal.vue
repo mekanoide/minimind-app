@@ -18,9 +18,7 @@ const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
 
 /** Journal owns journal entries only. */
-const viewDocuments = computed(() =>
-  filterDocumentsByType(documents.value, 'journal')
-)
+const viewDocuments = computed(() => filterDocumentsByType(documents.value, 'journal'))
 
 const { filteredDocuments, isFiltering } = useFilteredDocuments(viewDocuments)
 
@@ -62,7 +60,7 @@ function openDocument(document: DocumentSummary): void {
         <template #toolbar>
           <ViewCalendarPicker v-model="selectedDates" :available-days="availableDays" />
         </template>
-        <ViewCaptureBar draft-key="feed" type="journal" />
+        <ViewCaptureBar draft-key="feed" type="journal" class="mx-auto max-w-4xl" />
       </ViewHeader>
     </template>
 

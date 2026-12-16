@@ -15,8 +15,7 @@ const orderedSpaces = computed(() =>
 
 const editingId = ref<string | null>(null)
 const draftName = ref('')
-const draftColor = ref('')
-const canSave = computed(() => draftName.value.trim().length > 0)
+const openColorId = ref<string | null>(null)
 
 const deleteTarget = ref<Space | null>(null)
 const isDeleteOpen = ref(false)
@@ -67,32 +66,41 @@ function deleteLabel(space: Space): string {
 }
 
 function deleteIcon(space: Space): string {
-  return spacesStore.spaceKind(space.id) === 'member'
-    ? 'i-iconoven-log-out'
-    : 'i-iconoven-trash'
+  return spacesStore.spaceKind(space.id) === 'member' ? 'i-iconoven-log-out' : 'i-iconoven-trash'
 }
 
-function startEdit(space: Space): void {
+function startEditTitle(space: Space): void {
   if (!canEdit(space)) return
   editingId.value = space.id
   draftName.value = space.name
-  draftColor.value = space.color
 }
 
-function cancelEdit(): void {
+function cancelEditTitle(): void {
   editingId.value = null
   draftName.value = ''
-  draftColor.value = ''
 }
 
-async function saveEdit(space: Space): Promise<void> {
-  if (editingId.value !== space.id || !canSave.value) return
-  await spacesStore.updateSpace({
-    id: space.id,
-    name: draftName.value.trim(),
-    color: draftColor.value
-  })
-  if (editingId.value === space.id) cancelEdit()
+async function saveTitle(space: Space): Promise<void> {
+  if (editingId.value !== space.id) return
+  const name = draftName.value.trim()
+  const id = space.id
+  cancelEditTitle()
+  if (!name || name === space.name) return
+  await spacesStore.updateSpace({ id, name })
+}
+
+function setColorPickerOpen(space: Space, open: boolean): void {
+  if (open) {
+    openColorId.value = space.id
+    return
+  }
+  if (openColorId.value === space.id) openColorId.value = null
+}
+
+async function changeColor(space: Space, color: string): Promise<void> {
+  openColorId.value = null
+  if (!canEdit(space) || color === space.color) return
+  await spacesStore.updateSpace({ id: space.id, color })
 }
 
 function openShare(space: Space, danger = false): void {
@@ -159,78 +167,66 @@ async function handleDeleteConfirmed(): Promise<void> {
 <template>
   <div class="space-y-8 max-w-4xl mx-auto">
     <header class="space-y-2">
-      <UButton
-        variant="ghost"
-        color="neutral"
-        icon="i-iconoven-arrow-left"
-        :label="t('back')"
-        class="-ml-2"
-        @click="goBack"
-      />
       <h1 class="text-2xl font-bold">{{ t('manage_spaces') }}</h1>
     </header>
-
     <ul class="flex flex-col gap-2">
       <li
         v-for="space in orderedSpaces"
         :key="space.id"
         class="rounded-xl border border-default p-2"
       >
-        <div v-if="editingId === space.id" class="space-y-4 p-2">
+        <div class="flex items-center gap-2">
+          <UiPopover
+            v-if="canEdit(space)"
+            :open="openColorId === space.id"
+            @update:open="setColorPickerOpen(space, $event)"
+          >
+            <button
+              type="button"
+              class="w-5 h-5 rounded-xl shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :style="{ backgroundColor: `var(--color-context-${space.color})` }"
+              :aria-label="t('contexts.pick_color')"
+              :title="t('contexts.pick_color')"
+            />
+            <template #content>
+              <div class="w-56 space-y-2 p-2">
+                <h2 class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</h2>
+                <SpaceColorPicker :selected="space.color" @select="changeColor(space, $event)" />
+              </div>
+            </template>
+          </UiPopover>
+          <div
+            v-else
+            class="w-5 h-5 rounded-xl shrink-0"
+            :style="{ backgroundColor: `var(--color-context-${space.color})` }"
+          />
           <UInput
+            v-if="editingId === space.id"
             v-model="draftName"
-            size="xl"
-            class="w-full"
+            size="sm"
+            class="min-w-0 flex-1"
             type="text"
             autofocus
             :maxlength="32"
             autocomplete="off"
             :aria-label="t('contexts.context_name')"
-            @keydown.enter.prevent="saveEdit(space)"
-            @keydown.esc.prevent="cancelEdit"
+            @keydown.enter.prevent="saveTitle(space)"
+            @keydown.esc.prevent="cancelEditTitle"
+            @blur="saveTitle(space)"
           />
-          <div class="space-y-2">
-            <h4 class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</h4>
-            <SpaceColorPicker :selected="draftColor" @select="draftColor = $event" />
-          </div>
-          <footer class="flex flex-wrap gap-2">
-            <UButton
-              variant="outline"
-              color="neutral"
-              size="xl"
-              icon="i-iconoven-close"
-              :label="t('cancel')"
-              @click="cancelEdit"
-            />
-            <UButton
-              color="primary"
-              size="xl"
-              icon="i-iconoven-check"
-              :label="t('save')"
-              :disabled="!canSave"
-              @click="saveEdit(space)"
-            />
-          </footer>
-        </div>
-        <div v-else class="flex items-center gap-2">
-          <div
-            class="w-5 h-5 rounded-xl shrink-0"
-            :style="{ backgroundColor: `var(--color-context-${space.color})` }"
-          />
-          <span class="flex-1 truncate">{{ space.name }}</span>
+          <button
+            v-else-if="canEdit(space)"
+            type="button"
+            class="min-w-0 flex-1 truncate text-left cursor-text"
+            @click="startEditTitle(space)"
+          >
+            {{ space.name }}
+          </button>
+          <span v-else class="min-w-0 flex-1 truncate">{{ space.name }}</span>
           <span v-if="badgeFor(space)" class="flex items-center gap-1 text-xs shrink-0">
             <UIcon :name="badgeFor(space)!.icon" size="24" />
             {{ badgeFor(space)!.label }}
           </span>
-          <UButton
-            v-if="canEdit(space)"
-            variant="ghost"
-            color="neutral"
-            icon="i-iconoven-pencil"
-            :aria-label="t('edit')"
-            :title="t('edit')"
-            @click="startEdit(space)"
-          />
           <UButton
             v-if="canShare(space)"
             variant="ghost"

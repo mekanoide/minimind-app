@@ -59,7 +59,7 @@
     "yjs": "^13.6.33",
     "zod": "^4.6.7"
   },
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": "^24.11.0 || >=26.0.0",
     "pnpm": ">=12.18.0"

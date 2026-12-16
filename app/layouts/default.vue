@@ -25,10 +25,7 @@ watch(user, () => {
         <slot name="subheader" />
       </template>
     </AppTopBar>
-    <main
-      class="flex-1 px-4 mt-24 bg-default"
-      :class="isTasksView ? '' : 'mb-40'"
-    >
+    <main class="flex-1 px-4 mt-24 bg-default" :class="isTasksView ? '' : 'mb-40'">
       <AppMigrationNotice class="mb-4" />
       <slot />
     </main>
