@@ -313,8 +313,8 @@ export function useAuth() {
    * material. The device passphrase key is intentionally kept in IndexedDB so
    * the user does not have to re-enter the passphrase on every login; it is
    * only requested on a new device or after storage is cleared (ADR-0007).
-   * Sync hooks and realtime subscriptions are cleaned up reactively by
-   * `useSync` when it detects the user has been set to null.
+   * Sync and realtime subscriptions are cleaned up reactively by the shell
+   * (`app.vue`) when it detects the user has been set to null.
    *
    * Account-scoped storage (ticket 13): the account DB is kept on a personal
    * device and deleted on a shared device (with the passphrase cache). The

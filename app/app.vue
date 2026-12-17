@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSpacesStore } from './stores/spaces'
+import { ensureAccountDatabase } from './composables/useAccountDatabase'
 import type { Locale } from '@nuxt/ui'
 
 const { locales, locale, setLocale } = useI18n()
@@ -13,17 +14,23 @@ const {
   start: startContentSync,
   stop: stopContentSync,
   syncAll: syncSpaceContent,
-  isSyncing: isSpaceContentSyncing
+  isSyncing,
+  isBootstrapping
 } = useSpaceContentSync()
 const { active: authFlowActive } = useAuthFlow()
 
-// The pending-request badges live outside the dialog, so the subscription runs
-// with the shell: start when there is a session, drop it on logout.
+// The shell owns the runtime lifecycle: the init plugin has already prepared
+// the account database and Spaces, so a session only starts/stops the sync
+// channels. A session that appears later gets its database switched first.
+async function startSession(): Promise<void> {
+  if (!user.value || authFlowActive.value) return
+  if (!(await ensureAccountDatabase())) return
+  startSharingRealtime()
+  startContentSync()
+}
+
 onMounted(() => {
-  if (user.value && !authFlowActive.value) {
-    startSharingRealtime()
-    startContentSync()
-  }
+  void startSession()
 })
 
 watch(user, (value) => {
@@ -31,24 +38,26 @@ watch(user, (value) => {
     stopSharingRealtime()
     stopContentSync()
   } else if (!authFlowActive.value) {
-    startSharingRealtime()
-    startContentSync()
+    void startSession()
   }
 })
 
 // Reconnect after an offline edit: the pending markers are still behind.
+function handleOnline(): void {
+  void syncSpaceContent()
+}
+
 if (import.meta.client) {
-  window.addEventListener('online', () => void syncSpaceContent())
+  window.addEventListener('online', handleOnline)
 }
 
 onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('online', handleOnline)
+  }
   stopSharingRealtime()
   stopContentSync()
 })
-
-const { isSyncing: isLegacySyncing, isBootstrapping } = useSync()
-/** Announced content passes plus the legacy full sync; background passes stay silent. */
-const isSyncing = computed(() => isLegacySyncing.value || isSpaceContentSyncing.value)
 
 const { hasAccepted, consentStatus } = useCookieConsent()
 const colorMode = useColorMode()

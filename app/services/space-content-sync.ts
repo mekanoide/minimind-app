@@ -340,6 +340,24 @@ async function isPending(
 }
 
 /**
+ * Documents this device has not pushed yet: no marker, or an edit/delete newer
+ * than the last pushed timestamp. Used by the logout guard and diagnostics.
+ */
+export async function countPendingDocuments(
+  database: MinimindDB,
+  spaceId?: string
+): Promise<number> {
+  const documents = spaceId
+    ? await database.documents.where('spaceId').equals(spaceId).toArray()
+    : await database.documents.toArray()
+  let pending = 0
+  for (const document of documents) {
+    if (await isPending(database, document)) pending++
+  }
+  return pending
+}
+
+/**
  * Publishes one Document: the metadata row (always) and the body projection
  * (unless the Document is deleted), then records what the server now has.
  */

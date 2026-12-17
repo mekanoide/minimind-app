@@ -36,6 +36,13 @@ export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undef
           label: t('spaces.sync.offline')
         }
       case 'error':
+        if (current.errorKey === 'sharing.errors.locked') {
+          return {
+            icon: 'i-iconoven-lock',
+            class: 'text-warning',
+            label: t('spaces.sync.locked')
+          }
+        }
         return {
           icon: 'i-iconoven-alert-triangle',
           class: 'text-error',

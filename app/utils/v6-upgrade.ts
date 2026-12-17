@@ -30,9 +30,9 @@ import { toDocumentBody, toDocumentSummary } from './document-records'
 /**
  * Local v5 → v6 Dexie upgrade (ADR-0010, ticket 08).
  *
- * The upgrade only adds v6 tables. The v5 stores stay intact — the running v5
- * UI and sync keep working until the account conversion switches reads to v6,
- * and they are also the recovery copy: nothing here rewrites them.
+ * The upgrade only adds v6 tables. The v5 stores stay intact as frozen
+ * migration/recovery data: the running app no longer reads or writes them,
+ * and nothing here rewrites them.
  */
 
 export const V6_SCHEMA_VERSION = 14

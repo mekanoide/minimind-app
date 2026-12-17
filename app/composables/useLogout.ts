@@ -1,12 +1,10 @@
 import {
   activateAccountDatabase,
-  db,
   getDatabaseScope
 } from '../services/db'
 import { supabaseUserId } from '../utils/auth'
 import { needsLogoutGuard } from '../utils/logout'
 import type { DeviceMode } from './useDeviceMode'
-import { syncNow } from './useSync'
 
 /**
  * Sign-out flow with the shared-device guard (ticket 13).
@@ -33,6 +31,7 @@ export function useLogout() {
   const { hasAnswered, isShared, setMode } = useDeviceMode()
   const { signOut } = useAuth()
   const user = useSupabaseUser()
+  const spaceSync = useSpaceContentSync()
 
   /**
    * Entry point for every sign-out. A device that was never answered stops
@@ -63,15 +62,15 @@ export function useLogout() {
   }
 
   async function signOutWithDevicePolicy(): Promise<void> {
-    // Count the outbox of the account being signed out, not whichever DB is
-    // active: the headerless migrate layout reaches this before the account DB
-    // is active, and the guard would then read the anonymous tier and let a
+    // Count pending content of the account being signed out, not whichever DB
+    // is active: the headerless migrate layout reaches this before the account
+    // DB is active, and the guard would then read the anonymous tier and let a
     // shared-device logout delete unsynced edits without asking.
     const accountId = getDatabaseScope() ?? supabaseUserId(user.value)
     if (accountId && getDatabaseScope() !== accountId) {
       await activateAccountDatabase(accountId)
     }
-    const count = accountId ? await db.changes.count() : 0
+    const count = accountId ? await spaceSync.pendingCount() : 0
 
     if (!needsLogoutGuard(isShared.value, count)) {
       await signOut()
@@ -88,13 +87,13 @@ export function useLogout() {
     error.value = null
 
     try {
-      const result = await syncNow()
+      const result = await spaceSync.syncAll()
       if (!result.success) {
         error.value = 'sync_failed'
         return
       }
 
-      const remaining = await db.changes.count()
+      const remaining = await spaceSync.pendingCount()
       if (remaining > 0) {
         error.value = 'changes_remaining'
         return

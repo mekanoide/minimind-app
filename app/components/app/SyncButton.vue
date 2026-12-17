@@ -3,6 +3,7 @@ const { requestSignOut } = useLogout()
 const { t } = useI18n()
 const user = useSupabaseUser()
 const spacesStore = useSpacesStore()
+const { needsMigration, open: openMigration } = useSeedMigration()
 
 const online = computed(() => user.value !== null)
 const currentSpaceId = computed(() => spacesStore.currentSpace?.id)
@@ -47,6 +48,16 @@ async function handleSignOut() {
         <p class="text-toned">
           {{ $t('sync.online_description') }}
         </p>
+        <UButton
+          v-if="needsMigration"
+          :label="$t('settings.convert_account_cta')"
+          color="primary"
+          icon="i-iconoven-lock"
+          variant="outline"
+          class="w-full"
+          size="xl"
+          @click="openMigration"
+        />
         <UButton
           :label="$t('auth.logout')"
           color="neutral"

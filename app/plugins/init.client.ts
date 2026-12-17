@@ -1,6 +1,5 @@
 import { purgeAllObsoleteItems } from '../services/dbMaintenance'
 import {
-  activateAccountDatabase,
   carryOverLocalChanges,
   forgetLastAccount,
   getLastAccount,
@@ -10,6 +9,7 @@ import { bootstrapSharedSpaces } from '../services/shared-spaces'
 import type { SharingSupabaseClient } from '../services/sharing'
 import { recoverV5SyncedContent } from '../services/v5-sync-recovery'
 import { useEncryption } from '../composables/useEncryption'
+import { ensureAccountDatabase } from '../composables/useAccountDatabase'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useAppStore } from '../stores/app'
 import { useSpacesStore } from '../stores/spaces'
@@ -29,7 +29,7 @@ export default defineNuxtPlugin({
      * reopened so its content stays usable offline, with syncing stopped.
      */
     if (userId) {
-      await activateAccountDatabase(userId)
+      await ensureAccountDatabase({ userId, reload: false })
 
       // The account DB starts empty: an upgrade that happens while signed in
       // would hide whichever edits were still waiting in the local outbox.
@@ -148,12 +148,6 @@ export default defineNuxtPlugin({
     if (!spacesStore.currentSpace) {
       appStore.startOnboarding()
     }
-
-    /*
-    if (!spacesStore.isInitialized) {
-      console.log('Initializing')
-      await appStore.startOnboarding()
-    } */
 
     /* Initialize labels */
     if (!labelsStore.isLoaded) {

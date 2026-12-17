@@ -115,8 +115,8 @@ function configureDatabase(name: string): MinimindDB {
     changes: '++id, [table+itemId], timestamp'
   })
 
-  // v6 adds Spaces/Documents/space labels next to the v5 stores. The v5 UI
-  // keeps reading its own tables until the account conversion switches over.
+  // v6 adds Spaces/Documents/space labels next to the frozen v5 stores, which
+  // remain only as migration/recovery data.
   database
     .version(V6_SCHEMA_VERSION)
     .stores(V6_SCHEMA)
@@ -147,13 +147,6 @@ export async function openWithRetry(
         await database.open()
       }
       await Promise.all([
-        database.notes.count(),
-        database.lists.count(),
-        database.contexts.count(),
-        database.labels.count(),
-        database.tasks.count(),
-        database.entries.count(),
-        database.changes.count(),
         database.preferences.count(),
         database.spaces.count(),
         database.documents.count(),

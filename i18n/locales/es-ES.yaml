@@ -602,6 +602,7 @@ spaces:
     error: 'No se pudo sincronizar este espacio. Se reintentará automáticamente.'
     unreadable: '{count} documento(s) están sellados con una clave que este dispositivo no tiene'
     key_missing: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
+    locked: 'La sincronización está bloqueada. Desbloquea tu cuenta o convierte una cuenta antigua con semilla para activarla.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local

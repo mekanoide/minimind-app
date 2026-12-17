@@ -85,6 +85,25 @@ async function saveMarker(
 }
 
 /**
+ * Labels this device has not pushed yet: no marker, or an edit/delete newer
+ * than the last pushed timestamp. Rotation reseals are not counted here.
+ */
+export async function countPendingLabels(
+  database: MinimindDB,
+  spaceId?: string
+): Promise<number> {
+  const labels = spaceId
+    ? await localLabels(database, spaceId)
+    : await database.space_labels.toArray()
+  let pending = 0
+  for (const label of labels) {
+    const marker = await loadMarker(database, label.id)
+    if (marker === null || label.updatedAt > marker.pushedAt) pending++
+  }
+  return pending
+}
+
+/**
  * Publishes every local label of the Space whose row changed since the last
  * successful push, tombstone included.
  */

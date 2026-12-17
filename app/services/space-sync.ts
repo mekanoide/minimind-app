@@ -1,0 +1,513 @@
+import { ref, watch } from 'vue'
+import type { Ref } from 'vue'
+import { useDebounceFn } from '@vueuse/core'
+import type { MinimindDB } from '../../types/database'
+import { dbLiveQuery } from './dbLiveQuery'
+import type { SharingRealtimeClient } from './sharing-realtime'
+import { watchSpaceDocuments } from './sharing-realtime'
+import {
+  countPendingDocuments,
+  loadSpaceContentKeys,
+  syncSpaceContent
+} from './space-content-sync'
+import type {
+  SpaceContentContext,
+  SpaceContentResult
+} from './space-content-sync'
+import { countPendingLabels, syncSpaceLabels } from './space-label-sync'
+import {
+  isMissingRpcError,
+  listOwnMemberships,
+  purgeDeletedSpaces,
+  unlockSharingIdentity
+} from './sharing'
+import type { SharingSupabaseClient } from './sharing'
+import { bootstrapSharedSpaces } from './shared-spaces'
+import { loadSpaceShare } from './space-sharing'
+import {
+  publishedSpaceIds,
+  publishLocalSpaces,
+  pullSpaceTombstones
+} from './space-publication'
+
+/** Realtime is best effort; this keeps an idle device converging anyway. */
+const PERIODIC_SYNC_MS = 60_000
+/** A real debounce: a burst of edits syncs once, after the user goes quiet. */
+const SYNC_DEBOUNCE_MS = 1_500
+
+export type SpaceSyncRunResult = {
+  success: boolean
+  pushed: number
+  applied: number
+  error?: string
+}
+
+export type SpaceSyncStatusSink = {
+  setSyncing(spaceId: string): void
+  setSynced(spaceId: string, unreadable: number): void
+  markUnreadable(spaceId: string, count?: number): void
+  setError(spaceId: string, errorKey: string): void
+  setOffline(spaceIds: string[]): void
+  clear(spaceId?: string): void
+}
+
+export type SpaceSyncDeps = {
+  client: SharingSupabaseClient
+  realtime: SharingRealtimeClient
+  database: MinimindDB
+  status: SpaceSyncStatusSink
+  getUserId: () => string | null
+  isAuthFlowActive: () => boolean
+  getCurrentSpaceId: () => string | undefined
+  refreshSpaces: () => Promise<void>
+  loadWrappingKey: () => Promise<CryptoKey | null>
+}
+
+export type SpaceSync = {
+  readonly isSyncing: Ref<boolean>
+  readonly isBootstrapping: Ref<boolean>
+  start: () => void
+  stop: () => void
+  syncAll: (options?: { announce?: boolean }) => Promise<SpaceSyncRunResult>
+  pendingCount: () => Promise<number>
+  hasPendingChanges: () => Promise<boolean>
+  contextFor: (spaceId: string) => Promise<SpaceContentContext | null>
+}
+
+/**
+ * Outcome of one Space's pass, for the status store: a Space that is not
+ * shared, one this device cannot read, or one that synced.
+ */
+type SpaceSyncOutcome =
+  | { kind: 'synced'; result: SpaceContentResult }
+  | { kind: 'unreadable' }
+  | { kind: 'not_shared' }
+
+function failure(error: string): SpaceSyncRunResult {
+  return { success: false, pushed: 0, applied: 0, error }
+}
+
+/**
+ * Keeps the content of published Spaces in step. This is the account's only
+ * content channel: every personal Space is published on the first pass, and
+ * pull/push passes run when the shell starts, when a Document, label or Space
+ * changes locally, when the Space changes or connectivity returns, and when
+ * Realtime reports a document change.
+ *
+ * Dependencies are injected so the module can be driven without Nuxt: the
+ * composable supplies the live client, database, stores and session sources.
+ */
+export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
+  const {
+    client,
+    realtime,
+    database,
+    status,
+    getUserId,
+    isAuthFlowActive,
+    getCurrentSpaceId,
+    refreshSpaces,
+    loadWrappingKey
+  } = deps
+
+  let stopRealtime: (() => void) | null = null
+  let contentWatches: Array<{ unsubscribe: () => void }> = []
+  let stopSpaceWatch: (() => void) | null = null
+  let periodicTimer: ReturnType<typeof setInterval> | null = null
+  /** UI flag: only announced passes show progress. */
+  const isSyncing = ref(false)
+  /** Initial pass after start, until the shell has something to show. */
+  const isBootstrapping = ref(false)
+
+  /** Serialises passes: a logout or local edit arriving mid-pass runs next. */
+  let queue: Promise<SpaceSyncRunResult> = Promise.resolve({
+    success: true,
+    pushed: 0,
+    applied: 0
+  })
+
+  const scheduleSync = useDebounceFn(() => {
+    void syncAll()
+  }, SYNC_DEBOUNCE_MS)
+
+  /** Every active Space of this database, published or not. */
+  async function activeSpaceIds(): Promise<string[]> {
+    return (await database.spaces.toArray())
+      .filter((space) => space.deletedAt === null)
+      .map((space) => space.id)
+  }
+
+  async function syncSpace(
+    spaceId: string,
+    session: { userId: string; wrappingKey: CryptoKey; privateKey: CryptoKey }
+  ): Promise<SpaceSyncOutcome> {
+    const share = await loadSpaceShare(database, spaceId)
+    if (!share) return { kind: 'not_shared' }
+
+    let keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
+    if (!keys.keyring.has(keys.epoch)) {
+      // A rotation happened since this device last looked: refresh the share
+      // record and the keyring once, then retry. Only a rotation pays for it.
+      await bootstrapSharedSpaces({
+        client,
+        database,
+        userId: session.userId,
+        wrappingKey: session.wrappingKey
+      })
+      keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
+      if (!keys.keyring.has(keys.epoch)) {
+        console.warn('[sharing] No key for the current epoch of', spaceId)
+        return { kind: 'unreadable' }
+      }
+    }
+
+    // Labels first: the documents that reference them become resolvable in the
+    // same pass, so a shared row never renders an empty chip in between.
+    const labels = await syncSpaceLabels({
+      client,
+      database,
+      spaceId,
+      keyring: keys.keyring,
+      epoch: keys.epoch
+    })
+    if (labels.skipped > 0) {
+      console.warn(
+        `[sharing] ${labels.skipped} label(s) sealed with an epoch this device cannot read in ${spaceId}`
+      )
+    }
+
+    const content = await syncSpaceContent({
+      client,
+      database,
+      spaceId,
+      keyring: keys.keyring,
+      epoch: keys.epoch
+    })
+
+    return {
+      kind: 'synced',
+      result: {
+        pushed: content.pushed + labels.pushed,
+        applied: content.applied + labels.applied,
+        unreadable: content.unreadable + labels.skipped
+      }
+    }
+  }
+
+  /**
+   * Everything one Space's content needs, for callers that work on a single
+   * document (the note editor). Null when the Space does not sync on this
+   * device: not shared, locked, no identity or no key for the current epoch.
+   */
+  async function contextFor(
+    spaceId: string
+  ): Promise<SpaceContentContext | null> {
+    const userId = getUserId()
+    if (!userId) return null
+    const wrappingKey = await loadWrappingKey()
+    if (!wrappingKey) {
+      status.setError(spaceId, 'sharing.errors.locked')
+      return null
+    }
+    if (!(await loadSpaceShare(database, spaceId))) return null
+
+    try {
+      const identity = await unlockSharingIdentity(client, userId, wrappingKey)
+      const keys = await loadSpaceContentKeys(client, spaceId, identity.privateKey)
+      if (!keys.keyring.has(keys.epoch)) {
+        // The Space rotated its key and this device has not caught up: its
+        // content is unreadable until the next bootstrap refreshes the record.
+        status.markUnreadable(spaceId)
+        return null
+      }
+      return {
+        client,
+        database,
+        spaceId,
+        keyring: keys.keyring,
+        epoch: keys.epoch
+      }
+    } catch (cause) {
+      console.warn('[sharing] Could not resolve the Space keys:', cause)
+      status.setError(spaceId, 'sharing.errors.locked')
+      return null
+    }
+  }
+
+  /** One pass over every published Space, publishing new personal ones first. */
+  async function runPass({
+    announce
+  }: {
+    announce: boolean
+  }): Promise<SpaceSyncRunResult> {
+    // The sign-in form has not activated the account DB yet: a pass now would
+    // read the previous database and publish its content into the new account.
+    if (isAuthFlowActive()) return failure('auth_flow')
+    const userId = getUserId()
+    if (!userId) {
+      status.clear()
+      return failure('no_session')
+    }
+    let active = await activeSpaceIds()
+
+    // A fresh device has nothing local: the account's server memberships are
+    // the only source of Spaces. `init.client` materialises them before the
+    // shell reads them, but a locked boot or a transient failure must not leave
+    // the device empty for good, so retry here before declaring nothing to do.
+    if (active.length === 0) {
+      const wrappingKey = await loadWrappingKey()
+      if (!wrappingKey || !navigator.onLine) {
+        status.clear()
+        return failure(!wrappingKey ? 'locked' : 'offline')
+      }
+      try {
+        const { materialized } = await bootstrapSharedSpaces({
+          client,
+          database,
+          userId,
+          wrappingKey
+        })
+        if (materialized > 0) {
+          console.info('[sharing] Materialised', materialized, 'Space(s)')
+        }
+        await refreshSpaces()
+      } catch (cause) {
+        console.warn('[sharing] Could not materialise shared Spaces:', cause)
+      }
+      active = await activeSpaceIds()
+      if (active.length === 0) {
+        status.clear()
+        return { success: true, pushed: 0, applied: 0 }
+      }
+    }
+
+    if (!navigator.onLine) {
+      status.setOffline(active)
+      return failure('offline')
+    }
+    const wrappingKey = await loadWrappingKey()
+    if (!wrappingKey) {
+      for (const spaceId of active) {
+        status.setError(spaceId, 'sharing.errors.locked')
+      }
+      return failure('locked')
+    }
+
+    isSyncing.value = announce
+    let pushed = 0
+    let applied = 0
+    let hadError = false
+    let trackedSpaceIds = active
+    try {
+      // Tombstones first: a delete made on another device hides the Space here
+      // before this pass touches its content, and an undo revives it.
+      const tombstoned = await pullSpaceTombstones({ client, database })
+      if (tombstoned > 0) {
+        console.info('[sharing] Applied', tombstoned, 'Space tombstone(s)')
+        await refreshSpaces()
+      }
+
+      // Phase 1: every personal Space gets a server row before its content is
+      // pushed. A failure is reported and retried on the next pass; it never
+      // blocks the Spaces that are already published.
+      const publication = await publishLocalSpaces({
+        client,
+        database,
+        userId,
+        wrappingKey
+      })
+      if (publication.published > 0) {
+        console.info('[migration] Published', publication.published, 'Space(s)')
+      }
+      if (publication.failed.length > 0) {
+        hadError = true
+        console.warn(
+          '[migration] Spaces pending publication:',
+          publication.failed
+        )
+      }
+
+      // Same retention as the local purge: the server drops the Spaces whose
+      // tombstone is old enough, cascading their content and memberships.
+      try {
+        const purged = await purgeDeletedSpaces(client)
+        if (purged > 0) console.info('[sharing] Purged', purged, 'deleted Space(s)')
+      } catch (cause) {
+        if (!isMissingRpcError(cause)) {
+          hadError = true
+          console.warn('[sharing] Could not purge deleted Spaces:', cause)
+        }
+      }
+
+      const spaceIds = await publishedSpaceIds(database)
+      if (spaceIds.length === 0) {
+        status.clear()
+        return { success: !hadError, pushed, applied }
+      }
+      trackedSpaceIds = spaceIds
+
+      const identity = await unlockSharingIdentity(
+        client,
+        userId,
+        wrappingKey
+      )
+      const memberships = new Set(
+        (await listOwnMemberships(client)).map((row) => row.spaceId)
+      )
+
+      for (const spaceId of spaceIds) {
+        // Access lost: the copy is read-only, there is nothing to sync.
+        if (!memberships.has(spaceId)) {
+          status.clear(spaceId)
+          continue
+        }
+        status.setSyncing(spaceId)
+        try {
+          const outcome = await syncSpace(spaceId, {
+            userId,
+            wrappingKey,
+            privateKey: identity.privateKey
+          })
+          if (outcome.kind === 'not_shared') {
+            status.clear(spaceId)
+            continue
+          }
+          if (outcome.kind === 'unreadable') {
+            status.markUnreadable(spaceId)
+            continue
+          }
+          const { result } = outcome
+          pushed += result.pushed
+          applied += result.applied
+          status.setSynced(spaceId, result.unreadable)
+          if (result.pushed > 0 || result.applied > 0) {
+            console.info(
+              `[sharing] Space ${spaceId}: pushed ${result.pushed}, applied ${result.applied}`
+            )
+          }
+        } catch (cause) {
+          hadError = true
+          status.setError(spaceId, 'sharing.errors.failed')
+          console.warn('[sharing] Sync failed for Space', spaceId, cause)
+        }
+      }
+    } catch (cause) {
+      hadError = true
+      for (const spaceId of trackedSpaceIds) {
+        status.setError(spaceId, 'sharing.errors.failed')
+      }
+      console.warn('[sharing] Could not sync Space content:', cause)
+    } finally {
+      isSyncing.value = false
+    }
+
+    return {
+      success: !hadError,
+      pushed,
+      applied,
+      ...(hadError ? { error: 'sync_failed' } : {})
+    }
+  }
+
+  /**
+   * Runs one pass, or joins the queue behind a pass already in flight. Callers
+   * that need a fresh pass (logout) await the result and re-read pending work.
+   */
+  function syncAll({
+    announce = true
+  }: { announce?: boolean } = {}): Promise<SpaceSyncRunResult> {
+    const run = queue.then(
+      () => runPass({ announce }),
+      () => runPass({ announce })
+    )
+    queue = run.then(
+      () => ({ success: true, pushed: 0, applied: 0 }),
+      () => ({ success: true, pushed: 0, applied: 0 })
+    )
+    return run
+  }
+
+  /** Documents and labels of active Spaces that have not reached the server yet. */
+  async function pendingCount(): Promise<number> {
+    const spaceIds = await activeSpaceIds()
+    let pending = 0
+    for (const spaceId of spaceIds) {
+      pending += await countPendingDocuments(database, spaceId)
+      pending += await countPendingLabels(database, spaceId)
+    }
+    return pending
+  }
+
+  async function hasPendingChanges(): Promise<boolean> {
+    return (await pendingCount()) > 0
+  }
+
+  /** Losing the connection is known now, not at the next pass. */
+  const handleOffline = (): void => {
+    void activeSpaceIds().then((ids) => status.setOffline(ids))
+  }
+
+  function start(): void {
+    if (stopRealtime) return
+    isBootstrapping.value = true
+    void syncAll({ announce: false }).finally(() => {
+      isBootstrapping.value = false
+    })
+
+    stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
+    // Any local write to Space-synced content (create, edit, delete, favourite)
+    // is a push candidate; the markers decide whether the server has it.
+    contentWatches = [
+      dbLiveQuery(() => database.documents.toArray()),
+      dbLiveQuery(() => database.space_labels.toArray()),
+      dbLiveQuery(() => database.spaces.toArray())
+    ].map((observable) =>
+      observable.subscribe({ next: scheduleSync, error: () => {} })
+    )
+    // Switching Space is a natural refresh point, and the periodic pass covers
+    // a missing or dropped Realtime publication.
+    stopSpaceWatch = watch(
+      () => getCurrentSpaceId(),
+      () => scheduleSync()
+    )
+    periodicTimer = setInterval(
+      () => void syncAll({ announce: false }),
+      PERIODIC_SYNC_MS
+    )
+    // `online` is handled by the shell, which syncs straight away.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', handleOffline)
+    }
+  }
+
+  function stop(): void {
+    scheduleSync.cancel()
+    stopRealtime?.()
+    stopRealtime = null
+    for (const watch of contentWatches) watch.unsubscribe()
+    contentWatches = []
+    stopSpaceWatch?.()
+    stopSpaceWatch = null
+    if (periodicTimer) {
+      clearInterval(periodicTimer)
+      periodicTimer = null
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('offline', handleOffline)
+    }
+    isSyncing.value = false
+    isBootstrapping.value = false
+    status.clear()
+  }
+
+  return {
+    isSyncing,
+    isBootstrapping,
+    start,
+    stop,
+    syncAll,
+    pendingCount,
+    hasPendingChanges,
+    contextFor
+  }
+}

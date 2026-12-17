@@ -602,6 +602,7 @@ spaces:
     error: "Couldn't sync this Space. It will retry automatically."
     unreadable: '{count} document(s) are sealed with a key this device does not have'
     key_missing: "This device doesn't have the current key for this Space. Reopen it to refresh."
+    locked: 'Sync is locked. Unlock your account or convert a legacy seed account to enable it.'
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy
