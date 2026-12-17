@@ -199,6 +199,50 @@ export function parseSharingPreferences(
   return { roles, readOnly }
 }
 
+/**
+ * Reads only the sharing prefixes from `preferences`. Sync bookkeeping shares
+ * that table, so a range query keeps marker writes from re-running this.
+ */
+export async function loadSharingPreferences(
+  database: MinimindDB
+): Promise<{ roles: Record<string, SharingRole>; readOnly: Set<string> }> {
+  const [roles, readOnly] = await Promise.all([
+    database.preferences.where('key').startsWith(SPACE_ROLE_PREFIX).toArray(),
+    database.preferences.where('key').startsWith(SPACE_READ_ONLY_PREFIX).toArray()
+  ])
+  return parseSharingPreferences([...roles, ...readOnly])
+}
+
+/** Space ids carrying an explicit sharing role (owner or member). */
+export async function loadSpaceRoleIds(
+  database: MinimindDB
+): Promise<Set<string>> {
+  const rows = await database.preferences
+    .where('key')
+    .startsWith(SPACE_ROLE_PREFIX)
+    .toArray()
+  return new Set(
+    rows.map((row) => row.key.slice(SPACE_ROLE_PREFIX.length))
+  )
+}
+
+/**
+ * Space ids with either a sharing role or a published share record. Used by
+ * bootstrap to find local Spaces whose server copy is authoritative.
+ */
+export async function loadLocalSharedSpaceIds(
+  database: MinimindDB
+): Promise<Set<string>> {
+  const [roleRows, shareRows] = await Promise.all([
+    database.preferences.where('key').startsWith(SPACE_ROLE_PREFIX).toArray(),
+    database.preferences.where('key').startsWith(SPACE_SHARE_PREFIX).toArray()
+  ])
+  return new Set([
+    ...roleRows.map((row) => row.key.slice(SPACE_ROLE_PREFIX.length)),
+    ...shareRows.map((row) => row.key.slice(SPACE_SHARE_PREFIX.length))
+  ])
+}
+
 export async function loadSpaceShare(
   database: MinimindDB,
   spaceId: string

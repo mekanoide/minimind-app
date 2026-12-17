@@ -74,7 +74,21 @@ describe('document records', () => {
     const body = `${'a'.repeat(100_000)}needle`
     await putDocument(db, makeDocument({ body }))
 
-    expect(await searchDocumentBodies(db, 'needle')).toEqual(new Set(['doc-1']))
-    expect(await searchDocumentBodies(db, 'missing')).toEqual(new Set())
+    expect(await searchDocumentBodies(db, 'needle', ['doc-1'])).toEqual(
+      new Set(['doc-1'])
+    )
+    expect(await searchDocumentBodies(db, 'missing', ['doc-1'])).toEqual(
+      new Set()
+    )
+  })
+
+  it('only reads bodies in the candidate scope', async () => {
+    await putDocument(db, makeDocument({ id: 'doc-1', body: 'needle one' }))
+    await putDocument(db, makeDocument({ id: 'doc-2', body: 'needle two' }))
+
+    expect(await searchDocumentBodies(db, 'needle', ['doc-2'])).toEqual(
+      new Set(['doc-2'])
+    )
+    expect(await searchDocumentBodies(db, 'needle', [])).toEqual(new Set())
   })
 })

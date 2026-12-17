@@ -20,10 +20,6 @@ const sortedLabels = computed<Label[]>(() =>
   })
 )
 
-onMounted(() => {
-  labelsStore.refreshLabelUsage()
-})
-
 const editingId = ref<string | null>(null)
 const draftName = ref('')
 

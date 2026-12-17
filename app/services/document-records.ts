@@ -97,23 +97,25 @@ export async function listDocumentSummaries(
 }
 
 /**
- * Ids of Documents whose Markdown contains `query`.
+ * Ids of the given Documents whose Markdown contains `query`.
  *
- * The body table is walked with `each`, so a search does not keep every body in
- * memory. Used only while the dashboard search bar has text; the normal list
- * never touches this table.
+ * Callers pass the already-filtered candidate ids (View/Space/labels first),
+ * so only those bodies are read with `bulkGet`; the search never walks every
+ * Space's bodies.
  */
 export async function searchDocumentBodies(
   database: MinimindDB,
-  query: string
+  query: string,
+  scopeIds: readonly string[]
 ): Promise<Set<string>> {
   const needle = query.trim().toLowerCase()
   const matches = new Set<string>()
-  if (!needle) return matches
+  if (!needle || scopeIds.length === 0) return matches
 
-  await database.document_bodies.each((row) => {
-    if (row.body.toLowerCase().includes(needle)) matches.add(row.id)
-  })
+  const bodies = await database.document_bodies.bulkGet([...scopeIds])
+  for (const body of bodies) {
+    if (body && body.body.toLowerCase().includes(needle)) matches.add(body.id)
+  }
   return matches
 }
 

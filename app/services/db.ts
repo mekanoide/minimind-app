@@ -2,6 +2,7 @@ import Dexie from 'dexie'
 import type { MinimindDB } from '../../types/database'
 import type { DocumentSummary } from '../../types/v6'
 import { backfillDocuments } from './document-projection'
+import { loadSpaceRoleIds } from './space-sharing'
 import { backfillSpaceLabels } from './v5-backfill'
 import {
   V6_SCHEMA,
@@ -481,12 +482,7 @@ export async function carryOverLocalChanges(): Promise<CarryOverSummary | null> 
   ])
   if (seen.some((row) => row !== undefined)) return null
 
-  const preferences = await localDatabase.preferences.toArray()
-  const sharedSpaceIds = new Set(
-    preferences
-      .filter((row) => row.key.startsWith('space_role:'))
-      .map((row) => row.key.slice('space_role:'.length))
-  )
+  const sharedSpaceIds = await loadSpaceRoleIds(localDatabase)
 
   const summary: CarryOverSummary = {
     contexts: 0,

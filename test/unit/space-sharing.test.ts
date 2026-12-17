@@ -2,8 +2,11 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
   ensureSpaceShared,
+  loadLocalSharedSpaceIds,
   loadSpaceShare,
   loadSpaceSharing,
+  loadSharingPreferences,
+  loadSpaceRoleIds,
   markSpaceReadOnly,
   parseSharingPreferences,
   clearSpaceReadOnly,
@@ -464,6 +467,31 @@ describe('sharing preferences', () => {
     expect(cleared.roles).toEqual({})
     expect(cleared.readOnly.size).toBe(0)
     expect(await loadSpaceShare(db, 'space-1')).toBeNull()
+  })
+
+  it('reads sharing state from prefix ranges and ignores sync markers', async () => {
+    await db.preferences.clear()
+    await saveSpaceRole(db, 'space-1', 'member')
+    await markSpaceReadOnly(db, 'space-2')
+    await db.preferences.put(
+      { key: 'space_share:space-3', value: '{}' },
+      'space_share:space-3'
+    )
+    await db.preferences.put(
+      { key: 'doc_sync:doc-1', value: '{}' },
+      'doc_sync:doc-1'
+    )
+
+    expect(await loadSharingPreferences(db)).toEqual({
+      roles: { 'space-1': 'member' },
+      readOnly: new Set(['space-2'])
+    })
+    expect(await loadSpaceRoleIds(db)).toEqual(new Set(['space-1']))
+    expect(await loadLocalSharedSpaceIds(db)).toEqual(
+      new Set(['space-1', 'space-3'])
+    )
+
+    await db.preferences.clear()
   })
 })
 

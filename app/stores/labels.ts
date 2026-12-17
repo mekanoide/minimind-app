@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import type { DocumentSummary, Label } from '../../types/v6'
+import type { Label } from '../../types/v6'
 import { useSpacesStore } from './spaces'
+import { useDocumentsStore } from './documents'
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
@@ -13,12 +14,13 @@ import { countLabelUsage } from '../utils/labelUsage'
  */
 export const useLabelsStore = defineStore('labels', () => {
   const spacesStore = useSpacesStore()
+  const documentsStore = useDocumentsStore()
 
   const labels = ref<Label[]>([])
   const isLoaded = ref<boolean>(false)
 
   /** labelId -> how many Documents reference it in this Space. */
-  const labelUsage = ref<Record<string, number>>({})
+  const labelUsage = computed(() => countLabelUsage(documentsStore.documents))
 
   /**
    * Label ids the content is filtered by. It lives in the store, not in a page,
@@ -43,6 +45,14 @@ export const useLabelsStore = defineStore('labels', () => {
 
   let subscription: DbLiveQuerySubscription | null = null
   let generation = 0
+  let loadedSpaceId: string | null = null
+  let loadWaiters: Array<() => void> = []
+
+  function resolveLoadWaiters(): void {
+    const waiters = loadWaiters
+    loadWaiters = []
+    for (const resolve of waiters) resolve()
+  }
 
   function subscribe(spaceId: string) {
     subscription?.unsubscribe()
@@ -53,12 +63,23 @@ export const useLabelsStore = defineStore('labels', () => {
       return rows
         .filter((label) => label.deletedAt === null)
         .sort((a, b) => a.createdAt - b.createdAt)
-    }).subscribe((rows) => {
-      if (current !== generation) return
-      labels.value = rows
-      // A label deleted on another device must not keep filtering this one.
-      const live = new Set(rows.map((label) => label.id))
-      selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
+    }).subscribe({
+      next: (rows) => {
+        if (current !== generation) return
+        labels.value = rows
+        isLoaded.value = true
+        loadedSpaceId = spaceId
+        resolveLoadWaiters()
+        // A label deleted on another device must not keep filtering this one.
+        const live = new Set(rows.map((label) => label.id))
+        selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
+      },
+      error: () => {
+        if (current !== generation) return
+        isLoaded.value = true
+        loadedSpaceId = spaceId
+        resolveLoadWaiters()
+      }
     })
   }
 
@@ -68,27 +89,33 @@ export const useLabelsStore = defineStore('labels', () => {
       // Label ids belong to a Space, so a filter from the previous one is
       // meaningless here.
       clearLabelFilter()
+      isLoaded.value = false
+      loadedSpaceId = null
       if (spaceId !== undefined) {
         subscribe(spaceId)
       } else {
         subscription?.unsubscribe()
         subscription = null
         labels.value = []
+        resolveLoadWaiters()
       }
     },
     { immediate: true }
   )
 
+  /**
+   * Ensures the live query for the Active Space has emitted. It shares the
+   * subscription instead of running a second competing read.
+   */
   async function loadLabels(): Promise<void> {
-    labels.value = []
     const spaceId = spacesStore.currentSpace?.id
     if (!spaceId) return
-
-    const loaded = await db.space_labels.where('spaceId').equals(spaceId).toArray()
-    labels.value = loaded.filter((label) => label.deletedAt === null)
-    const live = new Set(labels.value.map((label) => label.id))
-    selectedLabelIds.value = selectedLabelIds.value.filter((id) => live.has(id))
-    isLoaded.value = true
+    if (isLoaded.value && loadedSpaceId === spaceId) return
+    if (!subscription) subscribe(spaceId)
+    if (isLoaded.value && loadedSpaceId === spaceId) return
+    await new Promise<void>((resolve) => {
+      loadWaiters.push(resolve)
+    })
   }
 
   /**
@@ -191,26 +218,9 @@ export const useLabelsStore = defineStore('labels', () => {
     }
   }
 
-  /**
-   * Recomputes how many Documents use each label. Called when a picker opens,
-   * not on every render.
-   */
-  async function refreshLabelUsage(): Promise<void> {
-    const spaceId = spacesStore.currentSpace?.id
-    if (!spaceId) {
-      labelUsage.value = {}
-      return
-    }
-
-    const documents = (await db.documents.where('spaceId').equals(spaceId).toArray())
-      .filter((document: DocumentSummary) => document.deletedAt === null)
-    labelUsage.value = countLabelUsage(documents)
-  }
-
   return {
     labels,
     labelUsage,
-    refreshLabelUsage,
     isLoaded,
     selectedLabelIds,
     isFiltering,

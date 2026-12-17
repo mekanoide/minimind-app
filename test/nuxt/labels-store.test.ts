@@ -2,8 +2,14 @@ import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
 import type { Label } from '../../types/v6'
 
-const { state, mockDb } = vi.hoisted(() => {
+const { state, mockDb, live } = vi.hoisted(() => {
   const state = { labels: new Map<string, Label>(), readOnly: false }
+  const live = {
+    subscribers: [] as Array<{
+      query: () => unknown
+      next: (value: unknown) => void
+    }>
+  }
   const mockDb = {
     space_labels: {
       where: vi.fn(() => ({
@@ -28,13 +34,22 @@ const { state, mockDb } = vi.hoisted(() => {
       }))
     }
   }
-  return { state, mockDb }
+  return { state, mockDb, live }
 })
 
 vi.mock('../../app/services/db', () => ({ db: mockDb }))
 
 vi.mock('../../app/services/dbLiveQuery', () => ({
-  dbLiveQuery: () => ({ subscribe: () => ({ unsubscribe: () => {} }) })
+  dbLiveQuery: (query: () => unknown) => ({
+    subscribe: (observer: unknown) => {
+      const sink =
+        typeof observer === 'function'
+          ? observer
+          : (observer as { next: (value: unknown) => void }).next
+      live.subscribers.push({ query, next: sink })
+      return { unsubscribe: () => {} }
+    }
+  })
 }))
 
 vi.mock('../../app/stores/spaces', () => ({
@@ -47,6 +62,7 @@ vi.mock('../../app/stores/spaces', () => ({
 }))
 
 import { useLabelsStore } from '../../app/stores/labels'
+import { useDocumentsStore } from '../../app/stores/documents'
 
 function makeLabel(overrides: Partial<Label> = {}): Label {
   return {
@@ -65,6 +81,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   state.labels.clear()
   state.readOnly = false
+  live.subscribers.length = 0
   vi.clearAllMocks()
 })
 
@@ -218,6 +235,40 @@ describe('useLabelsStore', () => {
 
       expect(store.selectedLabelIds).toEqual([])
       expect(store.isFiltering).toBe(false)
+    })
+  })
+
+  describe('loadLabels', () => {
+    it('resolves from the existing live query without a second read', async () => {
+      state.labels.set('label-1', makeLabel({ id: 'label-1', name: 'work' }))
+      const store = useLabelsStore()
+
+      const loaded = store.loadLabels()
+      for (const subscriber of live.subscribers) {
+        subscriber.next(await subscriber.query())
+      }
+      await loaded
+
+      expect(store.isLoaded).toBe(true)
+      expect(store.labels.map((label) => label.id)).toEqual(['label-1'])
+      expect(mockDb.space_labels.where).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('labelUsage', () => {
+    it('updates reactively from the active Space Documents', () => {
+      const store = useLabelsStore()
+      const documentsStore = useDocumentsStore()
+
+      documentsStore.documents = [
+        { id: 'doc-1', labels: ['work', 'home'] },
+        { id: 'doc-2', labels: ['work'] }
+      ] as never
+
+      expect(store.labelUsage).toEqual({ work: 2, home: 1 })
+
+      documentsStore.documents = [{ id: 'doc-3', labels: ['home'] }] as never
+      expect(store.labelUsage).toEqual({ home: 1 })
     })
   })
 })

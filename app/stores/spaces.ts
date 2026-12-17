@@ -6,7 +6,7 @@ import { SPACE_COLOR_NAMES } from '../constants/colors'
 import { MAX_SPACES } from '../constants/spaces'
 import {
   clearSpaceSharingState,
-  parseSharingPreferences
+  loadSharingPreferences
 } from '../services/space-sharing'
 import { SharedSpaceMoveError } from '../utils/errors'
 import { tryCatch } from '../utils/result'
@@ -38,14 +38,16 @@ export const useSpacesStore = defineStore('spaces', () => {
 
   // Sharing state is written by the services (join, bootstrap, leave) into
   // `preferences`; the navigation reads it from here so a Space can be
-  // labelled and write-guarded without opening the ShareDialog.
+  // labelled and write-guarded without opening the ShareDialog. The query only
+  // observes the two sharing key ranges, not sync markers.
   const spaceRoles = ref<Record<string, SharingRole>>({})
   const readOnlySpaceIds = ref<Set<string>>(new Set())
 
-  const sharingObservable = dbLiveQuery(() => database.preferences.toArray())
+  const sharingObservable = dbLiveQuery(() =>
+    loadSharingPreferences(database)
+  )
 
-  sharingObservable.subscribe((rows) => {
-    const { roles, readOnly } = parseSharingPreferences(rows)
+  sharingObservable.subscribe(({ roles, readOnly }) => {
     spaceRoles.value = roles
     readOnlySpaceIds.value = readOnly
   })

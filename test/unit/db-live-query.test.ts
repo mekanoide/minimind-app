@@ -79,4 +79,34 @@ describe('dbLiveQuery', () => {
     ])
     second.subscription.unsubscribe()
   })
+
+  it('only re-emits when a watched preference key range changes', async () => {
+    await activateLocalDatabase()
+    await db.preferences.clear()
+    const emissions: number[] = []
+    const firstEmission = Promise.withResolvers<void>()
+    const roleEmission = Promise.withResolvers<void>()
+    const subscription = dbLiveQuery(() =>
+      db.preferences.where('key').startsWith('space_role:').toArray()
+    ).subscribe((rows) => {
+      emissions.push(rows.length)
+      if (rows.length === 0) firstEmission.resolve()
+      if (rows.length === 1) roleEmission.resolve()
+    })
+    await firstEmission.promise
+
+    await db.preferences.put({ key: 'doc_sync:doc-1', value: '{}' }, 'doc_sync:doc-1')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    expect(emissions).toEqual([0])
+
+    await db.preferences.put(
+      { key: 'space_role:space-1', value: 'owner' },
+      'space_role:space-1'
+    )
+    await roleEmission.promise
+    expect(emissions).toEqual([0, 1])
+
+    subscription.unsubscribe()
+    await db.preferences.clear()
+  })
 })

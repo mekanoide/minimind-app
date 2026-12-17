@@ -127,11 +127,14 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   /**
-   * Ids of Documents whose body matches `query`. Streams the body rows instead
-   * of materialising them, and only runs while the search bar has text.
+   * Ids of the scoped Documents whose body matches `query`. Callers filter the
+   * View/Space/labels first and pass only the remaining candidates.
    */
-  async function searchBodies(query: string): Promise<Set<string>> {
-    return searchDocumentBodies(db, query)
+  async function searchBodies(
+    query: string,
+    scopeIds: readonly string[]
+  ): Promise<Set<string>> {
+    return searchDocumentBodies(db, query, scopeIds)
   }
 
   async function createDocument(

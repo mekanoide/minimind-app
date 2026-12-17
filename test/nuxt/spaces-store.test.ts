@@ -43,7 +43,8 @@ vi.mock('../../app/services/dbLiveQuery', () => ({
 }))
 
 vi.mock('../../app/services/space-sharing', () => ({
-  parseSharingPreferences: () => ({ roles: {}, readOnly: new Set() }),
+  loadSharingPreferences: async () => ({ roles: {}, readOnly: new Set() }),
+  loadSpaceRoleIds: async () => new Set<string>(),
   clearSpaceSharingState: vi.fn()
 }))
 

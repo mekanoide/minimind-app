@@ -3,13 +3,15 @@ import type { MaybeRefOrGetter } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
 import { filterDocumentsByLabels } from '../utils/document-views'
+import { splitSearchCandidates } from '../utils/document-search'
 
 /**
  * The Documents a View shows after the shared label filter and the search term.
  *
- * Bodies are read only while the search bar has text, and the result is keyed
- * by a generation so a slow query cannot overwrite a newer one. The match count
- * feeds the search overlay, wherever the overlay is rendered.
+ * The filter order is deliberate: View/Space and label candidates first, then
+ * title/excerpt matches, and only the remaining ids have their bodies read.
+ * The result is keyed by a generation so a slow query cannot overwrite a newer
+ * one. The match count feeds the search overlay, wherever it is rendered.
  */
 export function useFilteredDocuments(documents: MaybeRefOrGetter<DocumentSummary[]>) {
   const searchStore = useSearchStore()
@@ -20,19 +22,27 @@ export function useFilteredDocuments(documents: MaybeRefOrGetter<DocumentSummary
     filterDocumentsByLabels(toValue(documents), labelsStore.selectedLabelIds)
   )
 
+  const query = computed(() => searchStore.searchTerm.trim().toLowerCase())
+
+  const candidates = computed(() =>
+    splitSearchCandidates(byLabels.value, query.value)
+  )
+
   const bodyMatchIds = ref<Set<string>>(new Set())
   const searchGeneration = ref(0)
 
   watchDebounced(
-    () => searchStore.searchTerm,
-    async (term) => {
+    () => ({
+      needle: query.value,
+      candidateIds: candidates.value.bodyCandidateIds
+    }),
+    async ({ needle, candidateIds }) => {
       const generation = ++searchGeneration.value
-      const query = term.trim()
-      if (!query) {
+      if (!needle || candidateIds.length === 0) {
         bodyMatchIds.value = new Set()
         return
       }
-      const matches = await documentsStore.searchBodies(query)
+      const matches = await documentsStore.searchBodies(needle, candidateIds)
       if (generation === searchGeneration.value) {
         bodyMatchIds.value = matches
       }
@@ -41,12 +51,10 @@ export function useFilteredDocuments(documents: MaybeRefOrGetter<DocumentSummary
   )
 
   const filteredDocuments = computed(() => {
-    const query = searchStore.searchTerm.trim().toLowerCase()
-    if (!query) return byLabels.value
+    if (!query.value) return byLabels.value
     return byLabels.value.filter(
       (document) =>
-        document.title.toLowerCase().includes(query) ||
-        (document.excerpt ?? '').toLowerCase().includes(query) ||
+        candidates.value.textMatchIds.has(document.id) ||
         bodyMatchIds.value.has(document.id)
     )
   })

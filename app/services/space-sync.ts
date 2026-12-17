@@ -2,7 +2,7 @@ import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import type { MinimindDB } from '../../types/database'
-import { dbLiveQuery } from './dbLiveQuery'
+import { watchTableMutations } from './dbMutations'
 import type { SharingRealtimeClient } from './sharing-realtime'
 import { watchSpaceDocuments } from './sharing-realtime'
 import {
@@ -111,7 +111,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
   } = deps
 
   let stopRealtime: (() => void) | null = null
-  let contentWatches: Array<{ unsubscribe: () => void }> = []
+  let stopContentWatch: (() => void) | null = null
   let stopSpaceWatch: (() => void) | null = null
   let periodicTimer: ReturnType<typeof setInterval> | null = null
   /** UI flag: only announced passes show progress. */
@@ -463,12 +463,10 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
     // Any local write to Space-synced content (create, edit, delete, favourite)
     // is a push candidate; the markers decide whether the server has it.
-    contentWatches = [
-      dbLiveQuery(() => database.documents.toArray()),
-      dbLiveQuery(() => database.space_labels.toArray()),
-      dbLiveQuery(() => database.spaces.toArray())
-    ].map((observable) =>
-      observable.subscribe({ next: scheduleSync, error: () => {} })
+    stopContentWatch = watchTableMutations(
+      database,
+      ['documents', 'space_labels', 'spaces'],
+      scheduleSync
     )
     // Switching Space is a natural refresh point, and the periodic pass covers
     // a missing or dropped Realtime publication.
@@ -490,8 +488,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     scheduleSync.cancel()
     stopRealtime?.()
     stopRealtime = null
-    for (const watch of contentWatches) watch.unsubscribe()
-    contentWatches = []
+    stopContentWatch?.()
+    stopContentWatch = null
     stopSpaceWatch?.()
     stopSpaceWatch = null
     if (periodicTimer) {

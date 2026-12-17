@@ -16,11 +16,10 @@ import {
   wrapSpaceDek
 } from '../utils/sharing-crypto'
 import {
-  SPACE_ROLE_PREFIX,
-  SPACE_SHARE_PREFIX,
   clearSpaceReadOnly,
   clearSpaceRole,
   clearSpaceShare,
+  loadLocalSharedSpaceIds,
   loadSpaceShare,
   loadSpaceSyncMarker,
   markSpaceReadOnly,
@@ -230,20 +229,6 @@ export async function applySpaceTombstone(
   return deletedAt !== localDeletedAt
 }
 
-/** Every Space id the device has a sharing marker for. */
-async function localSharedSpaceIds(database: MinimindDB): Promise<Set<string>> {
-  const rows = await database.preferences.toArray()
-  const ids = new Set<string>()
-  for (const row of rows) {
-    if (row.key.startsWith(SPACE_ROLE_PREFIX)) {
-      ids.add(row.key.slice(SPACE_ROLE_PREFIX.length))
-    } else if (row.key.startsWith(SPACE_SHARE_PREFIX)) {
-      ids.add(row.key.slice(SPACE_SHARE_PREFIX.length))
-    }
-  }
-  return ids
-}
-
 /**
  * Rebuilds every shared Space the account can still read. Runs on startup and
  * after unlock; a locked device (no wrapping key) skips before calling this.
@@ -317,7 +302,7 @@ export async function bootstrapSharedSpaces(
 
   // Access lost while the app was closed: keep the content, stop writing.
   const memberSpaceIds = new Set(memberships.map((row) => row.spaceId))
-  for (const spaceId of await localSharedSpaceIds(ctx.database)) {
+  for (const spaceId of await loadLocalSharedSpaceIds(ctx.database)) {
     if (memberSpaceIds.has(spaceId)) continue
     await markSpaceReadOnly(ctx.database, spaceId)
     await clearSpaceShare(ctx.database, spaceId)

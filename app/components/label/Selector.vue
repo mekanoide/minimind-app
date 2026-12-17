@@ -9,8 +9,6 @@ const searchQuery = ref('')
 
 onMounted(() => {
   labelsStore.loadLabels()
-  // The list is ordered by usage, so the counts are read when it opens.
-  labelsStore.refreshLabelUsage()
 })
 
 /** How many notes, tasks and lists carry this label. */

@@ -105,9 +105,9 @@ export type CatchUpReport = {
   snapshotSeq: number
 }
 
-const DOC_SYNC_PREFIX = 'doc_sync:'
+export const DOC_SYNC_PREFIX = 'doc_sync:'
 const CLIENT_ID_KEY = 'doc_client_id'
-const CLIENT_SEQ_PREFIX = 'doc_client_seq:'
+export const CLIENT_SEQ_PREFIX = 'doc_client_seq:'
 
 type SyncMarker = {
   /** `updatedAt` last pushed (or applied): anything newer is pending. */

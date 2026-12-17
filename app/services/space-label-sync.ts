@@ -21,7 +21,7 @@ import { isoToMs, msToIso } from './space-content-sync'
  * deletes cannot spread.
  */
 
-const LABEL_SYNC_PREFIX = 'label_sync:'
+export const LABEL_SYNC_PREFIX = 'label_sync:'
 
 /** What this device last pushed for one label. */
 type LabelMarker = { pushedAt: number; epoch: number }
