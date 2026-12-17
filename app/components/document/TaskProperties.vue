@@ -4,7 +4,9 @@ import type { DateValue } from '@internationalized/date'
 import type { Priority } from '../../../types/content'
 import type { TaskStatus } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
+import { PRIORITY_OPTIONS } from '../../constants/priorities'
 import { calendarDayToTimestamp } from '../../utils/document-views'
+import { XmlElement } from 'yjs'
 
 const props = withDefaults(
   defineProps<{
@@ -23,15 +25,6 @@ const { t, locale } = useI18n()
 
 /** `null` is the default priority: the medium step. */
 const effectivePriority = computed<Exclude<Priority, null>>(() => priority.value ?? 'medium')
-
-const PRIORITY_OPTIONS: readonly {
-  value: Exclude<Priority, null>
-  labelKey: string
-}[] = [
-  { value: 'low', labelKey: 'priority.low' },
-  { value: 'medium', labelKey: 'priority.medium' },
-  { value: 'high', labelKey: 'priority.high' }
-]
 
 const isPickingDue = ref(false)
 
@@ -70,23 +63,19 @@ function clearDue(): void {
       <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
         {{ t('views.status') }}
       </h2>
-      <fieldset
-        :aria-label="t('views.status')"
-        :class="variant === 'sidebar' ? 'flex flex-col gap-1' : 'grid grid-cols-4 gap-1'"
-      >
+      <fieldset :aria-label="t('views.status')" class="space-y-2">
         <UButton
           v-for="column in BOARD_COLUMNS"
           :key="String(column.status)"
           type="button"
           :label="t(column.labelKey)"
-          :icon="variant === 'sidebar' ? column.icon : undefined"
+          :icon="column.icon"
           :variant="status === column.status ? 'solid' : 'outline'"
           :color="status === column.status ? 'primary' : 'neutral'"
           :aria-pressed="status === column.status"
           :disabled="props.disabled"
-          :size="variant === 'sidebar' ? 'lg' : 'sm'"
-          class="w-full"
-          :class="variant === 'sidebar' ? 'justify-start' : 'justify-center'"
+          size="xl"
+          class="w-full justify-start"
           @click="status = column.status"
         />
       </fieldset>
@@ -103,18 +92,19 @@ function clearDue(): void {
       <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
         {{ t('priority.label') }}
       </h2>
-      <fieldset :aria-label="t('priority.label')">
+      <fieldset :aria-label="t('priority.label')" class="space-y-2">
         <UButton
           v-for="option in PRIORITY_OPTIONS"
           :key="option.value"
           type="button"
           :label="t(option.labelKey)"
+          :icon="option.icon"
           :variant="effectivePriority === option.value ? 'solid' : 'outline'"
           :color="effectivePriority === option.value ? 'primary' : 'neutral'"
           :aria-pressed="effectivePriority === option.value"
           :disabled="props.disabled"
-          :size="variant === 'sidebar' ? 'lg' : 'sm'"
-          :class="variant === 'sidebar' ? 'w-full justify-center' : 'flex-1 justify-center'"
+          size="xl"
+          class="w-full justify-start"
           @click="priority = option.value"
         />
       </fieldset>
