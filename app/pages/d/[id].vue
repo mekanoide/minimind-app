@@ -483,7 +483,7 @@ watchDebounced(
       <AppSearchOverlay v-else />
     </Transition>
     <!-- Content -->
-    <div v-if="doc" class="z-10 mx-auto px-4 my-24" style="width: min(100%, 80ch)">
+    <div v-if="doc" class="z-10 mx-auto px-4 my-24" style="width: min(100%, 70ch)">
       <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
         {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
       </p>

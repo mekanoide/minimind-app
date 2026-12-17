@@ -198,6 +198,7 @@
     /* Inherited, so the whole document picks them up without a `*` selector. */
     overflow-wrap: break-word;
     white-space: pre-wrap;
+    font-size: 1.125rem;
     line-height: var(--leading-normal);
 
     .is-editor-empty:first-child::before {

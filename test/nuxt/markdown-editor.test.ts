@@ -214,7 +214,8 @@ describe('Markdown length limit', () => {
     const wrapper = await mountEditor('', { maxLength: 10 })
     await tick()
 
-    expect(wrapper.text()).toContain('0/10')
+    expect(wrapper.text()).not.toContain('/10')
+    expect(wrapper.find('p[id]').exists()).toBe(false)
 
     paste(wrapper.find('.ProseMirror').element, '1234567890abcdef')
     await tick()

@@ -63,7 +63,7 @@ function handlePreviewClick(event: MouseEvent): void {
   <UContextMenu :items="menuItems" size="xl">
     <article class="group flex items-baseline gap-4 py-2 md:gap-8" @click="open">
       <NuxtTime
-        class="w-12 shrink-0 pt-1 text-sm text-muted tabular-nums"
+        class="w-12 shrink-0 pt-1 text-base text-muted tabular-nums"
         :datetime="document.createdAt"
         :locale="locale"
         time-style="short"
@@ -81,7 +81,7 @@ function handlePreviewClick(event: MouseEvent): void {
         </button>
         <div
           v-if="preview"
-          class="text-toned markdown-preview"
+          class="text-toned markdown-preview text-lg"
           @click.stop="handlePreviewClick"
           v-html="preview"
         />

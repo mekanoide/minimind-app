@@ -72,6 +72,7 @@ const editorContainer = useTemplateRef('editorContainer')
 const searchStore = useSearchStore()
 const counterId = useId()
 const currentLength = computed(() => content.value?.length ?? 0)
+const showCounter = computed(() => Boolean(props.maxLength) && currentLength.value > 0)
 
 const lowlight = createLowlight(all)
 
@@ -188,8 +189,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       spellcheck: 'false',
-      class: 'prose h-full focus:outline-none',
-      ...(props.maxLength ? { 'aria-describedby': counterId } : {})
+      class: 'prose h-full focus:outline-none'
     },
     handlePaste: (view, event) => {
       const clipboard = event.clipboardData
@@ -302,6 +302,13 @@ watch(content, (newValue) => {
       contentType: 'markdown'
     })
   }
+})
+
+watchEffect(() => {
+  const dom = editor.value?.view.dom
+  if (!dom) return
+  if (showCounter.value) dom.setAttribute('aria-describedby', counterId)
+  else dom.removeAttribute('aria-describedby')
 })
 
 watch(
@@ -543,7 +550,7 @@ onBeforeUnmount(() => {
   <section ref="editorContainer">
     <EditorContent :editor="editor" />
     <p
-      v-if="maxLength"
+      v-if="showCounter"
       :id="counterId"
       class="mt-1 text-end text-xs text-muted tabular-nums"
       :aria-label="$t('editor.character_count', { count: currentLength, max: maxLength })"
