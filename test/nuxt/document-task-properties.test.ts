@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { defineComponent, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import StatusSelectionButton from '../../app/components/document/StatusSelectionButton.vue'
+import TaskProperties from '../../app/components/document/TaskProperties.vue'
 
 mockNuxtImport('useI18n', () => () => ({
   t: (key: string) => key,
   locale: ref('es-ES')
 }))
-
-/** UiPopover hides its content until opened; the test renders both slots. */
-const UiPopoverStub = defineComponent({
-  name: 'UiPopover',
-  template: '<div><slot /><slot name="content" /></div>'
-})
 
 const UCalendarStub = defineComponent({
   name: 'UCalendar',
@@ -22,11 +16,11 @@ const UCalendarStub = defineComponent({
     '<button type="button" data-calendar @click="$emit(\'update:modelValue\', { year: 2026, month: 12, day: 14 })">pick</button>'
 })
 
-const stubs = { UiPopover: UiPopoverStub, UCalendar: UCalendarStub }
+const stubs = { UCalendar: UCalendarStub }
 
-function mount() {
-  return mountSuspended(StatusSelectionButton, {
-    props: { status: 'idea', priority: null, due: null },
+function mount(variant?: 'sidebar' | 'bar') {
+  return mountSuspended(TaskProperties, {
+    props: { status: 'idea', priority: null, due: null, variant },
     global: { stubs }
   })
 }
@@ -38,7 +32,7 @@ function buttonByText(
   return wrapper.findAll('button').find((button) => button.text() === text)
 }
 
-describe('DocumentStatusSelectionButton', () => {
+describe('DocumentTaskProperties', () => {
   it('emits the chosen status', async () => {
     const wrapper = await mount()
 
@@ -73,7 +67,7 @@ describe('DocumentStatusSelectionButton', () => {
   })
 
   it('offers a clear action when a deadline is set', async () => {
-    const wrapper = await mountSuspended(StatusSelectionButton, {
+    const wrapper = await mountSuspended(TaskProperties, {
       props: {
         status: 'idea',
         priority: null,
@@ -85,5 +79,13 @@ describe('DocumentStatusSelectionButton', () => {
     await buttonByText(wrapper, 'views.clear')?.trigger('click')
 
     expect(wrapper.emitted('update:due')).toEqual([[null]])
+  })
+
+  it('renders the compact bar variant with all three controls', async () => {
+    const wrapper = await mount('bar')
+
+    expect(buttonByText(wrapper, 'tasks.ideas')?.attributes('aria-pressed')).toBe('true')
+    expect(buttonByText(wrapper, 'priority.medium')?.attributes('aria-pressed')).toBe('true')
+    expect(buttonByText(wrapper, 'views.no_due_date')).toBeDefined()
   })
 })

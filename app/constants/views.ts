@@ -15,13 +15,13 @@ export const VIEWS: readonly ViewDefinition[] = [
     id: 'documents',
     to: '/documents',
     labelKey: 'views.documents',
-    icon: 'i-iconoven-grid'
+    icon: 'i-iconoven-dashboard'
   },
   {
     id: 'journal',
     to: '/journal',
     labelKey: 'views.journal',
-    icon: 'i-iconoven-list-details'
+    icon: 'i-iconoven-timeline-posts'
   },
   {
     id: 'tasks',

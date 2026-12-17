@@ -51,9 +51,7 @@ async function handleToggleFavourite() {
 }
 
 /** Only tasks carry status, priority and due date. */
-async function handleProgress(
-  changes: Partial<Pick<Document, 'status' | 'priority' | 'due'>>
-) {
+async function handleProgress(changes: Partial<Pick<Document, 'status' | 'priority' | 'due'>>) {
   if (!doc.value) return
   const updated = await documentsStore.updateDocument(doc.value.id, changes)
   if (!updated) return
@@ -154,71 +152,97 @@ watchDebounced(
 <template>
   <article>
     <Transition name="slide-up">
-      <DocumentHeader v-if="!searchStore.isOpen">
-        <template #left>
-          <UButton
-            variant="ghost"
-            icon="i-iconoven-arrow-left"
-            size="lg"
-            :ui="{ base: 'text-current hover:bg-white/20' }"
-            :aria-label="$t('back')"
-            @click="handleBack"
-          />
-          <UiEditableText
-            v-if="doc"
-            v-model="doc.title"
-            class="flex-1 font-bold"
-            :placeholder="$t('title_placeholder')"
-            tag="h1"
-            tabindex="-1"
-            data-page-title
-          />
-        </template>
-        <template #right>
-          <UButton
-            variant="ghost"
-            icon="i-iconoven-search"
-            size="lg"
-            class="text-inherit"
-            :aria-label="$t('document_search.open')"
-            @click="searchStore.open()"
-          />
-          <LabelSelectionButton v-if="doc" v-model="doc.labels" />
-          <DocumentStatusSelectionButton
-            v-if="doc && doc.type === 'task'"
+      <div v-if="!searchStore.isOpen" class="sticky top-0 z-30">
+        <DocumentHeader>
+          <template #left>
+            <UButton
+              variant="ghost"
+              icon="i-iconoven-arrow-left"
+              size="xl"
+              :ui="{ base: 'text-current hover:bg-white/20' }"
+              :aria-label="$t('back')"
+              @click="handleBack"
+            />
+            <UiEditableText
+              v-if="doc"
+              v-model="doc.title"
+              class="flex-1 font-bold"
+              :placeholder="$t('title_placeholder')"
+              tag="h1"
+              tabindex="-1"
+              data-page-title
+            />
+          </template>
+          <template #right>
+            <UButton
+              variant="ghost"
+              icon="i-iconoven-search"
+              size="xl"
+              class="text-inherit"
+              :aria-label="$t('document_search.open')"
+              @click="searchStore.open()"
+            />
+            <LabelSelectionButton v-if="doc" v-model="doc.labels" />
+            <UDropdownMenu :items="menuItems" size="xl">
+              <UButton
+                variant="ghost"
+                icon="i-iconoven-more-vertical"
+                size="xl"
+                class="text-inherit"
+                :aria-label="$t('open_menu')"
+              />
+            </UDropdownMenu>
+          </template>
+        </DocumentHeader>
+        <!-- Task properties sit under the header on mobile and in the sidebar
+             on desktop, where there is room to keep them on screen. -->
+        <div
+          v-if="doc?.type === 'task'"
+          class="border-t border-default bg-default/80 backdrop-blur-xl lg:hidden"
+        >
+          <DocumentTaskProperties
             :status="doc.status"
             :priority="doc.priority"
             :due="doc.due"
+            variant="bar"
             @update:status="handleProgress({ status: $event })"
             @update:priority="handleProgress({ priority: $event })"
             @update:due="handleProgress({ due: $event })"
           />
-          <UDropdownMenu :items="menuItems" size="xl">
-            <UButton
-              variant="ghost"
-              icon="i-iconoven-more-vertical"
-              size="lg"
-              class="text-inherit"
-              :aria-label="$t('open_menu')"
-            />
-          </UDropdownMenu>
-        </template>
-      </DocumentHeader>
+        </div>
+      </div>
       <AppSearchOverlay v-else />
     </Transition>
     <!-- Content -->
-    <div v-if="doc" class="z-10 mx-auto px-4 my-24" style="width: min(100%, 70ch)">
-      <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
-        {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
-      </p>
-      <EditorMarkdown
-        v-model="doc.body"
-        autofocus
-        :collab="collab"
-        :seed-markdown="crdtSeed"
-        :placeholder="$t('content_markdown_placeholder')"
-        :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
-      />
+    <div v-if="doc" class="z-10 mx-auto flex w-full items-start justify-center gap-8 px-4">
+      <div class="my-24 min-w-0 w-full" style="width: min(100%, 70ch)">
+        <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
+          {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
+        </p>
+        <EditorMarkdown
+          v-model="doc.body"
+          autofocus
+          :collab="collab"
+          :seed-markdown="crdtSeed"
+          :placeholder="$t('content_markdown_placeholder')"
+          :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
+        />
+      </div>
+      <aside
+        v-if="doc.type === 'task'"
+        class="sticky top-24 my-8 hidden max-h-[calc(100dvh-7rem)] w-72 shrink-0 overflow-y-auto md:block"
+        :aria-label="$t('views.details')"
+      >
+        <DocumentTaskProperties
+          :status="doc.status"
+          :priority="doc.priority"
+          :due="doc.due"
+          variant="sidebar"
+          @update:status="handleProgress({ status: $event })"
+          @update:priority="handleProgress({ priority: $event })"
+          @update:due="handleProgress({ due: $event })"
+        />
+      </aside>
     </div>
   </article>
 </template>

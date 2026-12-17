@@ -116,8 +116,8 @@ nav {
   position: absolute;
   top: 50%;
   z-index: 100;
-  right: -1rem;
-  width: 0.5rem;
+  right: -1.125rem;
+  width: 0.675rem;
   height: 1.5rem;
   border-radius: 5rem;
   background-color: var(--ui-bg);

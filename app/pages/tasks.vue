@@ -19,9 +19,7 @@ onMounted(() => document.documentElement.classList.add('board-view'))
 onBeforeUnmount(() => document.documentElement.classList.remove('board-view'))
 
 /** Board owns tasks only. */
-const viewDocuments = computed(() =>
-  filterDocumentsByType(documents.value, 'task')
-)
+const viewDocuments = computed(() => filterDocumentsByType(documents.value, 'task'))
 
 const { filteredDocuments, isFiltering } = useFilteredDocuments(viewDocuments)
 
@@ -109,7 +107,9 @@ async function saveDetails(payload: { due: number | null; priority: Priority }):
          to clear; the cards keep their stored positions meanwhile. The height
          stops at the viewport so every column scrolls independently and the
          page itself does not start scrolling first. -->
-    <div class="flex h-[calc(100dvh-18.25rem)] min-h-0 flex-col lg:h-[calc(100dvh-6.5rem)]">
+    <div
+      class="flex h-[calc(100dvh-18rem)] min-h-0 flex-col lg:h-[calc(100dvh-6.5rem)] w-full overflow-x-auto"
+    >
       <ViewKanbanBoard
         :documents="filteredDocuments"
         :readonly="isReadOnly"

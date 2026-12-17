@@ -58,8 +58,22 @@ async function handleDeleteAccount() {
 </script>
 
 <template>
-  <div class="space-y-12 max-w-4xl mx-auto">
+  <div class="space-y-12 max-w-4xl mx-auto py-8">
     <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
+      <ULocaleSelect
+        :model-value="locale"
+        :locales="Object.values(locales)"
+        size="xl"
+        @update:model-value="setLocale($event)"
+      />
+    </section>
+    <section>
+      <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
+      <UColorModeSelect class="mt-4" size="xl" color="primary" />
+    </section>
+    <USeparator />
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.legal') }}</h2>
       <div class="flex flex-wrap gap-2">
@@ -89,19 +103,7 @@ async function handleDeleteAccount() {
         />
       </div>
     </section>
-    <section class="space-y-4">
-      <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
-      <ULocaleSelect
-        :model-value="locale"
-        :locales="Object.values(locales)"
-        size="xl"
-        @update:model-value="setLocale($event)"
-      />
-    </section>
-    <section>
-      <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
-      <UColorModeSelect class="mt-4" size="xl" color="primary" />
-    </section>
+    <USeparator />
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.privacy') }}</h2>
       <div class="flex gap-4 items-center">
@@ -116,6 +118,7 @@ async function handleDeleteAccount() {
         {{ $t('settings.shared_device_description') }}
       </p>
     </section>
+    <USeparator />
     <section class="space-y-4">
       <h2 class="text-xl font-bold">
         {{ $t('settings.your_data') }}
@@ -131,6 +134,7 @@ async function handleDeleteAccount() {
       </p>
       <UButton size="xl" :label="$t('settings.export_data')" @click="handleExportData" />
     </section>
+    <USeparator />
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
@@ -176,7 +180,7 @@ async function handleDeleteAccount() {
       <UButton size="xl" :label="$t('settings.delete_account')" @click="handleDeleteAccount" />
     </section>
     <USeparator />
-    <div class="space-y-1 text-xs text-neutral-700 dark:text-neutral-400">
+    <footer class="space-y-4 text-xs text-neutral-700 dark:text-neutral-400">
       <div>{{ $t('version') }} {{ version }}</div>
       <p>
         {{ $t('settings.typeface') }}:
@@ -196,7 +200,7 @@ async function handleDeleteAccount() {
           >CC BY 4.0</a
         >.
       </p>
-    </div>
+    </footer>
 
     <!-- Dialogs -->
     <AccountSeedRotationDialog v-model="showSeedRotation" />

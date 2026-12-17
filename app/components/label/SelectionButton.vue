@@ -17,7 +17,7 @@ onMounted(() => {
       icon="i-iconoven-tag"
       variant="ghost"
       color="neutral"
-      size="lg"
+      size="xl"
     />
     <template #content>
       <LabelSelector v-model="model" />

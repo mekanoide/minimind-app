@@ -86,10 +86,7 @@ const ordered = computed({
 </script>
 
 <template>
-  <section
-    class="relative flex h-full min-h-0 flex-col justify-start gap-2 rounded-xl"
-    :aria-label="title"
-  >
+  <section class="relative flex h-full flex-col justify-start gap-2 rounded-xl" :aria-label="title">
     <header class="flex shrink-0 items-center gap-2">
       <h2 class="font-bold">{{ title }}</h2>
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">

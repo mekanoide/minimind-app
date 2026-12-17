@@ -56,7 +56,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
   <!-- Mobile keeps the four columns side by side and scrolls horizontally.
        Each column owns its vertical scroll, so the Board never grows the page
        and long collections stay inside their status. -->
-  <div class="grid h-full min-h-0 grid-cols-4 gap-8 overflow-x-auto">
+  <section class="kanban-board grid h-full min-h-0 gap-8 overflow-x-auto">
     <ViewKanbanColumn
       v-for="column in BOARD_COLUMNS"
       :key="String(column.status)"
@@ -71,5 +71,12 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
       @status="(document, next) => emit('status', document, next)"
       @create="(column, title) => emit('create', column, title)"
     />
-  </div>
+  </section>
 </template>
+
+<style scoped>
+.kanban-board {
+  grid-template-columns: repeat(4, minmax(16rem, 36rem));
+  scroll-snap-type: x mandatory;
+}
+</style>
