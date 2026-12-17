@@ -30,6 +30,13 @@ export type SharingResult<T = unknown> = {
 export type SharingQueryBuilder = {
   select: (columns?: string) => SharingQueryBuilder
   eq: (column: string, value: unknown) => SharingQueryBuilder
+  gt: (column: string, value: unknown) => SharingQueryBuilder
+  in: (column: string, values: readonly unknown[]) => SharingQueryBuilder
+  order: (
+    column: string,
+    options?: { ascending?: boolean }
+  ) => SharingQueryBuilder
+  range: (from: number, to: number) => SharingQueryBuilder
   upsert: (
     rows: unknown | unknown[],
     options?: { onConflict?: string }
@@ -39,6 +46,27 @@ export type SharingQueryBuilder = {
     resolve: (value: SharingResult<unknown[]>) => void,
     reject?: (reason: unknown) => void
   ) => Promise<unknown>
+}
+
+/** Rows per paginated PostgREST read; keeps large Spaces below the row cap. */
+export const SUPABASE_PAGE_SIZE = 500
+
+/**
+ * Reads every page of a query, using deterministic ordering supplied by the
+ * builder. Callers pass a factory so each page gets a fresh builder.
+ */
+export async function fetchAllRows<T>(
+  build: () => SharingQueryBuilder,
+  errorCode: string
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const result = await build().range(from, from + SUPABASE_PAGE_SIZE - 1)
+    if (result.error) throw new Error(errorCode)
+    const page = (result.data ?? []) as T[]
+    rows.push(...page)
+    if (page.length < SUPABASE_PAGE_SIZE) return rows
+  }
 }
 
 export type SharingSupabaseClient = {

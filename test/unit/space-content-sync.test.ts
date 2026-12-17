@@ -191,6 +191,54 @@ describe('pushSpaceContent', () => {
 
     expect(await pushSpaceContent({ ...ctx, keyring: new Map() })).toBe(0)
   })
+
+  it('skips the body projection when only metadata changes', async () => {
+    const { ctx, fake, dek } = await context()
+    await putDocument(db, makeDocument({ title: 'First', body: 'Body' }))
+    expect(await pushSpaceContent(ctx)).toBe(1)
+    const appendCalls = () =>
+      fake.rpcCalls.filter((call) => call.fn === 'append_document_updates')
+    expect(appendCalls()).toHaveLength(1)
+
+    await putDocument(db, makeDocument({ title: 'Renamed', body: 'Body', updatedAt: START + 1000 }))
+    expect(await pushSpaceContent(ctx)).toBe(1)
+    expect(appendCalls()).toHaveLength(1)
+
+    const row = [...fake.tables.get('documents')!.values()][0]!
+    const metadata = await openDocumentContent<DocumentMetadataPayload>(
+      dek,
+      row.encrypted_metadata as string,
+      DOC_ID,
+      1
+    )
+    expect(metadata.title).toBe('Renamed')
+
+    await putDocument(db, makeDocument({ title: 'Renamed', body: 'New body', updatedAt: START + 2000 }))
+    expect(await pushSpaceContent(ctx)).toBe(1)
+    expect(appendCalls()).toHaveLength(2)
+    const appended = appendCalls()[1]!.args as {
+      p_updates: Array<{ encrypted_update: string }>
+    }
+    expect(
+      await openDocumentContent<DocumentBodyPayload>(
+        dek,
+        appended.p_updates[0]!.encrypted_update,
+        DOC_ID,
+        1
+      )
+    ).toEqual({ content: 'New body' })
+  })
+
+  it('upserts pending Document metadata in one request', async () => {
+    const { ctx, fake } = await context()
+    await putDocument(db, makeDocument({ id: 'doc-a' }))
+    await putDocument(db, makeDocument({ id: 'doc-b' }))
+
+    expect(await pushSpaceContent(ctx)).toBe(2)
+    expect(fake.upsertCalls.filter((call) => call.table === 'documents')).toEqual([
+      { table: 'documents', rows: 2 }
+    ])
+  })
 })
 
 describe('pullSpaceContent', () => {
@@ -289,6 +337,96 @@ describe('pullSpaceContent', () => {
 
     expect(await pullSpaceContent(ctx)).toBe(0)
     expect((await getDocument(db, DOC_ID))?.body).toBe('Local newer')
+  })
+
+  it('reads only headers and fetches no ciphertext on an unchanged pass', async () => {
+    const { ctx, fake, dek } = await context()
+    await seedRemote(fake, dek, {
+      id: 'remote-doc',
+      metadata: { title: 'Remote', createdAt: START, updatedAt: START + 1000 },
+      body: { content: 'Remote body' },
+      updatedAt: START + 1000
+    })
+    expect(await pullSpaceContent(ctx)).toBe(1)
+
+    fake.selectCalls.length = 0
+    fake.queryLog.length = 0
+    expect(await pullSpaceContent(ctx)).toBe(0)
+
+    expect(
+      fake.selectCalls.some((call) => call.columns?.includes('encrypted_'))
+    ).toBe(false)
+    expect(fake.queryLog.every((query) => query.range !== undefined)).toBe(true)
+  })
+
+  it('skips metadata ciphertext when the local copy wins the LWW rule', async () => {
+    const { ctx, fake, dek } = await context()
+    await putDocument(db, 
+      makeDocument({ body: 'Local newer', updatedAt: START + 30_000 })
+    )
+    await seedRemote(fake, dek, {
+      id: DOC_ID,
+      metadata: { title: 'First', createdAt: START, updatedAt: START },
+      body: { content: 'Remote older' },
+      updatedAt: START
+    })
+    fake.selectCalls.length = 0
+
+    expect(await pullSpaceContent(ctx)).toBe(0)
+    expect(
+      fake.selectCalls.some((call) => call.columns?.includes('encrypted_'))
+    ).toBe(false)
+
+    const marker = await db.preferences.get(`doc_sync:${DOC_ID}`)
+    expect(JSON.parse(marker!.value)).toMatchObject({
+      pushedAt: 0,
+      appliedSeq: 1
+    })
+  })
+
+  it('uses the document cursor to fetch only newer updates', async () => {
+    const { ctx, fake, dek } = await context()
+    await seedRemote(fake, dek, {
+      id: DOC_ID,
+      metadata: { title: 'First', createdAt: START, updatedAt: START + 1000 },
+      body: { content: 'first body' },
+      updatedAt: START + 1000,
+      seq: 1
+    })
+    expect(await pullSpaceContent(ctx)).toBe(1)
+    fake.selectCalls.length = 0
+    fake.queryLog.length = 0
+
+    await fake.from('document_updates').upsert(
+      {
+        document_id: DOC_ID,
+        server_seq: 2,
+        space_id: SPACE_ID,
+        encrypted_update: await sealDocumentContent(
+          dek,
+          { content: 'second body' },
+          DOC_ID,
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START + 2000).toISOString()
+      },
+      { onConflict: 'server_seq' }
+    )
+
+    expect(await pullSpaceContent(ctx)).toBe(1)
+    expect((await getDocument(db, DOC_ID))?.body).toBe('second body')
+
+    const updateQuery = fake.queryLog.find(
+      (query) =>
+        query.table === 'document_updates' &&
+        query.columns?.includes('encrypted_update')
+    )
+    expect(updateQuery?.filters).toContainEqual({
+      kind: 'gt',
+      column: 'server_seq',
+      value: 1
+    })
   })
 
   it('applies a remote delete', async () => {

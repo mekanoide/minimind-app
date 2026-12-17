@@ -7,7 +7,6 @@ import type { SharingRealtimeClient } from './sharing-realtime'
 import { watchSpaceDocuments } from './sharing-realtime'
 import {
   countPendingDocuments,
-  loadSpaceContentKeys,
   syncSpaceContent
 } from './space-content-sync'
 import type {
@@ -16,12 +15,13 @@ import type {
 } from './space-content-sync'
 import { countPendingLabels, syncSpaceLabels } from './space-label-sync'
 import {
+  getSpaceEpoch,
   isMissingRpcError,
   listOwnMemberships,
-  purgeDeletedSpaces,
-  unlockSharingIdentity
+  purgeDeletedSpaces
 } from './sharing'
 import type { SharingSupabaseClient } from './sharing'
+import { createSpaceKeyCache } from './space-key-cache'
 import { bootstrapSharedSpaces } from './shared-spaces'
 import { loadSpaceShare } from './space-sharing'
 import {
@@ -126,6 +126,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     applied: 0
   })
 
+  const keyCache = createSpaceKeyCache({ client, loadWrappingKey })
+
   const scheduleSync = useDebounceFn(() => {
     void syncAll()
   }, SYNC_DEBOUNCE_MS)
@@ -144,8 +146,9 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     const share = await loadSpaceShare(database, spaceId)
     if (!share) return { kind: 'not_shared' }
 
-    let keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
-    if (!keys.keyring.has(keys.epoch)) {
+    let epoch = await getSpaceEpoch(client, spaceId)
+    let keyring = await keyCache.getKeyring(spaceId, epoch, session.privateKey)
+    if (!keyring.has(epoch)) {
       // A rotation happened since this device last looked: refresh the share
       // record and the keyring once, then retry. Only a rotation pays for it.
       await bootstrapSharedSpaces({
@@ -154,8 +157,10 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
         userId: session.userId,
         wrappingKey: session.wrappingKey
       })
-      keys = await loadSpaceContentKeys(client, spaceId, session.privateKey)
-      if (!keys.keyring.has(keys.epoch)) {
+      keyCache.invalidate(spaceId)
+      epoch = await getSpaceEpoch(client, spaceId)
+      keyring = await keyCache.getKeyring(spaceId, epoch, session.privateKey)
+      if (!keyring.has(epoch)) {
         console.warn('[sharing] No key for the current epoch of', spaceId)
         return { kind: 'unreadable' }
       }
@@ -167,8 +172,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       client,
       database,
       spaceId,
-      keyring: keys.keyring,
-      epoch: keys.epoch
+      keyring,
+      epoch
     })
     if (labels.skipped > 0) {
       console.warn(
@@ -180,8 +185,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       client,
       database,
       spaceId,
-      keyring: keys.keyring,
-      epoch: keys.epoch
+      keyring,
+      epoch
     })
 
     return {
@@ -204,7 +209,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
   ): Promise<SpaceContentContext | null> {
     const userId = getUserId()
     if (!userId) return null
-    const wrappingKey = await loadWrappingKey()
+    const wrappingKey = await keyCache.getWrappingKey()
     if (!wrappingKey) {
       status.setError(spaceId, 'sharing.errors.locked')
       return null
@@ -212,9 +217,14 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     if (!(await loadSpaceShare(database, spaceId))) return null
 
     try {
-      const identity = await unlockSharingIdentity(client, userId, wrappingKey)
-      const keys = await loadSpaceContentKeys(client, spaceId, identity.privateKey)
-      if (!keys.keyring.has(keys.epoch)) {
+      const identity = await keyCache.getIdentity(userId, wrappingKey)
+      const epoch = await getSpaceEpoch(client, spaceId)
+      const keyring = await keyCache.getKeyring(
+        spaceId,
+        epoch,
+        identity.privateKey
+      )
+      if (!keyring.has(epoch)) {
         // The Space rotated its key and this device has not caught up: its
         // content is unreadable until the next bootstrap refreshes the record.
         status.markUnreadable(spaceId)
@@ -224,8 +234,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
         client,
         database,
         spaceId,
-        keyring: keys.keyring,
-        epoch: keys.epoch
+        keyring,
+        epoch
       }
     } catch (cause) {
       console.warn('[sharing] Could not resolve the Space keys:', cause)
@@ -255,7 +265,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     // shell reads them, but a locked boot or a transient failure must not leave
     // the device empty for good, so retry here before declaring nothing to do.
     if (active.length === 0) {
-      const wrappingKey = await loadWrappingKey()
+      const wrappingKey = await keyCache.getWrappingKey()
       if (!wrappingKey || !navigator.onLine) {
         status.clear()
         return failure(!wrappingKey ? 'locked' : 'offline')
@@ -285,7 +295,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       status.setOffline(active)
       return failure('offline')
     }
-    const wrappingKey = await loadWrappingKey()
+    const wrappingKey = await keyCache.getWrappingKey()
     if (!wrappingKey) {
       for (const spaceId of active) {
         status.setError(spaceId, 'sharing.errors.locked')
@@ -346,11 +356,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       }
       trackedSpaceIds = spaceIds
 
-      const identity = await unlockSharingIdentity(
-        client,
-        userId,
-        wrappingKey
-      )
+      const identity = await keyCache.getIdentity(userId, wrappingKey)
       const memberships = new Set(
         (await listOwnMemberships(client)).map((row) => row.spaceId)
       )
@@ -497,6 +503,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     }
     isSyncing.value = false
     isBootstrapping.value = false
+    keyCache.clear()
     status.clear()
   }
 

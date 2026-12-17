@@ -164,6 +164,19 @@ describe('pushSpaceLabels', () => {
     const row = [...fake.tables.get('space_labels')!.values()][0]!
     expect(row.deleted_at).toBe(new Date(START + DAY).toISOString())
   })
+
+  it('upserts all changed labels in one request and saves their markers together', async () => {
+    const { ctx, fake } = await context()
+    await db.space_labels.put(makeLabel())
+    await db.space_labels.put(makeLabel({ id: 'label-2', name: 'home' }))
+
+    expect(await pushSpaceLabels(ctx)).toBe(2)
+    expect(fake.upsertCalls.filter((call) => call.table === 'space_labels')).toEqual([
+      { table: 'space_labels', rows: 2 }
+    ])
+    expect(await db.preferences.get(`label_sync:${LABEL_ID}`)).toBeDefined()
+    expect(await db.preferences.get('label_sync:label-2')).toBeDefined()
+  })
 })
 
 describe('pullSpaceLabels', () => {

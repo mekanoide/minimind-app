@@ -1,5 +1,6 @@
 import type { MinimindDB } from '../../types/database'
 import type { Label as V6Label } from '../../types/v6'
+import { fetchAllRows } from './sharing'
 import type { SharingSupabaseClient } from './sharing'
 import { openSpaceLabel, sealSpaceLabel } from '../utils/sharing-crypto'
 import { isoToMs, msToIso } from './space-content-sync'
@@ -113,7 +114,8 @@ export async function pushSpaceLabels(
   const dek = ctx.keyring.get(ctx.epoch)
   if (!dek) throw new Error('missing_space_key')
 
-  let pushed = 0
+  const rows: Array<Record<string, unknown>> = []
+  const markers: Array<{ key: string; value: string }> = []
   for (const label of await localLabels(ctx.database, ctx.spaceId)) {
     const marker = await loadMarker(ctx.database, label.id)
     // Re-seal after a rotation even when the label did not change: labels are
@@ -132,27 +134,32 @@ export async function pushSpaceLabels(
       label.id,
       ctx.epoch
     )
-    const write = await ctx.client.from('space_labels').upsert(
-      {
-        id: label.id,
-        space_id: ctx.spaceId,
-        encrypted_data: encrypted,
-        dek_epoch: ctx.epoch,
-        created_at: msToIso(label.createdAt),
-        updated_at: msToIso(label.updatedAt),
-        deleted_at: label.deletedAt === null ? null : msToIso(label.deletedAt)
-      },
-      { onConflict: 'id' }
-    )
-    if (write.error) throw new Error(write.error.message ?? 'label_upsert')
-
-    await saveMarker(ctx.database, label.id, {
-      pushedAt: label.updatedAt,
-      epoch: ctx.epoch
+    rows.push({
+      id: label.id,
+      space_id: ctx.spaceId,
+      encrypted_data: encrypted,
+      dek_epoch: ctx.epoch,
+      created_at: msToIso(label.createdAt),
+      updated_at: msToIso(label.updatedAt),
+      deleted_at: label.deletedAt === null ? null : msToIso(label.deletedAt)
     })
-    pushed += 1
+    const key = `${LABEL_SYNC_PREFIX}${label.id}`
+    markers.push({
+      key,
+      value: JSON.stringify({
+        pushedAt: label.updatedAt,
+        epoch: ctx.epoch
+      } satisfies LabelMarker)
+    })
   }
-  return pushed
+
+  if (rows.length === 0) return 0
+  const write = await ctx.client
+    .from('space_labels')
+    .upsert(rows, { onConflict: 'id' })
+  if (write.error) throw new Error(write.error.message ?? 'label_upsert')
+  await ctx.database.preferences.bulkPut(markers)
+  return rows.length
 }
 
 /**
@@ -163,29 +170,30 @@ export async function pushSpaceLabels(
 export async function pullSpaceLabels(
   ctx: SpaceLabelContext
 ): Promise<{ applied: number; skipped: number }> {
-  const query = ctx.client
-    .from('space_labels')
-    .select(
-      'id, encrypted_data, dek_epoch, created_at, updated_at, deleted_at'
-    )
-    .eq('space_id', ctx.spaceId)
-  const read = await query
-  if (read.error) throw new Error(read.error.message ?? 'label_read')
-
-  const remote = (read.data ?? []) as RemoteLabel[]
+  const remote = await fetchAllRows<RemoteLabel>(
+    () =>
+      ctx.client
+        .from('space_labels')
+        .select(
+          'id, encrypted_data, dek_epoch, created_at, updated_at, deleted_at'
+        )
+        .eq('space_id', ctx.spaceId)
+        .order('id'),
+    'label_read'
+  )
   let applied = 0
   let skipped = 0
 
   for (const row of remote) {
+    const local = await ctx.database.space_labels.get(row.id)
+    const remoteUpdatedAt = isoToMs(row.updated_at)
+    if (local && local.updatedAt >= remoteUpdatedAt) continue
+
     const dek = ctx.keyring.get(row.dek_epoch)
     if (!dek) {
       skipped += 1
       continue
     }
-
-    const local = await ctx.database.space_labels.get(row.id)
-    const remoteUpdatedAt = isoToMs(row.updated_at)
-    if (local && local.updatedAt >= remoteUpdatedAt) continue
 
     let payload: SealedLabelPayload
     try {

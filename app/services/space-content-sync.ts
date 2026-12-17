@@ -6,8 +6,11 @@ import type {
 } from '../../types/v6'
 import type { MinimindDB } from '../../types/database'
 import { getDocument, putDocument } from './document-records'
-import { appendDocumentUpdates, getSpaceEpoch, loadSpaceKeyring } from './sharing'
-import type { SharingSupabaseClient } from './sharing'
+import { appendDocumentUpdates, fetchAllRows } from './sharing'
+import type {
+  SharingQueryBuilder,
+  SharingSupabaseClient
+} from './sharing'
 import { openDocumentContent, sealDocumentContent } from '../utils/sharing-crypto'
 import { escapeMarkdown } from '../utils/migration'
 import {
@@ -110,6 +113,12 @@ type SyncMarker = {
   /** `updatedAt` last pushed (or applied): anything newer is pending. */
   pushedAt: number
   epoch: number
+  /** Highest log sequence resolved for this Document (applied or LWW-skipped). */
+  appliedSeq?: number
+  /** Highest snapshot sequence resolved for this Document. */
+  snapshotSeq?: number
+  /** Digest of the last body projection pushed, to skip metadata-only pushes. */
+  bodyDigest?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -266,17 +275,21 @@ function documentFromRemote(input: {
 // Local state
 // ---------------------------------------------------------------------------
 
+function parseMarkerValue(value: string | undefined): SyncMarker | null {
+  if (!value) return null
+  try {
+    return JSON.parse(value) as SyncMarker
+  } catch {
+    return null
+  }
+}
+
 async function loadMarker(
   database: MinimindDB,
   documentId: string
 ): Promise<SyncMarker | null> {
   const row = await database.preferences.get(`${DOC_SYNC_PREFIX}${documentId}`)
-  if (!row) return null
-  try {
-    return JSON.parse(row.value) as SyncMarker
-  } catch {
-    return null
-  }
+  return parseMarkerValue(row?.value)
 }
 
 async function saveMarker(
@@ -286,6 +299,27 @@ async function saveMarker(
 ): Promise<void> {
   const key = `${DOC_SYNC_PREFIX}${documentId}`
   await database.preferences.put({ key, value: JSON.stringify(marker) }, key)
+}
+
+async function saveMarkers(
+  database: MinimindDB,
+  entries: Array<{ id: string; marker: SyncMarker }>
+): Promise<void> {
+  if (entries.length === 0) return
+  await database.preferences.bulkPut(
+    entries.map(({ id, marker }) => ({
+      key: `${DOC_SYNC_PREFIX}${id}`,
+      value: JSON.stringify(marker)
+    }))
+  )
+}
+
+/** Stable digest of a Markdown body, so metadata-only pushes skip the log. */
+async function digestBody(body: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 /** Per-device idempotency key for `append_document_updates`. */
@@ -357,6 +391,55 @@ export async function countPendingDocuments(
   return pending
 }
 
+async function sealMetadataRow(
+  ctx: SpaceContentContext,
+  document: Document,
+  dek: CryptoKey
+): Promise<Record<string, unknown>> {
+  const metadata = await sealDocumentContent(
+    dek,
+    metadataOf(document),
+    document.id,
+    ctx.epoch
+  )
+  return {
+    id: document.id,
+    space_id: ctx.spaceId,
+    encrypted_metadata: metadata,
+    dek_epoch: ctx.epoch,
+    created_at: msToIso(document.createdAt),
+    updated_at: msToIso(document.updatedAt),
+    deleted_at: document.deletedAt === null ? null : msToIso(document.deletedAt)
+  }
+}
+
+/** Appends one sealed Markdown projection and returns its server sequence. */
+async function appendBodyProjection(
+  ctx: SpaceContentContext,
+  document: Document,
+  dek: CryptoKey,
+  deviceId: string
+): Promise<number | undefined> {
+  const body = await sealDocumentContent(
+    dek,
+    bodyOf(document),
+    document.id,
+    ctx.epoch
+  )
+  const appended = await appendDocumentUpdates(ctx.client, {
+    documentId: document.id,
+    updates: [
+      {
+        client_id: deviceId,
+        client_seq: await nextClientSeq(ctx.database, document.id),
+        dek_epoch: ctx.epoch,
+        encrypted_update: body
+      }
+    ]
+  })
+  return Array.isArray(appended) ? appended[0]?.server_seq : undefined
+}
+
 /**
  * Publishes one Document: the metadata row (always) and the body projection
  * (unless the Document is deleted), then records what the server now has.
@@ -367,50 +450,26 @@ async function pushDocumentRow(
   dek: CryptoKey,
   deviceId: string
 ): Promise<void> {
-  const metadata = await sealDocumentContent(
-    dek,
-    metadataOf(document),
-    document.id,
-    ctx.epoch
-  )
-  const write = await ctx.client.from('documents').upsert(
-    {
-      id: document.id,
-      space_id: ctx.spaceId,
-      encrypted_metadata: metadata,
-      dek_epoch: ctx.epoch,
-      created_at: msToIso(document.createdAt),
-      updated_at: msToIso(document.updatedAt),
-      deleted_at: document.deletedAt === null ? null : msToIso(document.deletedAt)
-    },
-    { onConflict: 'id' }
-  )
+  const write = await ctx.client
+    .from('documents')
+    .upsert(await sealMetadataRow(ctx, document, dek), { onConflict: 'id' })
   if (write.error) throw new Error(write.error.message ?? 'document_upsert')
 
   // A deleted Document needs no body: the row's deleted_at is the signal.
+  let appendedSeq: number | undefined
+  let bodyDigest: string | undefined
   if (document.deletedAt === null) {
-    const body = await sealDocumentContent(
-      dek,
-      bodyOf(document),
-      document.id,
-      ctx.epoch
-    )
-    await appendDocumentUpdates(ctx.client, {
-      documentId: document.id,
-      updates: [
-        {
-          client_id: deviceId,
-          client_seq: await nextClientSeq(ctx.database, document.id),
-          dek_epoch: ctx.epoch,
-          encrypted_update: body
-        }
-      ]
-    })
+    bodyDigest = await digestBody(document.body)
+    appendedSeq = await appendBodyProjection(ctx, document, dek, deviceId)
   }
 
+  const previous = await loadMarker(ctx.database, document.id)
   await saveMarker(ctx.database, document.id, {
     pushedAt: document.updatedAt,
-    epoch: ctx.epoch
+    epoch: ctx.epoch,
+    appliedSeq: Math.max(previous?.appliedSeq ?? 0, appendedSeq ?? 0),
+    snapshotSeq: previous?.snapshotSeq ?? 0,
+    ...(bodyDigest === undefined ? {} : { bodyDigest })
   })
 }
 
@@ -578,8 +637,10 @@ export async function catchUpDocumentCrdt(
 }
 
 /**
- * Pushes every Document of the Space that changed since the last push: the
- * metadata row (always) and one body update (unless it is deleted).
+ * Pushes every Document of the Space that changed since the last push: one
+ * batched metadata upsert, then one body projection per Document whose body
+ * actually changed (metadata-only edits skip the append), and markers in one
+ * local write.
  */
 export async function pushSpaceContent(
   ctx: SpaceContentContext
@@ -587,18 +648,60 @@ export async function pushSpaceContent(
   const dek = ctx.keyring.get(ctx.epoch)
   if (!dek) return 0
 
-  const deviceId = await clientId(ctx.database)
-  let pushed = 0
-
+  const pending: Array<{
+    document: Document
+    previous: SyncMarker | null
+  }> = []
   for (const summary of await spaceDocuments(ctx.database, ctx.spaceId)) {
     if (!(await isPending(ctx.database, summary))) continue
-    const content = await ctx.database.document_bodies.get(summary.id)
+    const content =
+      summary.deletedAt === null
+        ? await ctx.database.document_bodies.get(summary.id)
+        : undefined
     const document: Document = { ...summary, body: content?.body ?? '' }
-    await pushDocumentRow(ctx, document, dek, deviceId)
-    pushed++
+    pending.push({
+      document,
+      previous: await loadMarker(ctx.database, summary.id)
+    })
+  }
+  if (pending.length === 0) return 0
+
+  const metadataRows = await Promise.all(
+    pending.map(({ document }) => sealMetadataRow(ctx, document, dek))
+  )
+  const write = await ctx.client
+    .from('documents')
+    .upsert(metadataRows, { onConflict: 'id' })
+  if (write.error) throw new Error(write.error.message ?? 'document_upsert')
+
+  const deviceId = await clientId(ctx.database)
+  const markers: Array<{ id: string; marker: SyncMarker }> = []
+
+  for (const { document, previous } of pending) {
+    let appendedSeq: number | undefined
+    let bodyDigest: string | undefined
+    if (document.deletedAt === null) {
+      bodyDigest = await digestBody(document.body)
+      if (previous?.bodyDigest !== bodyDigest) {
+        appendedSeq = await appendBodyProjection(ctx, document, dek, deviceId)
+      }
+    }
+    markers.push({
+      id: document.id,
+      marker: {
+        pushedAt: document.updatedAt,
+        epoch: ctx.epoch,
+        appliedSeq: Math.max(previous?.appliedSeq ?? 0, appendedSeq ?? 0),
+        snapshotSeq: previous?.snapshotSeq ?? 0,
+        ...(document.deletedAt === null && bodyDigest !== undefined
+          ? { bodyDigest }
+          : {})
+      }
+    })
   }
 
-  return pushed
+  await saveMarkers(ctx.database, markers)
+  return pending.length
 }
 
 /**
@@ -666,66 +769,116 @@ async function findProjectionBlob(
   return null
 }
 
-type RemoteDocument = {
+type RemoteDocumentHeader = {
   id: string
   space_id: string
-  encrypted_metadata: string
   dek_epoch: number
   created_at: string
   updated_at: string
   deleted_at: string | null
 }
 
-type RemoteUpdate = {
+type RemoteDocumentRow = RemoteDocumentHeader & {
+  encrypted_metadata: string
+}
+
+type RemoteUpdateHeader = {
   document_id: string
   server_seq: number
-  encrypted_update: string
   dek_epoch: number
   created_at: string
 }
 
-type RemoteSnapshot = {
+type RemoteUpdate = RemoteUpdateHeader & {
+  encrypted_update: string
+}
+
+type RemoteSnapshotHeader = {
   document_id: string
-  encrypted_snapshot: string
   sequence: number
   dek_epoch: number
   updated_at: string
+}
+
+type RemoteSnapshot = RemoteSnapshotHeader & {
+  encrypted_snapshot: string
+}
+
+type PullPlan = {
+  header: RemoteDocumentHeader
+  local: DocumentSummary | undefined
+  marker: SyncMarker | null
+  snapshot: RemoteSnapshotHeader | undefined
+  effective: number
+  /** Updates at or below this sequence are covered by the snapshot or cursor. */
+  updateThreshold: number
+  needSnapshot: boolean
+  needBody: boolean
+  nextAppliedSeq: number
+  nextSnapshotSeq: number
+}
+
+function documentHeaderQuery(
+  ctx: SpaceContentContext,
+  columns: string,
+  ids?: string[]
+): () => SharingQueryBuilder {
+  return () => {
+    let query = ctx.client
+      .from('documents')
+      .select(columns)
+      .eq('space_id', ctx.spaceId)
+    if (ids) query = query.in('id', ids)
+    return query.order('id')
+  }
 }
 
 /**
  * Applies the Space's remote documents that are newer than the local row.
  * A row with unsent local edits is left alone: the wall clock decides, and
  * equal timestamps keep the local copy.
+ *
+ * The pull is incremental: lightweight headers are read first, metadata and
+ * body ciphertext are fetched only for Documents that need applying, and each
+ * Document's cursor in `doc_sync:<id>` skips log entries already resolved.
  */
 export async function pullSpaceContent(
   ctx: SpaceContentContext,
   report?: SpaceContentReport
 ): Promise<number> {
-  const [docsResult, updatesResult, snapshotsResult] = await Promise.all([
-    ctx.client
-      .from('documents')
-      .select('id, space_id, encrypted_metadata, dek_epoch, created_at, updated_at, deleted_at')
-      .eq('space_id', ctx.spaceId),
-    ctx.client
-      .from('document_updates')
-      .select('document_id, server_seq, encrypted_update, dek_epoch, created_at')
-      .eq('space_id', ctx.spaceId),
-    ctx.client
-      .from('document_snapshots')
-      .select('document_id, encrypted_snapshot, sequence, dek_epoch, updated_at')
-      .eq('space_id', ctx.spaceId)
+  const [documentHeaders, updateHeaders, snapshotHeaders] = await Promise.all([
+    fetchAllRows<RemoteDocumentHeader>(
+      documentHeaderQuery(
+        ctx,
+        'id, space_id, dek_epoch, created_at, updated_at, deleted_at'
+      ),
+      'document_pull_failed'
+    ),
+    fetchAllRows<RemoteUpdateHeader>(
+      () =>
+        ctx.client
+          .from('document_updates')
+          .select('document_id, server_seq, dek_epoch, created_at')
+          .eq('space_id', ctx.spaceId)
+          .order('document_id')
+          .order('server_seq'),
+      'document_pull_failed'
+    ),
+    fetchAllRows<RemoteSnapshotHeader>(
+      () =>
+        ctx.client
+          .from('document_snapshots')
+          .select('document_id, sequence, dek_epoch, updated_at')
+          .eq('space_id', ctx.spaceId)
+          .order('document_id'),
+      'document_pull_failed'
+    )
   ])
-  if (docsResult.error || updatesResult.error || snapshotsResult.error) {
-    throw new Error('document_pull_failed')
-  }
 
-  const documents = (docsResult.data ?? []) as RemoteDocument[]
-  const updates = (updatesResult.data ?? []) as RemoteUpdate[]
-  const snapshots = (snapshotsResult.data ?? []) as RemoteSnapshot[]
-
-  // Every update per document, newest first: the projection lookup walks them.
-  const updatesByDocument = new Map<string, RemoteUpdate[]>()
-  for (const update of updates) {
+  // Every update header per document, newest first: latest timestamp and
+  // projection lookups both read them in that order.
+  const updatesByDocument = new Map<string, RemoteUpdateHeader[]>()
+  for (const update of updateHeaders) {
     const list = updatesByDocument.get(update.document_id) ?? []
     list.push(update)
     updatesByDocument.set(update.document_id, list)
@@ -733,21 +886,38 @@ export async function pullSpaceContent(
   for (const list of updatesByDocument.values()) {
     list.sort((a, b) => b.server_seq - a.server_seq)
   }
-  const latestUpdate = new Map<string, RemoteUpdate>()
+  const latestUpdate = new Map<string, RemoteUpdateHeader>()
   for (const [documentId, list] of updatesByDocument) {
     const newest = list[0]
     if (newest) latestUpdate.set(documentId, newest)
   }
-  const latestSnapshot = new Map<string, RemoteSnapshot>()
-  for (const snapshot of snapshots) {
+  const latestSnapshot = new Map<string, RemoteSnapshotHeader>()
+  for (const snapshot of snapshotHeaders) {
     latestSnapshot.set(snapshot.document_id, snapshot)
   }
 
+  const ids = documentHeaders.map((document) => document.id)
+  const [localDocs, markerRows] = await Promise.all([
+    ctx.database.documents.bulkGet(ids),
+    ctx.database.preferences.bulkGet(ids.map((id) => `${DOC_SYNC_PREFIX}${id}`))
+  ])
+  const localById = new Map<string, DocumentSummary>()
+  localDocs.forEach((document) => {
+    if (document) localById.set(document.id, document)
+  })
+  const markerById = new Map<string, SyncMarker | null>()
+  ids.forEach((id, index) => {
+    markerById.set(id, parseMarkerValue(markerRows[index]?.value))
+  })
+
+  const plans: PullPlan[] = []
   let applied = 0
 
-  for (const remote of documents) {
-    const update = latestUpdate.get(remote.id)
-    const snapshot = latestSnapshot.get(remote.id)
+  for (const header of documentHeaders) {
+    const local = localById.get(header.id)
+    const marker = markerById.get(header.id) ?? null
+    const update = latestUpdate.get(header.id)
+    const snapshot = latestSnapshot.get(header.id)
     // A snapshot supersedes every update it covers.
     const useSnapshot =
       snapshot !== undefined && (!update || snapshot.sequence >= update.server_seq)
@@ -756,21 +926,152 @@ export async function pullSpaceContent(
       : update
         ? isoToMs(update.created_at)
         : 0
+    const effective = Math.max(isoToMs(header.updated_at), bodyTime)
+    const latestSeq = Math.max(update?.server_seq ?? 0, snapshot?.sequence ?? 0)
+    const nextAppliedSeq = Math.max(marker?.appliedSeq ?? 0, latestSeq)
+    const nextSnapshotSeq = Math.max(
+      marker?.snapshotSeq ?? 0,
+      snapshot?.sequence ?? 0
+    )
 
-    const effective = Math.max(isoToMs(remote.updated_at), bodyTime)
-
-    const metadataDek = ctx.keyring.get(remote.dek_epoch)
-    if (!metadataDek) {
-      console.warn('[sharing] No key for document metadata epoch', remote.dek_epoch)
-      report?.unreadable.add(remote.id)
+    if (local && effective <= local.updatedAt) {
+      // Local wins the LWW rule: no ciphertext needed, but remember how far
+      // the remote log was resolved so the next pass can skip it too. Keep
+      // `pushedAt` untouched so the local edit still looks pending to push.
+      if (
+        !marker ||
+        marker.appliedSeq !== nextAppliedSeq ||
+        marker.snapshotSeq !== nextSnapshotSeq
+      ) {
+        await saveMarker(ctx.database, header.id, {
+          pushedAt: marker?.pushedAt ?? 0,
+          epoch: marker?.epoch ?? header.dek_epoch,
+          appliedSeq: nextAppliedSeq,
+          snapshotSeq: nextSnapshotSeq,
+          ...(marker?.bodyDigest === undefined
+            ? {}
+            : { bodyDigest: marker.bodyDigest })
+        })
+      }
       continue
     }
+
+    if (!ctx.keyring.has(header.dek_epoch)) {
+      console.warn('[sharing] No key for document metadata epoch', header.dek_epoch)
+      report?.unreadable.add(header.id)
+      continue
+    }
+
+    const updateThreshold = local
+      ? Math.max(marker?.appliedSeq ?? 0, snapshot?.sequence ?? 0)
+      : (snapshot?.sequence ?? 0)
+    const pendingUpdates =
+      updatesByDocument.get(header.id)?.filter(
+        (candidate) => candidate.server_seq > updateThreshold
+      ) ?? []
+    const needSnapshot =
+      snapshot !== undefined &&
+      (!local || snapshot.sequence > (marker?.snapshotSeq ?? 0))
+
+    plans.push({
+      header,
+      local,
+      marker,
+      snapshot,
+      effective,
+      updateThreshold,
+      needSnapshot,
+      needBody: needSnapshot || pendingUpdates.length > 0,
+      nextAppliedSeq,
+      nextSnapshotSeq
+    })
+  }
+
+  if (plans.length === 0) return applied
+
+  const metadataIds = plans.map((plan) => plan.header.id)
+  const snapshotIds = plans
+    .filter((plan) => plan.needSnapshot)
+    .map((plan) => plan.header.id)
+  const bodyPlans = plans.filter((plan) => plan.needBody)
+  const bodyIds = bodyPlans.map((plan) => plan.header.id)
+  const minUpdateThreshold = bodyPlans.reduce(
+    (min, plan) => Math.min(min, plan.updateThreshold),
+    Number.POSITIVE_INFINITY
+  )
+
+  const [metadataRows, snapshotRows, updateRows] = await Promise.all([
+    fetchAllRows<RemoteDocumentRow>(
+      documentHeaderQuery(
+        ctx,
+        'id, space_id, encrypted_metadata, dek_epoch, created_at, updated_at, deleted_at',
+        metadataIds
+      ),
+      'document_pull_failed'
+    ),
+    snapshotIds.length > 0
+      ? fetchAllRows<RemoteSnapshot>(
+          () =>
+            ctx.client
+              .from('document_snapshots')
+              .select(
+                'document_id, encrypted_snapshot, sequence, dek_epoch, updated_at'
+              )
+              .eq('space_id', ctx.spaceId)
+              .in('document_id', snapshotIds)
+              .order('document_id'),
+          'document_pull_failed'
+        )
+      : Promise.resolve([]),
+    bodyIds.length > 0
+      ? fetchAllRows<RemoteUpdate>(
+          () => {
+            let query = ctx.client
+              .from('document_updates')
+              .select(
+                'document_id, server_seq, encrypted_update, dek_epoch, created_at'
+              )
+              .eq('space_id', ctx.spaceId)
+              .in('document_id', bodyIds)
+            if (minUpdateThreshold > 0) {
+              query = query.gt('server_seq', minUpdateThreshold)
+            }
+            return query.order('document_id').order('server_seq')
+          },
+          'document_pull_failed'
+        )
+      : Promise.resolve([])
+  ])
+
+  const metadataById = new Map(
+    metadataRows.map((row) => [row.id, row] as const)
+  )
+  const snapshotById = new Map(
+    snapshotRows.map((row) => [row.document_id, row] as const)
+  )
+  const updatesById = new Map<string, RemoteUpdate[]>()
+  for (const row of updateRows) {
+    const list = updatesById.get(row.document_id) ?? []
+    list.push(row)
+    updatesById.set(row.document_id, list)
+  }
+  for (const list of updatesById.values()) {
+    list.sort((a, b) => b.server_seq - a.server_seq)
+  }
+
+  for (const plan of plans) {
+    const remote = plan.header
+    const metadataRow = metadataById.get(remote.id)
+    if (!metadataRow) continue
+
+    const metadataDek = ctx.keyring.get(remote.dek_epoch)
+    if (!metadataDek) continue
 
     let metadata: DocumentMetadataPayload
     try {
       metadata = await openDocumentContent<DocumentMetadataPayload>(
         metadataDek,
-        remote.encrypted_metadata,
+        metadataRow.encrypted_metadata,
         remote.id,
         remote.dek_epoch
       )
@@ -779,8 +1080,25 @@ export async function pullSpaceContent(
       continue
     }
 
-    const local = await ctx.database.documents.get(remote.id)
-    if (local && effective <= local.updatedAt) continue
+    const snapshot = plan.needSnapshot
+      ? snapshotById.get(remote.id)
+      : undefined
+    if (plan.needSnapshot && !snapshot) continue
+    const newUpdates = (updatesById.get(remote.id) ?? []).filter(
+      (update) => update.server_seq > plan.updateThreshold
+    )
+
+    let bodyUnreadable = false
+    if (snapshot && !ctx.keyring.has(snapshot.dek_epoch)) {
+      bodyUnreadable = true
+      report?.unreadable.add(remote.id)
+    }
+    for (const update of newUpdates) {
+      if (!ctx.keyring.has(update.dek_epoch)) {
+        bodyUnreadable = true
+        report?.unreadable.add(remote.id)
+      }
+    }
 
     // A Document open in an editor gets the remote CRDT updates now: the pass
     // is the transport until the Broadcast channel lands.
@@ -791,31 +1109,34 @@ export async function pullSpaceContent(
         remote.id,
         openDoc,
         snapshot,
-        updatesByDocument.get(remote.id) ?? []
+        newUpdates
       )
-      if (blobs.skipped > 0) report?.unreadable.add(remote.id)
+      if (blobs.skipped > 0) {
+        bodyUnreadable = true
+        report?.unreadable.add(remote.id)
+      }
     }
 
     // Documents are the write path. The newest projection is the Markdown the
     // closed editor left behind; with the CRDT on, every save appends a Yjs
-    // update with no Markdown, so walk the log newest-first and take the first
-    // blob that is a projection.
+    // update with no Markdown, so walk the new log entries newest-first and
+    // take the first blob that is a projection.
     const projection = await findProjectionBlob(
       ctx.keyring,
       remote.id,
       snapshot,
-      updatesByDocument.get(remote.id) ?? [],
+      newUpdates,
       report
     )
     let body: DocumentBodyPayload = projection?.payload ?? {}
-    const markerEpoch = projection?.epoch ?? remote.dek_epoch
-    if (!projection && !local) {
+    const markerEpoch = projection?.epoch ?? snapshot?.dek_epoch ?? remote.dek_epoch
+    if (!projection && !plan.local) {
       // Nothing to project yet: the Document is only a CRDT body, it
       // materialises when it is opened. Do not create an empty row instead.
       console.warn('[sharing] No projection yet for document', remote.id)
       continue
     }
-    if (!projection && local) {
+    if (!projection && plan.local) {
       // The remote change is metadata only (or the body is still a CRDT log
       // with no projection). Never blank the Markdown this device already has.
       const stored = await ctx.database.document_bodies.get(remote.id)
@@ -826,39 +1147,30 @@ export async function pullSpaceContent(
       id: remote.id,
       spaceId: remote.space_id,
       createdAt: metadata.createdAt ?? isoToMs(remote.created_at),
-      updatedAt: effective,
+      updatedAt: plan.effective,
       deletedAt: remote.deleted_at ? isoToMs(remote.deleted_at) : null,
-      syncedAt: local?.syncedAt ?? null,
+      syncedAt: plan.local?.syncedAt ?? null,
       metadata,
       body
     })
     await putDocument(ctx.database, appliedDocument)
 
-    // Record what was applied so the pulled copy is never pushed back.
+    // Record what was applied so the pulled copy is never pushed back, and
+    // advance the cursor only when the whole body was readable.
     await saveMarker(ctx.database, remote.id, {
-      pushedAt: effective,
-      epoch: markerEpoch
+      pushedAt: plan.effective,
+      epoch: markerEpoch,
+      appliedSeq: bodyUnreadable
+        ? (plan.marker?.appliedSeq ?? 0)
+        : plan.nextAppliedSeq,
+      snapshotSeq: bodyUnreadable
+        ? (plan.marker?.snapshotSeq ?? 0)
+        : plan.nextSnapshotSeq
     })
     applied++
   }
 
   return applied
-}
-
-/**
- * The epochs and DEKs this device can use for a Space: the current epoch for
- * writes, and every epoch it holds a key for so older content stays readable.
- */
-export async function loadSpaceContentKeys(
-  client: SharingSupabaseClient,
-  spaceId: string,
-  privateKey: CryptoKey
-): Promise<{ epoch: number; keyring: Map<number, CryptoKey> }> {
-  const [epoch, keyring] = await Promise.all([
-    getSpaceEpoch(client, spaceId),
-    loadSpaceKeyring(client, spaceId, privateKey)
-  ])
-  return { epoch, keyring }
 }
 
 /**
