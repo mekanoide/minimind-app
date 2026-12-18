@@ -93,7 +93,7 @@ describe('documents backfill', () => {
       excerpt: 'Details',
       status: 'done',
       due: 1_700_000_000_000,
-      priority: 'high',
+      priority: true,
       position: 4,
       sourceTable: 'tasks'
     })
@@ -112,7 +112,7 @@ describe('documents backfill', () => {
       body: 'Edited through the store',
       status: null,
       due: null,
-      priority: null,
+      priority: false,
       position: null,
       favourite: false,
       labels: [],

@@ -28,7 +28,7 @@ function makeDocument(
     excerpt: 'A short excerpt',
     status: null,
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],
@@ -149,7 +149,7 @@ describe('ViewKanbanCard', () => {
       props: {
         document: makeDocument({
           status: 'todo',
-          priority: 'high',
+          priority: true,
           due: 1_000
         })
       },
@@ -157,7 +157,7 @@ describe('ViewKanbanCard', () => {
     })
 
     expect(wrapper.text()).toContain('priority.high')
-    expect(wrapper.find('[data-icon="i-iconoven-flag"]').exists()).toBe(true)
+    expect(wrapper.find('[data-icon="i-iconoven-fire"]').exists()).toBe(true)
   })
 
   it('never renders the untitled placeholder', async () => {

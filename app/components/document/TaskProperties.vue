@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate } from '@internationalized/date'
 import type { DateValue } from '@internationalized/date'
-import type { Priority } from '../../../types/content'
 import type { TaskStatus } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
-import { PRIORITY_OPTIONS } from '../../constants/priorities'
+import { HIGH_PRIORITY_ICON } from '../../constants/priorities'
 import { calendarDayToTimestamp } from '../../utils/document-views'
 import { XmlElement } from 'yjs'
 
@@ -18,13 +17,10 @@ const props = withDefaults(
 )
 
 const status = defineModel<TaskStatus>('status', { default: 'idea' })
-const priority = defineModel<Priority>('priority', { default: null })
+const priority = defineModel<boolean>('priority', { default: false })
 const due = defineModel<number | null>('due', { default: null })
 
 const { t, locale } = useI18n()
-
-/** `null` is the default priority: the medium step. */
-const effectivePriority = computed<Exclude<Priority, null>>(() => priority.value ?? 'medium')
 
 const isPickingDue = ref(false)
 
@@ -92,22 +88,20 @@ function clearDue(): void {
       <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
         {{ t('priority.label') }}
       </h2>
-      <fieldset :aria-label="t('priority.label')" class="space-y-2">
-        <UButton
-          v-for="option in PRIORITY_OPTIONS"
-          :key="option.value"
-          type="button"
-          :label="t(option.labelKey)"
-          :icon="option.icon"
-          :variant="effectivePriority === option.value ? 'solid' : 'outline'"
-          :color="effectivePriority === option.value ? 'primary' : 'neutral'"
-          :aria-pressed="effectivePriority === option.value"
-          :disabled="props.disabled"
-          size="xl"
-          class="w-full justify-start"
-          @click="priority = option.value"
-        />
-      </fieldset>
+      <UButton
+        type="button"
+        :label="variant === 'sidebar' ? t('priority.high_priority') : undefined"
+        :icon="HIGH_PRIORITY_ICON"
+        :variant="priority ? 'solid' : 'outline'"
+        :color="priority ? 'primary' : 'neutral'"
+        :aria-pressed="priority"
+        :aria-label="variant === 'bar' ? t('priority.high_priority') : undefined"
+        :disabled="props.disabled"
+        :size="variant === 'sidebar' ? 'xl' : 'sm'"
+        :block="variant === 'sidebar'"
+        :class="variant === 'sidebar' ? 'justify-start' : undefined"
+        @click="priority = !priority"
+      />
     </section>
 
     <USeparator
@@ -127,7 +121,8 @@ function clearDue(): void {
         variant="outline"
         color="neutral"
         :block="variant === 'sidebar'"
-        :size="variant === 'sidebar' ? 'lg' : 'sm'"
+        size="xl"
+        class="justify-start"
         :disabled="props.disabled"
         :aria-label="variant === 'bar' ? `${t('views.due_date')}: ${dueLabel}` : undefined"
         :aria-expanded="isPickingDue"

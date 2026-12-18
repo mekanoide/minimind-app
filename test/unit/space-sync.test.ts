@@ -22,7 +22,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
     body: 'Body',
     status: null,
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],

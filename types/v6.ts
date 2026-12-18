@@ -1,5 +1,3 @@
-import type { Priority } from './content'
-
 /**
  * v6 domain model.
  *
@@ -29,7 +27,8 @@ export type Document = {
   status: DocumentStatus
   /** Due date as epoch milliseconds. */
   due: number | null
-  priority: Priority
+  /** `true` is high priority; `false` is normal. Tasks only. */
+  priority: boolean
   /** Manual ordering within a task view. */
   position: number | null
   favourite: boolean

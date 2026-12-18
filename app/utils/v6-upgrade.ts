@@ -35,7 +35,7 @@ import { toDocumentBody, toDocumentSummary } from './document-records'
  * and nothing here rewrites them.
  */
 
-export const V6_SCHEMA_VERSION = 14
+export const V6_SCHEMA_VERSION = 15
 
 export const V6_SCHEMA = {
   spaces: 'id, deletedAt',
@@ -220,6 +220,20 @@ export async function refreshDocumentExcerpts(tx: Transaction): Promise<void> {
       if (body !== undefined) {
         document.excerpt = createDocumentExcerpt(body, document.type)
       }
+    })
+}
+
+/**
+ * v15: priority became a boolean (true = high, false = normal). Existing rows
+ * still hold the legacy three-level strings, so map those once.
+ */
+export async function normalizeDocumentPriorities(tx: Transaction): Promise<void> {
+  await tx
+    .table<DocumentSummary, string>('documents')
+    .toCollection()
+    .modify((document) => {
+      const legacy = document.priority as unknown
+      document.priority = legacy === true || legacy === 'high'
     })
 }
 

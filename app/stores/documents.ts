@@ -150,10 +150,10 @@ export const useDocumentsStore = defineStore('documents', () => {
         ? {
             status: input.status ?? 'idea',
             due: input.due ?? null,
-            priority: input.priority ?? null,
+            priority: input.priority ?? false,
             position: input.position ?? null
           }
-        : { status: null, due: null, priority: null, position: null }
+        : { status: null, due: null, priority: false, position: null }
     const document: Document = {
       id: crypto.randomUUID(),
       spaceId: spaceId as string,
@@ -203,7 +203,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (next.type !== 'task') {
       next.status = null
       next.due = null
-      next.priority = null
+      next.priority = false
       next.position = null
     } else if (next.status === null) {
       next.status = current.status ?? 'idea'

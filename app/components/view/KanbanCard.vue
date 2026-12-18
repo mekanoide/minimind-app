@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '#ui/types'
 import type { DocumentSummary } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
 import type { BoardStatus } from '../../constants/board'
+import { HIGH_PRIORITY_ICON } from '../../constants/priorities'
 import { renderMarkdownPreview } from '../../utils/markdown-content'
 
 const props = withDefaults(
@@ -32,25 +33,13 @@ const preview = computed(() => renderMarkdownPreview(props.document.excerpt))
 const titleClamp = computed(() => (preview.value ? 'line-clamp-1' : 'line-clamp-3'))
 const previewClamp = computed(() => (title.value ? 'line-clamp-2' : 'line-clamp-3'))
 
-const PRIORITY_LABEL_KEYS = {
-  low: 'priority.low',
-  medium: 'priority.medium',
-  high: 'priority.high'
-} as const
-
 const priorityLabel = computed(() =>
-  props.document.priority ? t(PRIORITY_LABEL_KEYS[props.document.priority]) : ''
+  props.document.priority ? t('priority.high') : ''
 )
 
-const priorityIcon = computed(() => {
-  if (props.document.priority === 'high') {
-    return 'i-iconoven-fire'
-  }
-  if (props.document.priority === 'low') {
-    return 'i-iconoven-sleep'
-  }
-  return
-})
+const priorityIcon = computed(() =>
+  props.document.priority ? HIGH_PRIORITY_ICON : undefined
+)
 
 const menuItems = computed<DropdownMenuItem[]>(() => [
   { label: t('views.move_to'), type: 'label' },

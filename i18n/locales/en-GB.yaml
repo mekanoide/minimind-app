@@ -510,10 +510,8 @@ editor:
 
 priority:
   label: Priority
-  low: Low
-  medium: Medium
   high: High
-  none: No priority
+  high_priority: High priority
 
 logout_guard:
   title: Unsaved changes on this device

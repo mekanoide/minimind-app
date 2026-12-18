@@ -15,7 +15,7 @@ function documentRow(id: string, deletedAt: number | null, spaceId = 'space-1') 
     excerpt: '',
     status: null,
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],

@@ -115,7 +115,7 @@ describe('recoverV5SyncedContent', () => {
       title: 'Task',
       excerpt: 'Do it',
       status: 'done',
-      priority: 'high',
+      priority: true,
       position: 2
     })
     expect((await getDocument(db, 'task-1'))?.body).toBe('Do it')
@@ -148,7 +148,7 @@ describe('recoverV5SyncedContent', () => {
       body: 'Newer body',
       status: null,
       due: null,
-      priority: null,
+      priority: false,
       position: null,
       favourite: false,
       labels: [],

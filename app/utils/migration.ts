@@ -43,7 +43,7 @@ function baseDocument(
     body: '',
     status: null,
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],
@@ -116,7 +116,7 @@ export function taskToDocument(task: Task): Document {
     body: task.description,
     status: task.completed ? 'done' : 'todo',
     due: task.dueDate ?? null,
-    priority: task.priority,
+    priority: task.priority === 'high',
     position: task.position,
     labels: task.labels ?? []
   }

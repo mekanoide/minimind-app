@@ -20,7 +20,7 @@ const stubs = { UCalendar: UCalendarStub }
 
 function mount(variant?: 'sidebar' | 'bar') {
   return mountSuspended(TaskProperties, {
-    props: { status: 'idea', priority: null, due: null, variant },
+    props: { status: 'idea', priority: false, due: null, variant },
     global: { stubs }
   })
 }
@@ -41,16 +41,20 @@ describe('DocumentTaskProperties', () => {
     expect(wrapper.emitted('update:status')).toEqual([['doing']])
   })
 
-  it('treats the missing priority as medium', async () => {
+  it('toggles high priority on and off', async () => {
     const wrapper = await mount()
+    const toggle = buttonByText(wrapper, 'priority.high_priority')
 
-    expect(buttonByText(wrapper, 'priority.medium')?.attributes('aria-pressed')).toBe(
-      'true'
-    )
+    expect(toggle?.attributes('aria-pressed')).toBe('false')
 
-    await buttonByText(wrapper, 'priority.high')?.trigger('click')
+    await toggle?.trigger('click')
+    expect(wrapper.emitted('update:priority')).toEqual([[true]])
 
-    expect(wrapper.emitted('update:priority')).toEqual([['high']])
+    await wrapper.setProps({ priority: true })
+    expect(toggle?.attributes('aria-pressed')).toBe('true')
+
+    await toggle?.trigger('click')
+    expect(wrapper.emitted('update:priority')).toEqual([[true], [false]])
   })
 
   it('picks the deadline from the calendar', async () => {
@@ -70,7 +74,7 @@ describe('DocumentTaskProperties', () => {
     const wrapper = await mountSuspended(TaskProperties, {
       props: {
         status: 'idea',
-        priority: null,
+        priority: false,
         due: new Date(2026, 11, 14).getTime()
       },
       global: { stubs }
@@ -85,7 +89,11 @@ describe('DocumentTaskProperties', () => {
     const wrapper = await mount('bar')
 
     expect(buttonByText(wrapper, 'tasks.ideas')?.attributes('aria-pressed')).toBe('true')
-    expect(buttonByText(wrapper, 'priority.medium')?.attributes('aria-pressed')).toBe('true')
+    expect(
+      wrapper
+        .find('button[aria-label="priority.high_priority"]')
+        .attributes('aria-pressed')
+    ).toBe('false')
     expect(buttonByText(wrapper, 'views.no_due_date')).toBeDefined()
   })
 })

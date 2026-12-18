@@ -23,7 +23,7 @@ function makeDocument(
     excerpt: '',
     status: 'idea',
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],
@@ -40,7 +40,7 @@ describe('dashboard sections', () => {
     const note = makeDocument({
       id: 'note',
       type: 'document',
-      priority: 'high',
+      priority: true,
       updatedAt: 50
     })
     const journal = makeDocument({
@@ -61,7 +61,7 @@ describe('dashboard sections', () => {
     const done = makeDocument({
       id: 'done',
       status: 'done',
-      priority: 'high',
+      priority: true,
       due: day(1)
     })
     const sections = selectDashboardSections([done], NOW)
@@ -76,18 +76,18 @@ describe('dashboard sections', () => {
   })
 
   it('orders high priority by due date and leaves undated Documents last', () => {
-    const later = makeDocument({ id: 'later', priority: 'high', due: day(2) })
+    const later = makeDocument({ id: 'later', priority: true, due: day(2) })
     const undated = makeDocument({
       id: 'undated',
-      priority: 'high',
+      priority: true,
       updatedAt: 1
     })
     const undatedNewer = makeDocument({
       id: 'undated-newer',
-      priority: 'high',
+      priority: true,
       updatedAt: 2
     })
-    const sooner = makeDocument({ id: 'sooner', priority: 'high', due: day(1) })
+    const sooner = makeDocument({ id: 'sooner', priority: true, due: day(1) })
 
     const sections = selectDashboardSections(
       [undated, later, sooner, undatedNewer],
@@ -137,7 +137,7 @@ describe('dashboard sections', () => {
       (_, index) =>
         makeDocument({
           id: `doc-${index}`,
-          priority: 'high',
+          priority: true,
           updatedAt: index
         })
     )

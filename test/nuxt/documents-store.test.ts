@@ -108,7 +108,7 @@ describe('useDocumentsStore', () => {
       body: 'Comprar pan',
       status: null,
       due: null,
-      priority: null,
+      priority: false,
       position: null,
       favourite: false,
       labels: [],
@@ -130,7 +130,7 @@ describe('useDocumentsStore', () => {
       type: 'task',
       title: 'Ship it',
       status: 'doing',
-      priority: 'high',
+      priority: true,
       due: 1_000,
       position: 2
     })
@@ -139,7 +139,7 @@ describe('useDocumentsStore', () => {
       type: 'journal',
       body: 'Dear diary',
       status: 'doing',
-      priority: 'high',
+      priority: true,
       due: 1_000,
       position: 2
     })
@@ -147,7 +147,7 @@ describe('useDocumentsStore', () => {
     expect(task).toMatchObject({
       type: 'task',
       status: 'doing',
-      priority: 'high',
+      priority: true,
       due: 1_000,
       position: 2
     })
@@ -155,7 +155,7 @@ describe('useDocumentsStore', () => {
     expect(journal).toMatchObject({
       type: 'journal',
       status: null,
-      priority: null,
+      priority: false,
       due: null,
       position: null
     })
@@ -188,7 +188,7 @@ describe('useDocumentsStore', () => {
     const updated = await store.updateDocument(created!.id, {
       title: 'Renamed',
       status: 'doing',
-      priority: 'high',
+      priority: true,
       due: 1_000,
       position: 2
     })
@@ -197,7 +197,7 @@ describe('useDocumentsStore', () => {
       type: 'document',
       title: 'Renamed',
       status: null,
-      priority: null,
+      priority: false,
       due: null,
       position: null
     })

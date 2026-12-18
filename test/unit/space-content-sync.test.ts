@@ -36,7 +36,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
     body: 'Body text',
     status: null,
     due: null,
-    priority: null,
+    priority: false,
     position: null,
     favourite: false,
     labels: [],
@@ -310,7 +310,7 @@ describe('pullSpaceContent', () => {
       type: 'task',
       status: 'done',
       due: START + 86_400_000,
-      priority: 'high',
+      priority: true,
       position: 2,
       excerpt: 'With tests'
     })

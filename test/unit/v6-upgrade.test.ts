@@ -7,6 +7,7 @@ import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
+  normalizeDocumentPriorities,
   populateV6,
   refreshDocumentExcerpts,
   splitLegacyDocumentBodies
@@ -123,7 +124,7 @@ describe('v5 → v6 Dexie upgrade', () => {
       title: 'Plan the migration',
       excerpt: 'Break the v6 migration into tickets.',
       status: 'todo',
-      priority: 'high',
+      priority: true,
       position: 0
     })
     expect(await bodyOf(db, 'task-plan')).toBe(
@@ -291,7 +292,7 @@ describe('v5 → v6 Dexie upgrade', () => {
       body: 'Legacy body',
       status: null,
       due: null,
-      priority: null,
+      priority: false,
       position: null,
       favourite: false,
       labels: [],
@@ -341,7 +342,7 @@ describe('v5 → v6 Dexie upgrade', () => {
       excerpt: 'a'.repeat(280),
       status: null,
       due: null,
-      priority: null,
+      priority: false,
       position: null,
       favourite: false,
       labels: [],
@@ -365,5 +366,53 @@ describe('v5 → v6 Dexie upgrade', () => {
     const summary = await upgraded.documents.get('old-excerpt')
     expect(summary?.excerpt).toHaveLength(DOCUMENT_EXCERPT_LENGTH)
     expect(summary?.excerpt).toBe(body.slice(0, DOCUMENT_EXCERPT_LENGTH))
+  })
+
+  it('normalizes legacy three-level priorities to booleans', async () => {
+    const name = `minimind-v6-v14-${crypto.randomUUID()}`
+    const levels = [
+      ['high', 'high'],
+      ['medium', 'medium'],
+      ['low', 'low'],
+      ['none', null]
+    ] as const
+
+    const v14 = new Dexie(name) as MinimindDB
+    v14.version(14).stores(V6_SCHEMA)
+    await v14.open()
+    for (const [id, priority] of levels) {
+      await v14.table('documents').put({
+        id,
+        spaceId: 'space-1',
+        type: 'task',
+        title: id,
+        excerpt: '',
+        status: 'todo',
+        due: null,
+        priority,
+        position: null,
+        favourite: false,
+        labels: [],
+        createdAt: 1,
+        updatedAt: 1,
+        deletedAt: null,
+        syncedAt: null
+      })
+    }
+    await v14.close()
+
+    const upgraded = new Dexie(name) as MinimindDB
+    upgraded.version(14).stores(V6_SCHEMA)
+    upgraded
+      .version(V6_SCHEMA_VERSION)
+      .stores(V6_SCHEMA)
+      .upgrade(normalizeDocumentPriorities)
+    await upgraded.open()
+    openDatabases.push(upgraded)
+
+    for (const [id] of levels) {
+      const document = await upgraded.documents.get(id)
+      expect(document?.priority).toBe(id === 'high')
+    }
   })
 })

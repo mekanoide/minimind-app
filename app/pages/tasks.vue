@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Priority } from '../../types/content'
 import type { DocumentSummary } from '../../types/v6'
 import { boardStatusLabelKey } from '../constants/board'
 import type { BoardOrder, BoardStatus } from '../constants/board'
@@ -88,7 +87,7 @@ async function applyReorder(orders: BoardOrder[]): Promise<void> {
   })
 }
 
-async function saveDetails(payload: { due: number | null; priority: Priority }): Promise<void> {
+async function saveDetails(payload: { due: number | null; priority: boolean }): Promise<void> {
   if (!selectedDocument.value || isReadOnly.value) return
   await documentsStore.updateDocument(selectedDocument.value.id, payload)
 }

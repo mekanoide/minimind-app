@@ -510,10 +510,8 @@ editor:
 
 priority:
   label: Prioridad
-  low: Baja
-  medium: Media
   high: Alta
-  none: Sin prioridad
+  high_priority: Prioridad alta
 
 logout_guard:
   title: Cambios sin guardar en este dispositivo

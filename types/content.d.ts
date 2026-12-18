@@ -7,6 +7,7 @@ export type Base = {
   syncedAt: number | null
 }
 
+/** Legacy v5 task priority, kept for frozen rollback rows and migration. */
 export type Priority = 'low' | 'medium' | 'high' | null
 
 export type Context = Omit<Base, 'contextId'> & {

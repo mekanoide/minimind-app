@@ -67,7 +67,7 @@ export function selectDashboardSections(
   return {
     highPriority: toSection(
       open
-        .filter((document) => document.priority === 'high')
+        .filter((document) => document.priority)
         .sort(compareByDueThenUpdated)
     ),
     inProgress: toSection(

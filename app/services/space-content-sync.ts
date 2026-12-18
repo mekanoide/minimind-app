@@ -49,7 +49,7 @@ export type DocumentMetadataPayload = {
   labels?: string[]
   status?: string | null
   due?: number | null
-  priority?: string | null
+  priority?: boolean | string | null
   position?: number | null
   /** Legacy v5 payloads. */
   kind?: 'note' | 'task' | 'list' | 'entry'
@@ -164,7 +164,8 @@ function legacyListItems(value: unknown): LegacyListItem[] {
 }
 
 function priority(value: unknown): Document['priority'] {
-  return value === 'low' || value === 'medium' || value === 'high' ? value : null
+  // Legacy payloads carried the old three-level strings.
+  return value === true || value === 'high'
 }
 
 function typeOf(metadata: DocumentMetadataPayload): DocumentType {
@@ -260,7 +261,7 @@ function documentFromRemote(input: {
     due: isTask
       ? numberOrNull(input.metadata.due ?? input.metadata.dueDate)
       : null,
-    priority: isTask ? priority(input.metadata.priority) : null,
+    priority: isTask ? priority(input.metadata.priority) : false,
     position: isTask ? numberOrNull(input.metadata.position) : null,
     favourite: bool(input.metadata.favourite),
     labels: stringArray(input.metadata.labels),

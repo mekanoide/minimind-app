@@ -115,7 +115,7 @@ function dueLabel(due: number): string {
                     </li>
                     <li v-if="document.priority">
                       {{ $t('priority.label') }}:
-                      {{ $t(`priority.${document.priority}`) }}
+                      {{ $t('priority.high') }}
                     </li>
                     <li v-if="document.due !== null">
                       {{ $t('views.due_date') }}: {{ dueLabel(document.due) }}

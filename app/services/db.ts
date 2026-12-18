@@ -8,6 +8,7 @@ import {
   V6_SCHEMA,
   V6_SCHEMA_VERSION,
   migrateV5ToV6,
+  normalizeDocumentPriorities,
   populateV6,
   refreshDocumentExcerpts,
   splitLegacyDocumentBodies
@@ -119,13 +120,18 @@ function configureDatabase(name: string): MinimindDB {
   // v6 adds Spaces/Documents/space labels next to the frozen v5 stores, which
   // remain only as migration/recovery data.
   database
-    .version(V6_SCHEMA_VERSION)
+    .version(14)
     .stores(V6_SCHEMA)
     .upgrade(async (tx) => {
       await migrateV5ToV6(tx)
       await splitLegacyDocumentBodies(tx)
       await refreshDocumentExcerpts(tx)
     })
+
+  database
+    .version(V6_SCHEMA_VERSION)
+    .stores(V6_SCHEMA)
+    .upgrade(normalizeDocumentPriorities)
   database.on('populate', populateV6)
 
   // Documents are the write path after the local-only cutover, so the v5 tables
