@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useClipboardCopy } from '../../composables/useClipboardCopy'
+
 const { t } = useI18n()
 const toast = useToast()
 const { recoverSeed } = useRecovery()
+const { copy } = useClipboardCopy()
 
 const open = defineModel<boolean>()
 
@@ -46,11 +49,7 @@ async function handleRecover() {
  * Copies the recovered seed to clipboard.
  */
 async function handleCopySeed() {
-  await navigator.clipboard.writeText(recoveredSeed.value)
-  toast.add({
-    title: t('auth.seed_copied'),
-    icon: 'i-iconoven-check'
-  })
+  await copy(recoveredSeed.value, { successTitle: t('auth.seed_copied') })
 }
 
 /**

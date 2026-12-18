@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharingMemberView } from '../../../types/sharing'
+import { useClipboardCopy } from '../../composables/useClipboardCopy'
 
 const props = defineProps<{
   member: SharingMemberView
@@ -17,7 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const toast = useToast()
+const { copy } = useClipboardCopy()
 
 const isEditingAlias = ref(false)
 const aliasDraft = ref(props.member.alias)
@@ -53,12 +54,10 @@ function saveAlias() {
 }
 
 async function copyFingerprint() {
-  try {
-    await navigator.clipboard.writeText(props.member.fingerprint)
-    toast.add({ title: t('sharing.copied'), icon: 'i-iconoven-check' })
-  } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
-  }
+  await copy(props.member.fingerprint, {
+    successTitle: t('sharing.copied'),
+    errorTitle: t('sharing.error')
+  })
 }
 </script>
 

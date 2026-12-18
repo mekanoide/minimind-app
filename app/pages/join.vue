@@ -17,6 +17,7 @@ import type { RealtimeChange, SharingRealtimeClient } from '../services/sharing-
 import { JOIN_INTENT_KEY, JOIN_REQUEST_KEY, readJoinIntent } from '../constants/join'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
+import { useClipboardCopy } from '../composables/useClipboardCopy'
 
 definePageMeta({
   layout: 'headerless'
@@ -60,7 +61,7 @@ const MOCK_STATES: JoinState[] = [
 ]
 
 const { t } = useI18n()
-const toast = useToast()
+const { copy } = useClipboardCopy()
 const route = useRoute()
 const user = useSupabaseUser()
 const supabase = useSupabaseClient()
@@ -390,12 +391,10 @@ async function handleGoToAuth() {
 
 async function copyFingerprint() {
   if (!fingerprint.value) return
-  try {
-    await navigator.clipboard.writeText(fingerprint.value)
-    toast.add({ title: t('sharing.copied'), icon: 'i-iconoven-check' })
-  } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
-  }
+  await copy(fingerprint.value, {
+    successTitle: t('sharing.copied'),
+    errorTitle: t('sharing.error')
+  })
 }
 
 function storeInvitation(value: Invitation) {

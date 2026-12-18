@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
+import { useUndoableDeleteToast } from '../composables/useUndoableDeleteToast'
 import {
   filterDocumentsByType,
   sortDocuments
@@ -14,7 +15,7 @@ const { t } = useI18n()
 const spacesStore = useSpacesStore()
 const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
-const toast = useToast()
+const { showUndoableDelete } = useUndoableDeleteToast()
 
 const { layout, sort, load: loadViewPreferences, setSort } = useDocumentViewPreferences()
 
@@ -119,21 +120,9 @@ async function deleteDocuments(ids: string[]): Promise<void> {
   if (removed.length === 0) return
   clearSelection()
 
-  const toastInstance = toast.add({
-    title: t('documents_deleted'),
-    icon: 'i-iconoven-trash',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          await documentsStore.restoreDocuments(removed)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
+  showUndoableDelete(t('documents_deleted'), () =>
+    documentsStore.restoreDocuments(removed)
+  )
 }
 
 /** The card context menu acts on one Document, through the same paths. */

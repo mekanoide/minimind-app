@@ -33,13 +33,9 @@ const preview = computed(() => renderMarkdownPreview(props.document.excerpt))
 const titleClamp = computed(() => (preview.value ? 'line-clamp-1' : 'line-clamp-3'))
 const previewClamp = computed(() => (title.value ? 'line-clamp-2' : 'line-clamp-3'))
 
-const priorityLabel = computed(() =>
-  props.document.priority ? t('priority.high') : ''
-)
+const priorityLabel = computed(() => (props.document.priority ? t('priority.high') : ''))
 
-const priorityIcon = computed(() =>
-  props.document.priority ? HIGH_PRIORITY_ICON : undefined
-)
+const priorityIcon = computed(() => (props.document.priority ? HIGH_PRIORITY_ICON : undefined))
 
 const menuItems = computed<DropdownMenuItem[]>(() => [
   { label: t('views.move_to'), type: 'label' },
@@ -89,19 +85,22 @@ function handlePreviewClick(event: MouseEvent): void {
         v-html="preview"
       />
 
-      <div
+      <footer
         v-if="document.due || document.priority"
-        class="flex flex-wrap items-center gap-2 text-sm text-dimmed"
+        class="flex flex-wrap items-center gap-4 text-sm"
       >
-        <span v-if="document.due" class="flex items-center gap-1">
+        <span v-if="document.due" class="flex items-center gap-1 text-dimmed">
           <UIcon name="i-iconoven-calendar" aria-hidden="true" />
           <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
         </span>
-        <span v-if="document.priority" class="flex items-center gap-1">
-          <UIcon :name="priorityIcon" aria-hidden="true" />
-          <span class="sr-only">{{ priorityLabel }}</span>
-        </span>
-      </div>
+        <UIcon
+          v-if="document.priority"
+          name="i-iconoven-fire"
+          size="16"
+          class="text-primary"
+          :aria-label="priorityLabel"
+        />
+      </footer>
     </article>
   </UContextMenu>
 </template>

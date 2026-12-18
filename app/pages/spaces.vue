@@ -2,11 +2,12 @@
 import type { Space } from '../../types/v6'
 import { MAX_SPACES } from '../constants/spaces'
 import { useSpaceSharing } from '../composables/useSpaceSharing'
+import { useUndoableDeleteToast } from '../composables/useUndoableDeleteToast'
 
 const { t } = useI18n()
 const router = useRouter()
 const spacesStore = useSpacesStore()
-const toast = useToast()
+const { showUndoableDelete } = useUndoableDeleteToast()
 const { openConfirmation } = useConfirmation()
 const { leaveSpace } = useSpaceSharing()
 
@@ -158,26 +159,14 @@ async function handleDeleteConfirmed(): Promise<void> {
 
   await spacesStore.removeSpace(target.id)
 
-  const toastInstance = toast.add({
-    title: t('contexts.deleted'),
-    icon: 'i-iconoven-trash',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          await spacesStore.restoreSpace(target.id)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
+  showUndoableDelete(t('contexts.deleted'), () =>
+    spacesStore.restoreSpace(target.id)
+  )
 }
 </script>
 
 <template>
-  <div class="space-y-8 max-w-4xl mx-auto">
+  <div class="space-y-8 max-w-4xl mx-auto py-8">
     <header class="space-y-2">
       <h1 class="text-2xl font-bold">{{ t('manage_spaces') }}</h1>
     </header>

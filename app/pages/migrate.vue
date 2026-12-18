@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { generatePassphrase } from '~/utils/passphrase'
+import { useClipboardCopy } from '~/composables/useClipboardCopy'
 
 definePageMeta({
   layout: 'headerless'
@@ -8,6 +9,7 @@ definePageMeta({
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuth()
+const { copy } = useClipboardCopy()
 const seed = useSeed()
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
@@ -191,10 +193,8 @@ async function handleFinalize() {
 }
 
 async function handleCopyPassphrase() {
-  await navigator.clipboard.writeText(generatedPassphrase.value)
-  toast.add({
-    title: t('auth.passphrase_copied'),
-    icon: 'i-iconoven-check'
+  await copy(generatedPassphrase.value, {
+    successTitle: t('auth.passphrase_copied')
   })
 }
 

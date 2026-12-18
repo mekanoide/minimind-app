@@ -16,7 +16,7 @@ const drawer = useTemplateRef<HTMLDialogElement>('drawer')
 const body = useTemplateRef<HTMLElement>('body')
 const titleId = useId()
 
-const keyboardBottom = ref(0)
+const keyboardBottom = useVisualViewportBottom()
 
 /* The parent mounts this only while it is open, so a modal is opened once, on
    mount. `showModal()` supplies what the old panel hand-rolled: top layer,
@@ -51,27 +51,6 @@ function handleBackdropClick(event: MouseEvent) {
   if (event.target !== drawer.value) return
   requestClose()
 }
-
-onMounted(() => {
-  if (window.visualViewport) {
-    const updatePosition = () => {
-      if (!window.visualViewport) return
-      const viewport = window.visualViewport
-      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop
-      keyboardBottom.value = offsetBottom
-    }
-
-    window.visualViewport.addEventListener('resize', updatePosition)
-    window.visualViewport.addEventListener('scroll', updatePosition)
-
-    updatePosition()
-
-    onBeforeUnmount(() => {
-      window.visualViewport?.removeEventListener('resize', updatePosition)
-      window.visualViewport?.removeEventListener('scroll', updatePosition)
-    })
-  }
-})
 </script>
 
 <template>

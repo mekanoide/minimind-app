@@ -3,29 +3,8 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-const toolbarBottom = ref(0)
+const toolbarBottom = useVisualViewportBottom()
 const container = useTemplateRef<HTMLElement>('container')
-
-onMounted(() => {
-  if (window.visualViewport) {
-    const updatePosition = () => {
-      if (!window.visualViewport) return
-      const viewport = window.visualViewport
-      const offsetBottom = window.innerHeight - viewport.height - viewport.offsetTop
-      toolbarBottom.value = offsetBottom
-    }
-
-    window.visualViewport.addEventListener('resize', updatePosition)
-    window.visualViewport.addEventListener('scroll', updatePosition)
-
-    updatePosition()
-
-    onBeforeUnmount(() => {
-      window.visualViewport?.removeEventListener('resize', updatePosition)
-      window.visualViewport?.removeEventListener('scroll', updatePosition)
-    })
-  }
-})
 </script>
 
 <template>

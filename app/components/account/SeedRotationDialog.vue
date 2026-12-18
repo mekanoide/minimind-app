@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useClipboardCopy } from '../../composables/useClipboardCopy'
+
 const { t } = useI18n()
 const toast = useToast()
 const { generateSeed, validateSeed } = useSeed()
 const { rotateSeed } = useSeedRotation()
+const { copy } = useClipboardCopy()
 
 const open = defineModel<boolean>()
 
@@ -35,11 +38,7 @@ async function handleVerified() {
  * Copies the new seed to clipboard.
  */
 async function handleCopyNewSeed() {
-  await navigator.clipboard.writeText(newSeed.value)
-  toast.add({
-    title: t('auth.seed_copied'),
-    icon: 'i-iconoven-check'
-  })
+  await copy(newSeed.value, { successTitle: t('auth.seed_copied') })
 }
 
 /**

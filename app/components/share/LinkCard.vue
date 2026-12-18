@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharingLinkView } from '../../../types/sharing'
+import { useClipboardCopy } from '../../composables/useClipboardCopy'
 
 const props = defineProps<{
   activeLink: SharingLinkView | null
@@ -14,8 +15,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const toast = useToast()
 const { openConfirmation } = useConfirmation()
+const { copy } = useClipboardCopy()
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
@@ -27,12 +28,10 @@ function statusLabel(link: SharingLinkView): string {
 
 async function copyLink() {
   if (!props.activeLink) return
-  try {
-    await navigator.clipboard.writeText(props.activeLink.url)
-    toast.add({ title: t('sharing.links.copied'), icon: 'i-iconoven-check' })
-  } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
-  }
+  await copy(props.activeLink.url, {
+    successTitle: t('sharing.links.copied'),
+    errorTitle: t('sharing.error')
+  })
 }
 
 async function confirmRotate() {

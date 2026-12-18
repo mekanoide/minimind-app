@@ -12,59 +12,20 @@ const emit = defineEmits<{
 const open = defineModel<boolean>()
 
 const { t } = useI18n()
-
-const typedName = ref('')
-const canDelete = computed(
-  () => typedName.value.trim() === props.spaceName && !props.offline
-)
-
-watch(open, (value) => {
-  if (value) typedName.value = ''
-})
-
-function confirmDelete() {
-  if (!canDelete.value) return
-  emit('confirm')
-  open.value = false
-}
 </script>
 
 <template>
-  <UiDialog
+  <UiTypedNameDialog
     v-model="open"
-    :title="t('sharing.danger.delete_space_confirm', { space: spaceName })"
+    :title="t('sharing.danger.delete_space_confirm', { space: props.spaceName })"
+    :label="t('sharing.danger.delete_space_hint')"
+    :required-name="props.spaceName"
+    :confirm-label="t('sharing.danger.delete_space')"
+    :disabled="props.offline"
+    @confirm="emit('confirm')"
   >
-    <section class="space-y-4">
-      <p class="text-sm text-error">
-        {{ t('sharing.danger.delete_space_body', { count: memberCount }) }}
-      </p>
-      <UFormField name="space-name" :label="t('sharing.danger.delete_space_hint')">
-        <UInput
-          v-model="typedName"
-          size="xl"
-          class="w-full"
-          autocomplete="off"
-          :disabled="offline"
-        />
-      </UFormField>
-      <footer class="flex flex-wrap gap-2">
-        <UButton
-          variant="outline"
-          color="neutral"
-          size="xl"
-          icon="i-iconoven-close"
-          :label="t('cancel')"
-          @click="open = false"
-        />
-        <UButton
-          color="error"
-          size="xl"
-          icon="i-iconoven-trash"
-          :label="t('sharing.danger.delete_space')"
-          :disabled="!canDelete"
-          @click="confirmDelete"
-        />
-      </footer>
-    </section>
-  </UiDialog>
+    <p class="text-sm text-error">
+      {{ t('sharing.danger.delete_space_body', { count: props.memberCount }) }}
+    </p>
+  </UiTypedNameDialog>
 </template>

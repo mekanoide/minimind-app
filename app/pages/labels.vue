@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Label } from '../../types/v6'
+import { useUndoableDeleteToast } from '../composables/useUndoableDeleteToast'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -7,6 +8,7 @@ const labelsStore = useLabelsStore()
 const spacesStore = useSpacesStore()
 const toast = useToast()
 const { openConfirmation } = useConfirmation()
+const { showUndoableDelete } = useUndoableDeleteToast()
 
 /** A read-only Space copies the labels but cannot change them. */
 const canManage = computed(() => !spacesStore.isCurrentSpaceReadOnly)
@@ -91,26 +93,14 @@ async function requestDelete(label: Label): Promise<void> {
 
   await labelsStore.removeLabel(label.id)
 
-  const toastInstance = toast.add({
-    title: t('label_deleted'),
-    icon: 'i-iconoven-trash',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          await labelsStore.restoreLabel(label.id)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
+  showUndoableDelete(t('label_deleted'), () =>
+    labelsStore.restoreLabel(label.id)
+  )
 }
 </script>
 
 <template>
-  <div class="space-y-8 max-w-4xl mx-auto">
+  <div class="space-y-8 max-w-4xl mx-auto py-8">
     <header class="space-y-2">
       <UButton
         variant="ghost"

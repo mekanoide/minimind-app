@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
 import type { DocumentSummary } from '../../types/v6'
+import { useUndoableDeleteToast } from '../composables/useUndoableDeleteToast'
 import {
   calendarDayToTimestamp,
   filterDocumentsByDays,
@@ -17,7 +18,7 @@ const { locale, t } = useI18n()
 const spacesStore = useSpacesStore()
 const documentsStore = useDocumentsStore()
 const { documents } = storeToRefs(documentsStore)
-const toast = useToast()
+const { showUndoableDelete } = useUndoableDeleteToast()
 
 /** Journal owns journal entries only. */
 const viewDocuments = computed(() => filterDocumentsByType(documents.value, 'journal'))
@@ -58,21 +59,9 @@ async function deleteEntry(document: DocumentSummary): Promise<void> {
   const removed = await documentsStore.removeDocuments([document.id])
   if (removed.length === 0) return
 
-  const toastInstance = toast.add({
-    title: t('journal.deleted'),
-    icon: 'i-iconoven-trash',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          await documentsStore.restoreDocuments(removed)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
+  showUndoableDelete(t('journal.deleted'), () =>
+    documentsStore.restoreDocuments(removed)
+  )
 }
 
 async function handleEntryAction(

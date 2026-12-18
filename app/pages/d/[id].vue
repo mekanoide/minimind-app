@@ -3,6 +3,7 @@ import { watchDebounced } from '@vueuse/core'
 import { useDocumentsStore } from '../../stores/documents'
 import type { Document } from '../../types/v6'
 import { useDocumentCollaboration } from '../../composables/useDocumentCollaboration'
+import { useUndoableDeleteToast } from '../../composables/useUndoableDeleteToast'
 import { DOCUMENT_TYPE_ROUTES } from '../../utils/document-views'
 import { JOURNAL_ENTRY_MAX_LENGTH } from '../../constants/journal'
 
@@ -12,6 +13,7 @@ definePageMeta({
 
 const route = useRoute()
 const documentsStore = useDocumentsStore()
+const { showUndoableDelete } = useUndoableDeleteToast()
 
 const { t } = useI18n()
 const searchStore = useSearchStore()
@@ -114,22 +116,9 @@ async function handleDelete() {
   await documentsStore.removeDocument(current.id)
   navigateTo('/')
 
-  const toast = useToast()
-  const toastInstance = toast.add({
-    title: t('notes.deleted'),
-    icon: 'i-iconoven-trash',
-    duration: 5000,
-    actions: [
-      {
-        label: t('undo'),
-        size: 'md',
-        onClick: async () => {
-          await documentsStore.restoreDocument(current.id)
-          toast.remove(toastInstance.id)
-        }
-      }
-    ]
-  })
+  showUndoableDelete(t('notes.deleted'), () =>
+    documentsStore.restoreDocument(current.id)
+  )
 }
 
 // Persist title, body and labels after the user stops typing.
@@ -215,7 +204,7 @@ watchDebounced(
     </Transition>
     <!-- Content -->
     <div v-if="doc" class="z-10 mx-auto flex w-full items-start justify-center gap-8 px-4">
-      <div class="my-24 min-w-0 w-full" style="width: min(100%, 70ch)">
+      <div class="my-8 min-w-0 w-full" style="width: min(100%, 70ch)">
         <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
           {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
         </p>
@@ -230,7 +219,7 @@ watchDebounced(
       </div>
       <aside
         v-if="doc.type === 'task'"
-        class="sticky top-24 my-8 hidden max-h-[calc(100dvh-7rem)] w-72 shrink-0 overflow-y-auto md:block"
+        class="sticky top-22 hidden w-72 shrink-0 md:block"
         :aria-label="$t('views.details')"
       >
         <DocumentTaskProperties

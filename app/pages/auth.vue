@@ -2,6 +2,7 @@
 import type { FormError } from '@nuxt/ui'
 import { generatePassphrase, validatePassphrase } from '~/utils/passphrase'
 import { classifyUnlockError } from '~/utils/auth'
+import { useClipboardCopy } from '~/composables/useClipboardCopy'
 
 definePageMeta({
   layout: 'headerless'
@@ -10,6 +11,7 @@ definePageMeta({
 const { t } = useI18n()
 const auth = useAuth()
 const toast = useToast()
+const { copy } = useClipboardCopy()
 const route = useRoute()
 const { begin: beginAuthFlow, end: endAuthFlow } = useAuthFlow()
 
@@ -246,10 +248,8 @@ async function handleSetupPassphrase() {
 }
 
 async function handleCopyPassphrase() {
-  await navigator.clipboard.writeText(generatedPassphrase.value)
-  toast.add({
-    title: t('auth.passphrase_copied'),
-    icon: 'i-iconoven-check'
+  await copy(generatedPassphrase.value, {
+    successTitle: t('auth.passphrase_copied')
   })
 }
 

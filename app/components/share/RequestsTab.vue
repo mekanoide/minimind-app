@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharingRequestView } from '../../../types/sharing'
+import { useClipboardCopy } from '../../composables/useClipboardCopy'
 
 defineProps<{
   pending: SharingRequestView[]
@@ -13,19 +14,17 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const toast = useToast()
+const { copy } = useClipboardCopy()
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
 }
 
 async function copyFingerprint(fingerprint: string) {
-  try {
-    await navigator.clipboard.writeText(fingerprint)
-    toast.add({ title: t('sharing.copied'), icon: 'i-iconoven-check' })
-  } catch {
-    toast.add({ title: t('sharing.error'), icon: 'i-iconoven-alert-triangle' })
-  }
+  await copy(fingerprint, {
+    successTitle: t('sharing.copied'),
+    errorTitle: t('sharing.error')
+  })
 }
 </script>
 
