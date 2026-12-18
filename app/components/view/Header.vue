@@ -20,7 +20,9 @@ const labelFilter = computed<string[]>({
 </script>
 
 <template>
-  <header class="relative flex items-center justify-between gap-4 md:px-8">
+  <header
+    class="relative flex items-center justify-between gap-4 md:px-8 bg-default/80 backdrop-blur-xl"
+  >
     <div class="flex gap-2 items-center">
       <h1 class="font-bold text-xl">{{ title }}</h1>
       <slot name="toolbar" />

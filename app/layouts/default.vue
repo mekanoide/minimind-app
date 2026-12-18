@@ -95,7 +95,7 @@ watch(user, () => {
     </nav>
 
     <div class="flex-1 min-h-dvh">
-      <div v-if="$slots.subheader" class="sticky top-0 z-30 bg-default/80 backdrop-blur-xl">
+      <div v-if="$slots.subheader" class="sticky top-0 z-30">
         <slot name="subheader" />
       </div>
       <main class="p-4 md:px-8 md:py-4 bg-default">

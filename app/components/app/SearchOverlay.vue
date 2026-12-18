@@ -2,40 +2,39 @@
 /**
  * Search field driven by `useSearchStore`.
  *
- * Two layouts share it: `header` replaces the page header in place (the
- * dashboard header is `relative`), `fixed` floats over the document page and
- * adds match navigation. Position and chrome are the only differences; the
- * field, the store and closing the search are the same.
+ * Rendered as an absolute layer over its positioned header (never `fixed`);
+ * the header keeps its content and flow underneath. The document page enables
+ * match navigation; list Views keep only the field and close button.
  */
 const props = withDefaults(
   defineProps<{
-    variant?: 'header' | 'fixed'
+    showNavigation?: boolean
   }>(),
-  { variant: 'header' }
+  { showNavigation: false }
 )
 
 const { t } = useI18n()
 const searchStore = useSearchStore()
 
-const isFixed = computed(() => props.variant === 'fixed')
-
 const placeholder = computed(() =>
-  isFixed.value ? t('document_search.placeholder') : t('search_placeholder')
+  props.showNavigation
+    ? t('document_search.placeholder')
+    : t('search_placeholder')
 )
 
 /** Enter jumps to the next match, Shift+Enter to the previous one. */
 function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Enter') {
-    e.preventDefault()
-    if (e.shiftKey) {
-      searchStore.goToPrevious()
-    } else {
-      searchStore.goToNext()
-    }
-  }
   if (e.key === 'Escape') {
     e.preventDefault()
     searchStore.close()
+    return
+  }
+  if (!props.showNavigation || e.key !== 'Enter') return
+  e.preventDefault()
+  if (e.shiftKey) {
+    searchStore.goToPrevious()
+  } else {
+    searchStore.goToNext()
   }
 }
 </script>
@@ -52,9 +51,9 @@ function handleKeydown(e: KeyboardEvent) {
       autofocus
       class="flex-1"
       :placeholder="placeholder"
-      @keydown="isFixed ? handleKeydown : undefined"
+      @keydown="handleKeydown"
     />
-    <div v-if="isFixed" class="flex items-center">
+    <div v-if="showNavigation" class="flex items-center">
       <span v-if="searchStore.searchTerm.length > 0" class="text-sm whitespace-nowrap mr-4">
         {{
           searchStore.totalMatches > 0

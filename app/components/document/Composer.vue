@@ -176,70 +176,75 @@ defineExpose({ focus: focusContent })
 </script>
 
 <template>
-  <section
-    ref="section"
-    class="rounded-xl ring ring-default bg-elevated/40 transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary mx-auto max-w-4xl"
-    :class="disabled ? 'opacity-60 cursor-not-allowed' : ''"
-    :title="disabled ? $t('spaces.badge.read_only') : undefined"
-    @click.self="focusContent"
-    @focusout="handleFocusOut"
-  >
-    <div v-if="isExpanded" class="flex items-center border-b border-default pe-1">
-      <UInput
-        v-model="title"
-        variant="none"
-        size="xl"
-        class="min-w-0 flex-1 font-bold"
-        :placeholder="titlePlaceholder"
-        :disabled="disabled"
-        :aria-label="$t('title')"
-        @keydown="handleTitleKeydown"
-      />
-      <UButton
-        icon="i-iconoven-maximize"
-        variant="ghost"
-        color="neutral"
-        size="lg"
-        class="shrink-0"
-        :disabled="!canSubmit"
-        :aria-label="$t('open_full_screen')"
-        @click="handleExpand"
-      />
-    </div>
-    <div
-      class="composer-editor p-4"
+  <div class="w-full mx-auto max-w-4xl relative h-16">
+    <section
+      ref="section"
+      class="absolute left-0 top-0 right-0 rounded-xl ring ring-default transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary z-30 bg-default/80 backdrop-blur-xl"
+      :class="{
+        'opacity-60 cursor-not-allowed': disabled,
+        'shadow-xl': isExpanded
+      }"
+      :title="disabled ? $t('spaces.badge.read_only') : undefined"
       @click.self="focusContent"
-      @keydown.capture="handleContentKeydown"
+      @focusout="handleFocusOut"
     >
-      <EditorMarkdown
-        ref="contentEditor"
-        v-model="content"
-        :autofocus="false"
-        :editable="!disabled"
-        :placeholder="contentPlaceholder"
-        :max-length="contentMaxLength"
-      />
-    </div>
-    <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">
-      <LabelSelectionButton v-model="labels" />
-      <!-- <LabelChips :labels="labels" /> -->
-      <div class="ms-auto flex items-center gap-2">
+      <div v-if="isExpanded" class="flex items-center border-b border-default pe-1">
+        <UInput
+          v-model="title"
+          variant="none"
+          size="xl"
+          class="min-w-0 flex-1 font-bold"
+          :placeholder="titlePlaceholder"
+          :disabled="disabled"
+          :aria-label="$t('title')"
+          @keydown="handleTitleKeydown"
+        />
         <UButton
-          variant="outline"
+          icon="i-iconoven-maximize"
+          variant="ghost"
           color="neutral"
           size="lg"
-          :label="$t('close')"
-          @click="handleClose"
+          class="shrink-0"
+          :disabled="!canSubmit"
+          :aria-label="$t('open_full_screen')"
+          @click="handleExpand"
         />
       </div>
-    </div>
-  </section>
+      <div
+        class="composer-editor p-4"
+        @click.self="focusContent"
+        @keydown.capture="handleContentKeydown"
+      >
+        <EditorMarkdown
+          ref="contentEditor"
+          v-model="content"
+          :autofocus="false"
+          :editable="!disabled"
+          :placeholder="contentPlaceholder"
+          :max-length="contentMaxLength"
+        />
+      </div>
+      <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">
+        <LabelSelectionButton v-model="labels" />
+        <!-- <LabelChips :labels="labels" /> -->
+        <div class="ms-auto flex items-center gap-2">
+          <UButton
+            variant="outline"
+            color="neutral"
+            size="lg"
+            :label="$t('close')"
+            @click="handleClose"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
 .composer-editor :deep(.tiptap) {
   min-block-size: 1.5rem;
-  max-block-size: 16rem;
+  max-block-size: 50dvh;
   overflow-y: auto;
 }
 

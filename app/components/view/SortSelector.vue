@@ -59,7 +59,7 @@ const items = computed<DropdownMenuItem[]>(() => [
         size="lg"
       >
         {{ item.label }}
-        <UIcon v-show="item.checked" name="i-iconoven-check" size="24" />
+        <UIcon v-show="item.checked" name="i-iconoven-check-circle" size="24" />
       </button>
     </template>
   </UDropdownMenu>
