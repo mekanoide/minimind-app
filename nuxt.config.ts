@@ -30,7 +30,6 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@nuxtjs/color-mode',
     '@vite-pwa/nuxt',
-    '@nuxt/image',
     '@nuxtjs/supabase',
     '@nuxt/test-utils/module'
   ],
@@ -255,33 +254,6 @@ export default defineNuxtConfig({
             expiration: {
               maxEntries: 20,
               maxAgeSeconds: 60 * 60 * 24 * 365 // 1 año
-            }
-          }
-        },
-        {
-          // Google Fonts CSS
-          urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-          handler: 'StaleWhileRevalidate',
-          options: {
-            cacheName: 'google-fonts-stylesheets',
-            expiration: {
-              maxEntries: 10,
-              maxAgeSeconds: 60 * 60 * 24 * 365
-            }
-          }
-        },
-        {
-          // Google Fonts files
-          urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'google-fonts-webfonts',
-            expiration: {
-              maxEntries: 20,
-              maxAgeSeconds: 60 * 60 * 24 * 365
-            },
-            cacheableResponse: {
-              statuses: [0, 200]
             }
           }
         }

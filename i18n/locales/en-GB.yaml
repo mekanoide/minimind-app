@@ -1,6 +1,5 @@
 dashboard:
   title: Home
-  scope: 'In {space}'
   high_priority: High priority
   in_progress: In progress
   due_soon: Due soon
@@ -20,7 +19,6 @@ views:
   documents: Documents
   journal: Journal
   tasks: Tasks
-  coming_soon: Coming soon
   layout: Layout
   grid: Grid
   list: List
@@ -31,7 +29,6 @@ views:
   no_due_date: No due date
   no_documents: No documents
   clear: Clear
-  more_actions: More actions
   open_document: Open document
   add_document: Add document
   filter_by_date: Filter by date
@@ -55,101 +52,37 @@ migrationNotice:
   row_many: '{count} rows'
 
 notes:
-  title: Notes
-  add: Add note
-  new: New note
   delete: Delete note
   deleted: Deleted note
-  edit: Edit note
-  new_note_placeholder: New note...
-  add_placeholder: Add a note
-  no_notes: No notes
   export: Export note
-  import: Import
-  favourite_notes: Favourite notes
-  regular_notes: Rest of the notes
-  save_md: Save as .md (Markdown)
-  import_too_large: File is too large. Maximum size is 4 MB.
-  import_invalid_type: Only .md and .txt files are supported.
-  import_error: Could not read the file.
-
-lists:
-  title: Lists
-  add: Add list
-  new: New list
-  delete: Delete list
-  deleted: Deleted list
-  edit: Edit list
-  new_list_placeholder: New list...
-  new_list: New list
-  no_lists: No lists
-  export: Export list
-  new_list_item: New list item
-  new_list_item_placeholder: New list item...
-  favourite_lists: Favourite lists
-  regular_lists: Rest of the lists
 
 tasks:
-  title: Tasks
   ideas: Ideas
   ready: Ready
   in_progress: In progress
   completed: Done
-  add: Add task
-  new: New task
-  save: Save task
-  export: Export task
-  new_task_placeholder: New task...
-  task_list: Task list
-  delete: Delete task
-  deleted: Deleted task
-  edit: Edit task
-  complete_task: Complete task
   priority: Priority
-  description: Description
-  no_completed_tasks: No completed tasks
-  no_pending_tasks: No pending tasks
-  show_completed_tasks: Show completed tasks
-  hide_completed_tasks: Hide completed tasks
 
 journal:
-  title: Journal
-  add: Add entry
   deleted: Entry deleted
-  no_entries: No entries yet
-  placeholder: Write something...
-  yesterday: Yesterday
-  dates_selected: dates selected
-  finish_editing: Finish editing
-  delete_entry: Delete entry
 
 contexts:
   selector_title: Select space
   title: Spaces
-  add: Add space
-  new: New space
-  list: Space list
   delete: Delete space
   deleted: Deleted space
-  edit: Edit spaces
-  no_contexts: No spaces
-  context_edition: Space edition
-  add_context: Add new space
   new_context: New space
   new_context_placeholder: New space...
   context_name: Space name
   pick_color: Pick a color
-  finish_editing: Finish editing
   defaults:
     life: Life
-    work: Work
 
 settings:
   title: Settings
   language: Language
   your_data: Your data
   clear_local_data: Clear local data
-  clear_data: Clear all data
   clear_data_description: This action will delete all your data stored in this device.
   clear_local_data_confirmation: Clear local data?
   clear_local_data_description: This action will delete all your data on this device and cannot be undone.
@@ -165,7 +98,6 @@ settings:
   privacy: Privacy
   shared_device: Shared device
   shared_device_description: Signing out on a shared device removes this account's data and cached passphrase from this browser. On a private device your content stays available offline and only syncing stops. Spaces that exist only on this device are never removed.
-  security: Security
   rotate_seed: Rotate seed phrase
   rotate_seed_description: Generate a new seed phrase. Your data will remain unchanged, only your access credentials will be updated.
   rotate_seed_verify_current: Enter your current seed phrase to verify your identity
@@ -177,7 +109,6 @@ settings:
   recovery_backup: Recovery backup
   recovery_backup_description: Set a recovery passphrase to recover your account if you lose your seed phrase.
   set_recovery_passphrase: Set recovery passphrase
-  recovery_passphrase: Recovery passphrase
   recovery_passphrase_confirm: Confirm passphrase
   recovery_passphrase_placeholder: Enter a memorable passphrase...
   recovery_passphrase_mismatch: Passphrases do not match
@@ -196,19 +127,6 @@ settings:
   convert_account: Convert to email account
   convert_account_description: Your account still uses the old seed authentication. Convert it to sign in with your email and a six-word passphrase.
   convert_account_cta: Convert account
-  convert_email_description: Enter the email address you want to use to sign in. We will send you a confirmation link.
-  convert_email_request: Send confirmation
-  convert_email_sent: We sent a confirmation link to {email}. Open it and then come back here.
-  convert_email_check: I have confirmed my email
-  convert_email_change: Use another email
-  convert_email_not_confirmed: We could not confirm your email yet. Open the link in your inbox and try again.
-  convert_email_taken: That email is already used by another account.
-  convert_email_error: We could not request the email change. Please try again.
-  convert_passphrase_description: These six words will unlock your data on a new device. Keep them safe; we cannot recover them.
-  convert_finish: Finish conversion
-  convert_done: Your account now signs in with email and a one-time code.
-  convert_continue_locally: Log out and continue locally
-  convert_finalize_error: We could not finish the conversion. Please try again.
 
 auth:
   login: Sign in
@@ -216,7 +134,6 @@ auth:
   migrate_hint: Had an old account with a seed phrase?
   migrate_old_account: Migrate an old account
   new_account: Create account
-  new_account_description: Create an account with your email. We will send you a one-time code to sign in.
   no_account_title: No account found for that email
   no_account_description: There is no account for {email}. You can create a new account, or migrate an old one if you had a seed phrase.
   email: Email
@@ -239,46 +156,30 @@ auth:
   no_key_title: This account has no key yet
   no_key_description: We could not find your recovery passphrase on the server for {email}. If you are creating a new account, generate a new passphrase. If you expected to get into an account you already had, migrate your old account with its seed phrase.
   create_passphrase: Generate a new passphrase
-  legacy_seed_toggle: Using an older seed account?
-  legacy_seed_description: Sign in with your 12-word seed phrase to convert it to an email account.
-  conversion_required: This account still uses the old seed authentication. Sign in with your seed phrase to convert it.
-  existing_account: I have an account
-  generate_phrase: Generate keyphrase
   enter_seed: Enter your 12 words separated by spaces...
-  seed_warning: Write down these 12 words and store them safely. They are your ONLY way to access your data. We cannot recover them for you.
   seed_copied: Phrase copied to clipboard
   copy: Copy
   saved_seed_checkbox: I have saved my seed phrase
   continue: Continue
   sign_in: Sign in
-  invalid_seed: Invalid seed phrase. Please check that all 12 words are correct.
-  connected: Connected
-  enter_seed_to_continue: Enter your seed phrase to continue
   logout: Logout
   error: Error
-  success: Success
   errors:
     invalid_email: Enter a valid email address.
     invalid_code: The code is invalid or has expired.
     code_required: Enter the code from your email.
-    passphrase_required: Enter your passphrase to unlock this device.
     invalid_passphrase: That passphrase is not valid. Check all six words.
     wrong_passphrase: That passphrase does not unlock this account.
     invalid_phrase: Phrase not recognised. Please check all 12 words and try again.
     too_many_requests: Too many attempts. Please try again later
     network_error: Connection error. Please check your internet
     unknown_error: An unexpected error occurred
-    key_unwrap_failed: Failed to decrypt your encryption key. Please check your seed phrase.
-    email_not_confirmed: Your account is not verified. Please contact support.
-    seed_mismatch: The seed phrase does not match the current account
   recover: Recover account
   recover_description: Lost your seed phrase? Enter the recovery passphrase you previously set.
-  recovery_passphrase: Recovery passphrase
   recovery_passphrase_placeholder: Enter your recovery passphrase...
   recovery_found: Seed phrase recovered! Save it somewhere safe and use it to log in.
   recovery_not_found: No backup found for this passphrase. Please check and try again.
   recovery_error: An error occurred during recovery
-  migrating: Upgrading security...
 
 migration:
   title: Migrate your old account
@@ -321,8 +222,6 @@ migration:
 
 sorting:
   sorted_by: Sorted by
-  by_priority: Priority
-  by_deadline: Deadline
   by_creation: Creation
   by_modification: Modification
   by_title: Title
@@ -342,9 +241,7 @@ onboarding:
   migrate_old_account: Migrate an old account
 
 support:
-  support_us: Support us!
   title: Support Minimind
-  donate_to_minimind: Donate to Minimind
   donate: Donate
   description:
     - I created Minimind as a small, ethical, European alternative to a bunch of note-taking and task management tools that I don't fully like. They are either too big and cumbersome (and in process of enshittification in many cases), or they belong to large corporations that I increasingly dislike dealing with.
@@ -352,19 +249,14 @@ support:
   reminder: If you like Minimind, perhaps you could make a donation to help keep the project afloat.
   support_on_kofi: Support me on Ko-fi
 
-home: Home
 main_navigation: Main navigation
 back_home: Back to home
-add: Add
 add_placeholder: Add something
-create: Create
-edit: Edit
 delete: Delete
 cancel: Cancel
 confirm: Confirm
 save: Save
 close: Close
-open_document: Open
 select: Select
 selected: selected
 documents_deleted: Documents deleted
@@ -374,23 +266,9 @@ search_no_results: No results
 back: Back
 undo: Undo
 title: Title
-content: Content
-logout: Logout
 open_menu: Open menu
 open_full_screen: Open full screen
-clear_data: Clear data
-title_label: Title
 title_placeholder: Title...
-url_label: URL
-url_placeholder: https://example.com...
-description_label: Description
-description_placeholder: Description...
-context_label: Space
-deadline_label: Deadline
-priority_label: Priority
-labels: Labels
-labels_label: Labels
-add_label: Add label
 new_label_placeholder: New label...
 delete_label: Delete label
 label_name: Label name
@@ -401,33 +279,18 @@ label_delete_unused: It is not used by any document.
 label_deleted: Label deleted
 labels_placeholder: Search labels...
 labels_create: 'Create "{name}"'
-list_item_placeholder: New item...
 no_labels: No labels
 manage_labels: Manage labels
 manage_spaces: Manage spaces
 labels_for_space: 'Labels in {space}'
 filter_by_labels: Filter by labels
-clear_label_filter: Clear filter
-show_all_labels: Show all ({count})
 move_to_another_context: Move to another space
 move_confirmation_title: 'Move to {context}'
 move_confirmation_description: '{count} item(s) will be moved to {context}'
 moved_successfully: Moved successfully
-words: words
-characters: characters
-updated_at: Updated at
-created_at: Created at
-select_deadline: Select a deadline
-deadline: Deadline
-content_placeholder: Write something...
 content_markdown_placeholder: Write something (you can use Markdown)...
-sort_by: Sort by
 sort_order: Sort order
-sort_by_title: Sort by title
-sort_by_creation: Sort by creation
-sort_by_modification: Sort by modification
 last_modified: Last modified
-created: Created
 version: Version
 today: Today
 tomorrow: Tomorrow
@@ -438,8 +301,6 @@ remove_from_favourites: Remove from favourites
 toggle_favourites: Toggle favourites
 delete_selected: Delete selected
 exit_select_mode: Exit select mode
-unset: Unset
-syncing: Syncing...
 contact: Contact
 
 document_search:
@@ -454,7 +315,6 @@ sync:
   syncing_data: Syncing data...
   offline: Offline
   sync_data: Synchronise data
-  sync_with_cloud: Synchronise with cloud
   online_description: You are connected to the cloud. Your data is synchronised.
   offline_description: You are not connected to the cloud. Your data is stored on your device. You can sync it when you want.
 
@@ -482,7 +342,6 @@ editor:
   insert_table: Insert table
   insert_math: Formula
   convert_math: Convert to formula
-  diagram: Diagram
   character_count: "{count} of {max} characters"
   math_dialog:
     title: Math formula
@@ -589,7 +448,6 @@ spaces:
     owner: Owner
     member: Member
     read_only: Read-only
-  more_actions: More actions
   delete_confirm: 'Delete “{space}”? This cannot be undone.'
   pending_requests: '{count} pending request(s)'
   pending_invitations: Pending invitation
@@ -605,8 +463,6 @@ spaces:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy
     delete_local_confirm: Delete the local copy of this Space?
-    convert: Convert to personal Space
-    convert_confirm: Convert this read-only copy into a new personal Space? It will never be uploaded automatically.
 
 sharing:
   title: 'Share “{space}”'
@@ -621,12 +477,10 @@ sharing:
   offline: You're offline — sharing actions need a connection.
   requires_connection: Requires connection
   error: Something went wrong. Try again.
-  retry: Retry
   advanced: Advanced
   tabs:
     members: Members
     requests: Requests
-    links: Links
   members:
     only_you: Only you in this Space. Share a link to invite someone.
     you: '{alias} (you)'
@@ -636,8 +490,6 @@ sharing:
     save_alias: Save alias
     cancel_alias: Cancel
     remove: Remove
-    remove_confirm: 'Remove {alias}?'
-    remove_body: They lose access immediately, keep a read-only local copy, and the remaining members get a new key.
     leave: Leave Space
     leave_confirm: 'Leave “{space}”?'
     leave_body: Your local copy becomes read-only. You can delete it or convert it into a personal Space.
@@ -652,7 +504,6 @@ sharing:
   links:
     title: Share link
     empty: No active link.
-    active: Active link
     expires: 'Expires {date}'
     expired: Expired
     revoked: Revoked
@@ -696,7 +547,6 @@ join:
   rate_limited: Too many attempts in a row. Wait a moment and try again.
   already_member: You're already a member of this space.
   invalid_link: This link is not valid.
-  offline: You're offline — joining needs a connection.
   locked: Unlock your account first
   locked_body: The app needs your passphrase to unlock the Space key.
   check_status: Check status

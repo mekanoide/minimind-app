@@ -1,6 +1,5 @@
 dashboard:
   title: Inicio
-  scope: 'En {space}'
   high_priority: Prioridad alta
   in_progress: En proceso
   due_soon: Vencen pronto
@@ -20,7 +19,6 @@ views:
   documents: Documentos
   journal: Diario
   tasks: Tareas
-  coming_soon: Próximamente
   layout: Disposición
   grid: Cuadrícula
   list: Lista
@@ -31,7 +29,6 @@ views:
   no_due_date: Sin fecha límite
   no_documents: Sin documentos
   clear: Quitar
-  more_actions: Más acciones
   open_document: Abrir documento
   add_document: Añadir documento
   filter_by_date: Filtrar por fecha
@@ -55,94 +52,31 @@ migrationNotice:
   row_many: '{count} filas'
 
 notes:
-  title: Notas
-  add: Añadir nota
-  new: Nueva nota
   delete: Eliminar nota
   deleted: Nota eliminada
-  edit: Editar nota
-  new_note_placeholder: Nueva nota...
-  add_placeholder: Añade una nota
-  no_notes: No hay notas
   export: Exportar nota
-  import: Importar
-  favourite_notes: Notas favoritas
-  regular_notes: Resto de las notas
-  save_md: Guardar como .md (Markdown)
-  import_too_large: El archivo es demasiado grande. El tamaño máximo es 4 MB.
-  import_invalid_type: Solo se admiten archivos .md y .txt.
-  import_error: No se pudo leer el archivo.
-
-lists:
-  title: Listas
-  add: Añadir lista
-  new: Nueva lista
-  delete: Eliminar lista
-  deleted: Lista eliminada
-  edit: Editar lista
-  new_list_placeholder: Nueva lista...
-  new_list: Nueva lista
-  no_lists: No hay listas
-  export: Exportar lista
-  new_list_item: Nuevo elemento de lista
-  new_list_item_placeholder: Nuevo elemento de lista...
-  favourite_lists: Listas favoritas
-  regular_lists: Resto de las listas
 
 tasks:
-  title: Tareas
   ideas: Ideas
   ready: Listo
   in_progress: En progreso
   completed: Terminado
-  add: Añadir tarea
-  new: Nueva tarea
-  save: Guardar tarea
-  export: Exportar tarea
-  new_task_placeholder: Nueva tarea...
-  task_list: Lista de tareas
-  delete: Eliminar tarea
-  deleted: Tarea eliminada
-  edit: Editar tarea
-  complete_task: Completar tarea
   priority: Prioridad
-  description: Descripción
-  no_completed_tasks: No hay tareas completadas
-  no_pending_tasks: No hay tareas pendientes
-  show_completed_tasks: Mostrar tareas completadas
-  hide_completed_tasks: Ocultar tareas completadas
 
 journal:
-  title: Diario
-  add: Añadir entrada
   deleted: Entrada eliminada
-  no_entries: No hay entradas aún
-  placeholder: Escribe algo...
-  yesterday: Ayer
-  dates_selected: fechas seleccionadas
-  finish_editing: Finalizar edición
-  delete_entry: Eliminar entrada
 
 contexts:
   selector_title: Seleccionar espacio
   title: Espacios
-  add: Añadir espacio
-  new: Nuevo espacio
-  list: Lista de espacios
   delete: Eliminar espacio
   deleted: Espacio eliminado
-  edit: Editar espacios
-  no_contexts: No hay espacios
-  context_edition: Edición de espacio
-  add_context: Añadir nuevo espacio
   new_context: Nuevo espacio
   new_context_placeholder: Nuevo espacio...
   context_name: Nombre del espacio
   pick_color: Seleccionar color
-  finish_editing: Finalizar edición
   defaults:
     life: Vida
-    work: Trabajo
 
 settings:
   title: Ajustes
@@ -150,7 +84,6 @@ settings:
   your_data: Tus datos
   clear_local_data: Borrar datos locales
   clear_data_description: Esto borrará todos los datos almacenados en este dispositivo.
-  clear_data: Borrar datos
   clear_local_data_confirmation: ¿Borrar datos locales?
   clear_local_data_description: Esto borrará todos los datos almacenados en este dispositivo y no se puede deshacer.
   account: Cuenta
@@ -165,7 +98,6 @@ settings:
   privacy: Privacidad
   shared_device: Dispositivo compartido
   shared_device_description: Al cerrar sesión en un dispositivo compartido se borran de este navegador los datos de esta cuenta y la contraseña en caché. En uno privado, tu contenido sigue disponible sin conexión y solo se detiene la sincronización. Los espacios que solo existen en este dispositivo nunca se eliminan.
-  security: Seguridad
   rotate_seed: Rotar frase semilla
   rotate_seed_description: Genera una nueva frase semilla. Tus datos no cambiarán, solo se actualizarán tus credenciales de acceso.
   rotate_seed_verify_current: Introduce tu frase semilla actual para verificar tu identidad
@@ -177,7 +109,6 @@ settings:
   recovery_backup: Copia de recuperación
   recovery_backup_description: Establece una frase de recuperación para recuperar tu cuenta si pierdes tu frase semilla.
   set_recovery_passphrase: Establecer frase de recuperación
-  recovery_passphrase: Frase de recuperación
   recovery_passphrase_confirm: Confirmar frase
   recovery_passphrase_placeholder: Introduce una frase memorable...
   recovery_passphrase_mismatch: Las frases no coinciden
@@ -196,19 +127,6 @@ settings:
   convert_account: Convertir a cuenta de correo
   convert_account_description: Tu cuenta todavía usa la autenticación antigua con frase semilla. Conviértela para acceder con tu correo y una frase de recuperación de seis palabras.
   convert_account_cta: Convertir cuenta
-  convert_email_description: Introduce el correo con el que quieres acceder. Te enviaremos un enlace de confirmación.
-  convert_email_request: Enviar confirmación
-  convert_email_sent: Hemos enviado un enlace de confirmación a {email}. Ábrelo y vuelve aquí.
-  convert_email_check: He confirmado mi correo
-  convert_email_change: Usar otro correo
-  convert_email_not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
-  convert_email_taken: Ese correo ya lo usa otra cuenta.
-  convert_email_error: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
-  convert_passphrase_description: Estas seis palabras desbloquearán tus datos en un dispositivo nuevo. Guárdalas; no podemos recuperarlas.
-  convert_finish: Terminar conversión
-  convert_done: Tu cuenta ya accede con correo y un código de un solo uso.
-  convert_continue_locally: Cerrar sesión y continuar en local
-  convert_finalize_error: No hemos podido terminar la conversión. Inténtalo de nuevo.
 
 auth:
   login: Entrar
@@ -216,7 +134,6 @@ auth:
   migrate_hint: ¿Tenías una cuenta antigua con frase semilla?
   migrate_old_account: Migrar una cuenta antigua
   new_account: Crear cuenta
-  new_account_description: Crea una cuenta con tu correo electrónico. Te enviaremos un código de un solo uso para acceder.
   no_account_title: No encontramos una cuenta con ese correo
   no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva o, si tenías una cuenta antigua con frase semilla, migrarla.
   email: Correo electrónico
@@ -239,46 +156,30 @@ auth:
   no_key_title: Esta cuenta todavía no tiene clave
   no_key_description: No encontramos tu frase de recuperación en el servidor para {email}. Si estás creando una cuenta nueva, genera una frase nueva. Si esperabas entrar en una cuenta que ya tenías, migra tu cuenta antigua con su frase semilla.
   create_passphrase: Generar una frase nueva
-  legacy_seed_toggle: ¿Usas una cuenta antigua con frase semilla?
-  legacy_seed_description: Accede con tus 12 palabras para convertirla en una cuenta de correo.
-  conversion_required: Esta cuenta todavía usa la autenticación antigua con frase semilla. Accede con tu frase semilla para convertirla.
-  existing_account: Tengo una frase semilla
-  generate_phrase: Generar frase semilla
   enter_seed: Introduce tus 12 palabras separadas por espacios...
-  seed_warning: Escribe estas 12 palabras y guárdalas en un lugar seguro. Son tu ÚNICA forma de acceder a tus datos. No podemos recuperarlas por ti.
   seed_copied: Frase semilla copiada al portapapeles
   copy: Copiar
   saved_seed_checkbox: He guardado mi frase semilla
   continue: Continuar
   sign_in: Iniciar sesión
-  invalid_seed: Frase semilla no válida. Verifica que las 12 palabras son correctas.
-  connected: Conectado
-  enter_seed_to_continue: Introduce tu frase semilla para continuar
   logout: Cerrar sesión
   error: Error
-  success: Correcto
   errors:
     invalid_email: Introduce una dirección de correo válida.
     invalid_code: El código no es válido o ha caducado.
     code_required: Introduce el código que te hemos enviado.
-    passphrase_required: Introduce tu frase de recuperación para desbloquear este dispositivo.
     invalid_passphrase: Esa frase de recuperación no es válida. Comprueba las seis palabras.
     wrong_passphrase: Esa frase de recuperación no desbloquea esta cuenta.
     invalid_phrase: Frase no reconocida. Comprueba las 12 palabras e inténtalo de nuevo.
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
     unknown_error: Ha ocurrido un error inesperado
-    key_unwrap_failed: No se pudo descifrar tu clave de cifrado. Verifica tu frase semilla.
-    email_not_confirmed: Tu cuenta no está verificada. Contacta con soporte.
-    seed_mismatch: La frase semilla no coincide con la cuenta actual
   recover: Recuperar cuenta
   recover_description: ¿Perdiste tu frase semilla? Introduce la frase de recuperación que estableciste previamente.
-  recovery_passphrase: Frase de recuperación
   recovery_passphrase_placeholder: Introduce tu frase de recuperación...
   recovery_found: ¡Frase semilla recuperada! Guárdala en un lugar seguro y úsala para iniciar sesión.
   recovery_not_found: No se encontró copia de recuperación para esta frase. Comprueba e inténtalo de nuevo.
   recovery_error: Se produjo un error durante la recuperación
-  migrating: Mejorando la seguridad...
 
 migration:
   title: Migra tu cuenta antigua
@@ -321,8 +222,6 @@ migration:
 
 sorting:
   sorted_by: Ordenado por
-  by_priority: Prioridad
-  by_deadline: Vencimiento
   by_creation: Creación
   by_modification: Modificación
   by_title: Título
@@ -342,9 +241,7 @@ onboarding:
   migrate_old_account: Migrar una cuenta antigua
 
 support:
-  support_us: Apoya Minimind
   title: Apoya Minimind
-  donate_to_minimind: Dona a Minimind
   donate: Donar
   description:
     - He creado Minimind como una alternativa pequeña, ética y europea a un montón de herramientas de toma de notas y gestión de tareas que me resultaban demasiado enormes y pesadas o que pertenecían a grandes corporaciones con las que cada vez me gusta menos tratar.
@@ -352,19 +249,14 @@ support:
   reminder: Si te gusta Minimind, quizá puedas hacer una donación para mantener el proyecto a flote.
   support_on_kofi: Apóyame en Ko-fi
 
-home: Inicio
 main_navigation: Navegación principal
 back_home: Volver a inicio
-add: Añadir
 add_placeholder: Añade algo
-create: Crear
-edit: Editar
 delete: Eliminar
 cancel: Cancelar
 confirm: Confirmar
 save: Guardar
 close: Cerrar
-open_document: Abrir
 select: Seleccionar
 selected: seleccionados
 documents_deleted: Documentos eliminados
@@ -374,23 +266,9 @@ search_no_results: Sin resultados
 back: Volver
 undo: Deshacer
 title: Título
-content: Contenido
-logout: Cerrar sesión
 open_menu: Abrir menú
 open_full_screen: Abrir a pantalla completa
-clear_data: Borrar datos
-title_label: Título
 title_placeholder: Título...
-url_label: URL
-url_placeholder: https://ejemplo.es...
-description_label: Descripción
-description_placeholder: Descripción...
-context_label: Espacio
-deadline_label: Fecha de vencimiento
-priority_label: Prioridad
-labels: Etiquetas
-labels_label: Etiquetas
-add_label: Añadir etiqueta
 new_label_placeholder: Nueva etiqueta...
 delete_label: Eliminar etiqueta
 label_name: Nombre de la etiqueta
@@ -401,33 +279,18 @@ label_delete_unused: No la usa ningún documento.
 label_deleted: Etiqueta eliminada
 labels_placeholder: Buscar etiquetas...
 labels_create: 'Crear "{name}"'
-list_item_placeholder: Nuevo elemento...
 no_labels: No hay etiquetas
 manage_labels: Gestionar etiquetas
 manage_spaces: Gestionar espacios
 labels_for_space: 'Etiquetas de {space}'
 filter_by_labels: Filtrar por etiquetas
-clear_label_filter: Limpiar filtro
-show_all_labels: Ver todas ({count})
 move_to_another_context: Mover a otro espacio
 move_confirmation_title: 'Mover a {context}'
 move_confirmation_description: 'Se moverán {count} elemento(s) a {context}'
 moved_successfully: Movido correctamente
-words: palabras
-characters: caracteres
-updated_at: Actualizado el
-created_at: Creado el
-select_deadline: Seleccionar fecha límite
-deadline: Vencimiento
-content_placeholder: Escribe algo...
 content_markdown_placeholder: Escribe algo (puedes usar Markdown)...
-sort_by: Ordenar por
 sort_order: Orden
-sort_by_title: Ordenar por título
-sort_by_creation: Ordenar por creación
-sort_by_modification: Ordenar por modificación
 last_modified: Modificado
-created: Creado
 version: Versión
 today: Hoy
 tomorrow: Mañana
@@ -438,8 +301,6 @@ remove_from_favourites: Eliminar de favoritos
 toggle_favourites: Alternar favoritos
 delete_selected: Eliminar seleccionados
 exit_select_mode: Salir de modo de selección
-unset: Sin establecer
-syncing: Sincronizando...
 contact: Contacto
 
 document_search:
@@ -454,7 +315,6 @@ sync:
   syncing_data: Sincronizando datos...
   offline: Desconectado
   sync_data: Sincronizar datos
-  sync_with_cloud: Sincronizar con la nube
   online_description: Estás conectado a la nube. Tus datos estan sincronizados.
   offline_description: No tienes conexión a la nube. Tus datos se almacenan en tu dispositivo. Puedes sincronizarlos cuando quieras.
 
@@ -482,7 +342,6 @@ editor:
   insert_table: Insertar tabla
   insert_math: Fórmula
   convert_math: Convertir en fórmula
-  diagram: Diagrama
   character_count: "{count} de {max} caracteres"
   math_dialog:
     title: Fórmula matemática
@@ -589,7 +448,6 @@ spaces:
     owner: Propietario
     member: Miembro
     read_only: Solo lectura
-  more_actions: Más acciones
   delete_confirm: '¿Eliminar “{space}”? No se puede deshacer.'
   pending_requests: '{count} solicitud(es) pendiente(s)'
   pending_invitations: Invitación pendiente
@@ -605,8 +463,6 @@ spaces:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
     delete_local_confirm: ¿Eliminar la copia local de este espacio?
-    convert: Convertir en espacio personal
-    convert_confirm: ¿Convertir esta copia de solo lectura en un espacio personal nuevo? Nunca se subirá automáticamente.
 
 sharing:
   title: 'Compartir “{space}”'
@@ -621,12 +477,10 @@ sharing:
   offline: 'Estás sin conexión: las acciones de compartir necesitan conexión.'
   requires_connection: Requiere conexión
   error: Algo ha ido mal. Inténtalo de nuevo.
-  retry: Reintentar
   advanced: Avanzado
   tabs:
     members: Miembros
     requests: Solicitudes
-    links: Enlaces
   members:
     only_you: Solo estás tú en este espacio. Comparte un enlace para invitar a alguien.
     you: '{alias} (tú)'
@@ -636,8 +490,6 @@ sharing:
     save_alias: Guardar alias
     cancel_alias: Cancelar
     remove: Eliminar
-    remove_confirm: '¿Eliminar a {alias}?'
-    remove_body: Pierde el acceso inmediatamente, conserva una copia local de solo lectura y los miembros restantes reciben una nueva clave.
     leave: Salir del espacio
     leave_confirm: '¿Salir de “{space}”?'
     leave_body: Tu copia local pasa a solo lectura. Puedes eliminarla o convertirla en un espacio personal.
@@ -652,7 +504,6 @@ sharing:
   links:
     title: Enlace para compartir
     empty: No hay enlace activo.
-    active: Enlace activo
     expires: 'Caduca el {date}'
     expired: Caducado
     revoked: Revocado
@@ -696,7 +547,6 @@ join:
   rate_limited: Demasiados intentos seguidos. Espera un poco y vuelve a probar.
   already_member: Ya eres miembro de este espacio.
   invalid_link: Este enlace no es válido.
-  offline: 'Estás sin conexión: unirse necesita conexión.'
   locked: Desbloquea tu cuenta primero
   locked_body: La app necesita tu contraseña para desbloquear la clave del espacio.
   check_status: Comprobar estado

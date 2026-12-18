@@ -119,18 +119,3 @@ export async function searchDocumentBodies(
   return matches
 }
 
-/** Deletes both rows: a hard delete, unlike the store's soft delete. */
-export async function deleteDocument(
-  database: MinimindDB,
-  id: string
-): Promise<void> {
-  await database.transaction(
-    'rw',
-    database.documents,
-    database.document_bodies,
-    async () => {
-      await database.documents.delete(id)
-      await database.document_bodies.delete(id)
-    }
-  )
-}

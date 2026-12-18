@@ -18,7 +18,6 @@ const DOMAINS = ['account', 'app', 'document', 'editor', 'label', 'logo', 'share
 
 /**
  * Words that leak where a component shows up, how it adapts or how it is built.
- * `Sidebar` alone is allowed: it names the shell region itself, not a compound.
  */
 const BANNED_PREFIXES = [
   'Dashboard',
@@ -82,9 +81,7 @@ describe('component naming', () => {
   it('never names a component after a place, a breakpoint or an implementation', () => {
     const banned = files
       .map(fileName)
-      .filter((name) =>
-        BANNED_PREFIXES.some((word) => name !== word && name.startsWith(word))
-      )
+      .filter((name) => BANNED_PREFIXES.some((word) => name.startsWith(word)))
 
     expect(banned).toEqual([])
   })

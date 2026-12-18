@@ -118,16 +118,6 @@ describe('EditorMarkdown with presence', () => {
   })
 })
 
-/** First text node of the bound fragment: where a peer cursor can sit. */
-function firstXmlText(node: Y.XmlFragment | Y.XmlElement | Y.XmlText): Y.XmlText | null {
-  if (node instanceof Y.XmlText) return node
-  for (const child of node.toArray() as Array<Y.XmlElement | Y.XmlText>) {
-    const found = firstXmlText(child)
-    if (found) return found
-  }
-  return null
-}
-
 /** Publishes a peer in the awareness state the way the transport does. */
 function addPeer(
   awareness: Awareness,

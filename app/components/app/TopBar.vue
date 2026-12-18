@@ -5,8 +5,6 @@ const { directions } = useScroll(window, { behavior: 'smooth' })
 
 const isShowingHeader = ref<boolean>(true)
 
-const isSidebarMenuOpen = ref<boolean>(false)
-
 watch(directions, (newValue) => {
   if (newValue.bottom) {
     isShowingHeader.value = false

@@ -404,19 +404,6 @@ export async function createSpaceWithDek(
   return { spaceId, dek, epoch: 1 }
 }
 
-export async function updateSpaceMetadata(
-  client: SharingSupabaseClient,
-  input: { spaceId: string; encryptedMetadata: string; dekEpoch: number }
-): Promise<void> {
-  unwrap(
-    await client.rpc('update_space_metadata', {
-      p_space_id: input.spaceId,
-      p_encrypted_metadata: input.encryptedMetadata,
-      p_dek_epoch: input.dekEpoch
-    })
-  )
-}
-
 /** Shares the owner's tombstone (or clears it on undo) with the account. */
 export async function setSpaceDeleted(
   client: SharingSupabaseClient,
@@ -742,18 +729,6 @@ export async function requestJoin(
   return data as string
 }
 
-export async function setJoinAlias(
-  client: SharingSupabaseClient,
-  input: { requestId: string; alias: string }
-): Promise<void> {
-  unwrap(
-    await client.rpc('set_join_alias', {
-      p_request_id: input.requestId,
-      p_alias: input.alias
-    })
-  )
-}
-
 export async function approveJoinRequest(
   client: SharingSupabaseClient,
   requestId: string
@@ -950,15 +925,6 @@ export async function compactDocument(
       p_encrypted_snapshot: input.encryptedSnapshot,
       p_dek_epoch: input.dekEpoch
     })
-  )
-}
-
-export async function purgeDeletedDocuments(
-  client: SharingSupabaseClient,
-  spaceId: string
-): Promise<void> {
-  unwrap(
-    await client.rpc('purge_deleted_documents', { p_space_id: spaceId })
   )
 }
 

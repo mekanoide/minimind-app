@@ -27,12 +27,11 @@ or `mobile/`: the breakpoint lives inside `ui/Dialog`, `ui/Menu`, etc.
 1. The file name does not repeat the domain: `label/Selector.vue`, not
    `label/LabelSelector.vue`.
 2. The name describes what the component **is**, not where it is rendered:
-   `LabelFilterList`, not `SidebarLabels`; `DocumentComposer`, not
+   `LabelSelector`, not `SidebarLabels`; `DocumentComposer`, not
    `DashboardComposer`.
 3. No verbs first: `label/Selector.vue`, not `LabelSelector.vue`.
 4. No page, device, breakpoint or implementation words: no `Dashboard`,
-   `Mobile`, `Desktop`, `Page`, `Responsive`, `Sticky`. `app/Sidebar.vue` is the
-   exception: it names the shell region itself.
+   `Mobile`, `Desktop`, `Page`, `Sidebar`, `Responsive`, `Sticky`.
 5. If two components differ only by the page they appear on, unify them with a
    `variant` prop instead of duplicating the name (see `app/SearchOverlay.vue`).
 6. Tags stay at two or three words.
