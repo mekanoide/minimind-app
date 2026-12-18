@@ -12,7 +12,7 @@ import {
   isEmailChangeConfirmed,
   finalizeAccountConversion
 } from '~/services/account'
-import { clearPassphraseKey } from '~/utils/passphrase-cache'
+import { clearAccountKeys } from '~/services/key-session'
 import { supabaseUserId } from '~/utils/auth'
 import {
   absorbLocalContentIntoAccount,
@@ -285,10 +285,7 @@ export function useAuth() {
     const result = await finalizeAccountConversion(accountClient)
 
     if (!result.error) {
-      const { clearLegacyKey } = useEncryption()
-      const { clearCachedWrappedKey } = useKeyWrapping()
-      clearLegacyKey()
-      clearCachedWrappedKey()
+      await clearAccountKeys({ session: false })
     }
 
     return result
@@ -325,11 +322,7 @@ export function useAuth() {
    * signing out; only synchronisation stops.
    */
   async function signOut() {
-    const { clearEncryptionKey, clearLegacyKey } = useEncryption()
-    const { clearCachedWrappedKey } = useKeyWrapping()
-    clearEncryptionKey()
-    clearLegacyKey()
-    clearCachedWrappedKey()
+    await clearAccountKeys({ passphrase: isSharedDevice.value })
 
     const accountId = getDatabaseScope() ?? supabaseUserId(user.value)
     const { error } = await supabase.auth.signOut()
@@ -337,7 +330,6 @@ export function useAuth() {
     if (accountId) {
       if (isSharedDevice.value) {
         await deleteAccountDatabase(accountId)
-        await clearPassphraseKey()
       } else {
         // A private device keeps the account copy and reopens it on the next
         // boot without a session: signing out stops syncing, not offline use.
@@ -371,12 +363,7 @@ export function useAuth() {
 
     if (error) throw error
 
-    const { clearEncryptionKey, clearLegacyKey } = useEncryption()
-    const { clearCachedWrappedKey } = useKeyWrapping()
-    clearEncryptionKey()
-    clearLegacyKey()
-    clearCachedWrappedKey()
-    await clearPassphraseKey()
+    await clearAccountKeys({ passphrase: true })
 
     await supabase.auth.signOut()
 

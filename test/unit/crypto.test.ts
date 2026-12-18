@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vite-plus/test'
 import {
+  arrayBufferToBase64,
+  base64ToArrayBuffer,
   wrapKey,
   unwrapKey,
   encryptWithPassphrase,
@@ -28,6 +30,30 @@ async function generateWrapperKey(): Promise<CryptoKey> {
     ['wrapKey', 'unwrapKey']
   )
 }
+
+describe('base64 encoding', () => {
+  it('produces standard padded base64', () => {
+    const bytes = new Uint8Array([0, 1, 2, 253, 254, 255])
+    const expected = btoa(String.fromCharCode(...bytes))
+
+    expect(arrayBufferToBase64(bytes)).toBe(expected)
+    expect(new Uint8Array(base64ToArrayBuffer(expected))).toEqual(bytes)
+    expect(arrayBufferToBase64(new Uint8Array())).toBe('')
+  })
+
+  it('round-trips large buffers and ArrayBufferView slices', () => {
+    const bytes = new Uint8Array(300_000)
+    for (let i = 0; i < bytes.length; i++) bytes[i] = i % 256
+    const decoded = new Uint8Array(base64ToArrayBuffer(arrayBufferToBase64(bytes)))
+    expect(decoded).toEqual(bytes)
+
+    const view = new Uint8Array(bytes.buffer, 123, 10_000)
+    const decodedView = new Uint8Array(
+      base64ToArrayBuffer(arrayBufferToBase64(view))
+    )
+    expect(decodedView).toEqual(view)
+  })
+})
 
 describe('wrapKey / unwrapKey', () => {
   it('round-trips: unwrapping a wrapped key recovers the original', async () => {

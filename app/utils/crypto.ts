@@ -3,6 +3,9 @@
  * Used by `useEncryption` and `useSeed`.
  */
 
+/** Bytes converted per string chunk; keeps spread calls below engine arg limits. */
+const BASE64_CHUNK_SIZE = 0x2000
+
 /**
  * Converts an ArrayBuffer or ArrayBufferView to a base64-encoded string.
  * @param buffer - The buffer to encode.
@@ -11,11 +14,15 @@ export function arrayBufferToBase64(buffer: ArrayBufferLike | ArrayBufferView): 
   const bytes = ArrayBuffer.isView(buffer)
     ? new Uint8Array(buffer.buffer as ArrayBuffer, buffer.byteOffset, buffer.byteLength)
     : new Uint8Array(buffer as ArrayBuffer)
-  let binary = ''
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i] ?? 0)
+  const chunks: string[] = []
+  for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK_SIZE) {
+    chunks.push(
+      String.fromCharCode(
+        ...bytes.subarray(offset, offset + BASE64_CHUNK_SIZE)
+      )
+    )
   }
-  return btoa(binary)
+  return btoa(chunks.join(''))
 }
 
 /**
@@ -227,7 +234,7 @@ export async function unwrapDekWithPassphrase(
   wrapped: string,
   passphrase: string
 ): Promise<CryptoKey> {
-  const { saltB64 } = splitWrappedKey(wrapped)
+  const { saltB64 } = parsePassphraseWrappedKey(wrapped)
   const wrappingKey = await derivePassphraseKey(
     passphrase,
     base64ToArrayBuffer(saltB64)
@@ -243,7 +250,7 @@ export async function unwrapDekWithWrappingKey(
   wrapped: string,
   wrappingKey: CryptoKey
 ): Promise<CryptoKey> {
-  const { wrappedKeyB64 } = splitWrappedKey(wrapped)
+  const { wrappedKeyB64 } = parsePassphraseWrappedKey(wrapped)
   return crypto.subtle.unwrapKey(
     'raw',
     base64ToArrayBuffer(wrappedKeyB64),
@@ -255,7 +262,8 @@ export async function unwrapDekWithWrappingKey(
   )
 }
 
-function splitWrappedKey(wrapped: string): {
+/** Parses the `saltBase64.wrappedKeyBase64` passphrase-wrapped key format. */
+export function parsePassphraseWrappedKey(wrapped: string): {
   saltB64: string
   wrappedKeyB64: string
 } {

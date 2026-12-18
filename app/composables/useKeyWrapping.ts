@@ -1,7 +1,10 @@
 import { wrapKey, unwrapKey, encryptWithKey, decryptWithKey } from '~/utils/crypto'
-
-/** localStorage key for caching the wrapped key blob. */
-const WRAPPED_KEY_STORAGE = 'minimind_wrapped_key'
+import {
+  cacheWrappedKey,
+  clearCachedWrappedKey,
+  getCachedWrappedKey
+} from '~/services/key-session'
+import { seedKeyRecord } from '~/services/user-keys'
 
 /**
  * Tables whose rows may contain `encrypted_data` that needs re-encryption
@@ -125,13 +128,9 @@ export function useKeyWrapping() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('No authenticated user')
 
-    const { error: insertError } = await supabase.from('user_keys').insert({
-      user_id: user.id,
-      wrapped_key: wrappedBase64,
-      algorithm: 'AES-KW',
-      key_version: 1,
-      updated_at: new Date().toISOString()
-    } as never)
+    const { error: insertError } = await supabase
+      .from('user_keys')
+      .insert(seedKeyRecord(user.id, wrappedBase64) as never)
 
     if (insertError) {
       if (insertError.code === '23505') {
@@ -181,16 +180,9 @@ export function useKeyWrapping() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('No authenticated user')
 
-    const { error } = await supabase.from('user_keys').upsert(
-      {
-        user_id: user.id,
-        wrapped_key: wrappedKeyBase64,
-        algorithm: 'AES-KW',
-        key_version: 1,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'user_id' }
-    )
+    const { error } = await supabase
+      .from('user_keys')
+      .upsert(seedKeyRecord(user.id, wrappedKeyBase64), { onConflict: 'user_id' })
 
     if (error) throw new Error(`Failed to upload wrapped key: ${error.message}`)
   }
@@ -208,31 +200,6 @@ export function useKeyWrapping() {
 
     if (error) throw new Error(`Failed to download wrapped key: ${error.message}`)
     return data?.wrapped_key ?? null
-  }
-
-  /**
-   * Caches the wrapped key in localStorage for offline access.
-   *
-   * @param wrappedKeyBase64 - The base64-encoded wrapped key.
-   */
-  function cacheWrappedKey(wrappedKeyBase64: string): void {
-    localStorage.setItem(WRAPPED_KEY_STORAGE, wrappedKeyBase64)
-  }
-
-  /**
-   * Retrieves the cached wrapped key from localStorage.
-   *
-   * @returns The base64-encoded wrapped key, or null if not cached.
-   */
-  function getCachedWrappedKey(): string | null {
-    return localStorage.getItem(WRAPPED_KEY_STORAGE)
-  }
-
-  /**
-   * Clears the cached wrapped key from localStorage.
-   */
-  function clearCachedWrappedKey(): void {
-    localStorage.removeItem(WRAPPED_KEY_STORAGE)
   }
 
   /**

@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vite-plus/test'
 import { useEncryption } from '../../app/composables/useEncryption'
+import {
+  arrayBufferToBase64,
+  base64ToArrayBuffer,
+  encryptWithKey
+} from '../../app/utils/crypto'
 
 async function generateAesKey(): Promise<CryptoKey> {
   return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [
@@ -45,6 +50,33 @@ describe('useEncryption', () => {
       const key = await getKeyFromSession()
       expect(key!.usages).toContain('encrypt')
       expect(key!.usages).toContain('decrypt')
+    })
+
+    it('reuses the unwrapped key while the stored blob is unchanged', async () => {
+      const { storeKeyInSession, getKeyFromSession } = useEncryption()
+      await storeKeyInSession(await generateAesKey())
+
+      const first = await getKeyFromSession()
+      const second = await getKeyFromSession()
+
+      expect(second).toBe(first)
+    })
+
+    it('migrates a raw 32-byte key to the SPK-wrapped format', async () => {
+      const raw = crypto.getRandomValues(new Uint8Array(32))
+      const rawBase64 = arrayBufferToBase64(raw)
+      localStorage.setItem('minimind_encryption_key', rawBase64)
+      const { getKeyFromSession, encryptPayload, decryptPayload } = useEncryption()
+
+      const key = await getKeyFromSession()
+      expect(key).toBeInstanceOf(CryptoKey)
+
+      const stored = localStorage.getItem('minimind_encryption_key')
+      expect(stored).not.toBe(rawBase64)
+      expect(base64ToArrayBuffer(stored!).byteLength).toBe(40)
+
+      const encrypted = await encryptPayload({ migrated: true })
+      expect(await decryptPayload(encrypted)).toEqual({ migrated: true })
     })
   })
 
@@ -106,6 +138,44 @@ describe('useEncryption', () => {
       await expect(decryptPayload('nodothere')).rejects.toThrow(
         'Invalid encrypted data format'
       )
+    })
+  })
+
+  describe('legacy key and fallback', () => {
+    it('caches the legacy key and decrypts payloads sealed with it', async () => {
+      const sessionKey = await generateAesKey()
+      const legacyKey = await generateAesKey()
+      const {
+        storeKeyInSession,
+        storeLegacyKey,
+        getLegacyKey,
+        decryptPayloadWithFallback
+      } = useEncryption()
+      await storeKeyInSession(sessionKey)
+      await storeLegacyKey(legacyKey)
+
+      const first = await getLegacyKey()
+      const second = await getLegacyKey()
+      expect(second).toBe(first)
+
+      const encrypted = await encryptWithKey({ legacy: 'payload' }, legacyKey)
+      expect(await decryptPayloadWithFallback(encrypted)).toEqual({
+        decrypted: { legacy: 'payload' },
+        wasMigrated: true
+      })
+    })
+
+    it('clears the cached legacy key', async () => {
+      const {
+        storeLegacyKey,
+        getLegacyKey,
+        clearLegacyKey
+      } = useEncryption()
+      await storeLegacyKey(await generateAesKey())
+
+      clearLegacyKey()
+
+      expect(await getLegacyKey()).toBeNull()
     })
   })
 })

@@ -1,6 +1,7 @@
 import {
   base64ToArrayBuffer,
   derivePassphraseKey,
+  parsePassphraseWrappedKey,
   unwrapDekWithPassphrase,
   unwrapDekWithWrappingKey,
   wrapDekWithPassphrase
@@ -9,6 +10,16 @@ import {
   cachePassphraseKey,
   loadPassphraseKey
 } from '../utils/passphrase-cache'
+import {
+  isPassphraseKeyRow,
+  isSeedKeyRow,
+  OTP_KEY_ALGORITHM,
+  OTP_KEY_VERSION,
+  passphraseKeyRecord
+} from './user-keys'
+// Re-exported for callers/tests that treat account.ts as the account key API.
+
+import type { UserKeyRow } from './user-keys'
 
 /**
  * Account service for email + OTP authentication (ADR-0007, limited scope).
@@ -22,12 +33,8 @@ import {
  * can be unit-tested against a fake.
  */
 
-/**
- * `key_version` semantics: 1 = legacy seed-wrapped DEK, 2 = DGK-wrapped,
- * 3 = v6 passphrase-wrapped X25519 private key, 4 = passphrase-wrapped DEK.
- */
-export const OTP_KEY_VERSION = 4
-export const OTP_KEY_ALGORITHM = 'PBKDF2-AES-KW'
+export { OTP_KEY_ALGORITHM, OTP_KEY_VERSION }
+export type { UserKeyRow }
 
 const SEED_EMAIL_SUFFIX = '@anon.minimind.es'
 
@@ -83,12 +90,6 @@ export type AccountSupabaseClient = {
     fn: string,
     args?: Record<string, unknown>
   ) => Promise<{ error: AccountError }>
-}
-
-export type UserKeyRow = {
-  wrapped_key: string
-  algorithm: string
-  key_version: number
 }
 
 function errorMessage(error: AccountError): string | null {
@@ -181,7 +182,7 @@ export async function isSeedAccount(
 
   try {
     const row = await fetchUserKey(client)
-    return row !== null && row.key_version < OTP_KEY_VERSION
+    return isSeedKeyRow(row)
   } catch {
     // The key table may be unavailable during a partial rollout; not a seed
     // account is the safe default (the prompt simply does not open).
@@ -216,7 +217,7 @@ export async function unlockAccount(
 ): Promise<CryptoKey> {
   const row = await fetchUserKey(client)
   if (!row) throw new Error('No wrapped key found for this account')
-  if (row.key_version !== OTP_KEY_VERSION) {
+  if (!isPassphraseKeyRow(row)) {
     throw new Error('seed_account_requires_conversion')
   }
 
@@ -333,16 +334,9 @@ async function storePassphraseWrappedKey(
 ): Promise<void> {
   const wrapped = await wrapDekWithPassphrase(dek, passphrase)
 
-  const { error } = await client.from('user_keys').upsert(
-    {
-      user_id: userId,
-      wrapped_key: wrapped,
-      algorithm: OTP_KEY_ALGORITHM,
-      key_version: OTP_KEY_VERSION,
-      updated_at: new Date().toISOString()
-    },
-    { onConflict: 'user_id' }
-  )
+  const { error } = await client
+    .from('user_keys')
+    .upsert(passphraseKeyRecord(userId, wrapped), { onConflict: 'user_id' })
   if (error) throw new Error(error.message)
 
   await cacheDerivedPassphraseKey(wrapped, passphrase)
@@ -352,9 +346,7 @@ async function cacheDerivedPassphraseKey(
   wrapped: string,
   passphrase: string
 ): Promise<void> {
-  const saltB64 = wrapped.split('.')[0]
-  if (!saltB64) throw new Error('Invalid passphrase-wrapped key format')
-
+  const { saltB64 } = parsePassphraseWrappedKey(wrapped)
   const wrappingKey = await derivePassphraseKey(
     passphrase,
     base64ToArrayBuffer(saltB64)
