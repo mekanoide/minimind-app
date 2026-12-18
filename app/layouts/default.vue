@@ -94,7 +94,7 @@ watch(user, () => {
       </div>
     </nav>
 
-    <div class="flex-1 min-h-dvh">
+    <div class="flex-1 min-w-0 min-h-dvh">
       <div v-if="$slots.subheader" class="sticky top-0 z-30">
         <slot name="subheader" />
       </div>

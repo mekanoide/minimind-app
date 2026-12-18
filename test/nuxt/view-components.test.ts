@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
 import { CalendarDate } from '@internationalized/date'
 import { ref } from 'vue'
@@ -7,6 +7,7 @@ import LayoutToggle from '../../app/components/view/LayoutToggle.vue'
 import CalendarPicker from '../../app/components/view/CalendarPicker.vue'
 import ViewHeader from '../../app/components/view/Header.vue'
 import FeedEntry from '../../app/components/view/FeedEntry.vue'
+import KanbanBoard from '../../app/components/view/KanbanBoard.vue'
 import KanbanCard from '../../app/components/view/KanbanCard.vue'
 import KanbanColumn from '../../app/components/view/KanbanColumn.vue'
 import type { DocumentSummary } from '../../types/v6'
@@ -208,6 +209,74 @@ describe('ViewKanbanCard', () => {
 
     expect(titleOnly.find('h3').classes()).toContain('line-clamp-3')
     expect(excerptOnly.find('.markdown-preview').classes()).toContain('line-clamp-3')
+  })
+})
+
+describe('ViewKanbanBoard', () => {
+  async function mountBoard() {
+    const wrapper = await mountSuspended(KanbanBoard, {
+      props: { documents: [] },
+      global: {
+        stubs: {
+          ...stubs,
+          ViewKanbanColumn: {
+            template: '<section class="column"><article data-card /></section>'
+          }
+        }
+      }
+    })
+    const board = wrapper.find('section.kanban-board')
+    const el = board.element as HTMLElement
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 1_200 })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 800 })
+    el.scrollLeft = 100
+    el.setPointerCapture = vi.fn()
+    el.hasPointerCapture = vi.fn(() => true)
+    el.releasePointerCapture = vi.fn()
+    return { wrapper, board, el }
+  }
+
+  it('pans horizontally when the board surface is dragged with a mouse', async () => {
+    const { board, el } = await mountBoard()
+
+    await board.trigger('pointerdown', {
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 500,
+      pointerId: 1
+    })
+    await board.trigger('pointermove', {
+      pointerType: 'mouse',
+      clientX: 400,
+      pointerId: 1
+    })
+
+    expect(el.scrollLeft).toBe(200)
+    expect(el.classList.contains('is-panning')).toBe(true)
+
+    await board.trigger('pointerup', { pointerType: 'mouse', pointerId: 1 })
+
+    expect(el.classList.contains('is-panning')).toBe(false)
+  })
+
+  it('leaves drags that start on a card to the card', async () => {
+    const { wrapper, el } = await mountBoard()
+    const card = wrapper.find('[data-card]')
+
+    await card.trigger('pointerdown', {
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 500,
+      pointerId: 1
+    })
+    await card.trigger('pointermove', {
+      pointerType: 'mouse',
+      clientX: 400,
+      pointerId: 1
+    })
+
+    expect(el.scrollLeft).toBe(100)
+    expect(el.classList.contains('is-panning')).toBe(false)
   })
 })
 

@@ -33,7 +33,7 @@ or `mobile/`: the breakpoint lives inside `ui/Dialog`, `ui/Menu`, etc.
 4. No page, device, breakpoint or implementation words: no `Dashboard`,
    `Mobile`, `Desktop`, `Page`, `Sidebar`, `Responsive`, `Sticky`.
 5. If two components differ only by the page they appear on, unify them with a
-   `variant` prop instead of duplicating the name (see `document/TaskProperties.vue`).
+   `variant` prop instead of duplicating the name (see `space/Indicator.vue`).
 6. Tags stay at two or three words.
 
 ## Role vocabulary

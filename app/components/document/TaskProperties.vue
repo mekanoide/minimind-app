@@ -10,10 +10,8 @@ import { XmlElement } from 'yjs'
 const props = withDefaults(
   defineProps<{
     disabled?: boolean
-    /** `sidebar` is the desktop panel; `bar` is the compact mobile subheader. */
-    variant?: 'sidebar' | 'bar'
   }>(),
-  { disabled: false, variant: 'sidebar' }
+  { disabled: false }
 )
 
 const status = defineModel<TaskStatus>('status', { default: 'idea' })
@@ -48,123 +46,66 @@ function clearDue(): void {
 </script>
 
 <template>
-  <div
-    :class="
-      variant === 'sidebar'
-        ? 'space-y-8 p-4'
-        : 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2'
-    "
-  >
-    <section :class="variant === 'sidebar' ? 'space-y-2' : 'col-span-2'">
-      <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
-        {{ t('views.status') }}
-      </h2>
-      <fieldset :aria-label="t('views.status')" class="space-y-2">
-        <UButton
-          v-for="column in BOARD_COLUMNS"
-          :key="String(column.status)"
-          type="button"
-          :label="t(column.labelKey)"
-          :icon="column.icon"
-          :variant="status === column.status ? 'solid' : 'outline'"
-          :color="status === column.status ? 'primary' : 'neutral'"
-          :aria-pressed="status === column.status"
-          :disabled="props.disabled"
-          size="xl"
-          class="w-full justify-start"
-          @click="status = column.status"
-        />
-      </fieldset>
-    </section>
+  <div class="flex flex-col md:flex-row items-center gap-x-8 gap-y-4 px-4 py-2">
+    <h3 class="sr-only">{{ $t('status') }}</h3>
+    <UFieldGroup :aria-label="t('views.status')" class="w-full flex">
+      <UButton
+        v-for="column in BOARD_COLUMNS"
+        :key="String(column.status)"
+        :label="t(column.labelKey)"
+        :variant="status === column.status ? 'solid' : 'outline'"
+        :color="status === column.status ? 'primary' : 'neutral'"
+        :aria-pressed="status === column.status"
+        :disabled="props.disabled"
+        size="lg"
+        class="flex-1"
+        @click="status = column.status"
+      />
+    </UFieldGroup>
 
-    <USeparator
-      v-if="variant === 'sidebar'"
-      orientation="horizontal"
-      color="neutral"
-      class="w-full"
-    />
-
-    <section :class="variant === 'sidebar' ? 'space-y-2' : ''">
-      <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
-        {{ t('priority.label') }}
-      </h2>
+    <div class="flex items-center gap-2">
       <UButton
         type="button"
-        :label="variant === 'sidebar' ? t('priority.high_priority') : undefined"
+        :label="t('priority.high_priority')"
         :icon="HIGH_PRIORITY_ICON"
         :variant="priority ? 'solid' : 'outline'"
         :color="priority ? 'primary' : 'neutral'"
         :aria-pressed="priority"
-        :aria-label="variant === 'bar' ? t('priority.high_priority') : undefined"
         :disabled="props.disabled"
-        :size="variant === 'sidebar' ? 'xl' : 'sm'"
-        :block="variant === 'sidebar'"
-        :class="variant === 'sidebar' ? 'justify-start' : undefined"
+        size="lg"
         @click="priority = !priority"
       />
-    </section>
 
-    <USeparator
-      v-if="variant === 'sidebar'"
-      orientation="horizontal"
-      color="neutral"
-      class="w-full"
-    />
-
-    <section :class="variant === 'sidebar' ? 'space-y-2' : 'relative'">
-      <h2 v-if="variant === 'sidebar'" class="text-sm font-bold text-muted">
-        {{ t('views.due_date') }}
-      </h2>
-      <UButton
-        icon="i-iconoven-calendar"
-        :label="dueLabel"
-        variant="outline"
-        color="neutral"
-        :block="variant === 'sidebar'"
-        size="xl"
-        class="justify-start"
-        :disabled="props.disabled"
-        :aria-label="variant === 'bar' ? `${t('views.due_date')}: ${dueLabel}` : undefined"
-        :aria-expanded="isPickingDue"
-        @click="isPickingDue = !isPickingDue"
-      />
-      <div
-        v-if="isPickingDue"
-        :class="
-          variant === 'sidebar'
-            ? ''
-            : 'absolute end-0 top-full z-40 mt-2 rounded-xl bg-default p-2 ring ring-default'
-        "
-      >
-        <UCalendar
-          v-model="calendarValue"
-          :locale="locale"
-          :size="variant === 'sidebar' ? 'lg' : 'md'"
-          class="self-center"
-        />
+      <div class="relative">
         <UButton
-          v-if="due !== null && variant === 'bar'"
-          type="button"
-          :label="t('views.clear')"
-          variant="ghost"
+          icon="i-iconoven-calendar"
+          :label="dueLabel"
+          variant="outline"
           color="neutral"
-          size="sm"
-          block
+          size="lg"
           :disabled="props.disabled"
-          @click="clearDue"
+          :aria-label="`${t('views.due_date')}: ${dueLabel}`"
+          :aria-expanded="isPickingDue"
+          @click="isPickingDue = !isPickingDue"
         />
+        <div
+          v-if="isPickingDue"
+          class="absolute end-0 top-full z-40 mt-2 rounded-xl bg-default p-2 ring ring-default"
+        >
+          <UCalendar v-model="calendarValue" :locale="locale" size="md" class="self-center" />
+          <UButton
+            v-if="due !== null"
+            type="button"
+            :label="t('views.clear')"
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            block
+            :disabled="props.disabled"
+            @click="clearDue"
+          />
+        </div>
       </div>
-      <UButton
-        v-if="due !== null && variant === 'sidebar'"
-        type="button"
-        :label="t('views.clear')"
-        variant="ghost"
-        color="neutral"
-        size="lg"
-        block
-        :disabled="props.disabled"
-        @click="clearDue"
-      />
-    </section>
+    </div>
   </div>
 </template>

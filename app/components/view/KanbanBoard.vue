@@ -24,6 +24,80 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const board = useTemplateRef<HTMLElement>('board')
+const canPan = ref(false)
+const isPanning = ref(false)
+
+let panPointerId: number | null = null
+let panStartX = 0
+let panStartScrollLeft = 0
+
+/** The column grid overflows only when the viewport is narrower than it. */
+function updateCanPan(): void {
+  const el = board.value
+  canPan.value = !!el && el.scrollWidth > el.clientWidth
+}
+
+let resizeObserver: ResizeObserver | undefined
+
+onMounted(() => {
+  updateCanPan()
+  if (typeof ResizeObserver === 'undefined') return
+  resizeObserver = new ResizeObserver(updateCanPan)
+  if (board.value) resizeObserver.observe(board.value)
+})
+
+onBeforeUnmount(() => resizeObserver?.disconnect())
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(
+      'article, button, a, input, textarea, select, [role="button"], [contenteditable="true"]'
+    ) !== null
+  )
+}
+
+/**
+ * Mouse users pan the Board the way they pan a map: drag the surface, not the
+ * cards. Cards keep their own drag-to-reorder behaviour, and touch devices use
+ * the native horizontal scroll.
+ */
+function handlePointerDown(event: PointerEvent): void {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return
+  if (isInteractiveTarget(event.target)) return
+
+  const el = board.value
+  if (!el || el.scrollWidth <= el.clientWidth) return
+
+  panPointerId = event.pointerId
+  panStartX = event.clientX
+  panStartScrollLeft = el.scrollLeft
+  isPanning.value = true
+  el.setPointerCapture(event.pointerId)
+  event.preventDefault()
+}
+
+function handlePointerMove(event: PointerEvent): void {
+  if (!isPanning.value || event.pointerId !== panPointerId) return
+  const el = board.value
+  if (!el) return
+
+  el.scrollLeft = panStartScrollLeft - (event.clientX - panStartX)
+  event.preventDefault()
+}
+
+function stopPanning(event: PointerEvent): void {
+  if (event.pointerId !== panPointerId) return
+
+  const el = board.value
+  if (el?.hasPointerCapture(event.pointerId)) {
+    el.releasePointerCapture(event.pointerId)
+  }
+  panPointerId = null
+  isPanning.value = false
+}
+
 function documentsFor(status: BoardStatus): DocumentSummary[] {
   return sortBoardColumn(props.documents.filter((document) => document.status === status))
 }
@@ -53,10 +127,23 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 </script>
 
 <template>
-  <!-- Mobile keeps the four columns side by side and scrolls horizontally.
-       Each column owns its vertical scroll, so the Board never grows the page
-       and long collections stay inside their status. -->
-  <section class="kanban-board grid h-full min-h-0 gap-8 overflow-x-auto">
+  <!-- The four columns sit side by side and scroll horizontally. Each column
+       owns its vertical scroll, so the Board never grows the page and long
+       collections stay inside their status. -->
+  <section
+    ref="board"
+    class="kanban-board grid h-full min-h-0 gap-8 overflow-x-auto"
+    :class="{
+      'cursor-grab': canPan && !isPanning,
+      'cursor-grabbing select-none': isPanning,
+      'is-panning': isPanning
+    }"
+    @pointerdown="handlePointerDown"
+    @pointermove="handlePointerMove"
+    @pointerup="stopPanning"
+    @pointercancel="stopPanning"
+    @lostpointercapture="stopPanning"
+  >
     <ViewKanbanColumn
       v-for="column in BOARD_COLUMNS"
       :key="String(column.status)"
@@ -78,5 +165,9 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 .kanban-board {
   grid-template-columns: repeat(4, minmax(16rem, 36rem));
   scroll-snap-type: x mandatory;
+}
+
+.kanban-board.is-panning {
+  scroll-snap-type: none;
 }
 </style>

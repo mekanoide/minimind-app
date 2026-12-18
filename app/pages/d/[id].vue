@@ -116,9 +116,7 @@ async function handleDelete() {
   await documentsStore.removeDocument(current.id)
   navigateTo('/')
 
-  showUndoableDelete(t('notes.deleted'), () =>
-    documentsStore.restoreDocument(current.id)
-  )
+  showUndoableDelete(t('notes.deleted'), () => documentsStore.restoreDocument(current.id))
 }
 
 // Persist title, body and labels after the user stops typing.
@@ -187,17 +185,16 @@ watchDebounced(
           <AppSearchOverlay v-if="searchStore.isOpen" show-navigation />
         </Transition>
       </div>
-      <!-- Task properties sit under the header on mobile and in the sidebar
-           on desktop, where there is room to keep them on screen. -->
+      <!-- Task properties live in a horizontal subheader shared by every
+           breakpoint. -->
       <div
         v-if="doc?.type === 'task'"
-        class="border-t border-default bg-default/80 backdrop-blur-xl lg:hidden"
+        class="border-y border-default bg-default/80 backdrop-blur-xl w-full mx-auto max-w-4xl py-2"
       >
         <DocumentTaskProperties
           :status="doc.status"
           :priority="doc.priority"
           :due="doc.due"
-          variant="bar"
           @update:status="handleProgress({ status: $event })"
           @update:priority="handleProgress({ priority: $event })"
           @update:due="handleProgress({ due: $event })"
@@ -205,7 +202,7 @@ watchDebounced(
       </div>
     </div>
     <!-- Content -->
-    <div v-if="doc" class="z-10 mx-auto flex w-full items-start justify-center gap-8 px-4">
+    <div v-if="doc" class="z-10 mx-auto flex w-full items-start justify-center px-4">
       <div class="my-8 min-w-0 w-full" style="width: min(100%, 70ch)">
         <p v-if="peers.length" class="text-sm text-muted px-1 mb-2">
           {{ $t('sharing.editing_now', { names: peers.join(', ') }) }}
@@ -219,21 +216,6 @@ watchDebounced(
           :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
         />
       </div>
-      <aside
-        v-if="doc.type === 'task'"
-        class="sticky top-22 hidden w-72 shrink-0 md:block"
-        :aria-label="$t('views.details')"
-      >
-        <DocumentTaskProperties
-          :status="doc.status"
-          :priority="doc.priority"
-          :due="doc.due"
-          variant="sidebar"
-          @update:status="handleProgress({ status: $event })"
-          @update:priority="handleProgress({ priority: $event })"
-          @update:due="handleProgress({ due: $event })"
-        />
-      </aside>
     </div>
   </article>
 </template>

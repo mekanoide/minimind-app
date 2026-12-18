@@ -18,10 +18,15 @@ const UCalendarStub = defineComponent({
 
 const stubs = { UCalendar: UCalendarStub }
 
-function mount(variant?: 'sidebar' | 'bar') {
+const global = {
+  stubs,
+  mocks: { $t: (key: string) => key }
+}
+
+function mount() {
   return mountSuspended(TaskProperties, {
-    props: { status: 'idea', priority: false, due: null, variant },
-    global: { stubs }
+    props: { status: 'idea', priority: false, due: null },
+    global
   })
 }
 
@@ -77,23 +82,22 @@ describe('DocumentTaskProperties', () => {
         priority: false,
         due: new Date(2026, 11, 14).getTime()
       },
-      global: { stubs }
+      global
     })
 
+    await wrapper.find('button[aria-label^="views.due_date:"]').trigger('click')
     await buttonByText(wrapper, 'views.clear')?.trigger('click')
 
     expect(wrapper.emitted('update:due')).toEqual([[null]])
   })
 
-  it('renders the compact bar variant with all three controls', async () => {
-    const wrapper = await mount('bar')
+  it('renders all three controls in the horizontal bar', async () => {
+    const wrapper = await mount()
 
     expect(buttonByText(wrapper, 'tasks.ideas')?.attributes('aria-pressed')).toBe('true')
-    expect(
-      wrapper
-        .find('button[aria-label="priority.high_priority"]')
-        .attributes('aria-pressed')
-    ).toBe('false')
+    expect(buttonByText(wrapper, 'priority.high_priority')?.attributes('aria-pressed')).toBe(
+      'false'
+    )
     expect(buttonByText(wrapper, 'views.no_due_date')).toBeDefined()
   })
 })
