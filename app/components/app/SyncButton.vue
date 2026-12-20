@@ -51,8 +51,8 @@ async function handleSignOut() {
         <UButton
           v-if="needsMigration"
           :label="$t('settings.convert_account_cta')"
-          color="primary"
-          icon="i-iconoven-lock"
+          color="neutral"
+          icon="i-iconoven-alert"
           variant="outline"
           class="w-full"
           size="xl"
@@ -69,7 +69,7 @@ async function handleSignOut() {
         />
       </div>
       <div v-else class="space-y-4 max-w-xs">
-        <p class="text-neutral-700 dark:text-neutral-400">
+        <p class="text-toned">
           {{ $t('sync.offline_description') }}
         </p>
         <UButton

@@ -51,6 +51,9 @@ const labelFilter = computed<string[]>({
         @click="searchStore.open()"
       />
     </div>
+    <!-- Contextual actions (e.g. selection) replace the title row instead of
+         stacking under it, so their controls never duplicate the header ones. -->
+    <slot name="overlay" />
     <Transition name="slide-up">
       <AppSearchOverlay v-if="searchStore.isOpen" />
     </Transition>

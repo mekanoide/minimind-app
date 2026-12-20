@@ -17,9 +17,7 @@ const { t } = useI18n()
 const searchStore = useSearchStore()
 
 const placeholder = computed(() =>
-  props.showNavigation
-    ? t('document_search.placeholder')
-    : t('search_placeholder')
+  props.showNavigation ? t('document_search.placeholder') : t('search_placeholder')
 )
 
 /** Enter jumps to the next match, Shift+Enter to the previous one. */
@@ -41,7 +39,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <section
-    class="p-4 md:px-8 z-50 bg-default/80 backdrop-blur-xl flex items-center gap-2 absolute inset-0"
+    class="py-4 z-50 bg-default/80 backdrop-blur-xl flex items-center gap-2 absolute inset-0"
   >
     <UInput
       v-model="searchStore.searchTerm"

@@ -13,14 +13,15 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div
-    class="sticky top-2 z-20 mb-2 flex items-center justify-between gap-2 rounded-xl bg-elevated/80 p-2 shadow-lg backdrop-blur-xl"
+  <section
+    class="w-full py-4 z-50 bg-default/80 backdrop-blur-xl flex items-center justify-between gap-2 absolute inset-0"
   >
-    <div class="flex items-center gap-1">
+    <!-- left -->
+    <div class="flex flex-1 items-center gap-1">
       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-iconoven-arrow-left"
+        icon="i-iconoven-close"
         size="xl"
         :aria-label="t('exit_select_mode')"
         :title="t('exit_select_mode')"
@@ -47,15 +48,15 @@ const { t } = useI18n()
         :title="t('toggle_favourites')"
         @click="emit('favourite')"
       />
-      <UButton
+      <!--       <UButton
         variant="ghost"
         color="neutral"
-        icon="i-iconoven-arrow-right"
+        icon="i-iconoven-forward"
         size="xl"
         :aria-label="t('move_to_another_context')"
         :title="t('move_to_another_context')"
         @click="emit('move')"
-      />
+      /> -->
       <UButton
         variant="ghost"
         color="error"
@@ -66,5 +67,5 @@ const { t } = useI18n()
         @click="emit('delete')"
       />
     </div>
-  </div>
+  </section>
 </template>

@@ -151,19 +151,20 @@ async function handleCardAction(
           <!-- <ViewLayoutToggle :model-value="layout" @update:model-value="setLayout" /> -->
           <ViewSortSelector :model-value="sort" @update:model-value="setSort" />
         </template>
-        <ViewCaptureBar draft-key="documents" type="document" />
+        <template #overlay>
+          <DocumentSelectionBar
+            v-if="isSelecting"
+            :count="selection.length"
+            @close="clearSelection"
+            @labels="handleBulkLabels"
+            @favourite="handleBulkFavourite"
+            @move="handleBulkMove"
+            @delete="deleteDocuments([...selection])"
+          />
+        </template>
+        <ViewCaptureBar v-if="!isSelecting" draft-key="documents" type="document" />
       </ViewHeader>
     </template>
-
-    <DocumentSelectionBar
-      v-if="isSelecting"
-      :count="selection.length"
-      @close="clearSelection"
-      @labels="handleBulkLabels"
-      @favourite="handleBulkFavourite"
-      @move="handleBulkMove"
-      @delete="deleteDocuments([...selection])"
-    />
 
     <div v-if="filteredDocuments.length > 0" class="space-y-8">
       <section v-if="filteredFavourites.length > 0" class="space-y-3">
