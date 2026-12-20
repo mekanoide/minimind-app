@@ -42,7 +42,10 @@ export default defineNuxtConfig({
           name: 'viewport',
           content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content'
         },
-        { name: 'text-scale', content: 'scale' },
+        // Deliberately no `text-scale` meta: with `scale`, the root font size
+        // follows the OS/browser text scale and, since the whole shell sizes in
+        // rem, a phone with enlarged system text inflates the entire interface.
+        // Keep the legacy behaviour until the layouts are verified at 200%+.
         { name: 'robots', content: 'robots.txt' },
         { name: 'humans', content: 'humans.txt' },
         { property: 'og:site_name', content: 'Minimind' },
