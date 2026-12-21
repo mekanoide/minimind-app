@@ -246,7 +246,7 @@ support:
   description:
     - I created Minimind as a small, ethical, European alternative to a bunch of note-taking and task management tools that I don't fully like. They are either too big and cumbersome (and in process of enshittification in many cases), or they belong to large corporations that I increasingly dislike dealing with.
     - If you like Minimind (or the idea!) and want to help me continue to evolve and improve it, you can leave a donation. I will be eternally grateful.
-  reminder: If you like Minimind, perhaps you could make a donation to help keep the project afloat.
+  reminder: If you like Minimind, consider making a donation to support the project.
   support_on_kofi: Support me on Ko-fi
 
 main_navigation: Main navigation
@@ -350,7 +350,7 @@ editor:
   insert_table: Insert table
   insert_math: Formula
   convert_math: Convert to formula
-  character_count: "{count} of {max} characters"
+  character_count: '{count} of {max} characters'
   math_dialog:
     title: Math formula
     latex_label: LaTeX source
@@ -403,7 +403,7 @@ privacy:
   short_link: Privacy
   title: Privacy policy
   description:
-    - "This privacy policy explains how Minimind handles your information. Minimind is designed around privacy: the app runs on your device and keeps only the data needed to provide the service."
+    - 'This privacy policy explains how Minimind handles your information. Minimind is designed around privacy: the app runs on your device and keeps only the data needed to provide the service.'
     - Minimind is developed in the European Union and all cloud data is stored on servers located in the EU, subject to the General Data Protection Regulation (GDPR).
     - "If you have a privacy question or want to exercise any of the rights below, write to hello{'@'}minimind.es."
   data_collected_title: Data we collect
@@ -437,7 +437,7 @@ terms:
   description:
     - Minimind is provided as-is. We do our best to keep it working well and useful, but we cannot guarantee that it will be free from errors or interruptions.
     - Minimind works without an account and without an internet connection. If you create an account, your data is stored on servers in the European Union and is subject to European data protection law.
-    - "Your content is encrypted end to end on your device. We cannot read it, process it or recover it. Keep your recovery passphrase safe: without it, neither you nor we can decrypt your synced data."
+    - 'Your content is encrypted end to end on your device. We cannot read it, process it or recover it. Keep your recovery passphrase safe: without it, neither you nor we can decrypt your synced data.'
     - The content you create remains yours. You only grant us the technical permission needed to store and sync the encrypted copy for you.
     - If you share a Space, you choose who can join and what they can access. Members can read, edit and export shared content. Share only with people you trust, and review membership when someone leaves.
     - You are responsible for the content you store and share, and for keeping your device and passphrase secure. Do not use Minimind to store or share material you have no right to, or to disrupt the service or other users.

@@ -34,27 +34,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <UiDialog v-model="isOpen">
-    <h2 class="text-2xl font-bold mb-4">{{ t('support.title') }}</h2>
-    <p>{{ t('support.reminder') }}</p>
-    <footer class="flex gap-2 mt-4">
-      <UButton
-        :label="t('close')"
-        color="neutral"
-        variant="outline"
-        size="xl"
-        @click="close"
-      />
-      <UButton
-        :label="t('support.donate')"
-        to="/sponsor"
-        color="primary"
-        variant="solid"
-        class="flex-1"
-        size="xl"
-        icon="i-iconoven-heart"
-        @click="close"
-      />
-    </footer>
+  <UiDialog v-model="isOpen" :title="t('support.title')">
+    <div class="space-y-4">
+      <p class="text-toned">{{ t('support.reminder') }}</p>
+      <footer class="flex gap-4">
+        <UButton
+          :label="t('support.donate')"
+          to="/sponsor"
+          color="primary"
+          variant="solid"
+          class="flex-1"
+          size="xl"
+          icon="i-iconoven-heart"
+          @click="close"
+        />
+      </footer>
+    </div>
   </UiDialog>
 </template>
