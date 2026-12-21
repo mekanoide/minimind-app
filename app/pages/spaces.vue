@@ -26,7 +26,6 @@ const isDeleteOpen = ref(false)
 
 const shareTarget = ref<Space | null>(null)
 const isShareOpen = ref(false)
-const shareDangerOpen = ref(false)
 
 function goBack(): void {
   if (import.meta.client && window.history.length > 1) {
@@ -116,9 +115,8 @@ async function changeColor(space: Space, color: string): Promise<void> {
   await spacesStore.updateSpace({ id: space.id, color })
 }
 
-function openShare(space: Space, danger = false): void {
+function openShare(space: Space): void {
   shareTarget.value = space
-  shareDangerOpen.value = danger
   isShareOpen.value = true
 }
 
@@ -144,10 +142,8 @@ async function handleDelete(space: Space): Promise<void> {
     await handleDeleteLocalCopy(space)
     return
   }
-  if (spacesStore.isSpaceShared(space.id)) {
-    openShare(space, true)
-    return
-  }
+  // Deletion is a local soft delete: the sync publishes the tombstone, so it
+  // must not depend on loading the sharing dialog or reaching the server.
   deleteTarget.value = space
   isDeleteOpen.value = true
 }
@@ -279,7 +275,6 @@ async function handleDeleteConfirmed(): Promise<void> {
       v-if="shareTarget"
       v-model="isShareOpen"
       :space="shareTarget"
-      :danger-open="shareDangerOpen"
     />
   </div>
 </template>
