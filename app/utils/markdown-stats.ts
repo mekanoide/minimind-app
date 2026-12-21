@@ -85,6 +85,9 @@ export function countMarkdownText(
     .map(tokenToText)
     .filter((text) => text.length > 0)
     .join('\n')
+    // Dropping an inline token (an image, a tag) can leave the spaces on both
+    // sides touching; the reader sees one space, just like HTML collapses them.
+    .replace(/[ \t]+/g, ' ')
     .trim()
 
   return {

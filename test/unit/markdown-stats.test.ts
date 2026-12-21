@@ -10,7 +10,7 @@ describe('countMarkdownText', () => {
 
   it('drops heading, emphasis and strike markers', () => {
     expect(countMarkdownText('# Hola **mundo** *cruel* ~~viejo~~')).toEqual({
-      characters: 21,
+      characters: 22,
       words: 4
     })
   })
@@ -19,15 +19,15 @@ describe('countMarkdownText', () => {
     expect(
       countMarkdownText('Mira [este enlace](https://example.com/largo) ya')
     ).toEqual({
-      characters: 20,
+      characters: 19,
       words: 4
     })
   })
 
   it('does not count image alt text', () => {
     expect(countMarkdownText('Una ![foto grande](foto.png) aquí')).toEqual({
-      characters: 12,
-      words: 3
+      characters: 8,
+      words: 2
     })
   })
 
