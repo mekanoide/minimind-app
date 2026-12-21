@@ -126,8 +126,8 @@ const ordered = computed({
 </script>
 
 <template>
-  <section class="relative flex h-full flex-col justify-start gap-2 rounded-xl" :aria-label="title">
-    <header class="flex shrink-0 items-center gap-2">
+  <section :aria-label="title">
+    <header class="flex shrink-0 items-center gap-2 mb-2">
       <h2 class="font-bold">{{ title }}</h2>
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">
         {{ documents.length }}
@@ -144,69 +144,73 @@ const ordered = computed({
       />
     </header>
     <div
-      v-if="!readonly && isAdding"
-      ref="capture"
-      class="shrink-0"
-      @focusout="handleCaptureFocusOut"
+      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2"
     >
-      <UInput
-        ref="titleInput"
-        v-model="draftTitle"
-        size="xl"
-        class="relative z-10 w-full"
-        :ui="{ base: 'pe-18', trailing: 'gap-1' }"
-        :placeholder="t('title_placeholder')"
-        :autofocus="true"
-        autocomplete="off"
-        :aria-label="t('views.add_document')"
-        @keydown.enter.prevent="createDocument"
-        @keydown.esc.prevent="cancelCapture"
+      <div
+        v-if="!readonly && isAdding"
+        ref="capture"
+        class="shrink-0"
+        @focusout="handleCaptureFocusOut"
       >
-        <template #trailing>
-          <!-- Not in the tab order: Tab is how the user leaves the capture.
-               Prevent the click from blurring the input before it runs. -->
-          <UButton
-            variant="ghost"
-            color="neutral"
-            square
-            tabindex="-1"
-            icon="i-iconoven-check"
-            :aria-label="t('confirm')"
-            :title="t('confirm')"
-            :disabled="!canCreate"
-            @pointerdown.prevent
-            @mousedown.prevent
-            @click="createDocument"
+        <UInput
+          ref="titleInput"
+          v-model="draftTitle"
+          size="xl"
+          class="relative z-10 w-full"
+          :ui="{ base: 'pe-18', trailing: 'gap-1' }"
+          :placeholder="t('title_placeholder')"
+          :autofocus="true"
+          autocomplete="off"
+          :aria-label="t('views.add_document')"
+          @keydown.enter.prevent="createDocument"
+          @keydown.esc.prevent="cancelCapture"
+        >
+          <template #trailing>
+            <!-- Not in the tab order: Tab is how the user leaves the capture.
+                 Prevent the click from blurring the input before it runs. -->
+            <UButton
+              variant="ghost"
+              color="neutral"
+              square
+              tabindex="-1"
+              icon="i-iconoven-check"
+              :aria-label="t('confirm')"
+              :title="t('confirm')"
+              :disabled="!canCreate"
+              @pointerdown.prevent
+              @mousedown.prevent
+              @click="createDocument"
+            />
+          </template>
+        </UInput>
+      </div>
+      <VueDraggable
+        v-model="ordered"
+        tag="ul"
+        group="board"
+        class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto"
+        :disabled="readonly || !sortable"
+        :animation="150"
+        :delay="200"
+        :delay-on-touch-only="true"
+        ghost-class="opacity-40"
+      >
+        <li v-for="document in ordered" :key="document.id">
+          <ViewKanbanCard
+            :document="document"
+            :readonly="readonly"
+            @open="emit('open', $event)"
+            @details="emit('details', $event)"
+            @status="(target, status) => emit('status', target, status)"
           />
-        </template>
-      </UInput>
+        </li>
+      </VueDraggable>
+      <p
+        v-if="documents.length === 0 && !isAdding"
+        class="text-lg font-bold text-dimmed absolute top-8"
+      >
+        {{ t('views.no_documents') }}
+      </p>
     </div>
-    <VueDraggable
-      v-model="ordered"
-      tag="ul"
-      group="board"
-      class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto"
-      :disabled="readonly || !sortable"
-      :animation="150"
-      :delay="200"
-      :delay-on-touch-only="true"
-      ghost-class="opacity-40"
-    >
-      <li v-for="document in ordered" :key="document.id">
-        <ViewKanbanCard
-          :document="document"
-          :readonly="readonly"
-          @open="emit('open', $event)"
-          @details="emit('details', $event)"
-          @status="(target, status) => emit('status', target, status)"
-        />
-      </li>
-    </VueDraggable>
-    <p
-      v-if="documents.length === 0 && !isAdding"
-      class="text-lg font-bold text-dimmed absolute top-8"
-    >
-      {{ t('views.no_documents') }}
-    </p>
   </section>
 </template>

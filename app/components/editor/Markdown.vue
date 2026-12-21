@@ -345,14 +345,14 @@ const diagramDialog = ref<DiagramDialogState | null>(null)
 
 const mathOpen = computed({
   get: () => mathDialog.value !== null,
-  set: open => {
+  set: (open) => {
     if (!open) mathDialog.value = null
   }
 })
 
 const diagramOpen = computed({
   get: () => diagramDialog.value !== null,
-  set: open => {
+  set: (open) => {
     if (!open) diagramDialog.value = null
   }
 })
@@ -491,9 +491,7 @@ function applyDiagram(code: string): void {
     if (!active.commands.insertMermaid({ code, pos })) return
     state.pos = pos
     const node = active.state.doc.nodeAt(pos)
-    const after = node
-      ? TextSelection.near(active.state.doc.resolve(pos + node.nodeSize), 1)
-      : null
+    const after = node ? TextSelection.near(active.state.doc.resolve(pos + node.nodeSize), 1) : null
     if (after) active.commands.setTextSelection({ from: after.from, to: after.to })
     return
   }
@@ -552,7 +550,7 @@ onBeforeUnmount(() => {
     <p
       v-if="showCounter"
       :id="counterId"
-      class="mt-1 text-end text-xs text-muted tabular-nums"
+      class="mt-8 text-xs text-muted tabular-nums"
       :aria-label="$t('editor.character_count', { count: currentLength, max: maxLength })"
     >
       {{ currentLength }}/{{ maxLength }}
