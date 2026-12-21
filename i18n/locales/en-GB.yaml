@@ -303,6 +303,14 @@ delete_selected: Delete selected
 exit_select_mode: Exit select mode
 contact: Contact
 
+document_info:
+  open: View document info
+  title: Document info
+  created_at: Created
+  updated_at: Updated
+  characters: Characters
+  words: Words
+
 document_search:
   open: Search in document
   placeholder: Find in document...

@@ -20,6 +20,7 @@ const searchStore = useSearchStore()
 
 const doc = ref<Document>()
 const isInitialLoad = ref<boolean>(true)
+const isInfoOpen = ref(false)
 const {
   collab,
   seed: crdtSeed,
@@ -33,6 +34,12 @@ const menuItems = computed(() => [
     label: doc.value?.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
     icon: 'i-iconoven-star',
     onClick: handleToggleFavourite
+  },
+  {
+    label: t('document_info.open'),
+    icon: 'i-iconoven-info-circle',
+    disabled: !doc.value,
+    onClick: handleOpenInfo
   },
   { type: 'separator' },
   {
@@ -50,6 +57,11 @@ const menuItems = computed(() => [
 async function handleToggleFavourite() {
   if (!doc.value) return
   await documentsStore.toggleFavourite(doc.value.id)
+}
+
+function handleOpenInfo() {
+  if (!doc.value) return
+  isInfoOpen.value = true
 }
 
 /** Only tasks carry status, priority and due date. */
@@ -217,5 +229,6 @@ watchDebounced(
         />
       </div>
     </div>
+    <DocumentInfoDialog v-if="doc" v-model="isInfoOpen" :document="doc" />
   </article>
 </template>
