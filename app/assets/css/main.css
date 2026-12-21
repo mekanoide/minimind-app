@@ -101,6 +101,11 @@
   );
   --color-outline: var(--ui-border);
 
+  /* Scrollbar thumb on a transparent track: the thumb still clears 3:1 against
+     the page background in both modes (WCAG 1.4.11 Non-text Contrast). */
+  --ui-scrollbar-thumb: var(--ui-text-dimmed);
+  --ui-scrollbar-track: transparent;
+
   --syntax-comment: #a3a3a3;
   --syntax-variable: #f98181;
   --syntax-section: #faf594;
@@ -505,6 +510,39 @@
   .table-menu-slot {
     @apply flex justify-center;
     margin-block: -1.5rem 1.5rem;
+  }
+
+  /*
+   * Quiet scrollbars (board and its columns): the standard properties win, and
+   * the WebKit pseudo-elements only step in where `scrollbar-color` is missing.
+   * Never mix the two in one engine: any computed `scrollbar-color` other than
+   * `auto` disables `::-webkit-scrollbar`.
+   */
+  .quiet-scrollbar {
+    scrollbar-color: var(--ui-scrollbar-thumb) var(--ui-scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .quiet-scrollbar::-webkit-scrollbar {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+
+    .quiet-scrollbar::-webkit-scrollbar-thumb {
+      background: var(--ui-scrollbar-thumb);
+      border-radius: 0.5rem;
+    }
+
+    .quiet-scrollbar::-webkit-scrollbar-track {
+      background: var(--ui-scrollbar-track);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .quiet-scrollbar {
+      --ui-scrollbar-thumb: #000000;
+      --ui-scrollbar-track: #ffffff;
+    }
   }
 
   .search-highlight {

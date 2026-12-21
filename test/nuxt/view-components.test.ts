@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
 import { CalendarDate } from '@internationalized/date'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import LayoutToggle from '../../app/components/view/LayoutToggle.vue'
 import CalendarPicker from '../../app/components/view/CalendarPicker.vue'
@@ -308,7 +308,25 @@ describe('ViewKanbanColumn', () => {
     expect(wrapper.find('input').exists()).toBe(true)
   })
 
-  it('hides the capture when focus leaves the form', async () => {
+  it('hides the capture when focus moves to another control', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: []
+      },
+      global: { stubs }
+    })
+
+    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    const input = wrapper.find('input')
+    await input.setValue('Half-written task')
+    await input.trigger('focusout', { relatedTarget: wrapper.find('header button').element })
+
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('keeps the capture until the pointer gesture ends, then hides it', async () => {
     const wrapper = await mountSuspended(KanbanColumn, {
       props: {
         status: 'doing',
@@ -322,12 +340,35 @@ describe('ViewKanbanColumn', () => {
     expect(wrapper.find('button[aria-label="cancel"]').exists()).toBe(false)
     const input = wrapper.find('input')
     await input.setValue('Half-written task')
+    // A card drag starts with this blur: removing the capture now would shift
+    // the list under the pointer and abort the drag.
     await input.trigger('focusout', { relatedTarget: null })
+    expect(wrapper.find('input').exists()).toBe(true)
 
+    document.dispatchEvent(new Event('click'))
+    await nextTick()
     expect(wrapper.find('input').exists()).toBe(false)
 
     await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('hides the capture after a drag ends', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: []
+      },
+      global: { stubs }
+    })
+
+    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    await wrapper.find('input').trigger('focusout', { relatedTarget: null })
+    document.dispatchEvent(new Event('dragend'))
+    await nextTick()
+
+    expect(wrapper.find('input').exists()).toBe(false)
   })
 
   it('hides the column capture in a read-only Space', async () => {

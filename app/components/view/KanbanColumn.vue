@@ -45,16 +45,56 @@ async function openCapture(): Promise<void> {
   titleInput.value?.inputRef?.focus()
 }
 
+/** Non-null while a pointer-driven blur is waiting for its gesture to end. */
+let stopDeferredCancel: (() => void) | undefined
+
 function cancelCapture(): void {
+  stopDeferredCancel?.()
+  stopDeferredCancel = undefined
   draftTitle.value = ''
   isAdding.value = false
 }
 
+/**
+ * A card drag starts with a mousedown, which blurs the capture before the
+ * browser begins the drag. Removing the capture at that moment would shift the
+ * list under the pointer and abort the drag, so wait for the gesture to finish
+ * (a click, or dragend when the pointer moved a card) before closing it.
+ */
+function deferCancelUntilInteractionEnds(): void {
+  if (stopDeferredCancel) return
+
+  const finish = (): void => {
+    stopDeferredCancel?.()
+    stopDeferredCancel = undefined
+    cancelCapture()
+  }
+
+  document.addEventListener('click', finish)
+  document.addEventListener('dragend', finish)
+  stopDeferredCancel = () => {
+    document.removeEventListener('click', finish)
+    document.removeEventListener('dragend', finish)
+  }
+}
+
+onBeforeUnmount(() => stopDeferredCancel?.())
+
 /** A blur to the capture's own buttons is not leaving the form. */
 function handleCaptureFocusOut(event: FocusEvent): void {
+  // Removing the focused input fires a last blur after the capture already closed.
+  if (!isAdding.value) return
+
   const next = event.relatedTarget as Node | null
   if (next && capture.value?.contains(next)) return
-  cancelCapture()
+
+  // Moving focus to another focusable element cannot start a drag: close now.
+  if (next) {
+    cancelCapture()
+    return
+  }
+
+  deferCancelUntilInteractionEnds()
 }
 
 function createDocument(): void {
@@ -145,7 +185,7 @@ const ordered = computed({
       v-model="ordered"
       tag="ul"
       group="board"
-      class="min-h-0 flex-1 space-y-2 overflow-y-auto"
+      class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto"
       :disabled="readonly || !sortable"
       :animation="150"
       :delay="200"
