@@ -182,7 +182,7 @@ export default defineNuxtConfig({
       theme_color: '#18181b',
       background_color: '#18181b',
       orientation: 'natural',
-      start_url: '/',
+      start_url: '/documents',
       scope: '/',
       icons: [
         {

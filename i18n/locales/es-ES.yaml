@@ -1,4 +1,5 @@
-home: Inicio
+notifications: Notificaciones
+notifications_count: '{count} notificación(es)'
 
 dashboard:
   deadlines: Fechas límite
@@ -10,12 +11,7 @@ dashboard:
   pending_invitation: Tienes una invitación pendiente
   read_only_notice: 'Ya no tienes acceso de edición — solo lectura.'
   manage_spaces: Gestionar espacios
-  recent_activity: Actividad reciente
   activity:
-    created_document: 'Creado · {type}'
-    updated_document: 'Actualizado · {type}'
-    created_space: Espacio creado
-    updated_space: Espacio actualizado
     document: Documento
     journal: Entrada del diario
     task: Tarea

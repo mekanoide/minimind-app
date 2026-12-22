@@ -1,11 +1,15 @@
 import { addDays, endOfDay } from 'date-fns'
-import type { DocumentSummary, Space } from '../../types/v6'
-
-/** How many recent changes the Home feed shows. */
-export const HOME_ACTIVITY_LIMIT = 8
+import type { DocumentSummary, Space, TaskStatus } from '../../types/v6'
 
 /** The "due soon" window, counted in calendar days from today. */
 export const DUE_SOON_WINDOW_DAYS = 7
+
+/** An open Task with a due date, as selected for the Home deadlines list. */
+export type DeadlineDocument = DocumentSummary & {
+  type: 'task'
+  status: Exclude<TaskStatus, 'done'>
+  due: number
+}
 
 /**
  * Open Tasks due today, in the next seven days, or already overdue, soonest
@@ -15,99 +19,27 @@ export const DUE_SOON_WINDOW_DAYS = 7
 export function selectCloseDeadlines(
   documents: DocumentSummary[],
   now: number = Date.now()
-): DocumentSummary[] {
+): DeadlineDocument[] {
   const deadline = endOfDay(
     addDays(new Date(now), DUE_SOON_WINDOW_DAYS)
   ).getTime()
 
   return documents
     .filter(
-      (document) =>
+      (document): document is DeadlineDocument =>
         document.deletedAt === null &&
         document.type === 'task' &&
+        document.status !== null &&
         document.status !== 'done' &&
         document.due !== null &&
         document.due <= deadline
     )
     .sort(
       (a, b) =>
-        (a.due as number) - (b.due as number) ||
+        a.due - b.due ||
         b.updatedAt - a.updatedAt ||
         a.id.localeCompare(b.id)
     )
-}
-
-export type HomeActivityChange = 'created' | 'updated'
-
-export type HomeDocumentActivity = {
-  kind: 'document'
-  id: string
-  at: number
-  change: HomeActivityChange
-  document: DocumentSummary
-  space: Space
-}
-
-export type HomeSpaceActivity = {
-  kind: 'space'
-  id: string
-  at: number
-  change: HomeActivityChange
-  space: Space
-}
-
-export type HomeActivityEntry = HomeDocumentActivity | HomeSpaceActivity
-
-/** The store stamps creation with equal timestamps; later writes move `updatedAt`. */
-function changeSince(createdAt: number, updatedAt: number): HomeActivityChange {
-  return updatedAt <= createdAt ? 'created' : 'updated'
-}
-
-/**
- * Latest writes across the readable Spaces: every live Document of an active
- * Space and every active Space, newest first, capped at `limit`.
- */
-export function selectRecentActivity(
-  documents: DocumentSummary[],
-  spaces: Space[],
-  limit: number = HOME_ACTIVITY_LIMIT
-): HomeActivityEntry[] {
-  const activeSpaces = spaces.filter((space) => space.deletedAt === null)
-  const spaceById = new Map(activeSpaces.map((space) => [space.id, space]))
-  const entries: HomeActivityEntry[] = []
-
-  for (const document of documents) {
-    if (document.deletedAt !== null) continue
-    const space = spaceById.get(document.spaceId)
-    if (!space) continue
-    entries.push({
-      kind: 'document',
-      id: document.id,
-      at: document.updatedAt,
-      change: changeSince(document.createdAt, document.updatedAt),
-      document,
-      space
-    })
-  }
-
-  for (const space of activeSpaces) {
-    entries.push({
-      kind: 'space',
-      id: space.id,
-      at: space.updatedAt,
-      change: changeSince(space.createdAt, space.updatedAt),
-      space
-    })
-  }
-
-  return entries
-    .sort(
-      (a, b) =>
-        b.at - a.at ||
-        a.kind.localeCompare(b.kind) ||
-        a.id.localeCompare(b.id)
-    )
-    .slice(0, limit)
 }
 
 export type SharedSpaceNotification =
@@ -125,9 +57,9 @@ export type SharedNotificationsInput = {
 }
 
 /**
- * What Home tells the user about shared Spaces: pending join requests for
- * Spaces they own, read-only copies whose access was lost, and an unfinished
- * join invitation in this session.
+ * What Notifications tell the user about shared Spaces: pending join requests
+ * for Spaces they own, read-only copies whose access was lost, and an
+ * unfinished join invitation in this session.
  */
 export function selectSharedNotifications(
   input: SharedNotificationsInput

@@ -41,7 +41,7 @@ test.describe('favicon follows the active space', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/documents')
     await page.getByText('Accept', { exact: true }).click()
     await page.getByText('Use offline', { exact: true }).click()
     await expect(

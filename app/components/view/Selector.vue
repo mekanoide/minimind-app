@@ -4,11 +4,12 @@ import type { ViewDefinition } from '../../constants/views'
 
 const route = useRoute()
 const { t } = useI18n()
+const { count: notificationCount } = useNotificationFeed()
 
 const activeId = computed(() => viewForPath(route.path)?.id)
-const isHome = computed(() => {
+const isNotifications = computed(() => {
   const normalized = route.path.replace(/\/+$/, '') || '/'
-  return normalized === '/'
+  return normalized === '/notifications'
 })
 
 function isActive(view: ViewDefinition): boolean {
@@ -19,14 +20,21 @@ function isActive(view: ViewDefinition): boolean {
 <template>
   <nav :aria-label="t('views.navigation')" class="flex w-full items-stretch gap-2">
     <NuxtLink
-      to="/"
+      to="/notifications"
       class="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs transition-colors"
       active-class="text-primary"
-      :aria-label="t('home')"
-      :aria-current="isHome ? 'page' : undefined"
+      :aria-label="
+        notificationCount > 0
+          ? t('notifications_count', { count: notificationCount })
+          : t('notifications')
+      "
+      :aria-current="isNotifications ? 'page' : undefined"
     >
-      <UIcon name="i-iconoven-home" :size="24" />
-      <span>{{ t('home') }}</span>
+      <span class="relative inline-flex">
+        <UIcon name="i-iconoven-bell" :size="24" />
+        <AppNotificationBadge :count="notificationCount" />
+      </span>
+      <span>{{ t('notifications') }}</span>
     </NuxtLink>
     <NuxtLink
       v-for="view in VIEWS"

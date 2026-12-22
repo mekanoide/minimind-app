@@ -414,7 +414,7 @@ function setMockState(value: JoinState) {
 <template>
   <main class="px-4 py-8 w-full max-w-lg mx-auto space-y-6">
     <header class="space-y-2">
-      <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
+      <NuxtLink to="/documents" :aria-label="$t('back_home')" :title="$t('back_home')">
         <LogoIcon class="h-12 text-primary mx-auto mb-4" />
       </NuxtLink>
       <h1 class="text-xl font-bold">{{ $t('join.title') }}</h1>
@@ -431,7 +431,7 @@ function setMockState(value: JoinState) {
 
     <section v-else-if="state === 'invalid_link'" class="space-y-4">
       <p>{{ $t('join.invalid_link') }}</p>
-      <UButton block size="xl" to="/" :label="$t('back_home')" />
+      <UButton block size="xl" to="/documents" :label="$t('back_home')" />
     </section>
 
     <section v-else-if="state === 'logged_out'" class="space-y-4">
@@ -521,7 +521,7 @@ function setMockState(value: JoinState) {
       <h2 class="text-lg font-bold">
         {{ $t('join.completed', { space: completedSpace }) }}
       </h2>
-      <UButton block size="xl" to="/" :label="$t('back_home')" />
+      <UButton block size="xl" to="/documents" :label="$t('back_home')" />
     </section>
 
     <section v-else class="space-y-4">
@@ -533,7 +533,7 @@ function setMockState(value: JoinState) {
       <p v-else-if="state === 'already_member'">
         {{ $t('join.already_member') }}
       </p>
-      <UButton block size="xl" to="/" :label="$t('back_home')" />
+      <UButton block size="xl" to="/documents" :label="$t('back_home')" />
     </section>
 
     <section

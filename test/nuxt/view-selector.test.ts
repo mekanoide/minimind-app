@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import ViewSelector from '../../app/components/view/Selector.vue'
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
+mockNuxtImport('useNotificationFeed', () => () => ({ count: ref(0) }))
 
 describe('ViewSelector', () => {
-  it('renders Home and the three Views as links', async () => {
-    const wrapper = await mountSuspended(ViewSelector, { route: '/' })
+  it('renders Notifications and the three Views as links', async () => {
+    const wrapper = await mountSuspended(ViewSelector, { route: '/notifications' })
     const links = wrapper.findAll('a')
 
     expect(links.map((link) => link.attributes('href'))).toEqual([
-      '/',
+      '/notifications',
       '/documents',
       '/journal',
       '/tasks'
@@ -19,15 +21,15 @@ describe('ViewSelector', () => {
     wrapper.unmount()
   })
 
-  it('marks Home as the current page', async () => {
+  it('marks Notifications as the current page', async () => {
     const wrapper = await mountSuspended(ViewSelector, {
-      route: '/',
+      route: '/notifications',
       props: { variant: 'bar' }
     })
     const current = wrapper.findAll('[aria-current="page"]')
 
     expect(current).toHaveLength(1)
-    expect(current[0]?.attributes('href')).toBe('/')
+    expect(current[0]?.attributes('href')).toBe('/notifications')
 
     wrapper.unmount()
   })

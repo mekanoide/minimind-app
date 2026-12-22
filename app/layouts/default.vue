@@ -3,6 +3,7 @@ const { isDesktop } = useDeviceType()
 const route = useRoute()
 const user = useSupabaseUser()
 const { maybeRedirect } = useSeedMigration()
+const { count: notificationCount } = useNotificationFeed()
 
 /** The Tasks board fills the visible area above the mobile tab bar instead of
  *  padding the bottom of a scrolling page. */
@@ -40,18 +41,6 @@ watch(user, () => {
     >
       <div class="flex flex-col items-center gap-2">
         <SpaceIndicator variant="icon" class="mb-8" />
-        <UTooltip :text="$t('home')" :content="{ side: 'right' }">
-          <UButton
-            variant="ghost"
-            color="neutral"
-            icon="i-iconoven:home"
-            to="/"
-            class="relative text-inverted"
-            active-class="active"
-            size="xl"
-            :aria-label="$t('home')"
-          />
-        </UTooltip>
         <UTooltip :text="$t('views.documents')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"
@@ -90,6 +79,24 @@ watch(user, () => {
         </UTooltip>
       </div>
       <div class="flex flex-col items-center gap-2">
+        <UTooltip :text="$t('notifications')" :content="{ side: 'right' }">
+          <UChip :text="notificationCount" size="3xl" inset>
+            <UButton
+              variant="ghost"
+              color="neutral"
+              icon="i-iconoven-bell"
+              to="/notifications"
+              class="relative text-inverted"
+              active-class="active"
+              size="xl"
+              :aria-label="
+                notificationCount > 0
+                  ? $t('notifications_count', { count: notificationCount })
+                  : $t('notifications')
+              "
+            />
+          </UChip>
+        </UTooltip>
         <UTooltip :text="$t('settings.title')" :content="{ side: 'right' }">
           <UButton
             variant="ghost"

@@ -1,4 +1,5 @@
-home: Home
+notifications: Notifications
+notifications_count: '{count} notification(s)'
 
 dashboard:
   deadlines: Deadlines
@@ -10,12 +11,7 @@ dashboard:
   pending_invitation: You have an invitation pending
   read_only_notice: 'No longer available for editing — read-only.'
   manage_spaces: Manage spaces
-  recent_activity: Recent activity
   activity:
-    created_document: 'Created · {type}'
-    updated_document: 'Updated · {type}'
-    created_space: Created space
-    updated_space: Updated space
     document: Document
     journal: Journal entry
     task: Task

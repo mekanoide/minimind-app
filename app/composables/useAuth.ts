@@ -340,7 +340,7 @@ export function useAuth() {
     await activateLocalDatabase()
 
     if (error) throw error
-    window.location.assign('/')
+    window.location.assign('/documents')
   }
 
   /**
@@ -371,7 +371,7 @@ export function useAuth() {
     // local-only DB and anonymous Spaces are never deleted.
     await deleteAccountDatabase(accountId)
     await activateLocalDatabase()
-    window.location.assign('/')
+    window.location.assign('/documents')
   }
 
   return {

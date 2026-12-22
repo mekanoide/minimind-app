@@ -13,9 +13,9 @@ export async function enterApp(page: Page): Promise<void> {
   const start = page.getByRole('button', { name: 'Use offline' })
   await start.click({ timeout: 5_000 }).catch(() => {})
 
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/documents$/)
   await expect(
-    page.getByRole('heading', { name: 'Home', exact: true })
+    page.getByRole('heading', { name: 'Documents', exact: true })
   ).toBeVisible()
 }
 

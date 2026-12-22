@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { countMarkdownText } from '../../app/utils/markdown-stats'
+import { countMarkdownText, markdownToText } from '../../app/utils/markdown-stats'
 
 describe('countMarkdownText', () => {
   it('treats missing content as empty', () => {
@@ -62,5 +62,18 @@ describe('countMarkdownText', () => {
       characters: 10,
       words: 2
     })
+  })
+})
+
+describe('markdownToText', () => {
+  it('exposes the readable text without Markdown markers', () => {
+    expect(markdownToText('# Hola **mundo**\n\n- uno\n- dos')).toBe(
+      'Hola mundo\nuno\ndos'
+    )
+  })
+
+  it('treats missing content as empty', () => {
+    expect(markdownToText(undefined)).toBe('')
+    expect(markdownToText(null)).toBe('')
   })
 })

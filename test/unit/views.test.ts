@@ -13,8 +13,8 @@ describe('view definitions', () => {
     expect(viewForPath('/tasks/')?.id).toBe('tasks')
   })
 
-  it('has no View for Home or the editor route', () => {
-    expect(viewForPath('/')).toBeUndefined()
+  it('has no View for Notifications or the editor route', () => {
+    expect(viewForPath('/notifications')).toBeUndefined()
     expect(viewForPath('/d/doc-1')).toBeUndefined()
   })
 })

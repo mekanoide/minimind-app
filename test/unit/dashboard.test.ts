@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  HOME_ACTIVITY_LIMIT,
   selectCloseDeadlines,
-  selectRecentActivity,
   selectSharedNotifications
 } from '../../app/utils/dashboard'
 import type { DocumentSummary, Space } from '../../types/v6'
@@ -75,76 +73,6 @@ describe('home deadlines', () => {
     const deleted = makeDocument({ id: 'deleted', due: day(1), deletedAt: NOW })
 
     expect(selectCloseDeadlines([done, note, journal, deleted], NOW)).toEqual([])
-  })
-})
-
-describe('home recent activity', () => {
-  it('merges Documents and Spaces newest first and tags creation', () => {
-    const spaceWork = makeSpace({ id: 'work', updatedAt: 10 })
-    const spaceOlder = makeSpace({ id: 'life', createdAt: 4, updatedAt: 4 })
-    const created = makeDocument({
-      id: 'created',
-      spaceId: 'work',
-      createdAt: 20,
-      updatedAt: 20
-    })
-    const updated = makeDocument({
-      id: 'updated',
-      spaceId: 'work',
-      createdAt: 1,
-      updatedAt: 30
-    })
-
-    const entries = selectRecentActivity(
-      [created, updated],
-      [spaceWork, spaceOlder]
-    )
-
-    expect(entries.map((entry) => `${entry.kind}:${entry.id}`)).toEqual([
-      'document:updated',
-      'document:created',
-      'space:work',
-      'space:life'
-    ])
-    expect(entries[0]).toMatchObject({ change: 'updated' })
-    expect(entries[1]).toMatchObject({ change: 'created' })
-    expect(entries[2]).toMatchObject({ change: 'updated' })
-    expect(entries[3]).toMatchObject({ change: 'created' })
-  })
-
-  it('drops deleted Documents and Documents of deleted Spaces', () => {
-    const active = makeSpace({ id: 'active' })
-    const deletedSpace = makeSpace({ id: 'gone', deletedAt: NOW })
-    const entries = selectRecentActivity(
-      [
-        makeDocument({ id: 'kept', spaceId: 'active' }),
-        makeDocument({ id: 'orphan', spaceId: 'gone' }),
-        makeDocument({ id: 'removed', spaceId: 'active', deletedAt: NOW })
-      ],
-      [active, deletedSpace]
-    )
-
-    expect(entries.map((entry) => `${entry.kind}:${entry.id}`)).toEqual([
-      'document:kept',
-      'space:active'
-    ])
-  })
-
-  it('caps the feed at the requested limit', () => {
-    const space = makeSpace({ id: 'space' })
-    const documents = Array.from({ length: HOME_ACTIVITY_LIMIT + 2 }, (_, index) =>
-      makeDocument({
-        id: `doc-${index}`,
-        spaceId: 'space',
-        createdAt: index,
-        updatedAt: index
-      })
-    )
-
-    const entries = selectRecentActivity(documents, [space], HOME_ACTIVITY_LIMIT)
-
-    expect(entries).toHaveLength(HOME_ACTIVITY_LIMIT)
-    expect(entries[0]?.at).toBeGreaterThanOrEqual(entries[1]?.at ?? 0)
   })
 })
 

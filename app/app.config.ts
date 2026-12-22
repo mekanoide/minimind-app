@@ -176,7 +176,10 @@ export default defineAppConfig({
     chip: {
       variants: {
         color: {
-          primary: 'bg-primary-bg'
+          primary: 'bg-default text-primary'
+        },
+        size: {
+          '3xl': 'h-4 min-w-4 text-xs'
         }
       }
     },

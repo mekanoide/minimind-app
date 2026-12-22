@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test'
 import { enterApp } from './helpers'
 
 test.describe('Views shell', () => {
-  test('navigates between Home and the three built-in Views', async ({ page }) => {
+  test('navigates between Notifications and the three built-in Views', async ({ page }) => {
     await enterApp(page)
 
-    for (const name of ['Home', 'Documents', 'Journal', 'Tasks']) {
+    for (const name of ['Notifications', 'Documents', 'Journal', 'Tasks']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()
     }
 
@@ -19,8 +19,11 @@ test.describe('Views shell', () => {
     await expect(page).toHaveURL(/\/tasks$/)
   })
 
-  test('redirects the old Feed and Board routes', async ({ page }) => {
+  test('redirects the root, Feed and Board routes', async ({ page }) => {
     await enterApp(page)
+
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/documents$/)
 
     await page.goto('/feed')
     await expect(page).toHaveURL(/\/journal$/)

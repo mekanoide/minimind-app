@@ -127,7 +127,7 @@ async function handleDelete() {
   if (!current) return
 
   await documentsStore.removeDocument(current.id)
-  navigateTo('/')
+  navigateTo('/documents')
 
   showUndoableDelete(t('notes.deleted'), () => documentsStore.restoreDocument(current.id))
 }

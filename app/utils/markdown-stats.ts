@@ -77,18 +77,25 @@ function tokenToText(token: MarkdownToken): string {
   }
 }
 
+/** The plain text a reader sees, with Markdown formatting stripped. */
+export function markdownToText(source: string | null | undefined): string {
+  const tokens = lexer.lexer(source ?? '') as unknown as MarkdownToken[]
+  return (
+    tokens
+      .map(tokenToText)
+      .filter((text) => text.length > 0)
+      .join('\n')
+      // Dropping an inline token (an image, a tag) can leave the spaces on both
+      // sides touching; the reader sees one space, just like HTML collapses them.
+      .replace(/[ \t]+/g, ' ')
+      .trim()
+  )
+}
+
 export function countMarkdownText(
   source: string | null | undefined
 ): MarkdownTextStats {
-  const tokens = lexer.lexer(source ?? '') as unknown as MarkdownToken[]
-  const visible = tokens
-    .map(tokenToText)
-    .filter((text) => text.length > 0)
-    .join('\n')
-    // Dropping an inline token (an image, a tag) can leave the spaces on both
-    // sides touching; the reader sees one space, just like HTML collapses them.
-    .replace(/[ \t]+/g, ' ')
-    .trim()
+  const visible = markdownToText(source)
 
   return {
     characters: visible.length,

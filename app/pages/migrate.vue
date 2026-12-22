@@ -200,7 +200,7 @@ async function handleCopyPassphrase() {
 
 async function handleContinueLater() {
   dismiss()
-  await navigateTo('/')
+  await navigateTo('/documents')
 }
 
 async function handleContinueLocally() {
@@ -210,7 +210,7 @@ async function handleContinueLocally() {
     // guard so pending changes are synced, exported or explicitly discarded.
     const logout = useLogout()
     await logout.requestSignOut()
-    if (!logout.open.value) await navigateTo('/')
+    if (!logout.open.value) await navigateTo('/documents')
   } finally {
     isLoading.value = false
   }
@@ -237,7 +237,7 @@ function showError(error: unknown) {
 
 <template>
   <main class="px-4 py-8 w-full max-w-lg mx-auto">
-    <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
+    <NuxtLink to="/documents" :aria-label="$t('back_home')" :title="$t('back_home')">
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
     </NuxtLink>
 
@@ -248,13 +248,13 @@ function showError(error: unknown) {
     <section v-else-if="step === 'not-needed'" class="space-y-6">
       <h1 class="text-xl font-bold">{{ $t('migration.not_needed_title') }}</h1>
       <p>{{ $t('migration.not_needed_description') }}</p>
-      <UButton block size="xl" to="/" :label="$t('migration.go_to_app')" />
+      <UButton block size="xl" to="/documents" :label="$t('migration.go_to_app')" />
     </section>
 
     <section v-else-if="step === 'done'" class="space-y-6">
       <h1 class="text-xl font-bold">{{ $t('migration.done_title') }}</h1>
       <p>{{ $t('migration.done_description') }}</p>
-      <UButton block size="xl" to="/" :label="$t('migration.go_to_app')" />
+      <UButton block size="xl" to="/documents" :label="$t('migration.go_to_app')" />
     </section>
 
     <section v-else class="space-y-8">

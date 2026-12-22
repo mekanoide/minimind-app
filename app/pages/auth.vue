@@ -27,8 +27,8 @@ const { begin: beginAuthFlow, end: endAuthFlow } = useAuthFlow()
  */
 const redirectTarget = computed(() => {
   const value = route.query.redirect
-  if (typeof value !== 'string') return '/'
-  if (!value.startsWith('/') || value.startsWith('//')) return '/'
+  if (typeof value !== 'string') return '/documents'
+  if (!value.startsWith('/') || value.startsWith('//')) return '/documents'
   return value
 })
 
@@ -327,7 +327,7 @@ function showError(error: unknown) {
 
 <template>
   <main class="px-4 py-8 w-full max-w-lg mx-auto">
-    <NuxtLink to="/" :aria-label="$t('back_home')" :title="$t('back_home')">
+    <NuxtLink to="/documents" :aria-label="$t('back_home')" :title="$t('back_home')">
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
     </NuxtLink>
 

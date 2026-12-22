@@ -46,6 +46,6 @@ test.describe('Migration page (no session)', () => {
 
   test('can continue later and return to the app', async ({ page }) => {
     await page.getByRole('button', { name: 'Continue later' }).click()
-    await expect(page).toHaveURL('/')
+    await expect(page).toHaveURL('/documents')
   })
 })

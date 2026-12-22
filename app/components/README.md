@@ -12,6 +12,7 @@ used as `<LabelAddInput>` and the folder prefix can never be forgotten.
 | `app/` | Application shell and global flows: sidebar, menus, bars, search overlay, migration, consent, onboarding |
 | `document/` | Composer, card, header and selection bar of a Document |
 | `editor/` | Markdown editor, toolbars, and the math/diagram/table dialogs |
+| `home/` | Notification items: deadlines and shared-space notices |
 | `label/` | Label picker, chips, filter list and add input |
 | `logo/` | Brand assets (exempt from the role vocabulary) |
 | `share/` | Sharing dialogs, tabs, rows, cards and the danger section |
