@@ -43,6 +43,7 @@ watch(user, (value) => {
 
 // Reconnect after an offline edit: the pending markers are still behind.
 function handleOnline(): void {
+  startSharingRealtime()
   void syncSpaceContent()
 }
 

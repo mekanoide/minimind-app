@@ -41,6 +41,9 @@ export function useSharingRealtime() {
 
   function start(): void {
     if (stopWatching) return
+    // Offline-first: do not open a Realtime socket or query the server while
+    // there is no connection. The shell restarts this when `online` fires.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
     void refreshPendingRequests()
     stopWatching = watchJoinRequests(
       supabase as unknown as SharingRealtimeClient,

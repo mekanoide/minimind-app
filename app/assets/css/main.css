@@ -126,7 +126,9 @@
 
 @theme {
   --font-sans: 'Luciole', system-ui, sans-serif;
-  --font-mono: 'Commit Mono', ui-monospace, monospace;
+  /* System stack on purpose: offline-first means no font is fetched at build
+     or runtime. Self-host any future mono font under `app/assets/fonts/`. */
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 }
 
 @theme inline {

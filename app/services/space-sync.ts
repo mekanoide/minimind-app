@@ -113,6 +113,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     loadWrappingKey
   } = deps
 
+  let started = false
   let stopRealtime: (() => void) | null = null
   let stopContentWatch: (() => void) | null = null
   let stopSpaceWatch: (() => void) | null = null
@@ -477,14 +478,28 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     void activeSpaceIds().then((ids) => status.setOffline(ids))
   }
 
+  function subscribeRealtime(): void {
+    if (!stopRealtime) {
+      stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
+    }
+  }
+
+  // A socket opened offline only retries and fails; subscribe once online.
+  const handleOnline = (): void => {
+    subscribeRealtime()
+  }
+
   function start(): void {
-    if (stopRealtime) return
+    if (started) return
+    started = true
     isBootstrapping.value = true
     void syncAll({ announce: false }).finally(() => {
       isBootstrapping.value = false
     })
 
-    stopRealtime = watchSpaceDocuments(realtime, scheduleSync)
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      subscribeRealtime()
+    }
     // Any local write to Space-synced content (create, edit, delete, favourite)
     // is a push candidate; the markers decide whether the server has it.
     stopContentWatch = watchTableMutations(
@@ -505,10 +520,12 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     // `online` is handled by the shell, which syncs straight away.
     if (typeof window !== 'undefined') {
       window.addEventListener('offline', handleOffline)
+      window.addEventListener('online', handleOnline)
     }
   }
 
   function stop(): void {
+    started = false
     scheduleSync.cancel()
     stopRealtime?.()
     stopRealtime = null
@@ -522,6 +539,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('online', handleOnline)
     }
     isSyncing.value = false
     isBootstrapping.value = false

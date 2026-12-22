@@ -16,8 +16,9 @@ export default defineAppConfig({
     },
     icons: {
       // Nuxt UI defaults to Lucide; map every default to Iconoven so the whole
-      // interface shares one icon family. Iconoven is declared in
-      // `icon.serverBundle` (nuxt.config.ts) so the local API can resolve it.
+      // interface shares one icon family. Icons are bundled at build time from
+      // the installed `@iconify-json/iconoven` package (see `icon` in
+      // nuxt.config.ts), with no remote API fetch at runtime.
       arrowDown: 'i-iconoven-arrow-down',
       arrowLeft: 'i-iconoven-arrow-left',
       arrowRight: 'i-iconoven-arrow-right',

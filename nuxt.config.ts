@@ -98,11 +98,25 @@ export default defineNuxtConfig({
     }
   },
   icon: {
-    // The whole interface resolves icons from Iconoven; bundle the collection
-    // so the local icon API can serve it.
-    serverBundle: {
-      collections: ['iconoven']
+    // Offline-first: never ask the remote Iconify API for an icon. The iconoven
+    // collection is installed from npm and every used icon is scanned into the
+    // client bundle at build time; `provider: 'none'` disables any runtime fetch.
+    provider: 'none',
+    collections: ['iconoven'],
+    clientBundle: {
+      scan: {
+        globInclude: ['**/*.{vue,jsx,tsx,ts,js,mjs,md,mdc,mdx,yml,yaml}'],
+        // Iconoven is not in Iconify's built-in collection list, so tell the
+        // scanner to recognise `i-iconoven-*` names explicitly.
+        additionalCollections: ['iconoven']
+      }
     }
+  },
+  fonts: {
+    // Offline-first: only resolve fonts shipped with the app (font files in
+    // `public/` or `app/assets/fonts/`). Never query Google Fonts, Fontsource,
+    // jsDelivr or any other remote provider during dev or build.
+    provider: 'local'
   },
   ui: {},
   vite: {
@@ -206,6 +220,10 @@ export default defineNuxtConfig({
       clientsClaim: true,
       skipWaiting: true,
       globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
+      // These are public email templates, not app routes. The SPA route rename
+      // maps all three to the same precache URL (`emails`), and Workbox rejects
+      // the duplicate manifest, so the service worker never installs.
+      globIgnores: ['**/emails/**'],
       // The Mermaid import() chunk is ~3 MB. Without a higher cap Workbox
       // refuses to precache it and diagrams break offline.
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

@@ -22,6 +22,7 @@ export default defineNuxtPlugin({
     const supabase = useSupabaseClient()
     const { data } = await supabase.auth.getSession()
     const userId = data.session?.user?.id
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine
 
     /*
      * Account-scoped storage (ticket 13): restore the signed-in account's DB
@@ -91,7 +92,7 @@ export default defineNuxtPlugin({
      *
      * Phase 5 removes this pass together with the v5 tables.
      */
-    if (userId) {
+    if (userId && isOnline) {
       const encryption = useEncryption()
       if (encryption.hasEncryptionKey()) {
         try {
@@ -136,20 +137,26 @@ export default defineNuxtPlugin({
       }
     }
     if (userId && wrappingKey) {
-      try {
-        const { materialized } = await bootstrapSharedSpaces({
-          client: supabase as unknown as SharingSupabaseClient,
-          database: useDatabase().db,
-          userId,
-          wrappingKey
-        })
-        if (materialized > 0) {
-          console.info('[sharing] Materialised', materialized, 'shared Spaces')
-        }
-      } catch (cause) {
+      if (!isOnline) {
+        // Offline boot: local Spaces remain usable. The online handler retries
+        // the bootstrap when the connection returns.
         bootstrapFailed = true
-        appStore.setStartupError('onboarding.sync_error')
-        console.warn('[sharing] Failed to materialise shared Spaces:', cause)
+      } else {
+        try {
+          const { materialized } = await bootstrapSharedSpaces({
+            client: supabase as unknown as SharingSupabaseClient,
+            database: useDatabase().db,
+            userId,
+            wrappingKey
+          })
+          if (materialized > 0) {
+            console.info('[sharing] Materialised', materialized, 'shared Spaces')
+          }
+        } catch (cause) {
+          bootstrapFailed = true
+          appStore.setStartupError('onboarding.sync_error')
+          console.warn('[sharing] Failed to materialise shared Spaces:', cause)
+        }
       }
     }
 
