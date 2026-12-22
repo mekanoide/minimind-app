@@ -4,10 +4,29 @@ import { ensureAccountDatabase } from './composables/useAccountDatabase'
 import type { Locale } from '@nuxt/ui'
 
 const { locales, locale, setLocale } = useI18n()
+const route = useRoute()
 
 const appStore = useAppStore()
 const spacesStore = useSpacesStore()
 const currentSpace = computed(() => spacesStore.currentSpace)
+
+/**
+ * Public and account-flow pages own the whole screen: the welcome sheet asks
+ * the user to choose offline or sync before they can act, which makes no sense
+ * when they followed a share link or are signing in to accept it.
+ */
+const PUBLIC_FLOW_PATHS = new Set([
+  '/auth',
+  '/join',
+  '/migrate',
+  '/privacy',
+  '/terms',
+  '/sponsor'
+])
+const showOnboarding = computed(() => {
+  const path = route.path.replace(/\/+$/, '') || '/'
+  return appStore.isOnBoardingActive && !PUBLIC_FLOW_PATHS.has(path)
+})
 const user = useSupabaseUser()
 const { start: startSharingRealtime, stop: stopSharingRealtime } = useSharingRealtime()
 const {
@@ -167,7 +186,7 @@ useDynamicThemeColor()
     <AccountLogoutPendingDialog />
     <AppDonationDialog />
     <SpaceMoveDialog />
-    <AppOnboardingPanel v-if="appStore.isOnBoardingActive" />
+    <AppOnboardingPanel v-if="showOnboarding" />
     <Transition name="fade">
       <div
         v-if="isBootstrapping && !currentSpace"

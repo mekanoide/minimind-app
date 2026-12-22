@@ -566,8 +566,15 @@ sharing:
     delete_space_hint: Escribe el nombre del espacio para confirmar
 
 join:
-  title: Unirse a un espacio
-  invited: Te han invitado a un espacio.
+  title: Invitación a un espacio compartido
+  invited: Te han invitado a un espacio compartido en Minimind.
+  invited_body: Has recibido un enlace para unirte a un espacio compartido. Para entrar, pulsa «Unirse» y espera a que la persona que te invitó apruebe tu solicitud.
+  expect_title: Qué pasará
+  expect_request: Se enviará una solicitud a la persona que creó el enlace.
+  expect_approval: Esa persona recibirá tu solicitud y decidirá si te acepta.
+  expect_access: Cuando la apruebe, podrás acceder al espacio compartido desde tu cuenta.
+  action: Unirse
+  account_note: Si aún no has iniciado sesión, te llevaremos a la pantalla de acceso para que puedas entrar o crear tu cuenta.
   sign_in: Iniciar sesión
   sign_in_body: Para unirte a un espacio compartido primero tienes que entrar en tu cuenta.
   create_account: Crear cuenta
@@ -587,7 +594,7 @@ join:
   already_member: Ya eres miembro de este espacio.
   invalid_link: Este enlace no es válido.
   locked: Desbloquea tu cuenta primero
-  locked_body: La app necesita tu contraseña para desbloquear la clave del espacio.
+  locked_body: La app necesita tu frase de recuperación para desbloquear la clave del espacio.
   check_status: Comprobar estado
   finish: Completar la unión
   space_fallback: este espacio

@@ -10,7 +10,11 @@ import {
   requestJoin,
   SharingError
 } from '../services/sharing'
-import { fingerprintHash, fingerprintWords } from '../utils/sharing-crypto'
+import {
+  fingerprintHash,
+  fingerprintWords,
+  generateSpaceAlias
+} from '../utils/sharing-crypto'
 import { adoptJoinedSpace } from '../services/shared-spaces'
 import { watchJoinRequests } from '../services/sharing-realtime'
 import type { RealtimeChange, SharingRealtimeClient } from '../services/sharing-realtime'
@@ -26,9 +30,8 @@ definePageMeta({
 
 type JoinState =
   | 'loading'
-  | 'logged_out'
+  | 'invite'
   | 'locked'
-  | 'request'
   | 'waiting'
   | 'approved'
   | 'completed'
@@ -46,7 +49,7 @@ const MOCK_ALIAS = 'green owl'
 const MOCK_FINGERPRINT = 'pine sable cloud hazel'
 const MOCK_SPACE = 'Work'
 const MOCK_STATES: JoinState[] = [
-  'request',
+  'invite',
   'waiting',
   'approved',
   'completed',
@@ -57,7 +60,6 @@ const MOCK_STATES: JoinState[] = [
   'rate_limited',
   'already_member',
   'invalid_link',
-  'logged_out',
   'locked'
 ]
 
@@ -72,7 +74,8 @@ const database = useDatabase().db
 const isMock = computed(() => import.meta.dev && route.query.mock !== undefined)
 const state = ref<JoinState>('loading')
 const invitation = ref<Invitation | null>(null)
-const alias = ref(MOCK_ALIAS)
+const alias = ref('')
+const sessionUserId = ref<string | null>(null)
 const fingerprint = ref('')
 const identity = ref<{ publicKey: string } | null>(null)
 const requestId = ref<string | null>(null)
@@ -93,17 +96,38 @@ onMounted(initialize)
 onBeforeUnmount(cleanup)
 
 // The page may mount before the Supabase session is restored; retry once the
-// user appears so returning from /auth resumes the join instead of staying on
-// the "logged out" screen.
+// user appears so a pending request resumes instead of staying on the invite.
 watch(user, (value) => {
-  if (value && state.value === 'logged_out') void initialize()
+  if (value && state.value === 'invite') void initialize()
 })
+
+async function resolveSessionUserId(): Promise<string | null> {
+  const known = supabaseUserId(user.value)
+  if (known) return known
+  const auth = (
+    supabase as unknown as {
+      auth?: {
+        getSession?: () => Promise<{
+          data?: { session?: { user?: { id?: string } } | null }
+        }>
+      }
+    }
+  ).auth
+  if (!auth?.getSession) return null
+  try {
+    const { data } = await auth.getSession()
+    return data?.session?.user?.id ?? null
+  } catch {
+    return null
+  }
+}
 
 async function initialize() {
   const parsed = parseJoinLink(window.location.hash) ?? readJoinIntent()
   if (parsed) {
     invitation.value = parsed
     storeInvitation(parsed)
+    if (!alias.value) alias.value = generateSpaceAlias()
   }
 
   if (isMock.value) {
@@ -117,28 +141,30 @@ async function initialize() {
     state.value = 'invalid_link'
     return
   }
-  if (!user.value) {
-    state.value = 'logged_out'
-    return
-  }
 
-  const ready = await prepareIdentity()
-  if (!ready) return
+  // The invite explains the Space and what joining means before asking for
+  // anything else. The session only decides what the Join button does.
+  state.value = 'invite'
+
+  const userId = await resolveSessionUserId()
+  if (!userId) return
+  sessionUserId.value = userId
 
   const storedRequest = sessionStorage.getItem(JOIN_REQUEST_KEY)
-  if (storedRequest) {
-    requestId.value = storedRequest
-    startWatching()
-    await checkStatus()
-  }
+  if (!storedRequest) return
+
+  state.value = 'loading'
+  requestId.value = storedRequest
+  if (!(await prepareIdentity())) return
+  state.value = 'waiting'
+  startWatching()
+  await checkStatus()
 }
 
 async function prepareIdentity(): Promise<boolean> {
-  const userId = supabaseUserId(user.value)
-  if (!userId) {
-    state.value = 'logged_out'
-    return false
-  }
+  const userId = sessionUserId.value ?? supabaseUserId(user.value)
+  if (!userId) return false
+  sessionUserId.value = userId
 
   const key = await loadPassphraseKey()
   if (!key) {
@@ -152,7 +178,6 @@ async function prepareIdentity(): Promise<boolean> {
     identity.value = resolved
     const hash = await fingerprintHash(resolved.publicKey)
     fingerprint.value = fingerprintWords(hash).join(' ')
-    if (state.value === 'loading') state.value = 'request'
     return true
   } catch {
     state.value = 'locked'
@@ -160,24 +185,34 @@ async function prepareIdentity(): Promise<boolean> {
   }
 }
 
-async function handleRequest() {
+async function handleJoin() {
   if (isRequesting.value) return
-  const trimmedAlias = alias.value.trim()
-  if (!trimmedAlias) return
-
   if (isMock.value) {
     state.value = 'waiting'
     return
   }
-  if (!invitation.value || !identity.value) return
+  if (!invitation.value) {
+    state.value = 'invalid_link'
+    return
+  }
 
   isRequesting.value = true
   errorMessage.value = null
   try {
+    const userId = await resolveSessionUserId()
+    if (!userId) {
+      await handleGoToAuth()
+      return
+    }
+    sessionUserId.value = userId
+    if (!(await prepareIdentity())) return
+
+    const chosenAlias = alias.value.trim() || generateSpaceAlias()
+    alias.value = chosenAlias
     const id = await requestJoin(client, {
       invitationId: invitation.value.invitationId,
-      alias: trimmedAlias,
-      publicKey: identity.value.publicKey
+      alias: chosenAlias,
+      publicKey: identity.value!.publicKey
     })
     requestId.value = id
     sessionStorage.setItem(JOIN_REQUEST_KEY, id)
@@ -306,7 +341,7 @@ async function materializeJoinedSpace(
   membershipId: string,
   opened: { dek: CryptoKey; epoch: number }
 ) {
-  const userId = supabaseUserId(user.value)
+  const userId = sessionUserId.value ?? supabaseUserId(user.value)
   const key = wrappingKey
   if (!request || !key || !userId) return
 
@@ -343,6 +378,8 @@ function handleSharingError(error: unknown) {
     state.value = 'already_member'
   } else if (code === 'invitation_not_found') {
     state.value = 'invalid_link'
+  } else if (code === 'not_authenticated') {
+    void handleGoToAuth()
   } else {
     errorMessage.value = t('sharing.error')
   }
@@ -403,8 +440,8 @@ function storeInvitation(value: Invitation) {
 }
 
 function mockStateFromQuery(): JoinState {
-  const value = String(route.query.mock ?? 'request') as JoinState
-  return MOCK_STATES.includes(value) ? value : 'request'
+  const value = String(route.query.mock ?? 'invite') as JoinState
+  return MOCK_STATES.includes(value) ? value : 'invite'
 }
 
 function setMockState(value: JoinState) {
@@ -419,7 +456,9 @@ function setMockState(value: JoinState) {
         <LogoIcon class="h-12 text-primary mx-auto mb-4" />
       </NuxtLink>
       <h1 class="text-xl font-bold">{{ $t('join.title') }}</h1>
-      <p class="text-sm text-muted">{{ $t('join.invited') }}</p>
+      <p v-if="state !== 'invalid_link'" class="text-sm text-muted">
+        {{ $t('join.invited') }}
+      </p>
     </header>
 
     <p v-if="errorMessage" role="alert" class="text-sm text-error">
@@ -435,17 +474,24 @@ function setMockState(value: JoinState) {
       <UButton block size="xl" to="/documents" :label="$t('back_home')" />
     </section>
 
-    <section v-else-if="state === 'logged_out'" class="space-y-4">
-      <p class="text-sm text-muted">{{ $t('join.sign_in_body') }}</p>
-      <UButton block size="xl" :label="$t('join.sign_in')" @click="handleGoToAuth" />
+    <section v-else-if="state === 'invite'" class="space-y-5">
+      <p class="text-sm text-muted">{{ $t('join.invited_body') }}</p>
+      <section class="space-y-2 p-4 rounded-xl bg-elevated/80">
+        <h2 class="text-base font-bold">{{ $t('join.expect_title') }}</h2>
+        <ol class="space-y-1 text-sm text-muted list-decimal list-inside">
+          <li>{{ $t('join.expect_request') }}</li>
+          <li>{{ $t('join.expect_approval') }}</li>
+          <li>{{ $t('join.expect_access') }}</li>
+        </ol>
+      </section>
       <UButton
         block
         size="xl"
-        variant="outline"
-        color="neutral"
-        :label="$t('join.create_account')"
-        @click="handleGoToAuth"
+        :label="$t('join.action')"
+        :loading="isRequesting"
+        @click="handleJoin"
       />
+      <p class="text-sm text-muted">{{ $t('join.account_note') }}</p>
     </section>
 
     <section v-else-if="state === 'locked'" class="space-y-4">
@@ -453,37 +499,6 @@ function setMockState(value: JoinState) {
       <p class="text-sm text-muted">{{ $t('join.locked_body') }}</p>
       <UButton block size="xl" :label="$t('join.sign_in')" @click="handleGoToAuth" />
     </section>
-
-    <form v-else-if="state === 'request'" class="space-y-4" @submit.prevent="handleRequest">
-      <UFormField name="alias" :label="$t('join.alias')">
-        <UInput v-model="alias" size="xl" class="w-full" :maxlength="64" autocomplete="off" />
-      </UFormField>
-
-      <div
-        v-if="fingerprint"
-        class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-elevated/80"
-      >
-        <p class="text-xs text-muted">{{ $t('join.fingerprint') }}</p>
-        <code class="text-xs break-all">{{ fingerprint }}</code>
-        <UButton
-          variant="ghost"
-          color="neutral"
-          size="sm"
-          icon="i-iconoven-copy"
-          :aria-label="$t('join.copy_fingerprint')"
-          @click="copyFingerprint"
-        />
-      </div>
-
-      <UButton
-        type="submit"
-        block
-        size="xl"
-        :label="$t('join.request')"
-        :loading="isRequesting"
-        :disabled="!alias.trim()"
-      />
-    </form>
 
     <section v-else-if="state === 'waiting'" class="space-y-4">
       <h2 class="text-lg font-bold">{{ $t('join.waiting') }}</h2>

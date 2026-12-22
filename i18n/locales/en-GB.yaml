@@ -566,8 +566,15 @@ sharing:
     delete_space_hint: Type the Space name to confirm
 
 join:
-  title: Join a Space
-  invited: You've been invited to a Space.
+  title: Shared Space invitation
+  invited: You've been invited to a shared Space on Minimind.
+  invited_body: You've received a link to join a shared Space. To get in, press Join and wait for the person who invited you to approve your request.
+  expect_title: What happens next
+  expect_request: A request will be sent to the person who created the link.
+  expect_approval: They'll receive your request and decide whether to accept you.
+  expect_access: Once approved, you can access the shared Space from your account.
+  action: Join
+  account_note: If you aren't signed in yet, we'll take you to the sign-in screen so you can sign in or create your account.
   sign_in: Sign in
   sign_in_body: To join a shared Space you need to sign in to your account first.
   create_account: Create account
