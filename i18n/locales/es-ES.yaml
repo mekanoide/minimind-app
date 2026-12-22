@@ -1,13 +1,24 @@
+home: Inicio
+
 dashboard:
-  title: Inicio
-  high_priority: Prioridad alta
-  in_progress: En proceso
-  due_soon: Vencen pronto
-  overdue: Vencidos
-  recently_edited: Editados recientemente
-  section_empty: Nada por aquí
-  empty: No hay nada pendiente
-  showing_first: 'Mostrando {count} de {total}'
+  deadlines: Fechas límite
+  overdue_on: 'Vencido · {date}'
+  open_tasks: Abrir tareas
+  notifications: Espacios compartidos
+  pending_requests: '{count} solicitud(es) pendiente(s)'
+  review_requests: Revisar
+  pending_invitation: Tienes una invitación pendiente
+  read_only_notice: 'Ya no tienes acceso de edición — solo lectura.'
+  manage_spaces: Gestionar espacios
+  recent_activity: Actividad reciente
+  activity:
+    created_document: 'Creado · {type}'
+    updated_document: 'Actualizado · {type}'
+    created_space: Espacio creado
+    updated_space: Espacio actualizado
+    document: Documento
+    journal: Entrada del diario
+    task: Tarea
 
 documents:
   empty: Aún no hay contenido
@@ -373,7 +384,7 @@ editor:
   insert_table: Insertar tabla
   insert_math: Fórmula
   convert_math: Convertir en fórmula
-  character_count: "{count} de {max} caracteres"
+  character_count: '{count} de {max} caracteres'
   math_dialog:
     title: Fórmula matemática
     latex_label: Código LaTeX
@@ -426,7 +437,7 @@ privacy:
   short_link: Privacidad
   title: Política de privacidad
   description:
-    - "Esta política de privacidad explica cómo Minimind gestiona tu información. Minimind está diseñado en torno a la privacidad: la aplicación funciona en tu dispositivo y guarda únicamente los datos necesarios para prestar el servicio."
+    - 'Esta política de privacidad explica cómo Minimind gestiona tu información. Minimind está diseñado en torno a la privacidad: la aplicación funciona en tu dispositivo y guarda únicamente los datos necesarios para prestar el servicio.'
     - Minimind se desarrolla en la Unión Europea y todos los datos en la nube se almacenan en servidores ubicados en la UE, sujetos al Reglamento General de Protección de Datos (RGPD).
     - "Si tienes cualquier duda sobre privacidad o quieres ejercer alguno de los derechos que se describen abajo, escríbenos a hello{'@'}minimind.es."
   data_collected_title: Datos que recopilamos
@@ -460,7 +471,7 @@ terms:
   description:
     - Minimind se ofrece tal cual es. Hacemos todo lo posible para que funcione bien y sea útil, pero no podemos garantizar que esté libre de errores o interrupciones.
     - Minimind funciona sin cuenta y sin conexión a internet. Si creas una cuenta, tus datos se almacenan en servidores de la Unión Europea y están sujetos a la legislación europea de protección de datos.
-    - "Tu contenido se cifra de extremo a extremo en tu dispositivo. No podemos leerlo, procesarlo ni recuperarlo. Guarda tu frase de recuperación en un lugar seguro: sin ella, ni tú ni nosotros podemos descifrar los datos sincronizados."
+    - 'Tu contenido se cifra de extremo a extremo en tu dispositivo. No podemos leerlo, procesarlo ni recuperarlo. Guarda tu frase de recuperación en un lugar seguro: sin ella, ni tú ni nosotros podemos descifrar los datos sincronizados.'
     - El contenido que creas sigue siendo tuyo. Solo nos concedes el permiso técnico necesario para guardar y sincronizar la copia cifrada por ti.
     - Si compartes un espacio, eliges quién puede unirse y a qué puede acceder. Los miembros pueden leer, editar y exportar el contenido compartido. Comparte solo con personas de confianza y revisa las membresías cuando alguien deje de participar.
     - Eres responsable del contenido que guardas y compartes, y de mantener seguros tu dispositivo y tu frase de recuperación. No uses Minimind para guardar o compartir material sobre el que no tengas derechos ni para interrumpir el servicio o perjudicar a otras personas.

@@ -1,13 +1,24 @@
+home: Home
+
 dashboard:
-  title: Home
-  high_priority: High priority
-  in_progress: In progress
-  due_soon: Due soon
-  overdue: Overdue
-  recently_edited: Recently edited
-  section_empty: Nothing here
-  empty: Nothing pending
-  showing_first: 'Showing {count} of {total}'
+  deadlines: Deadlines
+  overdue_on: 'Overdue · {date}'
+  open_tasks: Open tasks
+  notifications: Shared spaces
+  pending_requests: '{count} pending join request(s)'
+  review_requests: Review
+  pending_invitation: You have an invitation pending
+  read_only_notice: 'No longer available for editing — read-only.'
+  manage_spaces: Manage spaces
+  recent_activity: Recent activity
+  activity:
+    created_document: 'Created · {type}'
+    updated_document: 'Updated · {type}'
+    created_space: Created space
+    updated_space: Updated space
+    document: Document
+    journal: Journal entry
+    task: Task
 
 documents:
   empty: No content yet

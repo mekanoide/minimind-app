@@ -5,11 +5,12 @@ import ViewSelector from '../../app/components/view/Selector.vue'
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 
 describe('ViewSelector', () => {
-  it('renders the three Views as links', async () => {
+  it('renders Home and the three Views as links', async () => {
     const wrapper = await mountSuspended(ViewSelector, { route: '/' })
     const links = wrapper.findAll('a')
 
     expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/',
       '/documents',
       '/journal',
       '/tasks'
@@ -18,7 +19,7 @@ describe('ViewSelector', () => {
     wrapper.unmount()
   })
 
-  it('marks Documents after the root redirect', async () => {
+  it('marks Home as the current page', async () => {
     const wrapper = await mountSuspended(ViewSelector, {
       route: '/',
       props: { variant: 'bar' }
@@ -26,7 +27,7 @@ describe('ViewSelector', () => {
     const current = wrapper.findAll('[aria-current="page"]')
 
     expect(current).toHaveLength(1)
-    expect(current[0]?.attributes('href')).toBe('/documents')
+    expect(current[0]?.attributes('href')).toBe('/')
 
     wrapper.unmount()
   })

@@ -1,147 +1,330 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core'
 import { addDays } from 'date-fns'
+import type { DocumentSummary, DocumentType, Space } from '../../types/v6'
 import { boardStatusLabelKey } from '../constants/board'
-import { selectDashboardSections } from '../utils/dashboard'
+import { hasJoinIntent } from '../constants/join'
+import { HIGH_PRIORITY_ICON } from '../constants/priorities'
+import {
+  selectCloseDeadlines,
+  selectRecentActivity,
+  selectSharedNotifications
+} from '../utils/dashboard'
+import type { HomeDocumentActivity, HomeSpaceActivity } from '../utils/dashboard'
 import { startOfLocalDay } from '../utils/document-views'
-
-/**
- * The dashboard is parked until after the next deploy. The route stays here so
- * the page is not lost, but it redirects before the component is rendered.
- */
-definePageMeta({
-  layout: false,
-  redirect: '/documents'
-})
 
 const { t, locale } = useI18n()
 const spacesStore = useSpacesStore()
-const documentsStore = useDocumentsStore()
-const { documents } = storeToRefs(documentsStore)
+const { spaces } = storeToRefs(spacesStore)
+const allDocuments = useAllDocumentSummaries()
 
 /** Recompute the date windows while the app stays open across midnight. */
 const now = useNow({ interval: 60_000 })
 
-const sections = computed(() => {
-  const selected = selectDashboardSections(documents.value, now.value.getTime())
-  return [
-    {
-      id: 'high-priority',
-      labelKey: 'dashboard.high_priority',
-      ...selected.highPriority
-    },
-    {
-      id: 'in-progress',
-      labelKey: 'dashboard.in_progress',
-      ...selected.inProgress
-    },
-    {
-      id: 'due-soon',
-      labelKey: 'dashboard.due_soon',
-      ...selected.dueSoon
-    },
-    {
-      id: 'overdue',
-      labelKey: 'dashboard.overdue',
-      ...selected.overdue
-    },
-    {
-      id: 'recently-edited',
-      labelKey: 'dashboard.recently_edited',
-      ...selected.recentlyEdited
-    }
-  ]
+/** Documents of Spaces that are still active; deleted Spaces keep no deadlines. */
+const documents = computed<DocumentSummary[]>(() => {
+  const activeSpaceIds = new Set(spaces.value.map((space) => space.id))
+  return allDocuments.value.filter((document) => activeSpaceIds.has(document.spaceId))
 })
+
+const spaceById = computed(() => new Map(spaces.value.map((space) => [space.id, space])))
+
+const deadlines = computed(() =>
+  selectCloseDeadlines(documents.value, now.value.getTime()).map((document) => ({
+    document,
+    due: document.due as number,
+    space: spaceById.value.get(document.spaceId),
+    status: document.status === null ? null : t(boardStatusLabelKey(document.status))
+  }))
+)
+
+/** Session-only invitation intent, read after mount so the shell stays stable. */
+const hasPendingInvitation = ref(false)
+onMounted(() => {
+  hasPendingInvitation.value = hasJoinIntent()
+})
+
+const notifications = computed(() => {
+  const ownerSpaceIds = new Set(
+    spaces.value
+      .filter((space) => spacesStore.spaceKind(space.id) === 'owner')
+      .map((space) => space.id)
+  )
+
+  return selectSharedNotifications({
+    spaces: spaces.value,
+    ownerSpaceIds,
+    pendingRequests: spacesStore.pendingRequestCounts,
+    readOnlySpaceIds: spacesStore.readOnlySpaceIds,
+    hasPendingInvitation: hasPendingInvitation.value
+  })
+})
+
+const recentActivity = computed(() => selectRecentActivity(documents.value, spaces.value))
+
+const shareTarget = ref<Space | null>(null)
+const isShareOpen = ref(false)
+
+function openShare(space: Space): void {
+  shareTarget.value = space
+  isShareOpen.value = true
+}
 
 function formatDate(timestamp: number): string {
   return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(timestamp)
-}
-
-function formatDateTime(timestamp: number): string {
-  return new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(timestamp)
 }
 
 function toIso(timestamp: number): string {
   return new Date(timestamp).toISOString()
 }
 
+function isOverdue(due: number): boolean {
+  return due < startOfLocalDay(now.value.getTime())
+}
+
 function dueLabel(due: number): string {
   const today = startOfLocalDay(now.value.getTime())
   const tomorrow = startOfLocalDay(addDays(now.value, 1).getTime())
-  if (due < today) return t('overdue')
+  if (due < today) {
+    return t('dashboard.overdue_on', { date: formatDate(due) })
+  }
   if (due === today) return t('today')
   if (due === tomorrow) return t('tomorrow')
   return formatDate(due)
 }
+
+function dueClass(due: number): string {
+  return isOverdue(due) ? 'text-error font-bold' : 'text-toned font-bold'
+}
+
+function documentTypeIcon(type: DocumentType): string {
+  switch (type) {
+    case 'task':
+      return 'i-iconoven-kanban'
+    case 'journal':
+      return 'i-iconoven-timeline-posts'
+    default:
+      return 'i-iconoven-document'
+  }
+}
+
+function documentActivityLabel(entry: HomeDocumentActivity): string {
+  const key =
+    entry.change === 'created'
+      ? 'dashboard.activity.created_document'
+      : 'dashboard.activity.updated_document'
+  const type = t(`dashboard.activity.${entry.document.type}`)
+  return t(key, { type })
+}
+
+function spaceActivityLabel(entry: HomeSpaceActivity): string {
+  return entry.change === 'created'
+    ? t('dashboard.activity.created_space')
+    : t('dashboard.activity.updated_space')
+}
 </script>
 
 <template>
-  <NuxtLayout name="default">
-    <article class="mx-auto w-full max-w-4xl">
-      <header>
-        <h1 class="font-bold text-xl">{{ $t('dashboard.title') }}</h1>
+  <article class="mx-auto w-full max-w-4xl space-y-10 py-4">
+    <header>
+      <h1 class="text-2xl font-bold">{{ t('home') }}</h1>
+    </header>
+
+    <section v-if="deadlines.length > 0" aria-labelledby="home-deadlines-heading">
+      <header class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="home-deadlines-heading" class="text-muted font-bold">
+          {{ t('dashboard.deadlines') }}
+        </h2>
+        <UButton
+          to="/tasks"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          trailing-icon="i-iconoven-arrow-right"
+          :label="t('dashboard.open_tasks')"
+        />
       </header>
-      <p v-if="documents.length === 0">{{ $t('dashboard.empty') }}</p>
 
-      <div v-else class="grid grid-cols-4">
-        <section
-          v-for="section in sections"
-          :key="section.id"
-          :aria-labelledby="`dashboard-${section.id}`"
+      <ul class="space-y-1">
+        <li v-for="item in deadlines" :key="item.document.id">
+          <NuxtLink
+            :to="`/d/${item.document.id}`"
+            class="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-elevated"
+          >
+            <UIcon
+              :name="item.document.priority ? HIGH_PRIORITY_ICON : 'i-iconoven-task-clock'"
+              class="shrink-0 text-xl"
+              :class="item.document.priority ? 'text-primary' : 'text-muted'"
+              aria-hidden="true"
+              size="24"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-bold">
+                {{ item.document.title || t('untitled') }}
+              </span>
+              <span class="block truncate text-sm text-muted">
+                <template v-if="item.space">{{ item.space.name }}</template>
+                <template v-if="item.space && item.status">·</template>
+                <template v-if="item.status">{{ item.status }}</template>
+              </span>
+            </span>
+            <time
+              :datetime="toIso(item.due)"
+              class="shrink-0 text-sm tabular-nums"
+              :class="dueClass(item.due)"
+            >
+              {{ dueLabel(item.due) }}
+            </time>
+          </NuxtLink>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="notifications.length > 0" aria-labelledby="home-notifications-heading">
+      <header class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="home-notifications-heading" class="font-bold text-muted">
+          {{ t('dashboard.notifications') }}
+        </h2>
+        <UButton
+          to="/spaces"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          trailing-icon="i-iconoven-arrow-right"
+          :label="t('dashboard.manage_spaces')"
+        />
+      </header>
+
+      <ul class="space-y-2">
+        <li
+          v-for="notification in notifications"
+          :key="notification.id"
+          class="flex flex-wrap items-center gap-3 rounded-xl bg-elevated/60 p-3"
         >
-          <h2 :id="`dashboard-${section.id}`">{{ $t(section.labelKey) }} ({{ section.total }})</h2>
+          <template v-if="notification.kind === 'invitation'">
+            <UIcon
+              name="i-iconoven-mail"
+              class="shrink-0 text-xl text-primary"
+              aria-hidden="true"
+              size="24"
+            />
+            <span class="min-w-0 flex-1 font-bold">
+              {{ t('dashboard.pending_invitation') }}
+            </span>
+            <UButton to="/join" size="sm" :label="t('join.title')" />
+          </template>
 
-          <p v-if="section.documents.length === 0">
-            {{ $t('dashboard.section_empty') }}
-          </p>
+          <template v-else-if="notification.kind === 'request'">
+            <UIcon
+              name="i-iconoven-user-plus"
+              class="shrink-0 text-xl text-primary"
+              aria-hidden="true"
+              size="24"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-bold">{{ notification.space.name }}</p>
+              <p class="text-sm text-muted">
+                {{
+                  t('dashboard.pending_requests', {
+                    count: notification.count
+                  })
+                }}
+              </p>
+            </div>
+            <UButton
+              size="sm"
+              :label="t('dashboard.review_requests')"
+              @click="openShare(notification.space)"
+            />
+          </template>
 
           <template v-else>
-            <ul>
-              <li v-for="document in section.documents" :key="document.id">
-                <article>
-                  <h3>
-                    <NuxtLink :to="`/d/${document.id}`">
-                      {{ document.title || $t('untitled') }}
-                    </NuxtLink>
-                  </h3>
-
-                  <ul>
-                    <li v-if="document.status">
-                      {{ $t('views.status') }}:
-                      {{ $t(boardStatusLabelKey(document.status)) }}
-                    </li>
-                    <li v-if="document.priority">
-                      {{ $t('priority.label') }}:
-                      {{ $t('priority.high') }}
-                    </li>
-                    <li v-if="document.due !== null">
-                      {{ $t('views.due_date') }}: {{ dueLabel(document.due) }}
-                    </li>
-                    <li>
-                      {{ $t('last_modified') }}:
-                      <time :datetime="toIso(document.updatedAt)">
-                        {{ formatDateTime(document.updatedAt) }}
-                      </time>
-                    </li>
-                  </ul>
-                </article>
-              </li>
-            </ul>
-
-            <p v-if="section.total > section.documents.length">
-              {{
-                $t('dashboard.showing_first', {
-                  count: section.documents.length,
-                  total: section.total
-                })
-              }}
-            </p>
+            <UIcon
+              name="i-iconoven-lock"
+              class="shrink-0 text-xl text-warning"
+              aria-hidden="true"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-bold">{{ notification.space.name }}</p>
+              <p class="text-sm text-muted">
+                {{ t('dashboard.read_only_notice') }}
+              </p>
+            </div>
+            <UButton
+              to="/spaces"
+              size="sm"
+              variant="outline"
+              color="neutral"
+              :label="t('dashboard.manage_spaces')"
+            />
           </template>
-        </section>
-      </div>
-    </article>
-  </NuxtLayout>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="recentActivity.length > 0" aria-labelledby="home-activity-heading">
+      <header class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="home-activity-heading" class="text-muted font-bold">
+          {{ t('dashboard.recent_activity') }}
+        </h2>
+      </header>
+
+      <ol class="space-y-1">
+        <li v-for="entry in recentActivity" :key="`${entry.kind}:${entry.id}`">
+          <NuxtLink
+            v-if="entry.kind === 'document'"
+            :to="`/d/${entry.document.id}`"
+            class="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-elevated"
+          >
+            <UIcon
+              :name="documentTypeIcon(entry.document.type)"
+              class="shrink-0 text-xl text-muted"
+              aria-hidden="true"
+              size="24"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-bold">
+                {{ entry.document.title || t('untitled') }}
+              </span>
+              <span class="block truncate text-sm text-muted">
+                {{ documentActivityLabel(entry) }} · {{ entry.space.name }}
+              </span>
+            </span>
+            <NuxtTime
+              :datetime="entry.at"
+              :locale="locale"
+              date-style="short"
+              time-style="short"
+              class="shrink-0 text-sm text-muted tabular-nums"
+            />
+          </NuxtLink>
+
+          <div v-else class="flex items-center gap-3 rounded-xl p-3">
+            <UIcon
+              name="i-iconoven-folder"
+              class="shrink-0 text-xl text-muted"
+              aria-hidden="true"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-bold">
+                {{ entry.space.name }}
+              </span>
+              <span class="block truncate text-sm text-muted">
+                {{ spaceActivityLabel(entry) }}
+              </span>
+            </span>
+            <NuxtTime
+              :datetime="entry.at"
+              :locale="locale"
+              date-style="short"
+              time-style="short"
+              class="shrink-0 text-sm text-muted tabular-nums"
+            />
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <ShareDialog v-if="shareTarget" v-model="isShareOpen" :space="shareTarget" />
+  </article>
 </template>

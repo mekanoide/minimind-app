@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  DASHBOARD_SECTION_LIMIT,
-  selectDashboardSections
+  HOME_ACTIVITY_LIMIT,
+  selectCloseDeadlines,
+  selectRecentActivity,
+  selectSharedNotifications
 } from '../../app/utils/dashboard'
-import type { DocumentSummary } from '../../types/v6'
+import type { DocumentSummary, Space } from '../../types/v6'
 
 /** Local noon, so every offset lands on a predictable local day. */
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
@@ -21,7 +23,7 @@ function makeDocument(
     type: 'task',
     title: 'Document',
     excerpt: '',
-    status: 'idea',
+    status: 'todo',
     due: null,
     priority: false,
     position: null,
@@ -35,129 +37,155 @@ function makeDocument(
   }
 }
 
-describe('dashboard sections', () => {
-  it('ignores notes and journal entries', () => {
-    const note = makeDocument({
-      id: 'note',
-      type: 'document',
-      priority: true,
-      updatedAt: 50
-    })
-    const journal = makeDocument({
-      id: 'journal',
-      type: 'journal',
-      status: 'doing',
-      updatedAt: 60
-    })
+function makeSpace(overrides: Partial<Space> = {}): Space {
+  return {
+    id: 'space-1',
+    name: 'Work',
+    color: '01',
+    isDefault: false,
+    position: 0,
+    createdAt: 1,
+    updatedAt: 1,
+    deletedAt: null,
+    syncedAt: null,
+    ...overrides
+  }
+}
 
-    const sections = selectDashboardSections([note, journal], NOW)
-
-    expect(sections.highPriority.documents).toEqual([])
-    expect(sections.inProgress.documents).toEqual([])
-    expect(sections.recentlyEdited.documents).toEqual([])
-  })
-
-  it('keeps done Documents out of the pending blocks but not out of the recent ones', () => {
-    const done = makeDocument({
-      id: 'done',
-      status: 'done',
-      priority: true,
-      due: day(1)
-    })
-    const sections = selectDashboardSections([done], NOW)
-
-    expect(sections.highPriority.documents).toHaveLength(0)
-    expect(sections.inProgress.documents).toHaveLength(0)
-    expect(sections.dueSoon.documents).toHaveLength(0)
-    expect(sections.overdue.documents).toHaveLength(0)
-    expect(sections.recentlyEdited.documents.map((document) => document.id)).toEqual([
-      'done'
-    ])
-  })
-
-  it('orders high priority by due date and leaves undated Documents last', () => {
-    const later = makeDocument({ id: 'later', priority: true, due: day(2) })
-    const undated = makeDocument({
-      id: 'undated',
-      priority: true,
-      updatedAt: 1
-    })
-    const undatedNewer = makeDocument({
-      id: 'undated-newer',
-      priority: true,
-      updatedAt: 2
-    })
-    const sooner = makeDocument({ id: 'sooner', priority: true, due: day(1) })
-
-    const sections = selectDashboardSections(
-      [undated, later, sooner, undatedNewer],
-      NOW
-    )
-
-    expect(
-      sections.highPriority.documents.map((document) => document.id)
-    ).toEqual(['sooner', 'later', 'undated-newer', 'undated'])
-  })
-
-  it('splits overdue from the seven-day window', () => {
+describe('home deadlines', () => {
+  it('keeps open Tasks due within the window, soonest first', () => {
     const yesterday = makeDocument({ id: 'yesterday', due: day(-1) })
     const today = makeDocument({ id: 'today', due: day(0) })
     const lastDay = makeDocument({ id: 'last-day', due: day(7) })
     const tooLate = makeDocument({ id: 'too-late', due: day(8) })
-
-    const sections = selectDashboardSections(
-      [yesterday, today, lastDay, tooLate],
-      NOW
-    )
-
-    expect(sections.overdue.documents.map((document) => document.id)).toEqual([
-      'yesterday'
-    ])
-    expect(sections.dueSoon.documents.map((document) => document.id)).toEqual([
-      'today',
-      'last-day'
-    ])
-  })
-
-  it('shows in-progress Documents ordered by due date', () => {
-    const undated = makeDocument({ id: 'undated', status: 'doing' })
-    const due = makeDocument({ id: 'due', status: 'doing', due: day(3) })
-
-    const sections = selectDashboardSections([undated, due], NOW)
-
-    expect(sections.inProgress.documents.map((document) => document.id)).toEqual([
-      'due',
-      'undated'
-    ])
-  })
-
-  it('caps each block and still reports the full count', () => {
-    const documents = Array.from(
-      { length: DASHBOARD_SECTION_LIMIT + 2 },
-      (_, index) =>
-        makeDocument({
-          id: `doc-${index}`,
-          priority: true,
-          updatedAt: index
-        })
-    )
-
-    const sections = selectDashboardSections(documents, NOW)
-
-    expect(sections.highPriority.documents).toHaveLength(
-      DASHBOARD_SECTION_LIMIT
-    )
-    expect(sections.highPriority.total).toBe(DASHBOARD_SECTION_LIMIT + 2)
-  })
-
-  it('orders recently edited by the latest write', () => {
-    const older = makeDocument({ id: 'older', updatedAt: 10 })
-    const newer = makeDocument({ id: 'newer', updatedAt: 20 })
-
-    const sections = selectDashboardSections([older, newer], NOW)
+    const undated = makeDocument({ id: 'undated' })
 
     expect(
-      sections.recentlyEdited.documents.map((document) => document.id)
-    ).toEqual(['newer', 'older'])
+      selectCloseDeadlines(
+        [tooLate, lastDay, undated, today, yesterday],
+        NOW
+      ).map((document) => document.id)
+    ).toEqual(['yesterday', 'today', 'last-day'])
+  })
+
+  it('ignores done Tasks, other Document types and deleted rows', () => {
+    const done = makeDocument({ id: 'done', status: 'done', due: day(1) })
+    const note = makeDocument({ id: 'note', type: 'document', status: null, due: day(1) })
+    const journal = makeDocument({ id: 'journal', type: 'journal', status: null, due: day(1) })
+    const deleted = makeDocument({ id: 'deleted', due: day(1), deletedAt: NOW })
+
+    expect(selectCloseDeadlines([done, note, journal, deleted], NOW)).toEqual([])
+  })
+})
+
+describe('home recent activity', () => {
+  it('merges Documents and Spaces newest first and tags creation', () => {
+    const spaceWork = makeSpace({ id: 'work', updatedAt: 10 })
+    const spaceOlder = makeSpace({ id: 'life', createdAt: 4, updatedAt: 4 })
+    const created = makeDocument({
+      id: 'created',
+      spaceId: 'work',
+      createdAt: 20,
+      updatedAt: 20
+    })
+    const updated = makeDocument({
+      id: 'updated',
+      spaceId: 'work',
+      createdAt: 1,
+      updatedAt: 30
+    })
+
+    const entries = selectRecentActivity(
+      [created, updated],
+      [spaceWork, spaceOlder]
+    )
+
+    expect(entries.map((entry) => `${entry.kind}:${entry.id}`)).toEqual([
+      'document:updated',
+      'document:created',
+      'space:work',
+      'space:life'
+    ])
+    expect(entries[0]).toMatchObject({ change: 'updated' })
+    expect(entries[1]).toMatchObject({ change: 'created' })
+    expect(entries[2]).toMatchObject({ change: 'updated' })
+    expect(entries[3]).toMatchObject({ change: 'created' })
+  })
+
+  it('drops deleted Documents and Documents of deleted Spaces', () => {
+    const active = makeSpace({ id: 'active' })
+    const deletedSpace = makeSpace({ id: 'gone', deletedAt: NOW })
+    const entries = selectRecentActivity(
+      [
+        makeDocument({ id: 'kept', spaceId: 'active' }),
+        makeDocument({ id: 'orphan', spaceId: 'gone' }),
+        makeDocument({ id: 'removed', spaceId: 'active', deletedAt: NOW })
+      ],
+      [active, deletedSpace]
+    )
+
+    expect(entries.map((entry) => `${entry.kind}:${entry.id}`)).toEqual([
+      'document:kept',
+      'space:active'
+    ])
+  })
+
+  it('caps the feed at the requested limit', () => {
+    const space = makeSpace({ id: 'space' })
+    const documents = Array.from({ length: HOME_ACTIVITY_LIMIT + 2 }, (_, index) =>
+      makeDocument({
+        id: `doc-${index}`,
+        spaceId: 'space',
+        createdAt: index,
+        updatedAt: index
+      })
+    )
+
+    const entries = selectRecentActivity(documents, [space], HOME_ACTIVITY_LIMIT)
+
+    expect(entries).toHaveLength(HOME_ACTIVITY_LIMIT)
+    expect(entries[0]?.at).toBeGreaterThanOrEqual(entries[1]?.at ?? 0)
+  })
+})
+
+describe('shared space notifications', () => {
+  it('reports pending requests only for owned Spaces', () => {
+    const owned = makeSpace({ id: 'owned', name: 'Team' })
+    const member = makeSpace({ id: 'member', name: 'Shared with me' })
+
+    const notifications = selectSharedNotifications({
+      spaces: [owned, member],
+      ownerSpaceIds: new Set([owned.id]),
+      pendingRequests: { owned: 2, member: 4 },
+      readOnlySpaceIds: new Set()
+    })
+
+    expect(notifications).toEqual([
+      {
+        id: 'request:owned',
+        kind: 'request',
+        space: owned,
+        count: 2
+      }
+    ])
+  })
+
+  it('adds read-only Spaces and a pending invitation', () => {
+    const lost = makeSpace({ id: 'lost', name: 'Old team' })
+    const deleted = makeSpace({ id: 'deleted', name: 'Gone', deletedAt: NOW })
+
+    const notifications = selectSharedNotifications({
+      spaces: [lost, deleted],
+      ownerSpaceIds: new Set(),
+      pendingRequests: {},
+      readOnlySpaceIds: new Set([lost.id, deleted.id]),
+      hasPendingInvitation: true
+    })
+
+    expect(notifications.map((notification) => notification.kind)).toEqual([
+      'invitation',
+      'read_only'
+    ])
+    expect(notifications[1]).toMatchObject({ space: lost })
   })
 })
