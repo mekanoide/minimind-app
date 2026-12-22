@@ -14,7 +14,6 @@ const {
   start: startContentSync,
   stop: stopContentSync,
   syncAll: syncSpaceContent,
-  isSyncing,
   isBootstrapping
 } = useSpaceContentSync()
 const { active: authFlowActive } = useAuthFlow()
@@ -185,18 +184,5 @@ useDynamicThemeColor()
       </div>
     </Transition>
     <AppCookieBanner />
-    <Transition appear name="slide-up">
-      <div
-        v-if="isSyncing"
-        class="fixed bottom-4 left-2 right-2 text-xs z-50 grid place-items-center pointer-events-none"
-      >
-        <div
-          class="p-2 mx-auto bg-default shadow-lg rounded-xl flex items-center justify-center gap-2"
-        >
-          <UIcon name="i-iconoven-spinner" class="animate-spin" />
-          {{ $t('sync.syncing') }}
-        </div>
-      </div>
-    </Transition>
   </UApp>
 </template>

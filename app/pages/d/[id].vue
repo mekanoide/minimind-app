@@ -17,6 +17,7 @@ const { showUndoableDelete } = useUndoableDeleteToast()
 
 const { t } = useI18n()
 const searchStore = useSearchStore()
+const { isSyncing } = useSpaceContentSync()
 
 const doc = ref<Document>()
 const isInitialLoad = ref<boolean>(true)
@@ -173,6 +174,13 @@ watchDebounced(
             />
           </template>
           <template #right>
+            <UIcon
+              v-if="isSyncing"
+              name="i-iconoven-spinner"
+              class="animate-spin opacity-70 size-6"
+              role="status"
+              :aria-label="$t('sync.syncing')"
+            />
             <UButton
               variant="ghost"
               icon="i-iconoven-search"
