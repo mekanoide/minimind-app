@@ -112,13 +112,14 @@ describe('useVisualViewportBottom', () => {
     }
     const originalViewport = Object.getOwnPropertyDescriptor(window, 'visualViewport')
     const originalHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
+    let layoutHeight = 800
     Object.defineProperty(window, 'visualViewport', {
       configurable: true,
       value: viewport
     })
     Object.defineProperty(window, 'innerHeight', {
       configurable: true,
-      value: 800
+      get: () => layoutHeight
     })
 
     try {
@@ -135,6 +136,13 @@ describe('useVisualViewportBottom', () => {
       for (const callback of listeners.get('resize') ?? []) callback()
       await nextTick()
       expect(wrapper.text()).toBe('300')
+
+      // `resizes-content` shrinks the layout viewport after the visual viewport:
+      // the window resize must clear the keyboard offset already accounted for.
+      layoutHeight = 500
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+      expect(wrapper.text()).toBe('0')
 
       wrapper.unmount()
       expect(viewport.removeEventListener).toHaveBeenCalled()

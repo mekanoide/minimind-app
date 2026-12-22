@@ -16,16 +16,25 @@ export function useVisualViewportBottom(): Ref<number> {
     const update = (): void => {
       const current = window.visualViewport
       if (!current) return
-      bottom.value = window.innerHeight - current.height - current.offsetTop
+      bottom.value = Math.max(
+        0,
+        window.innerHeight - current.height - current.offsetTop
+      )
     }
 
     viewport.addEventListener('resize', update)
     viewport.addEventListener('scroll', update)
+    // With `interactive-widget=resizes-content` the keyboard shrinks the layout
+    // viewport too, and the visual viewport can report the smaller height
+    // before `innerHeight` catches up. Re-reading on the window resize clears
+    // that transient offset instead of leaving the surface floating mid-screen.
+    window.addEventListener('resize', update)
     update()
 
     stop = () => {
       viewport.removeEventListener('resize', update)
       viewport.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
     }
   })
 
