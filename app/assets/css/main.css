@@ -58,7 +58,7 @@
   --color-context-02-bg: oklch(0.74 0.2 48);
   --color-context-02-fg: light-dark(oklch(0.465 0.126 48), oklch(0.74 0.2 48));
   --color-context-03-bg: oklch(0.8 0.2 78);
-  --color-context-03-fg: light-dark(oklch(0.461 0.096 78), oklch(0.8 0.2 78));
+  --color-context-03-fg: light-dark(oklch(0.4 0.16 78), oklch(0.8 0.2 78));
   --color-context-04-bg: oklch(0.76 0.2 112);
   --color-context-04-fg: light-dark(oklch(0.455 0.1 112), oklch(0.8 0.2 112));
   --color-context-05-bg: oklch(0.74 0.2 138);
@@ -96,8 +96,8 @@
   );
 
   --ui-border: light-dark(
-    color-mix(in oklab, var(--ui-color-neutral-900) 14%, transparent),
-    color-mix(in oklab, var(--ui-color-neutral-100) 16%, transparent)
+    color-mix(in oklab, var(--ui-color-neutral-900) 20%, transparent),
+    color-mix(in oklab, var(--ui-color-neutral-100) 20%, transparent)
   );
   --color-outline: var(--ui-border);
 
@@ -116,12 +116,6 @@
   --task-check-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M9.171%2016.072L19.778%205.465c.409-.359%201.01-.404%201.414%200c.404.405.359%201.005%200%201.415L9.878%2018.193c-.204.179-.429.293-.707.293s-.503-.114-.707-.293l-5.657-5.657c-.297-.339-.393-.8-.159-1.207c.34-.588%201.092-.629%201.574-.207Z%22%2F%3E%3C%2Fsvg%3E');
 
   accent-color: var(--ui-primary-bg);
-
-  --gradient-primary: linear-gradient(
-    135deg,
-    oklch(from var(--ui-primary-bg) calc(l + 0.05) c h) 20%,
-    var(--ui-primary-bg) 80%
-  );
 }
 
 @theme {
@@ -592,12 +586,7 @@
    * and still leaves the sibling rules to fight over specificity.
    */
   @media (prefers-reduced-motion: reduce) {
-    :is(
-      .fade-enter-active,
-      .fade-leave-active,
-      .slide-up-enter-active,
-      .slide-up-leave-active
-    ) {
+    :is(.fade-enter-active, .fade-leave-active, .slide-up-enter-active, .slide-up-leave-active) {
       transition-property: opacity;
     }
 
@@ -654,7 +643,6 @@
     min-block-size: 2lh;
     max-block-size: 40lvh;
   }
-
 }
 
 @layer base {

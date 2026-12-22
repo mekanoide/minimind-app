@@ -131,7 +131,7 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
     </header>
 
     <section v-if="deadlines.length > 0" aria-labelledby="home-deadlines-heading">
-      <header class="mb-3 flex items-center justify-between gap-3">
+      <header class="mb-2 flex items-center justify-between gap-4">
         <h2 id="home-deadlines-heading" class="text-muted font-bold">
           {{ t('dashboard.deadlines') }}
         </h2>
@@ -145,15 +145,15 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
         />
       </header>
 
-      <ul class="space-y-1">
+      <ul class="space-y-2">
         <li v-for="item in deadlines" :key="item.document.id">
           <NuxtLink
             :to="`/d/${item.document.id}`"
-            class="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-elevated"
+            class="flex items-center gap-4 border border-default rounded-xl hover:bg-elevated/60 transition-all duration-200 p-4"
           >
             <UIcon
               :name="item.document.priority ? HIGH_PRIORITY_ICON : 'i-iconoven-task-clock'"
-              class="shrink-0 text-xl"
+              class="shrink-0"
               :class="item.document.priority ? 'text-primary' : 'text-muted'"
               aria-hidden="true"
               size="24"
@@ -181,7 +181,7 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
     </section>
 
     <section v-if="notifications.length > 0" aria-labelledby="home-notifications-heading">
-      <header class="mb-3 flex items-center justify-between gap-3">
+      <header class="mb-2 flex items-center justify-between gap-4">
         <h2 id="home-notifications-heading" class="font-bold text-muted">
           {{ t('dashboard.notifications') }}
         </h2>
@@ -199,7 +199,7 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
         <li
           v-for="notification in notifications"
           :key="notification.id"
-          class="flex flex-wrap items-center gap-3 rounded-xl bg-elevated/60 p-3"
+          class="flex flex-wrap items-center gap-4 rounded-xl bg-elevated/60 p-4"
         >
           <template v-if="notification.kind === 'invitation'">
             <UIcon
@@ -263,18 +263,18 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
     </section>
 
     <section v-if="recentActivity.length > 0" aria-labelledby="home-activity-heading">
-      <header class="mb-3 flex items-center justify-between gap-3">
+      <header class="mb-2 flex items-center justify-between gap-4">
         <h2 id="home-activity-heading" class="text-muted font-bold">
           {{ t('dashboard.recent_activity') }}
         </h2>
       </header>
 
-      <ol class="space-y-1">
+      <ol class="space-y-2">
         <li v-for="entry in recentActivity" :key="`${entry.kind}:${entry.id}`">
           <NuxtLink
             v-if="entry.kind === 'document'"
             :to="`/d/${entry.document.id}`"
-            class="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-elevated"
+            class="flex items-center gap-4 border border-default rounded-xl hover:bg-elevated/60 transition-all duration-200 p-4"
           >
             <UIcon
               :name="documentTypeIcon(entry.document.type)"
@@ -299,7 +299,7 @@ function spaceActivityLabel(entry: HomeSpaceActivity): string {
             />
           </NuxtLink>
 
-          <div v-else class="flex items-center gap-3 rounded-xl p-3">
+          <div v-else class="flex items-center gap-4 rounded-xl p-4">
             <UIcon
               name="i-iconoven-folder"
               class="shrink-0 text-xl text-muted"

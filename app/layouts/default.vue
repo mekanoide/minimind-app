@@ -36,7 +36,7 @@ watch(user, () => {
   <div v-else class="flex min-h-dvh">
     <nav
       :aria-label="$t('main_navigation')"
-      class="max-h-dvh sticky top-0 p-4 flex flex-col justify-between bg-primary md:bg-linear-(--gradient-primary)"
+      class="max-h-dvh sticky top-0 p-4 flex flex-col justify-between bg-primary-bg"
     >
       <div class="flex flex-col items-center gap-2">
         <SpaceIndicator variant="icon" class="mb-8" />

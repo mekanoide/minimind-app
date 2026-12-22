@@ -71,7 +71,7 @@ function handlePreviewClick(event: MouseEvent): void {
 <template>
   <UContextMenu :items="menuItems" size="xl">
     <article
-      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default bg-elevated/40 p-3 transition-colors hover:bg-elevated/10 active:cursor-grabbing active:bg-elevated active:border-primary"
+      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default p-4 transition-colors hover:bg-elevated/60 active:cursor-grabbing active:bg-elevated active:border-primary"
       @click="open"
     >
       <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
