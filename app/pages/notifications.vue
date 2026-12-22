@@ -14,7 +14,7 @@ function openShare(space: Space): void {
 </script>
 
 <template>
-  <article class="mx-auto w-full max-w-4xl space-y-10 py-4">
+  <article class="space-y-12 w-full max-w-4xl mx-auto py-8">
     <header>
       <h1 class="text-2xl font-bold">{{ t('notifications') }}</h1>
     </header>
