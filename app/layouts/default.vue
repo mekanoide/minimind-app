@@ -80,7 +80,7 @@ watch(user, () => {
       </div>
       <div class="flex flex-col items-center gap-2">
         <UTooltip :text="$t('notifications')" :content="{ side: 'right' }">
-          <UChip :text="notificationCount" size="3xl" inset>
+          <UChip :text="notificationCount" size="3xl" inset :show="notificationCount > 0">
             <UButton
               variant="ghost"
               color="neutral"

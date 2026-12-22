@@ -36,7 +36,7 @@ export default defineNuxtConfig({
   css: ['@/assets/css/main.css', 'katex/dist/katex.min.css'],
   app: {
     head: {
-      title: 'Minimind | A simple backup for your brain',
+      title: 'Minimind | An easy backup for your brain',
       meta: [
         {
           name: 'viewport',
@@ -51,15 +51,14 @@ export default defineNuxtConfig({
         { property: 'og:site_name', content: 'Minimind' },
         {
           property: 'og:title',
-          content: 'Minimind | A simple backup for your brain'
+          content: 'Minimind | An easy backup for your brain'
         },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'en_GB' },
         { property: 'og:image', content: 'https://minimind.es/og.png' },
         {
           property: 'og:description',
-          content:
-            'Notes and tasks that work without an internet connection. Optional cloud storage. Your data is yours.'
+          content: 'Your ideas on any device. Offline-first. Your data is yours.'
         }
       ],
       link: [
@@ -172,8 +171,7 @@ export default defineNuxtConfig({
     manifest: {
       name: 'Minimind',
       short_name: 'Minimind',
-      description:
-        'Notes and tasks that work without an internet connection. Optional cloud storage. Your data is yours.',
+      description: 'Your ideas on any device. Offline-first. Your data is yours.',
       display: 'standalone',
       // The static colour of the installed window and its splash screen.
       // `useDynamicThemeColor` overrides it in the page once the active
