@@ -7,7 +7,7 @@ type SupabaseClaims = {
  * What the sign-in form has to do after an OTP is verified, given the error
  * thrown while unlocking the account key.
  */
-export type UnlockOutcome = 'passphrase' | 'migrate' | 'no-key' | 'error'
+export type UnlockOutcome = 'passphrase' | 'no-key' | 'error'
 
 /**
  * Maps an `unlockAccount` error to the next step of the sign-in form.
@@ -16,12 +16,11 @@ export type UnlockOutcome = 'passphrase' | 'migrate' | 'no-key' | 'error'
  * account when the OTP is requested, so an email that had no account looks
  * exactly like an account without a wrapped key. The form must offer to create
  * the account instead of silently generating a passphrase for it — the user
- * may have typed the address by mistake or meant an old seed account.
+ * may have typed the address by mistake.
  */
 export function classifyUnlockError(message: string | null | undefined): UnlockOutcome {
   if (!message) return 'error'
   if (message.includes('passphrase_required')) return 'passphrase'
-  if (message.includes('seed_account_requires_conversion')) return 'migrate'
   if (message.includes('No wrapped key')) return 'no-key'
   return 'error'
 }

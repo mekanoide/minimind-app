@@ -1,21 +1,11 @@
 <script setup lang="ts">
 const { isDesktop } = useDeviceType()
 const route = useRoute()
-const user = useSupabaseUser()
-const { maybeRedirect } = useSeedMigration()
 const { count: notificationCount } = useNotificationFeed()
 
 /** The Tasks board fills the visible area above the mobile tab bar instead of
  *  padding the bottom of a scrolling page. */
 const isTasksView = computed(() => route.path === '/tasks')
-
-onMounted(() => {
-  maybeRedirect()
-})
-
-watch(user, () => {
-  maybeRedirect()
-})
 </script>
 
 <template>

@@ -106,23 +106,6 @@ settings:
   privacy: Privacidad
   shared_device: Dispositivo compartido
   shared_device_description: Al cerrar sesión en un dispositivo compartido se borran de este navegador los datos de esta cuenta y la contraseña en caché. En uno privado, tu contenido sigue disponible sin conexión y solo se detiene la sincronización. Los espacios que solo existen en este dispositivo nunca se eliminan.
-  rotate_seed: Rotar frase semilla
-  rotate_seed_description: Genera una nueva frase semilla. Tus datos no cambiarán, solo se actualizarán tus credenciales de acceso.
-  rotate_seed_verify_current: Introduce tu frase semilla actual para verificar tu identidad
-  rotate_seed_new: Tu nueva frase semilla
-  rotate_seed_save_warning: Asegúrate de guardar la nueva frase antes de continuar.
-  rotate_seed_progress: Rotando frase semilla...
-  rotate_seed_success: Frase semilla rotada con éxito. Usa la nueva frase a partir de ahora.
-  rotate_seed_error: Error al rotar la frase semilla. Inténtalo de nuevo.
-  recovery_backup: Copia de recuperación
-  recovery_backup_description: Establece una frase de recuperación para recuperar tu cuenta si pierdes tu frase semilla.
-  set_recovery_passphrase: Establecer frase de recuperación
-  recovery_passphrase_confirm: Confirmar frase
-  recovery_passphrase_placeholder: Introduce una frase memorable...
-  recovery_passphrase_mismatch: Las frases no coinciden
-  recovery_passphrase_too_short: La frase debe tener al menos 8 caracteres
-  recovery_passphrase_set: Frase de recuperación establecida con éxito
-  recovery_passphrase_error: Error al establecer la frase de recuperación
   sessions: Sesiones activas
   sessions_description: Dispositivos donde has iniciado sesión.
   current_session: Actual
@@ -132,9 +115,6 @@ settings:
   revoke_session_description: Este dispositivo cerrará sesión y necesitará volver a autenticarse.
   revoke_session_success: Sesión revocada
   no_sessions: No hay sesiones activas
-  convert_account: Convertir a cuenta de correo
-  convert_account_description: Tu cuenta todavía usa la autenticación antigua con frase semilla. Conviértela para acceder con tu correo y una frase de recuperación de seis palabras.
-  convert_account_cta: Convertir cuenta
   rotate_passphrase: Generar nueva frase de recuperación
   rotate_passphrase_description: Genera una nueva frase de recuperación de seis palabras para esta cuenta. Primero enviaremos un código de confirmación a tu correo para que un dispositivo con la sesión abierta no pueda cambiarla por su cuenta. Tus datos no cambian; solo cambia la frase que protege tu clave.
   rotate_passphrase_warning: Tu frase de recuperación actual dejará de funcionar. Guarda la nueva en un lugar seguro; no podemos recuperarla por ti.
@@ -155,11 +135,9 @@ settings:
 auth:
   login: Entrar
   login_description: Introduce tu correo y te enviaremos un código para acceder. Solo usamos tu correo para autenticarte, prometido.
-  migrate_hint: ¿Tenías una cuenta antigua con frase semilla?
-  migrate_old_account: Migrar una cuenta antigua
   new_account: Crear cuenta
   no_account_title: No encontramos una cuenta con ese correo
-  no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva o, si tenías una cuenta antigua con frase semilla, migrarla.
+  no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva.
   email: Correo electrónico
   email_placeholder: "tu{'@'}ejemplo.com"
   send_code: Enviar código
@@ -178,12 +156,9 @@ auth:
   unlock_description: Este dispositivo todavía no tiene tu clave. Introduce tus seis palabras para desbloquear tus datos.
   unlock: Desbloquear
   no_key_title: Esta cuenta todavía no tiene clave
-  no_key_description: No encontramos tu frase de recuperación en el servidor para {email}. Si estás creando una cuenta nueva, genera una frase nueva. Si esperabas entrar en una cuenta que ya tenías, migra tu cuenta antigua con su frase semilla.
+  no_key_description: No encontramos tu frase de recuperación en el servidor para {email}. Si estás creando una cuenta nueva, genera una frase nueva.
   create_passphrase: Generar una frase nueva
-  enter_seed: Introduce tus 12 palabras separadas por espacios...
-  seed_copied: Frase semilla copiada al portapapeles
   copy: Copiar
-  saved_seed_checkbox: He guardado mi frase semilla
   continue: Continuar
   sign_in: Iniciar sesión
   logout: Cerrar sesión
@@ -195,57 +170,11 @@ auth:
     code_required: Introduce el código que te hemos enviado.
     invalid_passphrase: Esa frase de recuperación no es válida. Comprueba las seis palabras.
     wrong_passphrase: Esa frase de recuperación no desbloquea esta cuenta.
-    invalid_phrase: Frase no reconocida. Comprueba las 12 palabras e inténtalo de nuevo.
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
     storage_error: No se pudo acceder al almacenamiento del navegador. Permite las cookies y el almacenamiento del sitio, o sal del modo privado, e inténtalo de nuevo.
     unknown_error: Ha ocurrido un error inesperado
     unexpected_error: 'Ha ocurrido un error inesperado: {detail}'
-  recover: Recuperar cuenta
-  recover_description: ¿Perdiste tu frase semilla? Introduce la frase de recuperación que estableciste previamente.
-  recovery_passphrase_placeholder: Introduce tu frase de recuperación...
-  recovery_found: ¡Frase semilla recuperada! Guárdala en un lugar seguro y úsala para iniciar sesión.
-  recovery_not_found: No se encontró copia de recuperación para esta frase. Comprueba e inténtalo de nuevo.
-  recovery_error: Se produjo un error durante la recuperación
-
-migration:
-  title: Migra tu cuenta antigua
-  description: Pasa tu cuenta con frase semilla a acceso por correo. Tus datos y tu clave de cifrado se conservan; solo cambia la forma de entrar.
-  steps_label: Pasos de la migración
-  step_seed: Semilla
-  step_email: Correo
-  step_confirm: Confirmar
-  step_passphrase: Passphrase
-  seed_description: Introduce la frase semilla de 12 palabras de tu cuenta antigua para identificarla. No se borra nada.
-  seed_label: Frase semilla
-  seed_placeholder: Introduce tus 12 palabras separadas por espacios...
-  seed_continue: Continuar con esta cuenta
-  email_description: Introduce el correo con el que quieres acceder a partir de ahora. Te enviaremos un enlace de confirmación.
-  email_continue: Enviar confirmación
-  email_change: Usar otro correo
-  confirm_description: Hemos enviado un código y un enlace de confirmación a {email}. Escribe aquí el código de seis dígitos, o abre el enlace y usa la comprobación de abajo.
-  confirm_code_label: Código de confirmación
-  confirm_code: Confirmar con el código
-  confirm_check: He abierto el enlace
-  passphrase_description: Guarda estas seis palabras. Desbloquearán tus datos en un dispositivo nuevo. No podemos recuperarlas por ti.
-  finish: Terminar migración
-  done_title: Cuenta migrada
-  done_description: Ya puedes acceder con tu correo y un código de un solo uso.
-  not_needed_title: No hace falta migrar
-  not_needed_description: Esta cuenta ya accede con correo electrónico.
-  go_to_app: Ir a Minimind
-  continue_later: Continuar luego
-  continue_locally: Cerrar sesión y continuar en local
-  errors:
-    already_converted: Esta cuenta ya está migrada. Accede con tu correo.
-    email_taken: Ese correo ya lo usa otra cuenta.
-    email_change_failed: No hemos podido solicitar el cambio de correo. Inténtalo de nuevo.
-    not_confirmed: Todavía no hemos podido confirmar tu correo. Abre el enlace de tu bandeja de entrada e inténtalo de nuevo.
-    change_pending: Tu nueva dirección sigue esperando confirmación. Abre el enlace que te hemos enviado y vuelve a intentarlo.
-    code_invalid: El código tiene seis dígitos.
-    code_rejected: Ese código no es válido o ha caducado. Pide uno nuevo.
-    finalize_failed: No hemos podido terminar la migración. Inténtalo de nuevo.
-    seed_failed: No hemos podido acceder con esa frase semilla. Comprueba las 12 palabras.
 
 sorting:
   sorted_by: Ordenado por
@@ -269,7 +198,6 @@ onboarding:
   sync_pending_description: Estamos recuperando tus espacios y tu contenido de la nube en este dispositivo.
   retry_sync: Reintentar sincronización
   sync_error: No hemos podido recuperar tus espacios de la nube. Comprueba tu conexión e inténtalo de nuevo.
-  migrate_old_account: Migrar una cuenta antigua
 
 support:
   title: Apoya Minimind
@@ -497,7 +425,7 @@ spaces:
     error: 'No se pudo sincronizar este espacio. Se reintentará automáticamente.'
     unreadable: '{count} documento(s) están sellados con una clave que este dispositivo no tiene'
     key_missing: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
-    locked: 'La sincronización está bloqueada. Desbloquea tu cuenta o convierte una cuenta antigua con semilla para activarla.'
+    locked: 'La sincronización está bloqueada. Desbloquea tu cuenta para activarla.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local

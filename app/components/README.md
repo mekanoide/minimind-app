@@ -8,7 +8,7 @@ used as `<LabelAddInput>` and the folder prefix can never be forgotten.
 
 | Folder | What belongs here |
 |---|---|
-| `account/` | Seed recovery, seed rotation, sessions, logout guard |
+| `account/` | Sessions, passphrase rotation, logout guard |
 | `app/` | Application shell and global flows: sidebar, menus, bars, search overlay, migration, consent, onboarding |
 | `document/` | Composer, card, header and selection bar of a Document |
 | `editor/` | Markdown editor, toolbars, and the math/diagram/table dialogs |

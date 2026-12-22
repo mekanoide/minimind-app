@@ -28,15 +28,4 @@ test.describe('Auth page', () => {
     await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
     await expect(page.getByPlaceholder('6-digit code')).toBeHidden()
   })
-
-  test('offers migrating an old seed account', async ({ page }) => {
-    await page
-      .getByRole('button', { name: 'Migrate an old account' })
-      .click()
-
-    await expect(page).toHaveURL('/migrate')
-    await expect(
-      page.getByRole('heading', { name: 'Migrate your old account' })
-    ).toBeVisible()
-  })
 })

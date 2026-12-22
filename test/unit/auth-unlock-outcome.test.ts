@@ -11,10 +11,6 @@ describe('classifyUnlockError', () => {
     expect(classifyUnlockError('passphrase_required')).toBe('passphrase')
   })
 
-  it('sends a seed account to the migration', () => {
-    expect(classifyUnlockError('seed_account_requires_conversion')).toBe('migrate')
-  })
-
   it('does not treat a keyless account as a brand-new one', () => {
     // Supabase creates the account when the OTP is requested, so this is also
     // what a mistyped address looks like. The form has to ask before creating.

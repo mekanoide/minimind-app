@@ -53,8 +53,6 @@ const hasSavedPassphrase = ref(false)
  */
 const isCreatingAccount = ref(false)
 
-const showMigrationHint = computed(() => step.value === 'email' || step.value === 'code')
-
 function resetFlow() {
   step.value = 'email'
   code.value = ''
@@ -156,9 +154,6 @@ async function resolveAfterVerification() {
     switch (classifyUnlockError(message)) {
       case 'passphrase':
         step.value = 'unlock'
-        return
-      case 'migrate':
-        await navigateTo('/migrate')
         return
       case 'no-key':
         // The account has no wrapped key. The form normally catches this
@@ -266,27 +261,6 @@ async function handleCopyPassphrase() {
   await copy(generatedPassphrase.value, {
     successTitle: t('auth.passphrase_copied')
   })
-}
-
-/**
- * Sends the user to the seed migration. Any sign-in session has to go first:
- * `/migrate` treats a signed-in account as already having an account, so it
- * would skip the seed step and never find the old one. With no session the
- * local sign-out is a no-op.
- */
-async function handleMigrate() {
-  if (isLoading.value) return
-
-  isLoading.value = true
-  try {
-    await auth.discardSession()
-    endAuthFlow()
-    await navigateTo('/migrate')
-  } catch (e) {
-    showError(e)
-  } finally {
-    isLoading.value = false
-  }
 }
 
 function showMessage(description: string) {
@@ -407,16 +381,6 @@ function showError(error: unknown) {
         <UButton
           block
           size="xl"
-          variant="outline"
-          color="neutral"
-          :label="$t('auth.migrate_old_account')"
-          icon="i-iconoven-arrow-right"
-          :disabled="isLoading"
-          @click="handleMigrate"
-        />
-        <UButton
-          block
-          size="xl"
           variant="link"
           color="neutral"
           :label="$t('auth.use_other_email')"
@@ -459,16 +423,6 @@ function showError(error: unknown) {
           icon="i-iconoven-key"
           :loading="isLoading"
           @click="handleCreateAccount"
-        />
-        <UButton
-          block
-          size="xl"
-          variant="outline"
-          color="neutral"
-          :label="$t('auth.migrate_old_account')"
-          icon="i-iconoven-arrow-right"
-          :disabled="isLoading"
-          @click="handleMigrate"
         />
         <UButton
           block
@@ -522,19 +476,6 @@ function showError(error: unknown) {
           @click="handleUseAnotherEmail"
         />
       </form>
-    </section>
-
-    <section v-if="showMigrationHint" class="mt-12 border-t pt-6 border-default space-y-4">
-      <p class="text-sm text-muted">{{ $t('auth.migrate_hint') }}</p>
-      <UButton
-        block
-        size="xl"
-        variant="outline"
-        color="neutral"
-        :label="$t('auth.migrate_old_account')"
-        icon="i-iconoven-arrow-right"
-        @click="handleMigrate"
-      />
     </section>
   </main>
 </template>

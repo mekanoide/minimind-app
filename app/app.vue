@@ -18,7 +18,6 @@ const currentSpace = computed(() => spacesStore.currentSpace)
 const PUBLIC_FLOW_PATHS = new Set([
   '/auth',
   '/join',
-  '/migrate',
   '/privacy',
   '/terms',
   '/sponsor'

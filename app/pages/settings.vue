@@ -6,20 +6,13 @@ const user = useSupabaseUser()
 const { openConfirmation } = useConfirmation()
 const { deleteAccount } = useAuth()
 const { isShared, setMode: setDeviceMode } = useDeviceMode()
-const { needsMigration, refresh: refreshMigration, open: openMigration } = useSeedMigration()
 
 const { t, locale, locales, setLocale } = useI18n()
-
-onMounted(() => {
-  refreshMigration()
-})
 
 const { exportAllData } = useExportData()
 const version = useRuntimeConfig().public.appVersion
 
 // Dialog visibility state
-const showSeedRotation = ref(false)
-const showRecoverySetup = ref(false)
 const showPassphraseRotation = ref(false)
 
 function handleSharedDevice(value) {
@@ -139,44 +132,15 @@ async function handleDeleteAccount() {
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
-      <template v-if="needsMigration">
-        <!-- Convert a legacy seed account to email + OTP -->
-        <h3 class="font-bold">{{ $t('settings.convert_account') }}</h3>
-        <p class="text-neutral-700 dark:text-neutral-400">
-          {{ $t('settings.convert_account_description') }}
-        </p>
-        <UButton size="xl" :label="$t('settings.convert_account_cta')" @click="openMigration" />
-
-        <!-- Security: Seed rotation (legacy accounts only) -->
-        <h3 class="font-bold">{{ $t('settings.rotate_seed') }}</h3>
-        <p class="text-neutral-700 dark:text-neutral-400">
-          {{ $t('settings.rotate_seed_description') }}
-        </p>
-        <UButton size="xl" :label="$t('settings.rotate_seed')" @click="showSeedRotation = true" />
-
-        <!-- Recovery backup (legacy accounts only) -->
-        <h3 class="font-bold">{{ $t('settings.recovery_backup') }}</h3>
-        <p class="text-neutral-700 dark:text-neutral-400">
-          {{ $t('settings.recovery_backup_description') }}
-        </p>
-        <UButton
-          size="xl"
-          :label="$t('settings.set_recovery_passphrase')"
-          @click="showRecoverySetup = true"
-        />
-      </template>
-      <template v-else>
-        <!-- Passphrase rotation (email/OTP accounts) -->
-        <h3 class="font-bold">{{ $t('settings.rotate_passphrase') }}</h3>
-        <p class="text-neutral-700 dark:text-neutral-400">
-          {{ $t('settings.rotate_passphrase_description') }}
-        </p>
-        <UButton
-          size="xl"
-          :label="$t('settings.rotate_passphrase')"
-          @click="showPassphraseRotation = true"
-        />
-      </template>
+      <h3 class="font-bold">{{ $t('settings.rotate_passphrase') }}</h3>
+      <p class="text-neutral-700 dark:text-neutral-400">
+        {{ $t('settings.rotate_passphrase_description') }}
+      </p>
+      <UButton
+        size="xl"
+        :label="$t('settings.rotate_passphrase')"
+        @click="showPassphraseRotation = true"
+      />
 
       <!-- Active sessions -->
       <h3 class="font-bold">{{ $t('settings.sessions') }}</h3>
@@ -216,8 +180,6 @@ async function handleDeleteAccount() {
     </footer>
 
     <!-- Dialogs -->
-    <AccountSeedRotationDialog v-model="showSeedRotation" />
-    <AccountRecoverySetupDialog v-model="showRecoverySetup" />
     <AccountPassphraseRotationDialog v-model="showPassphraseRotation" />
   </div>
 </template>

@@ -35,11 +35,6 @@ function handleLogin() {
   navigateTo('/auth')
 }
 
-function handleMigrate() {
-  appStore.finishOnboarding()
-  navigateTo('/migrate')
-}
-
 async function handleFinishOnboarding() {
   appStore.finishOnboarding()
   const space = await spacesStore.ensureDefaultSpace(t('contexts.defaults.life'))
@@ -130,15 +125,6 @@ async function handleSignOut() {
             />
           </div>
         </div>
-
-        <UButton
-          variant="link"
-          color="neutral"
-          class="mt-8 w-full justify-center"
-          :label="$t('onboarding.migrate_old_account')"
-          icon="i-iconoven-arrow-right"
-          @click="handleMigrate"
-        />
       </template>
 
       <template v-else>

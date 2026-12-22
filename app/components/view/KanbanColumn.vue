@@ -205,12 +205,6 @@ const ordered = computed({
           />
         </li>
       </VueDraggable>
-      <p
-        v-if="documents.length === 0 && !isAdding"
-        class="text-lg font-bold text-dimmed absolute top-8"
-      >
-        {{ t('tasks.empty') }}
-      </p>
     </div>
   </section>
 </template>

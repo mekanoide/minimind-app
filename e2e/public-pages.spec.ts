@@ -27,12 +27,6 @@ test.describe('Auth page', () => {
     await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
   })
 
-  test('offers migrating an old account', async ({ page }) => {
-    await expect(
-      page.getByRole('button', { name: 'Migrate an old account' })
-    ).toBeVisible()
-  })
-
   test('has links to /terms and /privacy', async ({ page }) => {
     await expect(page.getByRole('link', { name: /terms/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /privacy/i })).toBeVisible()
