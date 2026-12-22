@@ -16,7 +16,7 @@ import {
 import { db } from '../services/db'
 import { dbLiveQuery } from '../services/dbLiveQuery'
 import type { DbLiveQuerySubscription } from '../services/dbLiveQuery'
-import { limitDocumentContent } from '../constants/journal'
+import { limitDocumentContent } from '../utils/document-content'
 import { useSpacesStore } from './spaces'
 
 /** Fields a caller may set when creating a Document. */

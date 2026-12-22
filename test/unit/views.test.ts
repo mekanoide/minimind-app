@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { VIEWS, viewForPath } from '../../app/constants/views'
+import { VIEWS } from '../../app/constants/views'
+import { viewForPath } from '../../app/utils/views'
 
 describe('view definitions', () => {
   it('maps the three routes to their Views', () => {

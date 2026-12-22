@@ -3,7 +3,7 @@ import { useSpacesStore } from '../../stores/spaces'
 import type { Space } from '../../../types/v6'
 import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_SPACES } from '../../constants/spaces'
-import { hasJoinIntent } from '../../constants/join'
+import { hasJoinIntent } from '../../utils/join'
 
 const spacesStore = useSpacesStore()
 

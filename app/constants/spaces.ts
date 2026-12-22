@@ -1,1 +1,1 @@
-export const MAX_SPACES = 6
+export const MAX_SPACES = 12

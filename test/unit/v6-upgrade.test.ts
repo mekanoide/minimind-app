@@ -14,7 +14,7 @@ import {
 } from '../../app/utils/v6-upgrade'
 import type { MinimindDB } from '../../types/database'
 import type { V6MigrationSummary } from '../../types/v6'
-import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
+import { DOCUMENT_EXCERPT_LENGTH } from '../../app/constants/journal'
 import {
   V5_SCHEMA,
   V5_SCHEMA_VERSION,

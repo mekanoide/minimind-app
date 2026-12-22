@@ -8,8 +8,10 @@ import {
   putDocument,
   searchDocumentBodies
 } from '../../app/services/document-records'
-import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
-import { JOURNAL_ENTRY_MAX_LENGTH } from '../../app/constants/journal'
+import {
+  DOCUMENT_EXCERPT_LENGTH,
+  JOURNAL_ENTRY_MAX_LENGTH
+} from '../../app/constants/journal'
 
 const db = getLocalDatabase()
 const SPACE_ID = 'space-1'

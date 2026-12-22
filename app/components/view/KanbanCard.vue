@@ -2,7 +2,7 @@
 import type { DropdownMenuItem } from '#ui/types'
 import type { DocumentSummary } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
-import type { BoardStatus } from '../../constants/board'
+import type { BoardStatus } from '../../../types/board'
 import { HIGH_PRIORITY_ICON } from '../../constants/priorities'
 import { renderMarkdownPreview } from '../../utils/markdown-content'
 

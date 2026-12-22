@@ -1,7 +1,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useNow } from '@vueuse/core'
-import { hasJoinIntent } from '../constants/join'
+import { hasJoinIntent } from '../utils/join'
 import { useDocumentsStore } from '../stores/documents'
 import { useSpacesStore } from '../stores/spaces'
 import { selectCloseDeadlines, selectSharedNotifications } from '../utils/dashboard'

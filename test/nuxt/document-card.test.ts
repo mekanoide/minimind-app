@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import DocumentCard from '../../app/components/document/Card.vue'
 import type { DocumentSummary } from '../../types/v6'
-import { DOCUMENT_EXCERPT_LENGTH } from '../../app/utils/document-excerpt'
+import { DOCUMENT_EXCERPT_LENGTH } from '../../app/constants/journal'
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key, locale: ref('es-ES') }))
 

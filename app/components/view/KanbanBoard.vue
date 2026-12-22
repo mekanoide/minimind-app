@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DocumentSummary } from '../../../types/v6'
 import { BOARD_COLUMNS } from '../../constants/board'
-import type { BoardOrder, BoardStatus } from '../../constants/board'
+import type { BoardOrder, BoardStatus } from '../../../types/board'
 import { sortBoardColumn } from '../../utils/document-views'
 
 const props = withDefaults(

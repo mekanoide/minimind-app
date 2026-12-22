@@ -1,5 +1,5 @@
 import type { DocumentType } from '../../types/v6'
-import { limitDocumentContent } from '../constants/journal'
+import { limitDocumentContent } from '../utils/document-content'
 import { useDocumentsStore } from '../stores/documents'
 import { useDraftComposer } from './useDraftComposer'
 

@@ -1,6 +1,6 @@
 import { addDays } from 'date-fns'
 import type { DocumentSummary, Space } from '../../types/v6'
-import { boardStatusLabelKey } from '../constants/board'
+import { boardStatusLabelKey } from './board'
 import { HIGH_PRIORITY_ICON } from '../constants/priorities'
 import { startOfLocalDay } from './document-views'
 import { markdownToText } from './markdown-stats'

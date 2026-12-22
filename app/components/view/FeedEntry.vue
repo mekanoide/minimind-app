@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '#ui/types'
 import type { DocumentSummary } from '../../../types/v6'
-import { limitDocumentContent } from '../../constants/journal'
+import { limitDocumentContent } from '../../utils/document-content'
 import { renderMarkdownPreview } from '../../utils/markdown-content'
 
 const props = defineProps<{

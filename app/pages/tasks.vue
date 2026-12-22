@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DocumentSummary } from '../../types/v6'
-import { boardStatusLabelKey } from '../constants/board'
-import type { BoardOrder, BoardStatus } from '../constants/board'
+import { boardStatusLabelKey } from '../utils/board'
+import type { BoardOrder, BoardStatus } from '../../types/board'
 import { filterDocumentsByType } from '../utils/document-views'
 
 definePageMeta({

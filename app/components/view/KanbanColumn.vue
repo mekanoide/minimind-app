@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import type { DocumentSummary } from '../../../types/v6'
-import type { BoardStatus } from '../../constants/board'
+import type { BoardStatus } from '../../../types/board'
 
 const props = withDefaults(
   defineProps<{

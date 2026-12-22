@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { VIEWS, viewForPath } from '../../constants/views'
-import type { ViewDefinition } from '../../constants/views'
+import { VIEWS } from '../../constants/views'
+import type { ViewDefinition } from '../../../types/views'
+import { viewForPath } from '../../utils/views'
 
 const route = useRoute()
 const { t } = useI18n()
