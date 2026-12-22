@@ -127,6 +127,22 @@ settings:
   convert_account: Convert to email account
   convert_account_description: Your account still uses the old seed authentication. Convert it to sign in with your email and a six-word passphrase.
   convert_account_cta: Convert account
+  rotate_passphrase: Generate new passphrase
+  rotate_passphrase_description: Generate a new six-word passphrase for this account. We will first send a confirmation code to your email so a device with an open session cannot change it on its own. Your data stays unchanged; only the passphrase that protects your key changes.
+  rotate_passphrase_warning: Your current passphrase will stop working. Save the new one somewhere safe; we cannot recover it for you.
+  rotate_passphrase_other_devices: Other devices will ask for the new passphrase the next time they unlock this account.
+  rotate_passphrase_code_sent: We sent a confirmation code to {email}. Enter it to generate a new passphrase. Nothing changes until you confirm the new passphrase.
+  rotate_passphrase_code_label: Confirmation code
+  rotate_passphrase_code_placeholder: 6-digit code
+  rotate_passphrase_resend: Send a new code
+  rotate_passphrase_approval_failed: We could not send the confirmation code. Please try again.
+  rotate_passphrase_new: Your new passphrase
+  rotate_passphrase_progress: Generating new passphrase...
+  rotate_passphrase_success: New passphrase generated successfully. Use it on your other devices.
+  rotate_passphrase_error: Failed to generate a new passphrase
+  rotate_passphrase_error_description: Please try again. Your current passphrase is still active.
+  rotate_passphrase_cache_missing: Unlock this device with your current passphrase before generating a new one.
+  rotate_passphrase_session_missing: Your session is locked. Sign in again and try once more.
 
 auth:
   login: Sign in

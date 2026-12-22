@@ -156,6 +156,8 @@ export type SpaceMetadataRecord = {
   id: string
   encryptedMetadata: string
   dekEpoch: number
+  /** Server timestamp used to resolve local/remote metadata edits. */
+  updatedAt: number | null
   /** False for a Space published for v6 migration but not shared with anyone. */
   sharingEnabled: boolean
   /** The owner's tombstone, shared so every device hides the Space. */
@@ -532,6 +534,7 @@ export async function getSpaceMetadataRecord(
     id: string
     encrypted_metadata: string
     dek_epoch: number
+    updated_at?: string | null
     sharing_enabled?: boolean
     deleted_at?: string | null
   } | null
@@ -540,6 +543,7 @@ export async function getSpaceMetadataRecord(
     id: data.id,
     encryptedMetadata: data.encrypted_metadata,
     dekEpoch: data.dek_epoch,
+    updatedAt: data.updated_at ? Date.parse(data.updated_at) || null : null,
     // The column ships with the 2026-11-25 migration; `!== false` keeps older
     // fixtures and any transient null reading as shared, which is what every
     // pre-migration Space is.

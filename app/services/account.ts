@@ -6,6 +6,7 @@ import {
   unwrapDekWithWrappingKey,
   wrapDekWithPassphrase
 } from '../utils/crypto'
+import { rewrapPrivateKeyWithWrappingKey } from '../utils/sharing-crypto'
 import {
   cachePassphraseKey,
   loadPassphraseKey
@@ -250,6 +251,108 @@ export async function rewrapDekForConversion(
   passphrase: string
 ): Promise<void> {
   await storePassphraseWrappedKey(client, userId, dek, passphrase)
+}
+
+export type PreparedPassphraseRotation = {
+  wrappedKey: string
+  wrappedPrivateKey: string | null
+  /** Derived from the new passphrase and the salt in `wrappedKey`. */
+  wrappingKey: CryptoKey
+}
+
+/**
+ * Downloads the sharing identity's wrapped private key, or null when absent.
+ */
+export async function fetchUserIdentityKey(
+  client: AccountSupabaseClient
+): Promise<string | null> {
+  const { data, error } = await client
+    .from('user_identity_keys')
+    .select('wrapped_private_key')
+    .maybeSingle()
+
+  if (error) throw new Error(error.message)
+  return (
+    (data as { wrapped_private_key?: string } | null)?.wrapped_private_key ?? null
+  )
+}
+
+/**
+ * Prepares a passphrase rotation from an active session: unwraps nothing from
+ * the old passphrase itself, only the cached device wrapping key, and leaves
+ * every server row untouched until {@link commitPassphraseRotation}.
+ */
+export async function preparePassphraseRotation(
+  client: AccountSupabaseClient,
+  dek: CryptoKey,
+  currentWrappingKey: CryptoKey,
+  newPassphrase: string
+): Promise<PreparedPassphraseRotation> {
+  const row = await fetchUserKey(client)
+  if (!row) throw new Error('No wrapped key found for this account')
+  if (!isPassphraseKeyRow(row)) {
+    throw new Error('seed_account_requires_conversion')
+  }
+
+  const wrappedKey = await wrapDekWithPassphrase(dek, newPassphrase)
+  const { saltB64 } = parsePassphraseWrappedKey(wrappedKey)
+  const wrappingKey = await derivePassphraseKey(
+    newPassphrase,
+    base64ToArrayBuffer(saltB64)
+  )
+
+  const storedPrivateKey = await fetchUserIdentityKey(client)
+  let wrappedPrivateKey: string | null = null
+  if (storedPrivateKey) {
+    try {
+      wrappedPrivateKey = await rewrapPrivateKeyWithWrappingKey(
+        storedPrivateKey,
+        currentWrappingKey,
+        wrappingKey
+      )
+    } catch {
+      throw new Error('sharing_identity_unwrap_failed')
+    }
+  }
+
+  return { wrappedKey, wrappedPrivateKey, wrappingKey }
+}
+
+/**
+ * Commits a prepared rotation atomically and only then replaces the device's
+ * cached wrapping key. A failed request leaves the old passphrase working.
+ */
+export async function commitPassphraseRotation(
+  client: AccountSupabaseClient,
+  prepared: PreparedPassphraseRotation
+): Promise<void> {
+  const { error } = await client.rpc('rotate_passphrase_keys', {
+    p_wrapped_key: prepared.wrappedKey,
+    p_wrapped_private_key: prepared.wrappedPrivateKey
+  })
+  if (error) throw new Error(error.message)
+  await cachePassphraseKey(prepared.wrappingKey)
+}
+
+/**
+ * Generates a new passphrase wrapping for the active account's DEK (and its
+ * sharing identity, when present). Content is not re-encrypted and the old
+ * passphrase stops working as soon as the server transaction commits.
+ */
+export async function rotateAccountPassphrase(
+  client: AccountSupabaseClient,
+  dek: CryptoKey,
+  currentWrappingKey: CryptoKey,
+  newPassphrase: string
+): Promise<CryptoKey> {
+  const prepared = await preparePassphraseRotation(
+    client,
+    dek,
+    currentWrappingKey,
+    newPassphrase
+  )
+  await commitPassphraseRotation(client, prepared)
+  return prepared.wrappingKey
 }
 
 /**

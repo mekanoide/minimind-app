@@ -29,6 +29,7 @@ import {
   publishLocalSpaces,
   pullSpaceTombstones
 } from './space-publication'
+import { syncSpaceMetadata } from './space-metadata-sync'
 
 /** Realtime is best effort; this keeps an idle device converging anyway. */
 const PERIODIC_SYNC_MS = 60_000
@@ -72,6 +73,8 @@ export type SpaceSync = {
   pendingCount: () => Promise<number>
   hasPendingChanges: () => Promise<boolean>
   contextFor: (spaceId: string) => Promise<SpaceContentContext | null>
+  /** Drops cached wrapping key / identity / Space keys after a passphrase change. */
+  resetKeys: () => void
 }
 
 /**
@@ -337,6 +340,21 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
         )
       }
 
+      // Names and colours travel in the sealed Space metadata: push local
+      // edits from the owner and apply remote edits on this device.
+      const metadata = await syncSpaceMetadata({
+        client,
+        database,
+        wrappingKey
+      })
+      pushed += metadata.pushed
+      applied += metadata.applied
+      if (metadata.failed.length > 0) {
+        hadError = true
+        console.warn('[sharing] Spaces pending metadata sync:', metadata.failed)
+      }
+      if (metadata.applied > 0) await refreshSpaces()
+
       // Same retention as the local purge: the server drops the Spaces whose
       // tombstone is old enough, cascading their content and memberships.
       try {
@@ -505,6 +523,10 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     status.clear()
   }
 
+  function resetKeys(): void {
+    keyCache.clear()
+  }
+
   return {
     isSyncing,
     isBootstrapping,
@@ -513,6 +535,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     syncAll,
     pendingCount,
     hasPendingChanges,
-    contextFor
+    contextFor,
+    resetKeys
   }
 }

@@ -20,6 +20,7 @@ const version = useRuntimeConfig().public.appVersion
 // Dialog visibility state
 const showSeedRotation = ref(false)
 const showRecoverySetup = ref(false)
+const showPassphraseRotation = ref(false)
 
 function handleSharedDevice(value) {
   setDeviceMode(value ? 'shared' : 'personal')
@@ -164,6 +165,18 @@ async function handleDeleteAccount() {
           @click="showRecoverySetup = true"
         />
       </template>
+      <template v-else>
+        <!-- Passphrase rotation (email/OTP accounts) -->
+        <h3 class="font-bold">{{ $t('settings.rotate_passphrase') }}</h3>
+        <p class="text-neutral-700 dark:text-neutral-400">
+          {{ $t('settings.rotate_passphrase_description') }}
+        </p>
+        <UButton
+          size="xl"
+          :label="$t('settings.rotate_passphrase')"
+          @click="showPassphraseRotation = true"
+        />
+      </template>
 
       <!-- Active sessions -->
       <h3 class="font-bold">{{ $t('settings.sessions') }}</h3>
@@ -205,5 +218,6 @@ async function handleDeleteAccount() {
     <!-- Dialogs -->
     <AccountSeedRotationDialog v-model="showSeedRotation" />
     <AccountRecoverySetupDialog v-model="showRecoverySetup" />
+    <AccountPassphraseRotationDialog v-model="showPassphraseRotation" />
   </div>
 </template>

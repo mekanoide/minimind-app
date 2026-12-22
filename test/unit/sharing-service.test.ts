@@ -424,6 +424,7 @@ describe('own memberships and Space metadata', () => {
       id: 'space-1',
       encryptedMetadata: 'sealed',
       dekEpoch: 3,
+      updatedAt: null,
       // A backend without the column is treated as shared.
       sharingEnabled: true,
       // A backend without the tombstone column reads every Space as alive.

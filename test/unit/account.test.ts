@@ -13,6 +13,7 @@ import {
   requestAccountEmailChange,
   requestEmailOtp,
   rewrapDekForConversion,
+  rotateAccountPassphrase,
   setupAccountKey,
   signOutAccount,
   unlockAccount,
@@ -29,6 +30,13 @@ import {
   clearPassphraseKey,
   loadPassphraseKey
 } from '../../app/utils/passphrase-cache'
+import { generatePassphrase } from '../../app/utils/passphrase'
+import {
+  exportPublicKey,
+  generateX25519Keypair,
+  unwrapPrivateKeyWithWrappingKey,
+  wrapPrivateKeyWithWrappingKey
+} from '../../app/utils/sharing-crypto'
 import { FakeAccountSupabase } from '../helpers/fakeAccountSupabase'
 
 const USER_ID = 'user-1'
@@ -310,6 +318,131 @@ describe('seed conversion', () => {
     const fake = new FakeAccountSupabase()
     expect(await finalizeAccountConversion(fake)).toEqual({ error: null })
     expect(fake.rpcCalls).toEqual(['convert_to_otp_only'])
+  })
+})
+
+describe('rotateAccountPassphrase', () => {
+  it('re-wraps the DEK and sharing identity and invalidates the old passphrase', async () => {
+    const fake = new FakeAccountSupabase()
+    const newPassphrase = await generatePassphrase()
+    const dek = await setupAccountKey(fake, USER_ID, PASSPHRASE)
+    const encrypted = await encryptWithKey({ keep: 'me' }, dek)
+    const oldWrappingKey = (await loadPassphraseKey())!
+
+    const pair = await generateX25519Keypair()
+    const publicKey = await exportPublicKey(pair.publicKey)
+    fake.tables.set(
+      'user_identity_keys',
+      new Map([
+        [
+          JSON.stringify(USER_ID),
+          {
+            user_id: USER_ID,
+            wrapped_private_key: await wrapPrivateKeyWithWrappingKey(
+              pair.privateKey,
+              oldWrappingKey
+            )
+          }
+        ]
+      ])
+    )
+    const oldIdentity = fake.tables.get('user_identity_keys')!.values().next()
+      .value as { wrapped_private_key: string }
+
+    const nextWrappingKey = await rotateAccountPassphrase(
+      fake,
+      dek,
+      oldWrappingKey,
+      newPassphrase
+    )
+
+    expect(fake.rpcCalls).toEqual(['rotate_passphrase_keys'])
+    expect(fake.rpcRequests[0]?.args).toMatchObject({
+      p_wrapped_key: expect.any(String),
+      p_wrapped_private_key: expect.any(String)
+    })
+    expect(await loadPassphraseKey()).toBe(nextWrappingKey)
+
+    const nextIdentity = fake.tables.get('user_identity_keys')!.values().next()
+      .value as { wrapped_private_key: string }
+    expect(nextIdentity.wrapped_private_key).not.toBe(
+      oldIdentity.wrapped_private_key
+    )
+    const restoredPrivateKey = await unwrapPrivateKeyWithWrappingKey(
+      nextIdentity.wrapped_private_key,
+      nextWrappingKey
+    )
+    expect(restoredPrivateKey.type).toBe('private')
+    await expect(
+      unwrapPrivateKeyWithWrappingKey(
+        oldIdentity.wrapped_private_key,
+        nextWrappingKey
+      )
+    ).rejects.toThrow()
+
+    await clearPassphraseKey()
+    await expect(unlockAccount(fake, PASSPHRASE)).rejects.toThrow()
+    const unlocked = await unlockAccount(fake, newPassphrase)
+    expect(await decryptWithKey(encrypted, unlocked)).toEqual({ keep: 'me' })
+    expect(publicKey.length).toBeGreaterThan(40)
+  })
+
+  it('rotates accounts that have no sharing identity yet', async () => {
+    const fake = new FakeAccountSupabase()
+    const newPassphrase = await generatePassphrase()
+    const dek = await setupAccountKey(fake, USER_ID, PASSPHRASE)
+    const oldWrappingKey = (await loadPassphraseKey())!
+
+    await rotateAccountPassphrase(fake, dek, oldWrappingKey, newPassphrase)
+
+    expect(fake.rpcRequests[0]?.args?.p_wrapped_private_key).toBeNull()
+    await clearPassphraseKey()
+    expect((await unlockAccount(fake, newPassphrase)).type).toBe('secret')
+  })
+
+  it('keeps the old passphrase active when the server rejects the rotation', async () => {
+    const fake = new FakeAccountSupabase()
+    const newPassphrase = await generatePassphrase()
+    const dek = await setupAccountKey(fake, USER_ID, PASSPHRASE)
+    const oldWrappingKey = (await loadPassphraseKey())!
+    fake.rpcError = { message: 'rotate_failed' }
+
+    await expect(
+      rotateAccountPassphrase(fake, dek, oldWrappingKey, newPassphrase)
+    ).rejects.toThrow('rotate_failed')
+
+    expect(await loadPassphraseKey()).toBe(oldWrappingKey)
+    await clearPassphraseKey()
+    expect((await unlockAccount(fake, PASSPHRASE)).type).toBe('secret')
+  })
+
+  it('refuses seed accounts until they are converted', async () => {
+    const fake = new FakeAccountSupabase()
+    const dek = await setupAccountKey(fake, USER_ID, PASSPHRASE)
+    const oldWrappingKey = (await loadPassphraseKey())!
+    fake.tables.set(
+      'user_keys',
+      new Map([
+        [
+          JSON.stringify(USER_ID),
+          {
+            user_id: USER_ID,
+            wrapped_key: 'c2FsdA==.d3JhcHBlZA==',
+            algorithm: 'AES-KW',
+            key_version: 1
+          }
+        ]
+      ])
+    )
+
+    await expect(
+      rotateAccountPassphrase(
+        fake,
+        dek,
+        oldWrappingKey,
+        await generatePassphrase()
+      )
+    ).rejects.toThrow('seed_account_requires_conversion')
   })
 })
 

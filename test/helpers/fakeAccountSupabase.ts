@@ -13,6 +13,9 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
   tables = new Map<string, Map<string, unknown>>()
   authCalls: string[] = []
   rpcCalls: string[] = []
+  rpcRequests: Array<{ fn: string; args?: Record<string, unknown> }> = []
+  /** When set, the next RPC returns this error. */
+  rpcError: { message?: string } | null = null
   /** When set, the next OTP request returns this GoTrue error. */
   otpError: { message?: string; code?: string } | null = null
   currentUser: {
@@ -60,8 +63,35 @@ export class FakeAccountSupabase implements AccountSupabaseClient {
     }
   }
 
-  rpc = async (fn: string): Promise<{ error: AccountResult['error'] }> => {
+  rpc = async (
+    fn: string,
+    args?: Record<string, unknown>
+  ): Promise<{ error: AccountResult['error'] }> => {
     this.rpcCalls.push(fn)
+    this.rpcRequests.push({ fn, args })
+    if (this.rpcError) return { error: this.rpcError }
+    if (fn === 'rotate_passphrase_keys') {
+      const input = args as {
+        p_wrapped_key: string
+        p_wrapped_private_key: string | null
+      }
+      for (const [key, row] of this.tables.get('user_keys') ?? []) {
+        this.tables.get('user_keys')!.set(key, {
+          ...(row as Record<string, unknown>),
+          wrapped_key: input.p_wrapped_key,
+          algorithm: 'PBKDF2-AES-KW',
+          key_version: 4
+        })
+      }
+      if (input.p_wrapped_private_key) {
+        for (const [key, row] of this.tables.get('user_identity_keys') ?? []) {
+          this.tables.get('user_identity_keys')!.set(key, {
+            ...(row as Record<string, unknown>),
+            wrapped_private_key: input.p_wrapped_private_key
+          })
+        }
+      }
+    }
     return { error: null }
   }
 

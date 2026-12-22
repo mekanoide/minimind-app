@@ -80,6 +80,22 @@ export class FakeSharingSupabase implements SharingSupabaseClient {
       })
       return { data: null, error: null }
     }
+    if (fn === 'update_space_metadata') {
+      const input = args as {
+        p_space_id: string
+        p_encrypted_metadata: string
+      }
+      const rows = this.tables.get('spaces')
+      const row = rows?.get(input.p_space_id)
+      if (rows && row) {
+        rows.set(input.p_space_id, {
+          ...row,
+          encrypted_metadata: input.p_encrypted_metadata,
+          updated_at: new Date().toISOString()
+        })
+      }
+      return { data: null, error: null }
+    }
     return { data: this.rpcResults.get(fn) ?? null, error: null }
   }
 

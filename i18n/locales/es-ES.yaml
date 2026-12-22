@@ -127,6 +127,22 @@ settings:
   convert_account: Convertir a cuenta de correo
   convert_account_description: Tu cuenta todavía usa la autenticación antigua con frase semilla. Conviértela para acceder con tu correo y una frase de recuperación de seis palabras.
   convert_account_cta: Convertir cuenta
+  rotate_passphrase: Generar nueva frase de recuperación
+  rotate_passphrase_description: Genera una nueva frase de recuperación de seis palabras para esta cuenta. Primero enviaremos un código de confirmación a tu correo para que un dispositivo con la sesión abierta no pueda cambiarla por su cuenta. Tus datos no cambian; solo cambia la frase que protege tu clave.
+  rotate_passphrase_warning: Tu frase de recuperación actual dejará de funcionar. Guarda la nueva en un lugar seguro; no podemos recuperarla por ti.
+  rotate_passphrase_other_devices: Los demás dispositivos te pedirán la nueva frase la próxima vez que desbloqueen esta cuenta.
+  rotate_passphrase_code_sent: Hemos enviado un código de confirmación a {email}. Introdúcelo para generar una nueva frase de recuperación. Nada cambia hasta que confirmes la nueva frase.
+  rotate_passphrase_code_label: Código de confirmación
+  rotate_passphrase_code_placeholder: Código de 6 dígitos
+  rotate_passphrase_resend: Enviar un código nuevo
+  rotate_passphrase_approval_failed: No hemos podido enviar el código de confirmación. Inténtalo de nuevo.
+  rotate_passphrase_new: Tu nueva frase de recuperación
+  rotate_passphrase_progress: Generando nueva frase de recuperación...
+  rotate_passphrase_success: Nueva frase de recuperación generada con éxito. Úsala en tus otros dispositivos.
+  rotate_passphrase_error: No se pudo generar una nueva frase de recuperación
+  rotate_passphrase_error_description: Inténtalo de nuevo. Tu frase de recuperación actual sigue activa.
+  rotate_passphrase_cache_missing: Desbloquea este dispositivo con tu frase de recuperación actual antes de generar una nueva.
+  rotate_passphrase_session_missing: Tu sesión está bloqueada. Vuelve a iniciar sesión e inténtalo de nuevo.
 
 auth:
   login: Entrar

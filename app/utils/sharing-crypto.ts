@@ -72,6 +72,28 @@ export async function unwrapPrivateKeyWithWrappingKey(
   )
 }
 
+/**
+ * Re-wraps the X25519 private key under a new passphrase-derived AES-KW key.
+ * The temporary extractable handle never leaves this function; callers keep
+ * receiving the non-extractable one from {@link unwrapPrivateKeyWithWrappingKey}.
+ */
+export async function rewrapPrivateKeyWithWrappingKey(
+  wrappedPrivateKey: string,
+  currentWrappingKey: CryptoKey,
+  nextWrappingKey: CryptoKey
+): Promise<string> {
+  const privateKey = await crypto.subtle.unwrapKey(
+    'pkcs8',
+    base64ToArrayBuffer(wrappedPrivateKey),
+    currentWrappingKey,
+    'AES-KW',
+    X25519,
+    true,
+    X25519_USAGES
+  )
+  return wrapPrivateKeyWithWrappingKey(privateKey, nextWrappingKey)
+}
+
 /** Generates a per-Space AES-GCM DEK. */
 export async function generateSpaceDek(): Promise<CryptoKey> {
   return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [

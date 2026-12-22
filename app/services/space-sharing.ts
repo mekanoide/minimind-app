@@ -90,10 +90,17 @@ export const SPACE_SHARE_PREFIX = 'space_share:'
 export const SPACE_ROLE_PREFIX = 'space_role:'
 export const SPACE_READ_ONLY_PREFIX = 'space_read_only:'
 export const SPACE_SYNC_PREFIX = 'space_sync:'
+export const SPACE_META_PREFIX = 'space_meta:'
 
 /** `deletedAt` this device has already published to the server. */
 export type SpaceSyncMarker = {
   pushedDeletedAt: number | null
+}
+
+/** Last Space name/colour confirmed in sync with the server. */
+export type SpaceMetadataMarker = {
+  name: string
+  color: string
 }
 
 function shareKey(spaceId: string): string {
@@ -162,6 +169,42 @@ export async function clearSpaceSyncMarker(
   await database.preferences.delete(`${SPACE_SYNC_PREFIX}${spaceId}`)
 }
 
+export async function loadSpaceMetaMarker(
+  database: MinimindDB,
+  spaceId: string
+): Promise<SpaceMetadataMarker | null> {
+  const row = await database.preferences.get(`${SPACE_META_PREFIX}${spaceId}`)
+  if (!row) return null
+  try {
+    const parsed = JSON.parse(row.value) as SpaceMetadataMarker
+    if (typeof parsed.name !== 'string' || typeof parsed.color !== 'string') {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export async function saveSpaceMetaMarker(
+  database: MinimindDB,
+  spaceId: string,
+  metadata: SpaceMetadataMarker
+): Promise<void> {
+  const key = `${SPACE_META_PREFIX}${spaceId}`
+  await database.preferences.put(
+    { key, value: JSON.stringify(metadata) },
+    key
+  )
+}
+
+export async function clearSpaceMetaMarker(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await database.preferences.delete(`${SPACE_META_PREFIX}${spaceId}`)
+}
+
 /** Drops every sharing marker for a Space (share record, role, read-only). */
 export async function clearSpaceSharingState(
   database: MinimindDB,
@@ -171,7 +214,8 @@ export async function clearSpaceSharingState(
     clearSpaceShare(database, spaceId),
     clearSpaceRole(database, spaceId),
     clearSpaceReadOnly(database, spaceId),
-    clearSpaceSyncMarker(database, spaceId)
+    clearSpaceSyncMarker(database, spaceId),
+    clearSpaceMetaMarker(database, spaceId)
   ])
 }
 
@@ -269,6 +313,58 @@ export async function clearSpaceShare(
   spaceId: string
 ): Promise<void> {
   await database.preferences.delete(shareKey(spaceId))
+}
+
+export type LocalSpaceShareRewrap = {
+  updated: Array<{ key: string; value: string }>
+}
+
+/**
+ * Re-wraps every local Space DEK from the old passphrase wrapping key to the
+ * new one. Unwrapping is validated for every record before anything is
+ * written, so a broken record aborts the rotation instead of leaving a mix of
+ * old and new wrappers behind.
+ */
+export async function prepareSpaceShareRewrap(
+  database: MinimindDB,
+  previousWrappingKey: CryptoKey,
+  nextWrappingKey: CryptoKey
+): Promise<LocalSpaceShareRewrap> {
+  const rows = await database.preferences
+    .where('key')
+    .startsWith(SPACE_SHARE_PREFIX)
+    .toArray()
+  const updated: Array<{ key: string; value: string }> = []
+
+  for (const row of rows) {
+    let share: SpaceShareRecord
+    try {
+      share = JSON.parse(row.value) as SpaceShareRecord
+    } catch {
+      continue
+    }
+    const dek = await unwrapSpaceDek(share.wrappedDek, previousWrappingKey)
+    updated.push({
+      key: row.key,
+      value: JSON.stringify({
+        ...share,
+        wrappedDek: await wrapSpaceDek(dek, nextWrappingKey),
+        updatedAt: Date.now()
+      })
+    })
+  }
+
+  return { updated }
+}
+
+/** Writes the re-wrapped local Space shares prepared before the server commit. */
+export async function applySpaceShareRewrap(
+  database: MinimindDB,
+  rewrapped: LocalSpaceShareRewrap
+): Promise<void> {
+  if (rewrapped.updated.length > 0) {
+    await database.preferences.bulkPut(rewrapped.updated)
+  }
 }
 
 function localRecord(

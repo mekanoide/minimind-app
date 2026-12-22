@@ -145,15 +145,19 @@ async function writeLocalSpace(
       ? localDeletedAt
       : input.remoteDeletedAt
   const now = Date.now()
+  const name = ownerLocal?.name ?? input.name
+  const color = ownerLocal?.color ?? input.color
+  const metadataChanged =
+    existing === undefined || existing.name !== name || existing.color !== color
 
   const space: Space = {
     id: input.spaceId,
-    name: ownerLocal?.name ?? input.name,
-    color: ownerLocal?.color ?? input.color,
+    name,
+    color,
     isDefault: existing?.isDefault ?? false,
     position: existing?.position ?? nextPosition(spaces),
     createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
+    updatedAt: metadataChanged ? now : existing.updatedAt,
     deletedAt,
     syncedAt: null
   }

@@ -13,6 +13,8 @@ import {
   clearSpaceSharingState,
   saveSpaceRole,
   saveSpaceShare,
+  prepareSpaceShareRewrap,
+  applySpaceShareRewrap,
   rotateShareLink,
   approveShareRequest,
   rejectShareRequest,
@@ -31,7 +33,8 @@ import {
   openSpaceMetadata,
   sealSpaceMetadata,
   unwrapSpaceDek,
-  wrapDekForRecipient
+  wrapDekForRecipient,
+  wrapSpaceDek
 } from '../../app/utils/sharing-crypto'
 
 const db = getLocalDatabase()
@@ -492,6 +495,72 @@ describe('sharing preferences', () => {
     )
 
     await db.preferences.clear()
+  })
+})
+
+describe('local Space share rewrap', () => {
+  it('re-wraps local Space DEKs from the old to the new passphrase key', async () => {
+    const oldWrappingKey = await makeWrappingKey()
+    const nextWrappingKey = await makeWrappingKey()
+    const dek = await generateSpaceDek()
+    await saveSpaceShare(db, {
+      spaceId: SPACE.id,
+      remoteId: SPACE.id,
+      alias: 'blue fox',
+      dekEpoch: 2,
+      wrappedDek: await wrapSpaceDek(dek, oldWrappingKey),
+      invitationId: null,
+      invitationToken: null,
+      createdAt: 1,
+      updatedAt: 1
+    })
+    const before = (await loadSpaceShare(db, SPACE.id))!
+
+    const prepared = await prepareSpaceShareRewrap(
+      db,
+      oldWrappingKey,
+      nextWrappingKey
+    )
+    expect((await loadSpaceShare(db, SPACE.id))?.wrappedDek).toBe(
+      before.wrappedDek
+    )
+
+    await applySpaceShareRewrap(db, prepared)
+    const after = (await loadSpaceShare(db, SPACE.id))!
+    expect(after.wrappedDek).not.toBe(before.wrappedDek)
+    expect(after.dekEpoch).toBe(2)
+    const recovered = await unwrapSpaceDek(after.wrappedDek, nextWrappingKey)
+    expect(await crypto.subtle.exportKey('raw', recovered)).toEqual(
+      await crypto.subtle.exportKey('raw', dek)
+    )
+    await expect(
+      unwrapSpaceDek(after.wrappedDek, oldWrappingKey)
+    ).rejects.toThrow()
+  })
+
+  it('aborts before writing when a local share cannot be unwrapped', async () => {
+    const wrappingKey = await makeWrappingKey()
+    const wrongKey = await makeWrappingKey()
+    const dek = await generateSpaceDek()
+    await saveSpaceShare(db, {
+      spaceId: SPACE.id,
+      remoteId: SPACE.id,
+      alias: 'blue fox',
+      dekEpoch: 1,
+      wrappedDek: await wrapSpaceDek(dek, wrappingKey),
+      invitationId: null,
+      invitationToken: null,
+      createdAt: 1,
+      updatedAt: 1
+    })
+    const before = (await loadSpaceShare(db, SPACE.id))!
+
+    await expect(
+      prepareSpaceShareRewrap(db, wrongKey, wrappingKey)
+    ).rejects.toThrow()
+    expect((await loadSpaceShare(db, SPACE.id))?.wrappedDek).toBe(
+      before.wrappedDek
+    )
   })
 })
 
