@@ -39,7 +39,7 @@ async function handleSignOut() {
       />
     </UTooltip>
     <template #content>
-      <div v-if="online" class="space-y-4 max-w-sm">
+      <div v-if="online" class="space-y-4">
         <!-- The account this device is syncing with: the state line above only
              says local or synced. -->
         <p v-if="email" class="font-bold truncate" :title="email">
@@ -68,7 +68,7 @@ async function handleSignOut() {
           @click="handleSignOut"
         />
       </div>
-      <div v-else class="space-y-4 max-w-xs">
+      <div v-else class="space-y-4">
         <p class="text-toned">
           {{ $t('sync.offline_description') }}
         </p>
