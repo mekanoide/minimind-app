@@ -269,9 +269,13 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     // the device empty for good, so retry here before declaring nothing to do.
     if (active.length === 0) {
       const wrappingKey = await keyCache.getWrappingKey()
-      if (!wrappingKey || !navigator.onLine) {
+      if (!wrappingKey) {
         status.clear()
-        return failure(!wrappingKey ? 'locked' : 'offline')
+        return failure('locked')
+      }
+      if (!navigator.onLine) {
+        status.clear()
+        return failure('offline')
       }
       try {
         const { materialized } = await bootstrapSharedSpaces({
@@ -286,6 +290,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
         await refreshSpaces()
       } catch (cause) {
         console.warn('[sharing] Could not materialise shared Spaces:', cause)
+        status.clear()
+        return failure('bootstrap_failed')
       }
       active = await activeSpaceIds()
       if (active.length === 0) {

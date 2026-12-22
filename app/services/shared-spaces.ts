@@ -60,11 +60,8 @@ export type BootstrapResult = {
   skipped: boolean
 }
 
-const IDENTITY_MISSING = new Set([
-  'identity_not_found',
-  'identity_incomplete',
-  'identity_unwrap_failed'
-])
+/** Only an account that never published a Space has no identity yet. */
+const IDENTITY_MISSING = new Set(['identity_not_found'])
 
 /** Next free position: after every non-deleted Space. */
 function nextPosition(spaces: Space[]): number {

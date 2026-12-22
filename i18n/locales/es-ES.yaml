@@ -180,6 +180,7 @@ auth:
   sign_in: Iniciar sesión
   logout: Cerrar sesión
   error: Error
+  storage_warning: Tu navegador está bloqueando el almacenamiento local. Minimind necesita guardar la sesión y tus datos en este dispositivo; permite las cookies y el almacenamiento del sitio, o sal del modo privado, para poder entrar.
   errors:
     invalid_email: Introduce una dirección de correo válida.
     invalid_code: El código no es válido o ha caducado.
@@ -189,7 +190,9 @@ auth:
     invalid_phrase: Frase no reconocida. Comprueba las 12 palabras e inténtalo de nuevo.
     too_many_requests: Demasiados intentos. Por favor, inténtalo más tarde
     network_error: Error de conexión. Por favor, verifica tu internet
+    storage_error: No se pudo acceder al almacenamiento del navegador. Permite las cookies y el almacenamiento del sitio, o sal del modo privado, e inténtalo de nuevo.
     unknown_error: Ha ocurrido un error inesperado
+    unexpected_error: 'Ha ocurrido un error inesperado: {detail}'
   recover: Recuperar cuenta
   recover_description: ¿Perdiste tu frase semilla? Introduce la frase de recuperación que estableciste previamente.
   recovery_passphrase_placeholder: Introduce tu frase de recuperación...
@@ -254,6 +257,10 @@ onboarding:
     - Tus datos son solo tuyos.
   start_offline: Usar offline
   start_cloud: Sincronizar datos
+  sync_pending_title: Sincronizando tus datos
+  sync_pending_description: Estamos recuperando tus espacios y tu contenido de la nube en este dispositivo.
+  retry_sync: Reintentar sincronización
+  sync_error: No hemos podido recuperar tus espacios de la nube. Comprueba tu conexión e inténtalo de nuevo.
   migrate_old_account: Migrar una cuenta antigua
 
 support:

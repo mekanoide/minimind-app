@@ -164,6 +164,23 @@ export const useSpacesStore = defineStore('spaces', () => {
     return spaces.value.length
   }
 
+  /**
+   * Guarantees the active database has a Space to show. A signed-in account
+   * whose server copy has no Spaces (a brand-new account, or one that never
+   * synced) would otherwise land on the welcome screen after every login.
+   */
+  async function ensureDefaultSpace(name: string): Promise<Space | null> {
+    const active = (await database.spaces.toArray()).filter(
+      (space) => space.deletedAt === null
+    )
+    if (active.length === 0) {
+      const created = await addNewSpace(name)
+      if (!created) return null
+    }
+    await initializeSpaces()
+    return currentSpace.value ?? null
+  }
+
   /** Whether the scope has at least one active Space. */
   async function checkIfTheresSpaces(): Promise<boolean> {
     return (await database.spaces.toArray()).some(
@@ -326,6 +343,7 @@ export const useSpacesStore = defineStore('spaces', () => {
     checkIfTheresSpaces,
     getNextAvailableColor,
     addNewSpace,
+    ensureDefaultSpace,
     updateSpace,
     removeSpace,
     deleteLocalCopy,

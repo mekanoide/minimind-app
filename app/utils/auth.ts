@@ -36,3 +36,73 @@ export function supabaseUserId(
 ): string | null {
   return user?.sub ?? user?.id ?? null
 }
+
+/** The human-readable message carried by an auth error, whatever its shape. */
+export function authErrorMessage(error: unknown): string {
+  if (typeof error === 'string') return error.trim()
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message
+    if (typeof message === 'string') return message.trim()
+  }
+  return ''
+}
+
+export type AuthErrorKind =
+  | 'too_many_requests'
+  | 'invalid_code'
+  | 'network'
+  | 'storage'
+  | 'unknown'
+
+/**
+ * Maps an auth failure to the message the user should see. Storage errors are
+ * kept apart on purpose: a browser blocking localStorage/IndexedDB (private
+ * mode, blocked cookies or site data) loses the session on the next reload and
+ * looks like a login that silently does nothing.
+ */
+export function classifyAuthError(error: unknown): AuthErrorKind {
+  const message = authErrorMessage(error).toLowerCase()
+  const name =
+    error && typeof error === 'object' && 'name' in error
+      ? String((error as { name?: unknown }).name ?? '').toLowerCase()
+      : ''
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '').toLowerCase()
+      : ''
+  const text = `${name} ${code} ${message}`.trim()
+  if (!text) return 'unknown'
+
+  if (text.includes('rate') || text.includes('too many')) {
+    return 'too_many_requests'
+  }
+  if (
+    text.includes('network') ||
+    text.includes('fetch') ||
+    text.includes('timeout')
+  ) {
+    return 'network'
+  }
+  if (
+    text.includes('quota') ||
+    text.includes('indexeddb') ||
+    text.includes('dataclone') ||
+    text.includes('storage') ||
+    text.includes('securityerror')
+  ) {
+    return 'storage'
+  }
+  if (text.includes('expired') || text.includes('invalid')) {
+    return 'invalid_code'
+  }
+  return 'unknown'
+}
+
+/** AES-KW reports a wrong passphrase as an OperationError (integrity check). */
+export function isWrongPassphraseError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const name = (error as { name?: unknown }).name
+  if (name === 'OperationError') return true
+  const message = (error as { message?: unknown }).message
+  return typeof message === 'string' && /operation-specific|unwrap/i.test(message)
+}

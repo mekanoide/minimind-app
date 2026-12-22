@@ -58,7 +58,10 @@ function fakeRealtime(): SharingRealtimeClient {
   } as unknown as SharingRealtimeClient
 }
 
-function service(status = { clear: vi.fn() }) {
+function service(
+  status = { clear: vi.fn() },
+  overrides: Partial<SpaceSyncDeps> = {}
+) {
   const statusSink = {
     clear: status.clear,
     setSyncing: vi.fn(),
@@ -76,7 +79,8 @@ function service(status = { clear: vi.fn() }) {
     isAuthFlowActive: () => false,
     getCurrentSpaceId: () => undefined,
     refreshSpaces: async () => {},
-    loadWrappingKey: async () => null
+    loadWrappingKey: async () => null,
+    ...overrides
   }
   return { sync: createSpaceSync(deps), status: statusSink }
 }
@@ -151,5 +155,28 @@ describe('Space sync lifecycle', () => {
       success: false,
       error: 'no_session'
     })
+  })
+
+  it('reports bootstrap_failed when an empty account cannot be recovered', async () => {
+    vi.stubGlobal('navigator', { onLine: true })
+    await db.spaces.clear()
+    await db.preferences.clear()
+    const { sync, status } = service(
+      { clear: vi.fn() },
+      {
+        getUserId: () => 'user-1',
+        loadWrappingKey: async () => ({}) as CryptoKey
+      }
+    )
+
+    try {
+      await expect(sync.syncAll({ announce: false })).resolves.toMatchObject({
+        success: false,
+        error: 'bootstrap_failed'
+      })
+      expect(status.clear).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

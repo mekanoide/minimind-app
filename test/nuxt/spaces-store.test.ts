@@ -185,6 +185,31 @@ describe('useSpacesStore', () => {
     })
   })
 
+  describe('ensureDefaultSpace', () => {
+    it('creates and selects the Default Space when the database has none', async () => {
+      const store = useSpacesStore()
+      await store.initializeSpaces()
+
+      const space = await store.ensureDefaultSpace('Life')
+
+      expect(space).toMatchObject({ name: 'Life', isDefault: true })
+      expect(store.currentSpace?.id).toBe(space?.id)
+      expect(state.spaces.size).toBe(1)
+    })
+
+    it('keeps an existing Space instead of creating another one', async () => {
+      const existing = makeSpace({ id: 'space-existing', isDefault: true })
+      state.spaces.set(existing.id, existing)
+      const store = useSpacesStore()
+
+      const space = await store.ensureDefaultSpace('Life')
+
+      expect(space?.id).toBe(existing.id)
+      expect(state.spaces.size).toBe(1)
+      expect(mockDb.spaces.add).not.toHaveBeenCalled()
+    })
+  })
+
   describe('sharing roles and read-only Spaces', () => {
     it('reports the kind of each Space, read-only winning over member', () => {
       const store = useSpacesStore()

@@ -180,6 +180,7 @@ auth:
   sign_in: Sign in
   logout: Logout
   error: Error
+  storage_warning: Your browser is blocking local storage. Minimind needs to keep your session and your data on this device; allow cookies and site storage, or leave private browsing, to sign in.
   errors:
     invalid_email: Enter a valid email address.
     invalid_code: The code is invalid or has expired.
@@ -189,7 +190,9 @@ auth:
     invalid_phrase: Phrase not recognised. Please check all 12 words and try again.
     too_many_requests: Too many attempts. Please try again later
     network_error: Connection error. Please check your internet
+    storage_error: Could not access browser storage. Allow cookies and site storage, or leave private browsing, and try again.
     unknown_error: An unexpected error occurred
+    unexpected_error: 'An unexpected error occurred: {detail}'
   recover: Recover account
   recover_description: Lost your seed phrase? Enter the recovery passphrase you previously set.
   recovery_passphrase_placeholder: Enter your recovery passphrase...
@@ -254,6 +257,10 @@ onboarding:
     - Your data is only yours.
   start_offline: Use offline
   start_cloud: Sync data
+  sync_pending_title: Syncing your data
+  sync_pending_description: We are retrieving your Spaces and content from the cloud on this device.
+  retry_sync: Retry sync
+  sync_error: We could not retrieve your Spaces from the cloud. Check your connection and try again.
   migrate_old_account: Migrate an old account
 
 support:

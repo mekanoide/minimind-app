@@ -18,6 +18,7 @@ import { useLabelsStore } from '../stores/labels'
 export default defineNuxtPlugin({
   name: 'init',
   async setup() {
+    const nuxtApp = useNuxtApp()
     const supabase = useSupabaseClient()
     const { data } = await supabase.auth.getSession()
     const userId = data.session?.user?.id
@@ -119,7 +120,21 @@ export default defineNuxtPlugin({
      * device has no wrapping key, so it skips here and retries after unlock
      * (the auth page reloads).
      */
-    const wrappingKey = userId ? await loadPassphraseKey() : null
+    let bootstrapFailed = false
+    let wrappingKey: CryptoKey | null = null
+    if (userId) {
+      try {
+        wrappingKey = await loadPassphraseKey()
+      } catch (cause) {
+        bootstrapFailed = true
+        console.warn('[sharing] Could not read the wrapping key:', cause)
+        appStore.setStartupError('onboarding.sync_error')
+      }
+      if (!wrappingKey && !bootstrapFailed) {
+        bootstrapFailed = true
+        appStore.setStartupError('sharing.errors.locked')
+      }
+    }
     if (userId && wrappingKey) {
       try {
         const { materialized } = await bootstrapSharedSpaces({
@@ -132,6 +147,8 @@ export default defineNuxtPlugin({
           console.info('[sharing] Materialised', materialized, 'shared Spaces')
         }
       } catch (cause) {
+        bootstrapFailed = true
+        appStore.setStartupError('onboarding.sync_error')
         console.warn('[sharing] Failed to materialise shared Spaces:', cause)
       }
     }
@@ -139,14 +156,30 @@ export default defineNuxtPlugin({
     /* Initialize contexts */
     await spacesStore.initializeSpaces()
 
-    /*
-     * A completed onboarding with no Space at all means this database has
-     * nothing to show: storage was cleared, a sign-out left the anonymous tier
-     * empty, or the account's Spaces could not be materialised. Offer the
-     * onboarding again instead of an empty shell the user cannot leave.
-     */
     if (!spacesStore.currentSpace) {
-      appStore.startOnboarding()
+      if (userId && !bootstrapFailed) {
+        // The account has no Spaces on the server (a brand-new account, or one
+        // that never synced). Give it its Default Space instead of sending the
+        // user back to onboarding where "Sync" would only reopen the login.
+        const space = await spacesStore.ensureDefaultSpace(
+          nuxtApp.$i18n.t('contexts.defaults.life')
+        )
+        if (space) {
+          appStore.setStartupError(null)
+          appStore.finishOnboarding()
+        } else {
+          appStore.setStartupError('onboarding.sync_error')
+          appStore.startOnboarding()
+        }
+      } else {
+        /*
+         * A completed onboarding with no Space at all means this database has
+         * nothing to show: storage was cleared or the account's Spaces could
+         * not be materialised. Offer the onboarding again instead of an empty
+         * shell the user cannot leave, and explain the failure when known.
+         */
+        appStore.startOnboarding()
+      }
     }
 
     /* Initialize labels */

@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import { generatePassphrase, validatePassphrase } from '~/utils/passphrase'
-import { classifyUnlockError } from '~/utils/auth'
+import {
+  authErrorMessage,
+  classifyAuthError,
+  classifyUnlockError,
+  isWrongPassphraseError
+} from '~/utils/auth'
+import { canUsePersistentStorage } from '~/utils/storage'
 import { useClipboardCopy } from '~/composables/useClipboardCopy'
 
 definePageMeta({
@@ -30,6 +36,11 @@ type Step = 'email' | 'code' | 'noAccount' | 'unlock' | 'noKey' | 'passphrase'
 
 const step = ref<Step>('email')
 const isLoading = ref(false)
+const storageBlocked = ref(false)
+
+onMounted(() => {
+  storageBlocked.value = !canUsePersistentStorage()
+})
 
 const email = ref('')
 const code = ref('')
@@ -164,7 +175,7 @@ async function resolveAfterVerification() {
         step.value = 'noKey'
         return
       default:
-        showError(message)
+        showError(e)
     }
   }
 }
@@ -224,8 +235,12 @@ async function handleUnlock() {
   try {
     await auth.unlockAccount(passphraseInput.value.trim().toLowerCase())
     await completeLogin()
-  } catch {
-    showMessage(t('auth.errors.wrong_passphrase'))
+  } catch (e) {
+    if (isWrongPassphraseError(e)) {
+      showMessage(t('auth.errors.wrong_passphrase'))
+    } else {
+      showError(e)
+    }
   } finally {
     isLoading.value = false
   }
@@ -241,7 +256,7 @@ async function handleSetupPassphrase() {
     // First account on this device: copy the anonymous content into it.
     await completeLogin(true)
   } catch (e) {
-    showError((e as { message?: string }).message ?? '')
+    showError(e)
   } finally {
     isLoading.value = false
   }
@@ -284,20 +299,28 @@ function showMessage(description: string) {
 }
 
 function showError(error: unknown) {
-  const message =
-    typeof error === 'string'
-      ? error.toLowerCase()
-      : ((error as { message?: string }).message?.toLowerCase() ?? '')
+  const detail = authErrorMessage(error)
 
-  if (message.includes('rate') || message.includes('too many')) {
-    showMessage(t('auth.errors.too_many_requests'))
-  } else if (message.includes('expired') || message.includes('invalid')) {
-    showMessage(t('auth.errors.invalid_code'))
-  } else if (message.includes('network') || message.includes('fetch')) {
-    showMessage(t('auth.errors.network_error'))
-  } else {
-    console.error('[auth] Unhandled error:', error)
-    showMessage(t('auth.errors.unknown_error'))
+  switch (classifyAuthError(error)) {
+    case 'too_many_requests':
+      showMessage(t('auth.errors.too_many_requests'))
+      return
+    case 'invalid_code':
+      showMessage(t('auth.errors.invalid_code'))
+      return
+    case 'network':
+      showMessage(t('auth.errors.network_error'))
+      return
+    case 'storage':
+      showMessage(t('auth.errors.storage_error'))
+      return
+    default:
+      console.error('[auth] Unhandled error:', error)
+      showMessage(
+        detail
+          ? t('auth.errors.unexpected_error', { detail: detail.slice(0, 160) })
+          : t('auth.errors.unknown_error')
+      )
   }
 }
 </script>
@@ -310,6 +333,14 @@ function showError(error: unknown) {
 
     <section class="space-y-8">
       <h1 class="text-xl font-bold">{{ $t('auth.login') }}</h1>
+
+      <p
+        v-if="storageBlocked"
+        role="alert"
+        class="rounded-xl bg-error/10 p-4 text-sm text-error"
+      >
+        {{ $t('auth.storage_warning') }}
+      </p>
 
       <form v-if="step === 'email'" class="space-y-6" novalidate @submit.prevent="handleSendCode">
         <p>{{ $t('auth.login_description') }}</p>

@@ -47,4 +47,14 @@ describe('useAppStore', () => {
       expect(store.isPwaInstallable).toBe(true)
     })
   })
+
+  describe('startupError', () => {
+    it('stores and clears the key of the startup failure', () => {
+      const store = useAppStore()
+      store.setStartupError('onboarding.sync_error')
+      expect(store.startupError).toBe('onboarding.sync_error')
+      store.setStartupError(null)
+      expect(store.startupError).toBeNull()
+    })
+  })
 })

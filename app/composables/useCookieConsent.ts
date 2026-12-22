@@ -10,8 +10,12 @@ type ConsentStatus = 'accepted' | 'declined'
 export function useCookieConsent() {
   const consentStatus = useState<ConsentStatus | null>('cookieConsent', () => {
     if (import.meta.server) return null
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored === 'accepted' || stored === 'declined') return stored
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      if (stored === 'accepted' || stored === 'declined') return stored
+    } catch {
+      // Storage blocked: fall back to asking instead of breaking the app.
+    }
     return null
   })
 
@@ -23,7 +27,11 @@ export function useCookieConsent() {
 
   function saveConsent(status: ConsentStatus): void {
     consentStatus.value = status
-    localStorage.setItem(STORAGE_KEY, status)
+    try {
+      localStorage.setItem(STORAGE_KEY, status)
+    } catch {
+      // The answer still applies for this visit even if it cannot be stored.
+    }
   }
 
   function acceptCookies(): void {
