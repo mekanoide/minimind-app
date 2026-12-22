@@ -494,9 +494,9 @@ sharing:
     delete_space_hint: Escribe el nombre del espacio para confirmar
 
 join:
-  title: Invitación a un espacio compartido
-  invited: Te han invitado a un espacio compartido en Minimind.
-  invited_body: Has recibido un enlace para unirte a un espacio compartido. Para entrar, pulsa «Unirse» y espera a que la persona que te invitó apruebe tu solicitud.
+  title: Unirse a un espacio
+  invited: Te han invitado a un espacio compartido en Minimind
+  invited_body: Para entrar, únete y espera a que la persona que te invitó apruebe tu solicitud.
   expect_title: Qué pasará
   expect_request: Se enviará una solicitud a la persona que creó el enlace.
   expect_approval: Esa persona recibirá tu solicitud y decidirá si te acepta.

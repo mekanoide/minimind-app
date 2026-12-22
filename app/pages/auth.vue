@@ -300,24 +300,17 @@ function showError(error: unknown) {
 </script>
 
 <template>
-  <main class="px-4 py-8 w-full max-w-lg mx-auto">
-    <NuxtLink to="/documents" :aria-label="$t('back_home')" :title="$t('back_home')">
+  <div class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
+    <header>
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
-    </NuxtLink>
-
-    <section class="space-y-8">
-      <h1 class="text-xl font-bold">{{ $t('auth.login') }}</h1>
-
-      <p
-        v-if="storageBlocked"
-        role="alert"
-        class="rounded-xl bg-error/10 p-4 text-sm text-error"
-      >
+      <h1 class="text-3xl font-bold">{{ $t('auth.login') }}</h1>
+    </header>
+    <section class="space-y-4">
+      <p v-if="storageBlocked" role="alert" class="rounded-xl bg-error/10 p-4 text-error">
         {{ $t('auth.storage_warning') }}
       </p>
-
       <form v-if="step === 'email'" class="space-y-6" novalidate @submit.prevent="handleSendCode">
-        <p>{{ $t('auth.login_description') }}</p>
+        <p class="text-toned">{{ $t('auth.login_description') }}</p>
         <UFormField name="email" :label="$t('auth.email')">
           <UInput
             v-model="email"
@@ -477,5 +470,5 @@ function showError(error: unknown) {
         />
       </form>
     </section>
-  </main>
+  </div>
 </template>

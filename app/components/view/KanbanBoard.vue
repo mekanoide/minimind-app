@@ -132,7 +132,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
        collections stay inside their status. -->
   <section
     ref="board"
-    class="kanban-board quiet-scrollbar grid h-full min-h-0 gap-8 overflow-x-auto"
+    class="kanban-board quiet-scrollbar grid h-full min-h-0 overflow-x-auto gap-4"
     :class="{
       'cursor-grab': canPan && !isPanning,
       'cursor-grabbing select-none': isPanning,
@@ -163,7 +163,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 
 <style scoped>
 .kanban-board {
-  grid-template-columns: repeat(4, minmax(16rem, 36rem));
+  grid-template-columns: repeat(4, 1fr);
   scroll-snap-type: x mandatory;
 }
 

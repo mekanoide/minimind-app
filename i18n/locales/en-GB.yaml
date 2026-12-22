@@ -494,9 +494,9 @@ sharing:
     delete_space_hint: Type the Space name to confirm
 
 join:
-  title: Shared Space invitation
-  invited: You've been invited to a shared Space on Minimind.
-  invited_body: You've received a link to join a shared Space. To get in, press Join and wait for the person who invited you to approve your request.
+  title: Join a Space
+  invited: You've been invited to a shared Space on Minimind
+  invited_body: To get in, press Join and wait for the person who invited you to approve your request.
   expect_title: What happens next
   expect_request: A request will be sent to the person who created the link.
   expect_approval: They'll receive your request and decide whether to accept you.

@@ -10,11 +10,7 @@ import {
   requestJoin,
   SharingError
 } from '../services/sharing'
-import {
-  fingerprintHash,
-  fingerprintWords,
-  generateSpaceAlias
-} from '../utils/sharing-crypto'
+import { fingerprintHash, fingerprintWords, generateSpaceAlias } from '../utils/sharing-crypto'
 import { adoptJoinedSpace } from '../services/shared-spaces'
 import { watchJoinRequests } from '../services/sharing-realtime'
 import type { RealtimeChange, SharingRealtimeClient } from '../services/sharing-realtime'
@@ -450,15 +446,10 @@ function setMockState(value: JoinState) {
 </script>
 
 <template>
-  <main class="px-4 py-8 w-full max-w-lg mx-auto space-y-6">
-    <header class="space-y-2">
-      <NuxtLink to="/documents" :aria-label="$t('back_home')" :title="$t('back_home')">
-        <LogoIcon class="h-12 text-primary mx-auto mb-4" />
-      </NuxtLink>
-      <h1 class="text-xl font-bold">{{ $t('join.title') }}</h1>
-      <p v-if="state !== 'invalid_link'" class="text-sm text-muted">
-        {{ $t('join.invited') }}
-      </p>
+  <div class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
+    <header>
+      <LogoIcon class="h-12 text-primary mx-auto mb-8" />
+      <h1 class="text-3xl font-bold">{{ $t('join.invited') }}</h1>
     </header>
 
     <p v-if="errorMessage" role="alert" class="text-sm text-error">
@@ -475,15 +466,7 @@ function setMockState(value: JoinState) {
     </section>
 
     <section v-else-if="state === 'invite'" class="space-y-5">
-      <p class="text-sm text-muted">{{ $t('join.invited_body') }}</p>
-      <section class="space-y-2 p-4 rounded-xl bg-elevated/80">
-        <h2 class="text-base font-bold">{{ $t('join.expect_title') }}</h2>
-        <ol class="space-y-1 text-sm text-muted list-decimal list-inside">
-          <li>{{ $t('join.expect_request') }}</li>
-          <li>{{ $t('join.expect_approval') }}</li>
-          <li>{{ $t('join.expect_access') }}</li>
-        </ol>
-      </section>
+      <p class="text-toned">{{ $t('join.invited_body') }}</p>
       <UButton
         block
         size="xl"
@@ -567,5 +550,5 @@ function setMockState(value: JoinState) {
         @click="setMockState(mockState)"
       />
     </section>
-  </main>
+  </div>
 </template>

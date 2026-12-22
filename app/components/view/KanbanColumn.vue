@@ -144,7 +144,7 @@ const ordered = computed({
       />
     </header>
     <div
-      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2"
+      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2 bg-elevated/20 rounded-xl"
     >
       <div
         v-if="!readonly && isAdding"

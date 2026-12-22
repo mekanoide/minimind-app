@@ -124,7 +124,6 @@ describe('JoinPage invite', () => {
 
     expect(wrapper.text()).toContain('join.invited')
     expect(wrapper.text()).toContain('join.invited_body')
-    expect(wrapper.text()).toContain('join.expect_request')
     expect(wrapper.get('button').text()).toBe('join.action')
     expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('join.loading')
