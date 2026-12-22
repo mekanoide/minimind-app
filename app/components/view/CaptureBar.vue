@@ -30,8 +30,6 @@ const {
   <DocumentComposer
     ref="composer"
     v-show="!searchStore.isOpen"
-    :content-placeholder="$t('add_placeholder')"
-    :title-placeholder="$t('title_placeholder')"
     :draft-key="props.draftKey"
     :disabled="spacesStore.isCurrentSpaceReadOnly"
     :content-max-length="maxLength"

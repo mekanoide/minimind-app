@@ -209,7 +209,7 @@ const ordered = computed({
         v-if="documents.length === 0 && !isAdding"
         class="text-lg font-bold text-dimmed absolute top-8"
       >
-        {{ t('views.no_documents') }}
+        {{ t('tasks.empty') }}
       </p>
     </div>
   </section>

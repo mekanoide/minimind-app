@@ -2,6 +2,7 @@ notifications: Notifications
 notifications_count: '{count} notification(s)'
 
 dashboard:
+  empty: Nothing to see here
   deadlines: Deadlines
   overdue_on: 'Overdue · {date}'
   open_tasks: Open tasks
@@ -34,7 +35,6 @@ views:
   details: Details
   due_date: Due date
   no_due_date: No due date
-  no_documents: No documents
   clear: Clear
   open_document: Open document
   add_document: Add document
@@ -64,6 +64,7 @@ notes:
   export: Export note
 
 tasks:
+  empty: No tasks here
   ideas: Ideas
   ready: Ready
   in_progress: In progress

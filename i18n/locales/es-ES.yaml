@@ -2,6 +2,7 @@ notifications: Notificaciones
 notifications_count: '{count} notificación(es)'
 
 dashboard:
+  empty: No hay nada que ver
   deadlines: Fechas límite
   overdue_on: 'Vencido · {date}'
   open_tasks: Abrir tareas
@@ -34,7 +35,6 @@ views:
   details: Detalles
   due_date: Fecha límite
   no_due_date: Sin fecha límite
-  no_documents: Sin documentos
   clear: Quitar
   open_document: Abrir documento
   add_document: Añadir documento
@@ -64,6 +64,7 @@ notes:
   export: Exportar nota
 
 tasks:
+  empty: No hay tareas aquí
   ideas: Ideas
   ready: Listo
   in_progress: En progreso

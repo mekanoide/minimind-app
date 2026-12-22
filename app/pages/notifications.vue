@@ -19,6 +19,11 @@ function openShare(space: Space): void {
       <h1 class="text-2xl font-bold">{{ t('notifications') }}</h1>
     </header>
 
+    <UiEmptyState
+      v-if="deadlineRows.length === 0 && notificationRows.length === 0"
+      :title="t('dashboard.empty')"
+    />
+
     <section v-if="deadlineRows.length > 0" aria-labelledby="home-deadlines-heading">
       <header class="mb-2 flex items-center justify-between gap-4">
         <h2 id="home-deadlines-heading" class="text-muted font-bold">

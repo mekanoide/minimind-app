@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useTimeoutFn } from '@vueuse/core'
+import type { ComposerPayload } from '../../composables/useDraftComposer'
+
 /**
  * Always-visible capture line for the dashboard page header. The Markdown body is
  * the line itself; the title, labels and the finish action are only revealed
@@ -10,8 +13,6 @@
  */
 const props = withDefaults(
   defineProps<{
-    contentPlaceholder: string
-    titlePlaceholder: string
     /**
      * Which page owns the draft slot. The draft outlives this component (the
      * mobile and desktop layouts mount different headers), so it lives in the
@@ -24,13 +25,6 @@ const props = withDefaults(
   }>(),
   { disabled: false, contentMaxLength: null }
 )
-
-/** What the composer hands to the page. */
-interface ComposerPayload {
-  title: string
-  content: string
-  labels: string[]
-}
 
 const emit = defineEmits<{
   /** Autosave tick: the page creates the note, or updates the one it created. */
@@ -66,14 +60,12 @@ watch(
 const contentEditor = useTemplateRef<{ focusStart: () => void } | null>('contentEditor')
 const section = useTemplateRef<HTMLElement>('section')
 
-/** The panel opens once there is something worth saving. */
-const isExpanded = computed(
-  () => content.value.trim().length > 0 || title.value.trim().length > 0 || labels.value.length > 0
-)
+const hasContent = computed(() => content.value.trim().length > 0 || title.value.trim().length > 0)
 
-const canSubmit = computed(
-  () => !props.disabled && (content.value.trim().length > 0 || title.value.trim().length > 0)
-)
+/** The panel opens once there is something worth saving. */
+const isExpanded = computed(() => hasContent.value || labels.value.length > 0)
+
+const canSubmit = computed(() => !props.disabled && hasContent.value)
 
 function focusContent(): void {
   if (props.disabled) return
@@ -110,32 +102,48 @@ const draft = computed<ComposerPayload>(() => ({
  * the list before the user looks for it.
  */
 const SAVE_DELAY_MS = 600
-let saveTimer: ReturnType<typeof setTimeout> | undefined
 
-function scheduleSave(): void {
-  clearTimeout(saveTimer)
-  saveTimer = undefined
-  if (!canSubmit.value) return
-  saveTimer = setTimeout(() => emit('save', draft.value), SAVE_DELAY_MS)
-}
+const { start: scheduleSave, stop: cancelSave } = useTimeoutFn(
+  () => {
+    if (canSubmit.value) emit('save', draft.value)
+  },
+  SAVE_DELAY_MS,
+  { immediate: false }
+)
 
 function flushSave(): void {
-  clearTimeout(saveTimer)
-  saveTimer = undefined
+  cancelSave()
   if (canSubmit.value) emit('save', draft.value)
 }
 
-watch([title, content, labels], scheduleSave, { deep: true })
+watch(
+  [title, content, labels],
+  () => {
+    cancelSave()
+    if (canSubmit.value) scheduleSave()
+  },
+  { deep: true }
+)
 
 /* A breakpoint swap unmounts this instance: the last keystrokes must not wait
    for the next mount to reach the note. */
 onBeforeUnmount(flushSave)
+
+/** Prevents the blur caused by closing from emitting a second `close`. */
+let isClosing = false
+
+function unfocusComposer(): void {
+  const active = document.activeElement
+  if (active instanceof HTMLElement) active.blur()
+}
 
 /**
  * Focus leaving the whole composer — not a move between its own fields, which
  * would close the panel every time the user clicks the title.
  */
 function handleFocusOut(event: FocusEvent): void {
+  if (isClosing) return
+
   const next = event.relatedTarget as Node | null
   if (next && section.value?.contains(next)) return
 
@@ -148,15 +156,22 @@ function handleFocusOut(event: FocusEvent): void {
   flushSave()
 }
 
-function reset(): void {
+function handleClose(): void {
+  if (isClosing) return
+  isClosing = true
+  cancelSave()
+  emit('close', draft.value)
   draftStore.clear()
+  unfocusComposer()
+  void nextTick(() => {
+    isClosing = false
+  })
 }
 
-function handleClose(): void {
-  clearTimeout(saveTimer)
-  saveTimer = undefined
-  emit('close', draft.value)
-  reset()
+function handleEscape(event: KeyboardEvent): void {
+  event.preventDefault()
+  event.stopPropagation()
+  handleClose()
 }
 
 /**
@@ -165,10 +180,9 @@ function handleClose(): void {
  */
 function handleExpand(): void {
   if (!canSubmit.value) return
-  clearTimeout(saveTimer)
-  saveTimer = undefined
+  cancelSave()
   emit('expand', draft.value)
-  reset()
+  draftStore.clear()
 }
 
 /** The global capture shortcut focuses the same field a click would. */
@@ -176,7 +190,10 @@ defineExpose({ focus: focusContent })
 </script>
 
 <template>
-  <div class="w-full mx-auto max-w-4xl relative h-16">
+  <Transition name="fade">
+    <div v-if="isExpanded" class="fixed inset-0 z-30 bg-default/40 backdrop-blur-md"></div>
+  </Transition>
+  <div class="w-full mx-auto max-w-4xl relative min-h-16">
     <section
       ref="section"
       class="absolute left-0 top-0 right-0 rounded-xl ring ring-default transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary z-30 bg-default/80 backdrop-blur-xl"
@@ -185,8 +202,8 @@ defineExpose({ focus: focusContent })
         'shadow-xl': isExpanded
       }"
       :title="disabled ? $t('spaces.badge.read_only') : undefined"
-      @click.self="focusContent"
       @focusout="handleFocusOut"
+      @keydown.escape="handleEscape"
     >
       <div v-if="isExpanded" class="flex items-center border-b border-default pe-1">
         <UInput
@@ -194,7 +211,7 @@ defineExpose({ focus: focusContent })
           variant="none"
           size="xl"
           class="min-w-0 flex-1 font-bold"
-          :placeholder="titlePlaceholder"
+          :placeholder="$t('title_placeholder')"
           :disabled="disabled"
           :aria-label="$t('title')"
           @keydown="handleTitleKeydown"
@@ -220,13 +237,12 @@ defineExpose({ focus: focusContent })
           v-model="content"
           :autofocus="false"
           :editable="!disabled"
-          :placeholder="contentPlaceholder"
+          :placeholder="$t('add_placeholder')"
           :max-length="contentMaxLength"
         />
       </div>
       <div v-if="isExpanded" class="flex flex-wrap items-center gap-2 border-t border-default p-2">
         <LabelSelectionButton v-model="labels" />
-        <!-- <LabelChips :labels="labels" /> -->
         <div class="ms-auto flex items-center gap-2">
           <UButton
             variant="outline"

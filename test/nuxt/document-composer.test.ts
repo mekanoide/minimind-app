@@ -27,8 +27,6 @@ function mountComposer(
 ) {
   return mountSuspended(DocumentComposer, {
     props: {
-      contentPlaceholder: 'content_markdown_placeholder',
-      titlePlaceholder: 'title_placeholder',
       draftKey: 'notes',
       ...props
     },
@@ -36,8 +34,7 @@ function mountComposer(
       plugins: [i18nStub],
       // The label picker is not what these cases exercise.
       stubs: {
-        LabelSelectionButton: true,
-        LabelChips: true
+        LabelSelectionButton: true
       }
     }
   })
@@ -186,6 +183,28 @@ describe('DocumentComposer', () => {
     await nextTick()
     // Closing clears the draft, so the title field goes away again.
     expect(wrapper.find('input').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('closes and unfocuses the composer on Escape', async () => {
+    const wrapper = await mountComposer()
+    document.body.appendChild(wrapper.element)
+    await nextTick()
+    await typeContent(wrapper, 'Comprar pan')
+
+    const editor = wrapper.find('.tiptap').element as HTMLElement
+    editor.focus()
+    expect(document.activeElement).toBe(editor)
+
+    await wrapper.find('.tiptap').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
+      title: '',
+      content: 'Comprar pan',
+      labels: []
+    })
+    expect(document.activeElement).not.toBe(editor)
 
     wrapper.unmount()
   })
