@@ -50,21 +50,20 @@ watch(
 )
 
 const spaceName = computed(() => props.space.name)
-const pending = computed(() =>
-  requests.value.filter((request) => request.status === 'pending')
-)
-const approved = computed(() =>
-  requests.value.filter((request) => request.status === 'approved')
-)
+const pending = computed(() => requests.value.filter((request) => request.status === 'pending'))
+const approved = computed(() => requests.value.filter((request) => request.status === 'approved'))
 const hasMembers = computed(() => members.value.length > 1)
 const hasRequests = computed(() => requests.value.length > 0)
-const onlyYou = computed(
-  () => members.value.length <= 1 && requests.value.length === 0
-)
-const isDeleteOpen = ref(false)
+const onlyYou = computed(() => members.value.length <= 1 && requests.value.length === 0)
+const isLeaveConfirmOpen = ref(false)
 
 async function handleLeave(): Promise<void> {
-  if (await leaveSpace(props.space)) open.value = false
+  isLeaveConfirmOpen.value = true
+}
+
+async function confirmLeave(): Promise<void> {
+  isLeaveConfirmOpen.value = false
+  if (await leaveSpace(props.space, { confirm: false })) open.value = false
 }
 
 async function handleDeleteSpace(): Promise<void> {
@@ -78,14 +77,8 @@ async function handleDeleteSpace(): Promise<void> {
 </script>
 
 <template>
-  <UiDialog
-    v-model="open"
-    :title="t('sharing.title', { space: spaceName })"
-  >
-    <div
-      v-if="isLoading"
-      class="flex items-center justify-center gap-3 py-10 text-muted"
-    >
+  <UiDialog v-model="open" :title="t('sharing.title', { space: spaceName })">
+    <div v-if="isLoading" class="flex items-center justify-center gap-3 py-10 text-muted">
       <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
       <span>{{ t('sharing.loading') }}</span>
     </div>
@@ -117,6 +110,35 @@ async function handleDeleteSpace(): Promise<void> {
           @leave="handleLeave"
           @update-alias="updateAlias"
         />
+        <div
+          v-if="isLeaveConfirmOpen"
+          class="space-y-3 p-4 rounded-xl bg-elevated/80"
+          role="group"
+          :aria-label="t('sharing.members.leave')"
+        >
+          <p class="text-base font-bold">
+            {{ t('sharing.members.leave_confirm', { space: spaceName }) }}
+          </p>
+          <p class="text-sm text-muted">{{ t('sharing.members.leave_body') }}</p>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="lg"
+              variant="outline"
+              color="neutral"
+              icon="i-iconoven-close"
+              :label="t('cancel')"
+              @click="isLeaveConfirmOpen = false"
+            />
+            <UButton
+              size="lg"
+              color="error"
+              icon="i-iconoven-log-out"
+              :label="t('sharing.members.leave')"
+              :disabled="isOffline"
+              @click="confirmLeave"
+            />
+          </div>
+        </div>
       </section>
 
       <section v-if="isOwner && hasRequests" class="space-y-3">
@@ -133,29 +155,12 @@ async function handleDeleteSpace(): Promise<void> {
       <ShareDangerSection
         v-if="isOwner && (!onlyYou || dangerOpen)"
         :is-offline="isOffline"
+        :space-name="spaceName"
+        :member-count="members.length"
         :open="dangerOpen"
         @rotate-key="rotateKey"
-        @delete-space="isDeleteOpen = true"
+        @delete-space="handleDeleteSpace"
       />
     </section>
-
-    <footer class="flex justify-end pt-4">
-      <UButton
-        variant="outline"
-        color="neutral"
-        size="xl"
-        icon="i-iconoven-close"
-        :label="t('close')"
-        @click="open = false"
-      />
-    </footer>
-
-    <ShareDeleteSpaceDialog
-      v-model="isDeleteOpen"
-      :space-name="spaceName"
-      :member-count="members.length"
-      :offline="isOffline"
-      @confirm="handleDeleteSpace"
-    />
   </UiDialog>
 </template>

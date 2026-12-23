@@ -17,7 +17,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { openConfirmation } = useConfirmation()
 const { copy } = useClipboardCopy()
 
 const links = computed(
@@ -25,6 +24,17 @@ const links = computed(
     props.activeLinks ??
     (props.activeLink ? [props.activeLink] : [])
 )
+
+type LinkConfirmation = {
+  invitationId: string
+  action: 'rotate' | 'revoke'
+}
+
+const confirmation = ref<LinkConfirmation | null>(null)
+
+watch(links, () => {
+  confirmation.value = null
+})
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
@@ -42,24 +52,23 @@ async function copyLink(link: SharingLinkView) {
   })
 }
 
-async function confirmRotate(link: SharingLinkView) {
+function askConfirmation(link: SharingLinkView, action: LinkConfirmation['action']) {
   if (props.isOffline) return
-  const confirmed = await openConfirmation({
-    title: t('sharing.links.rotate'),
-    description: t('sharing.links.rotate_confirm'),
-    confirmMessage: t('sharing.links.rotate')
-  })
-  if (confirmed) emit('rotate', link.id)
+  confirmation.value = { invitationId: link.id, action }
 }
 
-async function confirmRevoke(link: SharingLinkView) {
-  if (props.isOffline) return
-  const confirmed = await openConfirmation({
-    title: t('sharing.links.revoke'),
-    description: t('sharing.links.revoke_confirm'),
-    confirmMessage: t('sharing.links.revoke')
-  })
-  if (confirmed) emit('revoke', link.id)
+function confirm(link: SharingLinkView) {
+  const pending = confirmation.value
+  if (!pending || pending.invitationId !== link.id || props.isOffline) return
+  confirmation.value = null
+  emit(pending.action, link.id)
+}
+
+function isConfirming(link: SharingLinkView, action: LinkConfirmation['action']): boolean {
+  return (
+    confirmation.value?.invitationId === link.id &&
+    confirmation.value.action === action
+  )
 }
 </script>
 
@@ -84,7 +93,51 @@ async function confirmRevoke(link: SharingLinkView) {
         </p>
         <code v-if="link.url" class="block text-sm break-all">{{ link.url }}</code>
         <p v-else class="text-sm text-muted">{{ t('sharing.links.no_token') }}</p>
-        <div class="flex flex-wrap gap-2">
+        <div
+          v-if="confirmation?.invitationId === link.id"
+          class="space-y-3 p-3 rounded-xl bg-elevated"
+          role="group"
+          :aria-label="
+            isConfirming(link, 'revoke')
+              ? t('sharing.links.revoke')
+              : t('sharing.links.rotate')
+          "
+        >
+          <p class="text-sm">
+            {{
+              isConfirming(link, 'revoke')
+                ? t('sharing.links.revoke_confirm')
+                : t('sharing.links.rotate_confirm')
+            }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="lg"
+              variant="outline"
+              color="neutral"
+              icon="i-iconoven-close"
+              :label="t('cancel')"
+              @click="confirmation = null"
+            />
+            <UButton
+              size="lg"
+              :color="isConfirming(link, 'revoke') ? 'error' : 'primary'"
+              :icon="
+                isConfirming(link, 'revoke')
+                  ? 'i-iconoven-close'
+                  : 'i-iconoven-refresh'
+              "
+              :label="
+                isConfirming(link, 'revoke')
+                  ? t('sharing.links.revoke')
+                  : t('sharing.links.rotate')
+              "
+              :disabled="isOffline"
+              @click="confirm(link)"
+            />
+          </div>
+        </div>
+        <div v-else class="flex flex-wrap gap-2">
           <UButton
             v-if="link.url"
             size="lg"
@@ -101,7 +154,7 @@ async function confirmRevoke(link: SharingLinkView) {
             icon="i-iconoven-refresh"
             :label="t('sharing.links.rotate')"
             :disabled="isOffline"
-            @click="confirmRotate(link)"
+            @click="askConfirmation(link, 'rotate')"
           />
           <UButton
             size="lg"
@@ -110,7 +163,7 @@ async function confirmRevoke(link: SharingLinkView) {
             icon="i-iconoven-close"
             :label="t('sharing.links.revoke')"
             :disabled="isOffline"
-            @click="confirmRevoke(link)"
+            @click="askConfirmation(link, 'revoke')"
           />
         </div>
       </article>

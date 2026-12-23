@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const props = defineProps<{
   isOffline: boolean
+  spaceName: string
+  memberCount: number
   /* Opens the native disclosure on mount; the user may close it afterwards. */
   open?: boolean
 }>()
@@ -11,20 +13,41 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { openConfirmation } = useConfirmation()
+
+const isConfirmingRotate = ref(false)
+const isConfirmingDelete = ref(false)
+const deleteName = ref('')
 
 const disabledReason = computed(() =>
   props.isOffline ? t('sharing.requires_connection') : undefined
 )
 
-async function confirmRotateKey() {
+const canDelete = computed(
+  () =>
+    deleteName.value.trim() === props.spaceName && !props.isOffline
+)
+
+function askRotateKey() {
   if (props.isOffline) return
-  const confirmed = await openConfirmation({
-    title: t('sharing.danger.rotate_key'),
-    description: t('sharing.danger.rotate_key_body'),
-    confirmMessage: t('sharing.danger.rotate_key')
-  })
-  if (confirmed) emit('rotate-key')
+  isConfirmingRotate.value = true
+}
+
+function confirmRotateKey() {
+  if (props.isOffline) return
+  isConfirmingRotate.value = false
+  emit('rotate-key')
+}
+
+function askDeleteSpace() {
+  deleteName.value = ''
+  isConfirmingDelete.value = true
+}
+
+function confirmDeleteSpace() {
+  if (!canDelete.value) return
+  isConfirmingDelete.value = false
+  deleteName.value = ''
+  emit('delete-space')
 }
 </script>
 
@@ -40,7 +63,34 @@ async function confirmRotateKey() {
           {{ t('sharing.danger.rotate_key') }}
         </h4>
         <p class="text-sm text-muted">{{ t('sharing.danger.rotate_key_body') }}</p>
+        <div
+          v-if="isConfirmingRotate"
+          class="space-y-3 p-3 rounded-xl bg-elevated"
+          role="group"
+          :aria-label="t('sharing.danger.rotate_key')"
+        >
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="lg"
+              variant="outline"
+              color="neutral"
+              icon="i-iconoven-close"
+              :label="t('cancel')"
+              @click="isConfirmingRotate = false"
+            />
+            <UButton
+              size="lg"
+              color="error"
+              icon="i-iconoven-lock"
+              :label="t('sharing.danger.rotate_key')"
+              :title="disabledReason"
+              :disabled="isOffline"
+              @click="confirmRotateKey"
+            />
+          </div>
+        </div>
         <UButton
+          v-else
           size="lg"
           variant="outline"
           color="error"
@@ -48,7 +98,7 @@ async function confirmRotateKey() {
           :label="t('sharing.danger.rotate_key')"
           :title="disabledReason"
           :disabled="isOffline"
-          @click="confirmRotateKey"
+          @click="askRotateKey"
         />
       </div>
 
@@ -56,13 +106,54 @@ async function confirmRotateKey() {
         <h4 class="text-base font-bold text-error">
           {{ t('sharing.danger.delete_space') }}
         </h4>
+        <div
+          v-if="isConfirmingDelete"
+          class="space-y-4 p-3 rounded-xl bg-elevated"
+          role="group"
+          :aria-label="t('sharing.danger.delete_space')"
+        >
+          <p class="text-base font-bold">
+            {{ t('sharing.danger.delete_space_confirm', { space: props.spaceName }) }}
+          </p>
+          <p class="text-sm text-error">
+            {{ t('sharing.danger.delete_space_body', { count: props.memberCount }) }}
+          </p>
+          <UFormField name="space-name" :label="t('sharing.danger.delete_space_hint')">
+            <UInput
+              v-model="deleteName"
+              size="xl"
+              class="w-full"
+              autocomplete="off"
+              :disabled="isOffline"
+            />
+          </UFormField>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="xl"
+              variant="outline"
+              color="neutral"
+              icon="i-iconoven-close"
+              :label="t('cancel')"
+              @click="isConfirmingDelete = false"
+            />
+            <UButton
+              size="xl"
+              color="error"
+              icon="i-iconoven-trash"
+              :label="t('sharing.danger.delete_space')"
+              :disabled="!canDelete"
+              @click="confirmDeleteSpace"
+            />
+          </div>
+        </div>
         <UButton
+          v-else
           size="lg"
           variant="ghost"
           color="error"
           icon="i-iconoven-trash"
           :label="t('sharing.danger.delete_space')"
-          @click="emit('delete-space')"
+          @click="askDeleteSpace"
         />
       </div>
     </div>

@@ -260,13 +260,18 @@ export function useSpaceSharing() {
    * membership and, when the left Space was the current one, land on the next
    * Space. Callers only have to close what they opened.
    */
-  async function leaveSpace(target: Space): Promise<boolean> {
-    const confirmed = await openConfirmation({
-      title: t('sharing.members.leave_confirm', { space: target.name }),
-      description: t('sharing.members.leave_body'),
-      confirmMessage: t('sharing.members.leave')
-    })
-    if (!confirmed) return false
+  async function leaveSpace(
+    target: Space,
+    options: { confirm?: boolean } = {}
+  ): Promise<boolean> {
+    if (options.confirm !== false) {
+      const confirmed = await openConfirmation({
+        title: t('sharing.members.leave_confirm', { space: target.name }),
+        description: t('sharing.members.leave_body'),
+        confirmMessage: t('sharing.members.leave')
+      })
+      if (!confirmed) return false
+    }
 
     // A device that has not opened the sharing view yet has no membership id.
     if (space.value?.id !== target.id) await open(target)
