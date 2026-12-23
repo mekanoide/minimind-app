@@ -21,7 +21,7 @@ describe('UiEditableText', () => {
     const input = wrapper.find('input')
     expect(input.exists()).toBe(true)
     expect(input.classes()).toContain('text-xl')
-    expect(input.classes()).toContain('p-0')
+    expect(input.classes()).toContain('p-2')
     expect(input.classes()).not.toContain('text-base/5')
     expect(input.classes()).not.toContain('md:text-sm')
 
@@ -29,7 +29,7 @@ describe('UiEditableText', () => {
     const textarea = wrapper.find('textarea')
     expect(textarea.exists()).toBe(true)
     expect(textarea.classes()).toContain('text-xl')
-    expect(textarea.classes()).toContain('p-0')
+    expect(textarea.classes()).toContain('p-2')
   })
 
   it('commits on blur and discards the draft on escape', async () => {

@@ -139,9 +139,7 @@ async function handleDeleteConfirmed(): Promise<void> {
 
   await spacesStore.removeSpace(target.id)
 
-  showUndoableDelete(t('contexts.deleted'), () =>
-    spacesStore.restoreSpace(target.id)
-  )
+  showUndoableDelete(t('contexts.deleted'), () => spacesStore.restoreSpace(target.id))
 }
 </script>
 
@@ -150,11 +148,11 @@ async function handleDeleteConfirmed(): Promise<void> {
     <header class="space-y-2">
       <h1 class="text-2xl font-bold">{{ t('manage_spaces') }}</h1>
     </header>
-    <ul>
+    <ul class="space-y-2">
       <li
         v-for="space in orderedSpaces"
         :key="space.id"
-        class="p-2 py-4 border-b border-default last:border-0"
+        class="p-2 py-4 border border-default rounded-xl"
       >
         <div class="flex items-center gap-2">
           <UiPopover
@@ -242,10 +240,6 @@ async function handleDeleteConfirmed(): Promise<void> {
       :space-name="deleteTarget.name"
       @confirm="handleDeleteConfirmed"
     />
-    <ShareDialog
-      v-if="shareTarget"
-      v-model="isShareOpen"
-      :space="shareTarget"
-    />
+    <ShareDialog v-if="shareTarget" v-model="isShareOpen" :space="shareTarget" />
   </div>
 </template>

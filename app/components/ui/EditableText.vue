@@ -41,14 +41,6 @@ const fontSizeClass = computed(() => {
 async function handleClick() {
   draft.value = model.value
   isEditing.value = true
-
-  await nextTick()
-
-  if (textarea.value) {
-    textarea.value.textareaRef?.select()
-  } else if (input.value) {
-    input.value.inputRef?.select()
-  }
 }
 
 function handleCommit() {
@@ -75,11 +67,11 @@ const linesCountClass = computed(() => {
 })
 
 const textareaUi = computed(() => ({
-  base: `${fontSizeClass.value} p-0 break-all resize-none growable`
+  base: `${fontSizeClass.value} p-2 break-all resize-none growable`
 }))
 
 const inputUi = computed(() => ({
-  base: `${fontSizeClass.value} p-0`
+  base: `${fontSizeClass.value} p-2`
 }))
 </script>
 
@@ -90,7 +82,7 @@ const inputUi = computed(() => ({
       ref="textarea"
       v-model="draft"
       variant="none"
-      class="w-full"
+      class="input-field w-full"
       :ui="textareaUi"
       :placeholder="placeholder"
       :maxlength="maxlength"
@@ -105,7 +97,7 @@ const inputUi = computed(() => ({
       ref="input"
       v-model="draft"
       variant="none"
-      class="w-full"
+      class="input-field w-full"
       :ui="inputUi"
       :placeholder="placeholder"
       :maxlength="maxlength"
@@ -118,7 +110,7 @@ const inputUi = computed(() => ({
     <component
       :is="tag || 'p'"
       v-else
-      class="w-full h-full cursor-pointer text-ellipsis overflow-hidden m-0 p-0 break-all"
+      class="w-full h-full cursor-pointer text-ellipsis overflow-hidden m-0 py-2 break-all"
       :class="[fontSizeClass, linesCountClass, { 'min-h-[2lh]': multiline }]"
       @click="handleClick"
     >
@@ -127,3 +119,19 @@ const inputUi = computed(() => ({
     </component>
   </div>
 </template>
+
+<style scoped>
+.input-field {
+  padding-inline: 0;
+  animation: enter 200ms ease forwards;
+}
+
+@keyframes enter {
+  from {
+    padding-inline: 0;
+  }
+  to {
+    padding-inline: 0.5rem;
+  }
+}
+</style>
