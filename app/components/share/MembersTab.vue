@@ -18,9 +18,6 @@ const { t } = useI18n()
 
 <template>
   <section class="space-y-3">
-    <p v-if="members.length <= 1" class="text-sm text-muted">
-      {{ t('sharing.members.only_you') }}
-    </p>
     <ul class="space-y-2" :aria-label="t('sharing.tabs.members')">
       <ShareMemberRow
         v-for="member in members"

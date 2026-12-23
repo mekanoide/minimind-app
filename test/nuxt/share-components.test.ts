@@ -18,29 +18,30 @@ const link = {
 }
 
 describe('ShareLinkCard', () => {
-  it('confirms revoking inline instead of emitting immediately', async () => {
+  it('creates links and shows compact rows with copy and delete actions', async () => {
     const wrapper = await mountSuspended(ShareLinkCard, {
       props: {
         activeLinks: [link],
-        pastLinks: [],
         isOffline: false
       }
     })
     await flushPromises()
 
-    const revoke = wrapper
-      .findAll('button')
-      .find((button) => button.text() === 'sharing.links.revoke')
-    await revoke?.trigger('click')
-    expect(wrapper.emitted('revoke')).toBeUndefined()
-    expect(wrapper.text()).toContain('sharing.links.revoke_confirm')
-
-    const confirm = wrapper
-      .findAll('button')
-      .filter((button) => button.text() === 'sharing.links.revoke')
-      .at(-1)
-    await confirm?.trigger('click')
+    const buttons = wrapper.findAll('button')
+    expect(wrapper.text()).toContain(link.url)
+    expect(wrapper.text()).not.toContain('sharing.links.expires')
+    expect(buttons.some((button) => button.attributes('aria-label') === 'sharing.links.copy')).toBe(
+      true
+    )
+    const remove = buttons.find(
+      (button) => button.attributes('aria-label') === 'delete'
+    )
+    await remove?.trigger('click')
     expect(wrapper.emitted('revoke')).toEqual([['inv-1']])
+
+    const create = buttons.find((button) => button.text() === 'sharing.links.create')
+    await create?.trigger('click')
+    expect(wrapper.emitted('create')).toHaveLength(1)
     wrapper.unmount()
   })
 })

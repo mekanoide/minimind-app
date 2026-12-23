@@ -3,14 +3,12 @@ import type { Space } from '../../../types/v6'
 import { useSpaceSharing } from '../../composables/useSpaceSharing'
 
 /**
- * Everything about sharing one Space. The caller only says which Space and
- * whether to open the danger section: members, requests, links and every
- * mutation come from `useSpaceSharing`, so no prop or event has to be wired.
+ * Everything about sharing one Space. The caller only says which Space to
+ * share: links, members and mutations come from `useSpaceSharing`, so no prop
+ * or event has to be wired.
  */
 const props = defineProps<{
   space: Space
-  /* Delete opens the dialog straight into the danger section. */
-  dangerOpen?: boolean
 }>()
 
 const open = defineModel<boolean>()
@@ -23,21 +21,16 @@ const {
   members,
   requests,
   activeLinks,
-  pastLinks,
   isOwner,
   isOffline,
   open: loadSharing,
   createLink,
-  rotateLink,
   revokeLink,
   approve,
   reject,
   removeMember,
-  rotateKey,
   updateAlias,
-  leaveSpace,
-  deleteSpace,
-  notifyError
+  leaveSpace
 } = useSpaceSharing()
 
 // The dialog loads its own data: opening it is the only signal a caller gives.
@@ -52,27 +45,16 @@ watch(
 const spaceName = computed(() => props.space.name)
 const pending = computed(() => requests.value.filter((request) => request.status === 'pending'))
 const approved = computed(() => requests.value.filter((request) => request.status === 'approved'))
-const hasMembers = computed(() => members.value.length > 1)
 const hasRequests = computed(() => requests.value.length > 0)
-const onlyYou = computed(() => members.value.length <= 1 && requests.value.length === 0)
 const isLeaveConfirmOpen = ref(false)
 
-async function handleLeave(): Promise<void> {
+function handleLeave(): void {
   isLeaveConfirmOpen.value = true
 }
 
 async function confirmLeave(): Promise<void> {
   isLeaveConfirmOpen.value = false
   if (await leaveSpace(props.space, { confirm: false })) open.value = false
-}
-
-async function handleDeleteSpace(): Promise<void> {
-  await deleteSpace()
-  if (error.value) {
-    notifyError()
-    return
-  }
-  open.value = false
 }
 </script>
 
@@ -89,18 +71,12 @@ async function handleDeleteSpace(): Promise<void> {
       <ShareLinkCard
         v-if="isOwner"
         :active-links="activeLinks"
-        :past-links="pastLinks"
         :is-offline="isOffline"
         @create="createLink"
-        @rotate="rotateLink"
         @revoke="revokeLink"
       />
 
-      <p v-if="isOwner && onlyYou" class="text-sm text-muted">
-        {{ t('sharing.members.only_you') }}
-      </p>
-
-      <section v-if="!isOwner || hasMembers" class="space-y-3">
+      <section class="space-y-3">
         <h3 class="text-base font-bold">{{ t('sharing.tabs.members') }}</h3>
         <ShareMembersTab
           :members="members"
@@ -151,16 +127,6 @@ async function handleDeleteSpace(): Promise<void> {
           @reject="reject"
         />
       </section>
-
-      <ShareDangerSection
-        v-if="isOwner && (!onlyYou || dangerOpen)"
-        :is-offline="isOffline"
-        :space-name="spaceName"
-        :member-count="members.length"
-        :open="dangerOpen"
-        @rotate-key="rotateKey"
-        @delete-space="handleDeleteSpace"
-      />
     </section>
   </UiDialog>
 </template>
