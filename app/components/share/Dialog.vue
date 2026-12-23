@@ -76,8 +76,8 @@ async function confirmLeave(): Promise<void> {
         @revoke="revokeLink"
       />
 
-      <section class="space-y-3">
-        <h3 class="text-base font-bold">{{ t('sharing.tabs.members') }}</h3>
+      <section>
+        <h3 class="text-base font-bold mb-2">{{ t('sharing.tabs.members') }}</h3>
         <ShareMembersTab
           :members="members"
           :is-owner="isOwner"

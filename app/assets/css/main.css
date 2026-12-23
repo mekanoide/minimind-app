@@ -53,30 +53,30 @@
      rings. The vivid `-bg` tone is shared by both modes and carries dark text
      (`--ui-text-inverted`); `-fg` is tuned for the page background of each mode
      and its own 10–15% tints, meeting WCAG AA (>= 4.5:1) everywhere. */
-  --color-context-01-bg: oklch(0.7 0.2 18);
-  --color-context-01-fg: light-dark(oklch(0.468 0.187 18), oklch(0.7 0.2 18));
+  --color-context-01-bg: oklch(0.72 0.2 18);
+  --color-context-01-fg: light-dark(oklch(0.468 0.187 18), oklch(0.76 0.2 18));
   --color-context-02-bg: oklch(0.74 0.2 48);
-  --color-context-02-fg: light-dark(oklch(0.465 0.126 48), oklch(0.74 0.2 48));
+  --color-context-02-fg: light-dark(oklch(0.465 0.126 48), oklch(0.76 0.2 48));
   --color-context-03-bg: oklch(0.8 0.2 78);
   --color-context-03-fg: light-dark(oklch(0.4 0.16 78), oklch(0.8 0.2 78));
   --color-context-04-bg: oklch(0.76 0.2 112);
-  --color-context-04-fg: light-dark(oklch(0.455 0.1 112), oklch(0.8 0.2 112));
+  --color-context-04-fg: light-dark(oklch(0.48 0.2 112), oklch(0.8 0.2 112));
   --color-context-05-bg: oklch(0.74 0.2 138);
   --color-context-05-fg: light-dark(oklch(0.445 0.137 138), oklch(0.74 0.2 138));
-  --color-context-06-bg: light-dark(oklch(0.76 0.16 168), oklch(0.8 0.18 168));
+  --color-context-06-bg: oklch(0.76 0.16 168);
   --color-context-06-fg: light-dark(oklch(0.445 0.09 168), oklch(0.8 0.18 168));
-  --color-context-07-bg: oklch(0.68 0.16 198);
-  --color-context-07-fg: light-dark(oklch(0.448 0.076 198), oklch(0.68 0.16 198));
-  --color-context-08-bg: oklch(0.68 0.21 228);
-  --color-context-08-fg: light-dark(oklch(0.451 0.088 228), oklch(0.68 0.21 228));
+  --color-context-07-bg: oklch(0.72 0.16 198);
+  --color-context-07-fg: light-dark(oklch(0.48 0.1 198), oklch(0.72 0.16 198));
+  --color-context-08-bg: oklch(0.72 0.2 228);
+  --color-context-08-fg: light-dark(oklch(0.48 0.12 228), oklch(0.74 0.21 228));
   --color-context-09-bg: oklch(0.8 0.18 258);
   --color-context-09-fg: light-dark(oklch(0.46 0.17 258), oklch(0.8 0.18 258));
   --color-context-10-bg: oklch(0.7 0.2 288);
-  --color-context-10-fg: light-dark(oklch(0.465 0.266 288), oklch(0.7 0.2 288));
+  --color-context-10-fg: light-dark(oklch(0.465 0.266 288), oklch(0.74 0.2 288));
   --color-context-11-bg: oklch(0.7 0.2 318);
-  --color-context-11-fg: light-dark(oklch(0.47 0.228 318), oklch(0.7 0.2 318));
-  --color-context-12-bg: oklch(0.82 0.16 348);
-  --color-context-12-fg: light-dark(oklch(0.468 0.196 348), oklch(0.82 0.16 348));
+  --color-context-11-fg: light-dark(oklch(0.46 0.228 318), oklch(0.74 0.2 318));
+  --color-context-12-bg: oklch(0.76 0.16 348);
+  --color-context-12-fg: light-dark(oklch(0.468 0.18 348), oklch(0.78 0.16 348));
 
   /* Nuxt UI's primary colour is the foreground tone: text-primary, ring-primary,
      border-primary and the component states that carry them resolve from it. */
@@ -122,7 +122,8 @@
   --font-sans: 'Luciole', system-ui, sans-serif;
   /* System stack on purpose: offline-first means no font is fetched at build
      or runtime. Self-host any future mono font under `app/assets/fonts/`. */
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 }
 
 @theme inline {

@@ -148,7 +148,7 @@ function handleDragMove(event: MoveEvent): void {
     >
       <UButton
         v-if="!readonly && !isAdding"
-        variant="outline"
+        variant="ghost"
         color="neutral"
         icon="i-iconoven-plus"
         class="shrink-0 min-h-12 justify-start"

@@ -259,10 +259,10 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
-        overlay: 'bg-default-200/60 dark:bg-neutral-900/60',
+        overlay: 'bg-default/40',
         header: 'text-2xl py-6 sm:px-6',
         close: 'absolute top-6 end-4',
-        content: 'bg-elevated/80 backdrop-blur-xl divide-y-0',
+        content: 'bg-default/80 backdrop-blur-xl divide-y-0',
         body: 'p-4 sm:p-4'
       },
       variants: {

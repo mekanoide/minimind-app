@@ -76,13 +76,11 @@ const inputUi = computed(() => ({
 </script>
 
 <template>
-  <div class="w-full flex items-center">
+  <div class="flex items-center">
     <UTextarea
       v-if="isEditing && multiline"
       ref="textarea"
       v-model="draft"
-      variant="none"
-      class="input-field w-full"
       :ui="textareaUi"
       :placeholder="placeholder"
       :maxlength="maxlength"
@@ -96,8 +94,6 @@ const inputUi = computed(() => ({
       v-else-if="isEditing"
       ref="input"
       v-model="draft"
-      variant="none"
-      class="input-field w-full"
       :ui="inputUi"
       :placeholder="placeholder"
       :maxlength="maxlength"
@@ -119,19 +115,3 @@ const inputUi = computed(() => ({
     </component>
   </div>
 </template>
-
-<style scoped>
-.input-field {
-  padding-inline: 0;
-  animation: enter 200ms ease forwards;
-}
-
-@keyframes enter {
-  from {
-    padding-inline: 0;
-  }
-  to {
-    padding-inline: 0.5rem;
-  }
-}
-</style>

@@ -42,19 +42,19 @@ function saveAlias(value: string) {
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 p-4 rounded-xl">
+  <li class="border-t border-default py-2 first:border-none">
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex-1 min-w-0">
         <div class="flex min-w-0 items-center justify-start gap-1">
           <UiEditableText
             v-if="canEdit"
-            class="min-w-0 font-bold w-max!"
+            class="min-w-0 w-fit"
             :model-value="member.alias"
             :placeholder="$t('join.alias')"
             :maxlength="MAX_SPACE_ALIAS_LENGTH"
             @update:model-value="saveAlias"
           />
-          <p v-else class="min-w-0 truncate font-bold">{{ member.alias }}</p>
+          <p v-else class="min-w-0 truncate">{{ member.alias }}</p>
           <span v-if="member.isYou" class="shrink-0 text-muted">
             ({{ t('sharing.members.you') }})
           </span>
