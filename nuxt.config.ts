@@ -1,4 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import pkg from './package.json' with { type: 'json' }
+
+/*
+ * The navigation cache must not survive a deploy: the cached HTML points at
+ * content-hashed chunks that the new build no longer serves (they 404 behind
+ * the static host's HTML fallback), leaving the boot spinner on screen forever.
+ * A per-build cache name forces every service worker to start from a clean
+ * cache; the client plugin uses the same name to warm visited pages.
+ */
+const pwaPagesCacheName = `pages-${randomUUID().slice(0, 8)}`
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -15,6 +25,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       appVersion: pkg.version,
+      pwaPagesCacheName,
       /**
        * Public origin used to build share links, e.g. https://staging.minimind.es.
        * Set it per environment with NUXT_PUBLIC_APP_URL.
@@ -241,7 +252,9 @@ export default defineNuxtConfig({
           urlPattern: ({ request }) => request.mode === 'navigate',
           handler: 'NetworkFirst',
           options: {
-            cacheName: 'pages-cache',
+            // Scoped to this build: stale HTML from an older build must never
+            // be used as the offline fallback.
+            cacheName: pwaPagesCacheName,
             networkTimeoutSeconds: 5,
             expiration: {
               maxEntries: 50,

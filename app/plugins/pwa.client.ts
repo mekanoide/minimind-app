@@ -4,19 +4,42 @@
  *
  * HTML is not precached (Workbox would serve it cache-first), so the
  * NetworkFirst route handles navigations. Warm each visited page so an offline
- * launch or reload still has an app shell.
+ * launch or reload still has an app shell. The cache is scoped to the current
+ * build so a cached shell never outlives the chunks it references.
  */
-const PAGES_CACHE = 'pages-cache'
+const PAGES_CACHE_PREFIX = 'pages-'
 
 export default defineNuxtPlugin(() => {
   if (!('serviceWorker' in navigator)) return
 
+  const config = useRuntimeConfig()
+  const PAGES_CACHE = config.public.pwaPagesCacheName
   const router = useRouter()
   const warmed = new Set<string>()
   let warming = false
 
+  /** Drops caches left by earlier builds once they can no longer be read. */
+  async function pruneOldCaches(): Promise<void> {
+    if (!('caches' in window)) return
+    try {
+      const keys = await caches.keys()
+      await Promise.all(
+        keys
+          .filter(
+            (key) =>
+              key !== PAGES_CACHE &&
+              (key.startsWith(PAGES_CACHE_PREFIX) || key === 'static-assets')
+          )
+          .map((key) => caches.delete(key))
+      )
+    } catch {
+      // Cache cleanup is best-effort; the build-scoped names already keep
+      // stale entries out of every lookup.
+    }
+  }
+
   async function warmPage(url = window.location.href): Promise<void> {
-    if (warming || !navigator.onLine) return
+    if (warming || !navigator.onLine || !('caches' in window)) return
     const key = new URL(url)
     key.hash = ''
     if (warmed.has(key.href)) return
@@ -46,6 +69,18 @@ export default defineNuxtPlugin(() => {
     }
   }
 
+  void pruneOldCaches()
+
+  // Warm the entry page as soon as it has loaded instead of waiting for the
+  // service worker to finish installing its precache, which can take a while
+  // on a phone connection.
+  if (document.readyState === 'complete') {
+    void warmPage()
+  } else {
+    window.addEventListener('load', () => void warmPage(), { once: true })
+  }
+
+  // Retry once the worker is active in case the first attempt failed.
   void navigator.serviceWorker.ready.then(() => warmPage())
 
   router.afterEach((to) => {
