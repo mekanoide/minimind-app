@@ -215,10 +215,10 @@ async function handleDeleteConfirmed(): Promise<void> {
       </li>
     </ul>
 
-    <footer class="flex flex-col items-start gap-2 p-2 pt-0">
+    <footer class="flex flex-col items-start gap-2 pt-0">
       <SpaceAddInput
         v-if="isAdding"
-        class="w-full max-w-sm"
+        class="w-full"
         @created="handleSpaceCreated"
         @cancel="isAdding = false"
       />
@@ -226,7 +226,8 @@ async function handleDeleteConfirmed(): Promise<void> {
         v-else
         variant="outline"
         color="neutral"
-        size="lg"
+        class="mx-auto"
+        size="xl"
         icon="i-iconoven-plus"
         :label="$t('contexts.new_context')"
         :disabled="!canAddSpace"
