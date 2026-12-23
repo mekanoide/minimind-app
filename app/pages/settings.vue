@@ -142,13 +142,6 @@ async function handleDeleteAccount() {
         @click="showPassphraseRotation = true"
       />
 
-      <!-- Active sessions -->
-      <h3 class="font-bold">{{ $t('settings.sessions') }}</h3>
-      <p class="text-neutral-700 dark:text-neutral-400">
-        {{ $t('settings.sessions_description') }}
-      </p>
-      <AccountSessionList />
-
       <!-- Delete account -->
       <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
