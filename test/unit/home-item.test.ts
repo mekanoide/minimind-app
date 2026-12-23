@@ -165,11 +165,11 @@ describe('buildHomeItem · deadline', () => {
 })
 
 describe('buildHomeItem · notification', () => {
-  it('builds an invitation notice with a join action', () => {
+  it('builds an approved invitation notice with a join action', () => {
     const row = buildHomeItem(
       {
         kind: 'notification',
-        notification: { id: 'invitation', kind: 'invitation' }
+        notification: { id: 'invitation', kind: 'invitation', status: 'approved' }
       },
       CONTEXT
     )
@@ -177,21 +177,47 @@ describe('buildHomeItem · notification', () => {
     expect(row).toMatchObject({
       key: 'notification:invitation',
       surface: 'notice',
-      icon: { name: 'i-iconoven-mail', tone: 'primary' },
-      title: { key: 'dashboard.pending_invitation' },
+      icon: { name: 'i-iconoven-mail-check', tone: 'primary' },
+      title: { key: 'dashboard.invitation_approved' },
       titleEmphasis: 'title',
-      subtitle: null,
+      subtitle: { key: 'dashboard.invitation_approved_body' },
       trailing: {
         kind: 'action',
         action: {
           kind: 'navigate',
           to: '/join',
-          label: { key: 'join.title' },
+          label: { key: 'join.action' },
           emphasis: 'primary'
         }
       }
     })
     expect(row.to).toBeUndefined()
+  })
+
+  it('builds a rejected invitation notice with a dismiss action', () => {
+    const row = buildHomeItem(
+      {
+        kind: 'notification',
+        notification: { id: 'invitation', kind: 'invitation', status: 'rejected' }
+      },
+      CONTEXT
+    )
+
+    expect(row).toMatchObject({
+      key: 'notification:invitation',
+      surface: 'notice',
+      icon: { name: 'i-iconoven-mail-x', tone: 'muted' },
+      title: { key: 'dashboard.invitation_rejected' },
+      subtitle: { key: 'dashboard.invitation_rejected_body' },
+      trailing: {
+        kind: 'action',
+        action: {
+          kind: 'dismiss_invitation',
+          label: { key: 'dashboard.dismiss' },
+          emphasis: 'outline'
+        }
+      }
+    })
   })
 
   it('builds a join request notice with a review action for its Space', () => {

@@ -42,6 +42,11 @@ export type HomeAction =
       label: HomeText
       emphasis: 'primary'
     }
+  | {
+      kind: 'dismiss_invitation'
+      label: HomeText
+      emphasis: 'outline'
+    }
 
 export type HomeTrailing =
   | {
@@ -137,21 +142,38 @@ function deadlineRow(
 
 function notificationRow(notification: SharedSpaceNotification): HomeRow {
   if (notification.kind === 'invitation') {
+    const approved = notification.status === 'approved'
     return {
       key: `notification:${notification.id}`,
       surface: 'notice',
-      icon: { name: 'i-iconoven-mail', tone: 'primary' },
-      title: { key: 'dashboard.pending_invitation' },
+      icon: approved
+        ? { name: 'i-iconoven-mail-check', tone: 'primary' }
+        : { name: 'i-iconoven-mail-x', tone: 'muted' },
+      title: {
+        key: approved
+          ? 'dashboard.invitation_approved'
+          : 'dashboard.invitation_rejected'
+      },
       titleEmphasis: 'title',
-      subtitle: null,
+      subtitle: {
+        key: approved
+          ? 'dashboard.invitation_approved_body'
+          : 'dashboard.invitation_rejected_body'
+      },
       trailing: {
         kind: 'action',
-        action: {
-          kind: 'navigate',
-          to: '/join',
-          label: { key: 'join.title' },
-          emphasis: 'primary'
-        }
+        action: approved
+          ? {
+              kind: 'navigate',
+              to: '/join',
+              label: { key: 'join.action' },
+              emphasis: 'primary'
+            }
+          : {
+              kind: 'dismiss_invitation',
+              label: { key: 'dashboard.dismiss' },
+              emphasis: 'outline'
+            }
       }
     }
   }

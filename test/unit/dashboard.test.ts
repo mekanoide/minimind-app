@@ -98,7 +98,7 @@ describe('shared space notifications', () => {
     ])
   })
 
-  it('adds read-only Spaces and a pending invitation', () => {
+  it('adds read-only Spaces and the answer to an invitation', () => {
     const lost = makeSpace({ id: 'lost', name: 'Old team' })
     const deleted = makeSpace({ id: 'deleted', name: 'Gone', deletedAt: NOW })
 
@@ -107,13 +107,28 @@ describe('shared space notifications', () => {
       ownerSpaceIds: new Set(),
       pendingRequests: {},
       readOnlySpaceIds: new Set([lost.id, deleted.id]),
-      hasPendingInvitation: true
+      invitationStatus: 'approved'
     })
 
     expect(notifications.map((notification) => notification.kind)).toEqual([
       'invitation',
       'read_only'
     ])
+    expect(notifications[0]).toMatchObject({
+      kind: 'invitation',
+      status: 'approved'
+    })
     expect(notifications[1]).toMatchObject({ space: lost })
+  })
+
+  it('does not notify while an invitation is still pending', () => {
+    expect(
+      selectSharedNotifications({
+        spaces: [],
+        ownerSpaceIds: new Set(),
+        pendingRequests: {},
+        readOnlySpaceIds: new Set()
+      })
+    ).toEqual([])
   })
 })

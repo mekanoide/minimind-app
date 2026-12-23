@@ -3,7 +3,6 @@ import { useSpacesStore } from '../../stores/spaces'
 import type { Space } from '../../../types/v6'
 import { VueDraggable } from 'vue-draggable-plus'
 import { MAX_SPACES } from '../../constants/spaces'
-import { hasJoinIntent } from '../../utils/join'
 
 const spacesStore = useSpacesStore()
 
@@ -16,19 +15,6 @@ const emit = defineEmits<{
 const canAddNewSpace = computed(() => {
   return spacesStore.spaces.length < MAX_SPACES
 })
-
-// The invitee's unfinished join lives in sessionStorage; the selector only
-// points back at /join, which owns the flow and the Space name.
-const hasPendingInvitation = ref(false)
-
-onMounted(() => {
-  hasPendingInvitation.value = hasJoinIntent()
-})
-
-async function openPendingInvitation() {
-  emit('select')
-  await navigateTo('/join')
-}
 
 const orderedSpaces = computed({
   get: () => [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0)),
@@ -96,16 +82,6 @@ async function handleSpaceCreated(space: Space) {
         :label="$t('contexts.new_context')"
         icon="i-iconoven-plus"
         @click="startAddSpace"
-      />
-      <UButton
-        v-if="hasPendingInvitation"
-        color="primary"
-        size="lg"
-        class="self-center rounded-xl"
-        variant="ghost"
-        :label="$t('spaces.pending_invitations')"
-        icon="i-iconoven-mail"
-        @click="openPendingInvitation"
       />
     </footer>
   </section>

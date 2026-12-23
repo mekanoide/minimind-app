@@ -1,7 +1,7 @@
 /**
  * Session storage keys for a join that is still in flight. The `/join` page
- * owns the flow; the Space selector reads the intent to show a "Pending
- * invitation" entry, so the keys live here instead of inside the page.
+ * owns the flow and the notification feed reads the request id to surface the
+ * owner's answer once it arrives.
  */
 
 export const JOIN_INTENT_KEY = 'minimind_join_intent'

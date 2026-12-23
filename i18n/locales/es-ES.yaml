@@ -9,7 +9,11 @@ dashboard:
   notifications: Espacios compartidos
   pending_requests: '{count} solicitud(es) pendiente(s)'
   review_requests: Revisar
-  pending_invitation: Tienes una invitación pendiente
+  invitation_approved: Invitación aprobada
+  invitation_approved_body: Ya puedes unirte al espacio compartido.
+  invitation_rejected: Invitación rechazada
+  invitation_rejected_body: El propietario ha rechazado tu solicitud.
+  dismiss: Descartar
   read_only_notice: 'Ya no tienes acceso de edición — solo lectura.'
   manage_spaces: Gestionar espacios
   activity:
@@ -418,7 +422,6 @@ spaces:
     read_only: Solo lectura
   delete_confirm: '¿Eliminar “{space}”? No se puede deshacer.'
   pending_requests: '{count} solicitud(es) pendiente(s)'
-  pending_invitations: Invitación pendiente
   move_shared_blocked: 'El contenido de un espacio compartido todavía no puede moverse a otro espacio.'
   sync:
     syncing: Sincronizando…

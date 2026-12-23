@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
@@ -112,6 +113,7 @@ function joinRequest(status: string) {
 }
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   sessionStorage.clear()
   window.location.hash = ''
   vi.clearAllMocks()
@@ -243,6 +245,8 @@ describe('JoinPage invite', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('join.rejected')
+    expect(sessionStorage.getItem(JOIN_REQUEST_KEY)).toBeNull()
+    expect(sessionStorage.getItem(JOIN_INTENT_KEY)).toBeNull()
     expect(hoisted.navigateTo).not.toHaveBeenCalled()
 
     wrapper.unmount()

@@ -1,8 +1,9 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useNow } from '@vueuse/core'
-import { hasJoinIntent } from '../utils/join'
+import { clearJoinIntent } from '../utils/join'
 import { useDocumentsStore } from '../stores/documents'
+import { useJoinStore } from '../stores/join'
 import { useSpacesStore } from '../stores/spaces'
 import { selectCloseDeadlines, selectSharedNotifications } from '../utils/dashboard'
 import { buildHomeItem } from '../utils/home-item'
@@ -17,6 +18,8 @@ export function useNotificationFeed() {
   const { locale } = useI18n()
   const spacesStore = useSpacesStore()
   const { spaces } = storeToRefs(spacesStore)
+  const joinStore = useJoinStore()
+  const { invitationStatus } = storeToRefs(joinStore)
   // The feed belongs to the active Space: reuse the Space-scoped Documents
   // store so deadlines never leak content from other Spaces.
   const documentsStore = useDocumentsStore()
@@ -33,12 +36,6 @@ export function useNotificationFeed() {
     selectCloseDeadlines(documents.value, itemContext.value.now)
   )
 
-  /** Session-only invitation intent, read after mount so the shell stays stable. */
-  const hasPendingInvitation = ref(false)
-  onMounted(() => {
-    hasPendingInvitation.value = hasJoinIntent()
-  })
-
   const notifications = computed(() => {
     const ownerSpaceIds = new Set(
       spaces.value
@@ -51,9 +48,15 @@ export function useNotificationFeed() {
       ownerSpaceIds,
       pendingRequests: spacesStore.pendingRequestCounts,
       readOnlySpaceIds: spacesStore.readOnlySpaceIds,
-      hasPendingInvitation: hasPendingInvitation.value
+      invitationStatus: invitationStatus.value
     })
   })
+
+  /** Removes the rejected-invitation notice from the feed. */
+  function dismissInvitation(): void {
+    clearJoinIntent()
+    joinStore.setInvitationStatus(null)
+  }
 
   const deadlineRows = computed<HomeRow[]>(() =>
     deadlines.value.map((document) =>
@@ -78,6 +81,7 @@ export function useNotificationFeed() {
     notifications,
     deadlineRows,
     notificationRows,
-    count
+    count,
+    dismissInvitation
   }
 }

@@ -8,6 +8,7 @@ const { row } = defineProps<{
 
 const emit = defineEmits<{
   (event: 'review', space: Space): void
+  (event: 'dismissInvitation'): void
 }>()
 
 const { t } = useI18n()
@@ -91,10 +92,18 @@ const deadlineClass = computed(() =>
           :label="text(row.trailing.action.label)"
         />
         <UButton
-          v-else
+          v-else-if="row.trailing.action.kind === 'review'"
           size="sm"
           :label="text(row.trailing.action.label)"
           @click="review(row.trailing.action.space)"
+        />
+        <UButton
+          v-else
+          size="sm"
+          :variant="row.trailing.action.emphasis === 'outline' ? 'outline' : 'solid'"
+          :color="row.trailing.action.emphasis === 'outline' ? 'neutral' : 'primary'"
+          :label="text(row.trailing.action.label)"
+          @click="emit('dismissInvitation')"
         />
       </template>
     </component>

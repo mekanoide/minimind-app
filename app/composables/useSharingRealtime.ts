@@ -1,20 +1,24 @@
 import type { SharingSupabaseClient } from '../services/sharing'
+import { getJoinRequest } from '../services/sharing'
 import { listPendingJoinRequestCounts, watchJoinRequests } from '../services/sharing-realtime'
 import type { SharingRealtimeClient } from '../services/sharing-realtime'
+import { useJoinStore } from '../stores/join'
 import { useSpacesStore } from '../stores/spaces'
+import { readJoinRequestId } from '../utils/join'
 
 /**
- * Live pending-request counts for the Spaces the account owns.
+ * Live sharing notifications for the account: pending-request counts for the
+ * Spaces it owns and the owner's answer to its own join request.
  *
- * The count is recomputed from the server on every change instead of being
- * patched from the Realtime payload: RLS already scopes the rows, and a recount
- * is one cheap query that stays right after a burst of approvals or revokes.
- * Realtime is best effort — a failed subscription leaves the last counts and
- * the next start refreshes them.
+ * Values are recomputed from the server on every change instead of being
+ * patched from the Realtime payload: RLS already scopes the rows, and the reads
+ * stay right after a burst of approvals or revokes. Realtime is best effort —
+ * a failed subscription leaves the last state and the next start refreshes it.
  */
 export function useSharingRealtime() {
   const supabase = useSupabaseClient()
   const spacesStore = useSpacesStore()
+  const joinStore = useJoinStore()
 
   let stopWatching: (() => void) | null = null
   let refreshTimer: ReturnType<typeof setTimeout> | null = null
@@ -30,12 +34,35 @@ export function useSharingRealtime() {
     }
   }
 
-  /** Coalesces a burst of changes into one recount. */
+  async function refreshJoinRequestStatus(): Promise<void> {
+    const requestId = readJoinRequestId()
+    if (!requestId) {
+      joinStore.setInvitationStatus(null)
+      return
+    }
+    try {
+      const request = await getJoinRequest(
+        supabase as unknown as SharingSupabaseClient,
+        requestId
+      )
+      // The join page may have cleared the request while this read was in flight.
+      if (readJoinRequestId() !== requestId) return
+      const status = request?.status
+      joinStore.setInvitationStatus(
+        status === 'approved' || status === 'rejected' ? status : null
+      )
+    } catch (cause) {
+      console.warn('[sharing] Could not read the join request:', cause)
+    }
+  }
+
+  /** Coalesces a burst of changes into one refresh. */
   function scheduleRefresh(): void {
     if (refreshTimer) return
     refreshTimer = setTimeout(() => {
       refreshTimer = null
       void refreshPendingRequests()
+      void refreshJoinRequestStatus()
     }, 300)
   }
 
@@ -45,6 +72,7 @@ export function useSharingRealtime() {
     // there is no connection. The shell restarts this when `online` fires.
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
     void refreshPendingRequests()
+    void refreshJoinRequestStatus()
     stopWatching = watchJoinRequests(
       supabase as unknown as SharingRealtimeClient,
       scheduleRefresh
@@ -58,7 +86,8 @@ export function useSharingRealtime() {
     }
     stopWatching?.()
     stopWatching = null
+    joinStore.setInvitationStatus(null)
   }
 
-  return { start, stop, refreshPendingRequests }
+  return { start, stop, refreshPendingRequests, refreshJoinRequestStatus }
 }

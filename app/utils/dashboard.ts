@@ -1,5 +1,6 @@
 import { addDays, endOfDay } from 'date-fns'
 import type { DocumentSummary, Space, TaskStatus } from '../../types/v6'
+import type { JoinInvitationStatus } from '../../types/join'
 
 /** The "due soon" window, counted in calendar days from today. */
 export const DUE_SOON_WINDOW_DAYS = 7
@@ -43,7 +44,7 @@ export function selectCloseDeadlines(
 }
 
 export type SharedSpaceNotification =
-  | { id: string; kind: 'invitation' }
+  | { id: string; kind: 'invitation'; status: JoinInvitationStatus }
   | { id: string; kind: 'request'; space: Space; count: number }
   | { id: string; kind: 'read_only'; space: Space }
 
@@ -53,21 +54,26 @@ export type SharedNotificationsInput = {
   ownerSpaceIds: ReadonlySet<string>
   pendingRequests: Readonly<Record<string, number>>
   readOnlySpaceIds: ReadonlySet<string>
-  hasPendingInvitation?: boolean
+  /** The owner's answer to the invitee's own request, when there is one. */
+  invitationStatus?: JoinInvitationStatus | null
 }
 
 /**
  * What Notifications tell the user about shared Spaces: pending join requests
- * for Spaces they own, read-only copies whose access was lost, and an
- * unfinished join invitation in this session.
+ * for Spaces they own, read-only copies whose access was lost, and the owner's
+ * answer to the invitee's own join request.
  */
 export function selectSharedNotifications(
   input: SharedNotificationsInput
 ): SharedSpaceNotification[] {
   const notifications: SharedSpaceNotification[] = []
 
-  if (input.hasPendingInvitation) {
-    notifications.push({ id: 'invitation', kind: 'invitation' })
+  if (input.invitationStatus) {
+    notifications.push({
+      id: 'invitation',
+      kind: 'invitation',
+      status: input.invitationStatus
+    })
   }
 
   for (const space of input.spaces) {

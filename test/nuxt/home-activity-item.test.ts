@@ -64,6 +64,26 @@ describe('HomeActivityItem', () => {
     wrapper.unmount()
   })
 
+  it('emits dismissInvitation for a rejected invitation', async () => {
+    const row = buildHomeItem(
+      {
+        kind: 'notification',
+        notification: { id: 'invitation', kind: 'invitation', status: 'rejected' }
+      },
+      CONTEXT
+    )
+    const wrapper = await mountSuspended(HomeActivityItem, {
+      props: { row },
+      global: { stubs }
+    })
+
+    expect(wrapper.text()).toContain('dashboard.invitation_rejected')
+    await wrapper.find('button').trigger('click')
+    expect(wrapper.emitted('dismissInvitation')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
   it('renders content names with the quiet title style', async () => {
     const row = buildHomeItem(
       {

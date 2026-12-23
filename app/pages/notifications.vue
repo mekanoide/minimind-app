@@ -2,7 +2,7 @@
 import type { Space } from '../../types/v6'
 
 const { t } = useI18n()
-const { deadlineRows, notificationRows } = useNotificationFeed()
+const { deadlineRows, notificationRows, dismissInvitation } = useNotificationFeed()
 
 const shareTarget = ref<Space | null>(null)
 const isShareOpen = ref(false)
@@ -65,6 +65,7 @@ function openShare(space: Space): void {
           :key="row.key"
           :row="row"
           @review="openShare"
+          @dismiss-invitation="dismissInvitation"
         />
       </ul>
     </section>

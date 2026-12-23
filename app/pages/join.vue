@@ -13,9 +13,10 @@ import {
 import { generateSpaceAlias } from '../utils/sharing-crypto'
 import { adoptJoinedSpace } from '../services/shared-spaces'
 import { JOIN_INTENT_KEY, JOIN_REQUEST_KEY } from '../constants/join'
-import { readJoinIntent } from '../utils/join'
+import { clearJoinIntent, readJoinIntent, readJoinRequestId } from '../utils/join'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { supabaseUserId } from '../utils/auth'
+import { useJoinStore } from '../stores/join'
 
 definePageMeta({
   layout: 'headerless'
@@ -54,6 +55,7 @@ const user = useSupabaseUser()
 const supabase = useSupabaseClient()
 const client = supabase as unknown as SharingSupabaseClient
 const database = useDatabase().db
+const joinStore = useJoinStore()
 
 const isMock = computed(() => import.meta.dev && route.query.mock !== undefined)
 const state = ref<JoinState>('loading')
@@ -102,6 +104,7 @@ async function initialize() {
   if (parsed) {
     invitation.value = parsed
     storeInvitation(parsed)
+    joinStore.setInvitationStatus(null)
     if (!alias.value) alias.value = generateSpaceAlias()
   }
 
@@ -124,7 +127,7 @@ async function initialize() {
   if (!userId) return
   sessionUserId.value = userId
 
-  const storedRequest = sessionStorage.getItem(JOIN_REQUEST_KEY)
+  const storedRequest = readJoinRequestId()
   if (!storedRequest) return
 
   state.value = 'loading'
@@ -186,6 +189,7 @@ async function handleJoin() {
     })
     requestId.value = id
     sessionStorage.setItem(JOIN_REQUEST_KEY, id)
+    joinStore.setInvitationStatus(null)
     state.value = 'waiting'
   } catch (error) {
     const resumed = await resumeOwnRequest(error)
@@ -231,6 +235,7 @@ async function applyRequestStatus(request: JoinRequestRow) {
   if (request.status === 'approved') {
     await handleFinish()
   } else if (request.status === 'rejected') {
+    clearJoinSession()
     state.value = 'rejected'
   } else if (request.status === 'expired') {
     state.value = 'expired'
@@ -239,13 +244,18 @@ async function applyRequestStatus(request: JoinRequestRow) {
   } else if (request.status === 'completed') {
     await clearJoinAndGoHome()
   } else {
+    joinStore.setInvitationStatus(null)
     state.value = 'waiting'
   }
 }
 
+function clearJoinSession() {
+  clearJoinIntent()
+  joinStore.setInvitationStatus(null)
+}
+
 async function clearJoinAndGoHome() {
-  sessionStorage.removeItem(JOIN_REQUEST_KEY)
-  sessionStorage.removeItem(JOIN_INTENT_KEY)
+  clearJoinSession()
   await navigateTo('/')
 }
 
@@ -321,6 +331,7 @@ async function materializeJoinedSpace(
 function handleSharingError(error: unknown) {
   const code = error instanceof SharingError ? error.code : ''
   if (code === 'rejected') {
+    clearJoinSession()
     state.value = 'rejected'
   } else if (code === 'invitation_expired') {
     state.value = 'expired'
