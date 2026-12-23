@@ -173,6 +173,25 @@ describe('JoinPage invite', () => {
     })
     expect(sessionStorage.getItem(JOIN_REQUEST_KEY)).toBe('request-1')
     expect(wrapper.text()).toContain('join.waiting')
+    expect(wrapper.text()).not.toContain('sharing.error')
+
+    wrapper.unmount()
+  })
+
+  it('keeps waiting and polling when the realtime watcher fails', async () => {
+    inviteInSession()
+    hoisted.user = { sub: 'user-1' }
+    hoisted.watchJoinRequests.mockImplementation(() => {
+      throw new Error('channel already subscribed')
+    })
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('join.waiting')
+    expect(wrapper.text()).not.toContain('sharing.error')
 
     wrapper.unmount()
   })

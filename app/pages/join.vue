@@ -153,6 +153,7 @@ async function initialize() {
   requestId.value = storedRequest
   if (!(await prepareIdentity())) return
   state.value = 'waiting'
+  startPolling()
   startWatching()
   await checkStatus()
 }
@@ -213,8 +214,8 @@ async function handleJoin() {
     requestId.value = id
     sessionStorage.setItem(JOIN_REQUEST_KEY, id)
     state.value = 'waiting'
-    startWatching()
     startPolling()
+    startWatching()
   } catch (error) {
     const resumed = await resumeOwnRequest(error)
     if (!resumed) handleSharingError(error)
@@ -401,15 +402,21 @@ function clearPoll() {
  */
 function startWatching() {
   stopWatching?.()
+  stopWatching = null
   if (isMock.value || !requestId.value) return
-  stopWatching = watchJoinRequests(
-    supabase as unknown as SharingRealtimeClient,
-    (change: RealtimeChange) => {
-      if (change.eventType === 'DELETE') return
-      if (change.new?.id !== requestId.value) return
-      void checkStatus()
-    }
-  )
+  try {
+    stopWatching = watchJoinRequests(
+      supabase as unknown as SharingRealtimeClient,
+      (change: RealtimeChange) => {
+        if (change.eventType === 'DELETE') return
+        if (change.new?.id !== requestId.value) return
+        void checkStatus()
+      }
+    )
+  } catch (cause) {
+    // Realtime is best effort; polling still catches an approval.
+    console.warn('[join] Could not watch the join request:', cause)
+  }
 }
 
 function cleanup() {

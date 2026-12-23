@@ -32,6 +32,18 @@ export type SharingRealtimeClient = {
 }
 
 /**
+ * Supabase returns the existing subscribed channel when a topic is reused, and
+ * adding postgres_changes bindings to it throws. Each watcher gets its own
+ * topic so the shell and the join page can watch the same table at once.
+ */
+let channelSequence = 0
+
+function nextChannelName(prefix: string): string {
+  channelSequence += 1
+  return `${prefix}-${channelSequence}`
+}
+
+/**
  * Streams `join_requests` changes the caller is allowed to see: its own request
  * (the invitee) or the requests of the Spaces it owns.
  *
@@ -46,7 +58,7 @@ export function watchJoinRequests(
   onChange: (change: RealtimeChange) => void
 ): () => void {
   const channel = client
-    .channel('minimind-join-requests')
+    .channel(nextChannelName('minimind-join-requests'))
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'join_requests' },
@@ -72,7 +84,7 @@ export function watchSpaceDocuments(
   onChange: (change: RealtimeChange) => void
 ): () => void {
   const channel = client
-    .channel('minimind-space-documents')
+    .channel(nextChannelName('minimind-space-documents'))
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'documents' },

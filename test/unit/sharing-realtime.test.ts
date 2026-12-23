@@ -69,7 +69,7 @@ describe('watchJoinRequests', () => {
     watchJoinRequests(client, (change) => seen.push(change))
 
     expect(client.channels).toHaveLength(1)
-    expect(client.channels[0]?.name).toBe('minimind-join-requests')
+    expect(client.channels[0]?.name).toMatch(/^minimind-join-requests-\d+$/)
     expect(client.channels[0]?.filters).toEqual([
       { event: '*', table: 'join_requests' }
     ])
@@ -97,6 +97,21 @@ describe('watchJoinRequests', () => {
 
     expect(client.channels[0]?.removed).toBe(true)
   })
+
+  it('opens a distinct channel per watcher so the shell and join page can coexist', () => {
+    const client = new FakeRealtimeClient()
+
+    const stopShell = watchJoinRequests(client, () => {})
+    const stopJoin = watchJoinRequests(client, () => {})
+
+    expect(client.channels).toHaveLength(2)
+    expect(client.channels[0]?.name).not.toBe(client.channels[1]?.name)
+
+    stopJoin()
+    expect(client.channels[0]?.removed).toBe(false)
+    expect(client.channels[1]?.removed).toBe(true)
+    stopShell()
+  })
 })
 
 describe('watchSpaceDocuments', () => {
@@ -106,7 +121,7 @@ describe('watchSpaceDocuments', () => {
     const stop = watchSpaceDocuments(client, () => {})
 
     expect(client.channels).toHaveLength(1)
-    expect(client.channels[0]?.name).toBe('minimind-space-documents')
+    expect(client.channels[0]?.name).toMatch(/^minimind-space-documents-\d+$/)
     expect(client.channels[0]?.filters).toEqual([
       { event: '*', table: 'documents' },
       { event: '*', table: 'document_updates' }
