@@ -515,7 +515,7 @@ join:
   copy_fingerprint: Copiar huella
   request: Solicitar unirse
   waiting: Esperando a que el propietario apruebe tu solicitud.
-  waiting_body: Comparte tu huella con el propietario para que pueda verificarla.
+  waiting_body: El propietario tiene que aprobar tu solicitud. Puedes salir de esta página y consultar tus notificaciones más tarde.
   approved: Aprobada. Terminando la configuración…
   completed: 'Ya estás dentro. Bienvenido a {space}.'
   rejected: El propietario ha rechazado esta solicitud. Pídele un enlace nuevo.

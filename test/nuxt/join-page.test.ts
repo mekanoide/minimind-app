@@ -13,10 +13,10 @@ const hoisted = vi.hoisted(() => ({
   requestJoin: vi.fn(),
   getJoinRequest: vi.fn(),
   findOwnJoinRequest: vi.fn(),
-  watchJoinRequests: vi.fn(() => () => {}),
-  generateSpaceAlias: vi.fn(() => 'green owl'),
-  fingerprintHash: vi.fn(async () => 'hash'),
-  fingerprintWords: vi.fn(() => ['pine', 'sable', 'cloud', 'hazel'])
+  openJoinEnvelope: vi.fn(),
+  completeJoin: vi.fn(),
+  adoptJoinedSpace: vi.fn(),
+  generateSpaceAlias: vi.fn(() => 'green owl')
 }))
 
 vi.mock('../../app/services/sharing', async (importOriginal) => {
@@ -26,17 +26,14 @@ vi.mock('../../app/services/sharing', async (importOriginal) => {
     ensureSharingIdentity: hoisted.ensureSharingIdentity,
     requestJoin: hoisted.requestJoin,
     getJoinRequest: hoisted.getJoinRequest,
-    findOwnJoinRequest: hoisted.findOwnJoinRequest
+    findOwnJoinRequest: hoisted.findOwnJoinRequest,
+    openJoinEnvelope: hoisted.openJoinEnvelope,
+    completeJoin: hoisted.completeJoin
   }
-})
-vi.mock('../../app/services/sharing-realtime', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../app/services/sharing-realtime')>()
-  return { ...actual, watchJoinRequests: hoisted.watchJoinRequests }
 })
 vi.mock('../../app/services/shared-spaces', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../app/services/shared-spaces')>()
-  return { ...actual, adoptJoinedSpace: vi.fn() }
+  return { ...actual, adoptJoinedSpace: hoisted.adoptJoinedSpace }
 })
 vi.mock('../../app/utils/passphrase-cache', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../app/utils/passphrase-cache')>()
@@ -46,14 +43,9 @@ vi.mock('../../app/utils/sharing-crypto', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../app/utils/sharing-crypto')>()
   return {
     ...actual,
-    fingerprintHash: hoisted.fingerprintHash,
-    fingerprintWords: hoisted.fingerprintWords,
     generateSpaceAlias: hoisted.generateSpaceAlias
   }
 })
-vi.mock('../../app/composables/useClipboardCopy', () => ({
-  useClipboardCopy: () => ({ copy: vi.fn() })
-}))
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
 mockNuxtImport('useRoute', () => () => ({ query: {}, hash: '' }))
@@ -73,10 +65,12 @@ mockNuxtImport('navigateTo', () => hoisted.navigateTo)
 import JoinPage from '../../app/pages/join.vue'
 
 const UButtonStub = defineComponent({
-  props: { label: String, loading: Boolean },
+  props: { label: String, loading: Boolean, to: String },
   emits: ['click'],
-  template:
-    '<button :disabled="loading" @click="$emit(\'click\')">{{ label }}</button>'
+  template: `
+    <a v-if="to" :href="to" @click="$emit('click')">{{ label }}</a>
+    <button v-else :disabled="loading" @click="$emit('click')">{{ label }}</button>
+  `
 })
 
 function mountPage() {
@@ -100,6 +94,23 @@ function inviteInSession() {
   )
 }
 
+function requestInSession() {
+  inviteInSession()
+  sessionStorage.setItem(JOIN_REQUEST_KEY, 'request-1')
+}
+
+function joinRequest(status: string) {
+  return {
+    id: 'request-1',
+    invitation_id: 'inv-1',
+    space_id: 'space-1',
+    alias: 'green owl',
+    fingerprint_hash: 'hash',
+    status,
+    created_at: '2026-12-23T10:00:00.000Z'
+  }
+}
+
 beforeEach(() => {
   sessionStorage.clear()
   window.location.hash = ''
@@ -112,7 +123,10 @@ beforeEach(() => {
     privateKey: {} as CryptoKey
   })
   hoisted.requestJoin.mockResolvedValue('request-1')
-  hoisted.watchJoinRequests.mockReturnValue(() => {})
+  hoisted.getJoinRequest.mockResolvedValue(joinRequest('pending'))
+  hoisted.openJoinEnvelope.mockResolvedValue({ dek: {} as CryptoKey, epoch: 1 })
+  hoisted.completeJoin.mockResolvedValue('membership-1')
+  hoisted.adoptJoinedSpace.mockResolvedValue({})
   hoisted.generateSpaceAlias.mockReturnValue('green owl')
 })
 
@@ -173,25 +187,63 @@ describe('JoinPage invite', () => {
     })
     expect(sessionStorage.getItem(JOIN_REQUEST_KEY)).toBe('request-1')
     expect(wrapper.text()).toContain('join.waiting')
+    expect(wrapper.text()).not.toContain('share your fingerprint')
+    expect(wrapper.get('a').attributes('href')).toBe('/')
+    expect(wrapper.get('a').text()).toBe('back_home')
     expect(wrapper.text()).not.toContain('sharing.error')
+    expect(hoisted.getJoinRequest).not.toHaveBeenCalled()
 
     wrapper.unmount()
   })
 
-  it('keeps waiting and polling when the realtime watcher fails', async () => {
-    inviteInSession()
+  it('shows the waiting room when a stored request is still pending', async () => {
+    requestInSession()
     hoisted.user = { sub: 'user-1' }
-    hoisted.watchJoinRequests.mockImplementation(() => {
-      throw new Error('channel already subscribed')
-    })
     const wrapper = await mountPage()
     await flushPromises()
 
-    await wrapper.get('button').trigger('click')
+    expect(hoisted.getJoinRequest).toHaveBeenCalledWith(expect.anything(), 'request-1')
+    expect(wrapper.text()).toContain('join.waiting')
+    expect(wrapper.get('a').attributes('href')).toBe('/')
+    expect(hoisted.navigateTo).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('finishes an approved request on return and goes home', async () => {
+    requestInSession()
+    hoisted.user = { sub: 'user-1' }
+    hoisted.getJoinRequest.mockResolvedValue(joinRequest('approved'))
+    const wrapper = await mountPage()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('join.waiting')
-    expect(wrapper.text()).not.toContain('sharing.error')
+    expect(hoisted.openJoinEnvelope).toHaveBeenCalledWith(expect.anything(), {
+      requestId: 'request-1',
+      invitationId: 'inv-1',
+      token: 'tok-1'
+    })
+    expect(hoisted.completeJoin).toHaveBeenCalledWith(expect.anything(), {
+      requestId: 'request-1',
+      dek: expect.anything(),
+      publicKey: 'public-key'
+    })
+    expect(hoisted.adoptJoinedSpace).toHaveBeenCalled()
+    expect(sessionStorage.getItem(JOIN_REQUEST_KEY)).toBeNull()
+    expect(sessionStorage.getItem(JOIN_INTENT_KEY)).toBeNull()
+    expect(hoisted.navigateTo).toHaveBeenCalledWith('/')
+
+    wrapper.unmount()
+  })
+
+  it('shows the declined state when a stored request was rejected', async () => {
+    requestInSession()
+    hoisted.user = { sub: 'user-1' }
+    hoisted.getJoinRequest.mockResolvedValue(joinRequest('rejected'))
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('join.rejected')
+    expect(hoisted.navigateTo).not.toHaveBeenCalled()
 
     wrapper.unmount()
   })

@@ -515,7 +515,7 @@ join:
   copy_fingerprint: Copy fingerprint
   request: Request to join
   waiting: Waiting for the owner to approve your request.
-  waiting_body: Share your fingerprint with the owner so they can verify it.
+  waiting_body: The owner needs to approve your request. You can leave this page and check your notifications later.
   approved: Approved. Finishing setup…
   completed: "You're in. Welcome to {space}."
   rejected: The owner declined this request. Ask them for a new link.
