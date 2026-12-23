@@ -163,7 +163,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
 
 <style scoped>
 .kanban-board {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(16rem, 32rem));
   scroll-snap-type: x mandatory;
 }
 

@@ -152,7 +152,7 @@ async function handleDeleteConfirmed(): Promise<void> {
       <li
         v-for="space in orderedSpaces"
         :key="space.id"
-        class="p-2 py-4 border border-default rounded-xl"
+        class="py-2 px-4 border border-default rounded-xl"
       >
         <div class="flex items-center gap-2">
           <UiPopover

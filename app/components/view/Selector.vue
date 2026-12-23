@@ -21,6 +21,18 @@ function isActive(view: ViewDefinition): boolean {
 <template>
   <nav :aria-label="t('views.navigation')" class="flex w-full items-stretch gap-2">
     <NuxtLink
+      v-for="view in VIEWS"
+      :key="view.id"
+      :to="view.to"
+      class="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs transition-colors"
+      active-class="text-primary"
+      :aria-label="t(view.labelKey)"
+      :aria-current="isActive(view) ? 'page' : undefined"
+    >
+      <UIcon :name="view.icon" :size="24" />
+      <span>{{ t(view.labelKey) }}</span>
+    </NuxtLink>
+    <NuxtLink
       to="/notifications"
       class="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs transition-colors"
       active-class="text-primary"
@@ -36,18 +48,6 @@ function isActive(view: ViewDefinition): boolean {
         <AppNotificationBadge :count="notificationCount" />
       </span>
       <span>{{ t('notifications') }}</span>
-    </NuxtLink>
-    <NuxtLink
-      v-for="view in VIEWS"
-      :key="view.id"
-      :to="view.to"
-      class="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs transition-colors"
-      active-class="text-primary"
-      :aria-label="t(view.labelKey)"
-      :aria-current="isActive(view) ? 'page' : undefined"
-    >
-      <UIcon :name="view.icon" :size="24" />
-      <span>{{ t(view.labelKey) }}</span>
     </NuxtLink>
   </nav>
 </template>
