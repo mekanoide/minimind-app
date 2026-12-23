@@ -132,22 +132,22 @@ const ordered = computed({
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">
         {{ documents.length }}
       </span>
-      <UButton
-        v-if="!readonly"
-        variant="ghost"
-        color="neutral"
-        icon="i-iconoven-plus"
-        class="ms-auto shrink-0"
-        :aria-label="t('views.add_document')"
-        :title="t('views.add_document')"
-        @click="openCapture"
-      />
     </header>
     <div
-      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2 bg-elevated/20 rounded-xl"
+      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2"
     >
+      <UButton
+        v-if="!readonly && !isAdding"
+        variant="outline"
+        color="neutral"
+        icon="i-iconoven-plus"
+        class="shrink-0 min-h-12 justify-start"
+        :label="t('views.add_task')"
+        :title="t('views.add_task')"
+        @click="openCapture"
+      />
       <div
-        v-if="!readonly && isAdding"
+        v-else-if="!readonly && isAdding"
         ref="capture"
         class="shrink-0"
         @focusout="handleCaptureFocusOut"
@@ -157,7 +157,7 @@ const ordered = computed({
           v-model="draftTitle"
           size="xl"
           class="relative z-10 w-full"
-          :ui="{ base: 'pe-18', trailing: 'gap-1' }"
+          :ui="{ base: 'pe-12 h-12', trailing: 'gap-1' }"
           :placeholder="t('title_placeholder')"
           :autofocus="true"
           autocomplete="off"

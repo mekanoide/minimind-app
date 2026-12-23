@@ -36,8 +36,9 @@ views:
   due_date: Due date
   no_due_date: No due date
   clear: Clear
-  open_document: Open document
-  add_document: Add document
+  open_document: Open a document
+  add_document: Add a document
+  add_task: Add a task
   filter_by_date: Filter by date
   clear_date_filter: Clear date filter
   moved_to: '{title} → {status}'
@@ -134,7 +135,7 @@ settings:
 
 auth:
   login: Sign in
-  login_description: Enter your email and we'll send you a code to sign in. We only use your email to authenticate you, promise.
+  login_description: Enter your email and we'll send you a code to sign in. If you don't have an account, we'll create one. We only use your email to authenticate you, promise.
   new_account: Create account
   no_account_title: No account found for that email
   no_account_description: There is no account for {email}. You can create a new account.
@@ -502,7 +503,7 @@ join:
   expect_approval: They'll receive your request and decide whether to accept you.
   expect_access: Once approved, you can access the shared Space from your account.
   action: Join
-  account_note: If you aren't signed in yet, we'll take you to the sign-in screen so you can sign in or create your account.
+  account_note: You'll need an active Minimind account in order to be a member of a shared space. You may create one next.
   sign_in: Sign in
   sign_in_body: To join a shared Space you need to sign in to your account first.
   create_account: Create account
