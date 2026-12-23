@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharingMemberView } from '../../../types/sharing'
+import { MAX_SPACE_ALIAS_LENGTH } from '../../constants/spaces'
 
 const props = defineProps<{
   member: SharingMemberView
@@ -34,7 +35,7 @@ const disabledReason = computed(() =>
 const canEdit = computed(() => props.canEditAlias && !props.offline)
 
 function saveAlias(value: string) {
-  const alias = value.trim()
+  const alias = value.trim().slice(0, MAX_SPACE_ALIAS_LENGTH)
   if (!alias || alias === props.member.alias) return
   emit('update-alias', props.member.membershipId, alias)
 }
@@ -44,17 +45,17 @@ function saveAlias(value: string) {
   <li class="flex flex-col gap-3 p-4 rounded-xl">
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex-1 min-w-0">
-        <div class="flex min-w-0 items-center gap-1 text-base font-bold">
+        <div class="flex min-w-0 items-center justify-start gap-1">
           <UiEditableText
             v-if="canEdit"
-            class="min-w-0 flex-1"
+            class="min-w-0 font-bold w-max!"
             :model-value="member.alias"
             :placeholder="$t('join.alias')"
-            :maxlength="64"
+            :maxlength="MAX_SPACE_ALIAS_LENGTH"
             @update:model-value="saveAlias"
           />
-          <p v-else class="min-w-0 flex-1 truncate">{{ member.alias }}</p>
-          <span v-if="member.isYou" class="shrink-0 text-sm font-normal text-muted">
+          <p v-else class="min-w-0 truncate font-bold">{{ member.alias }}</p>
+          <span v-if="member.isYou" class="shrink-0 text-muted">
             ({{ t('sharing.members.you') }})
           </span>
         </div>

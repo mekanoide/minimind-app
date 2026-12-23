@@ -75,14 +75,21 @@ describe('ShareMemberRow', () => {
     const editable = wrapper.findComponent(UiEditableText)
     expect(editable.exists()).toBe(true)
     expect(editable.props('modelValue')).toBe('blue fox')
+    expect(editable.props('maxlength')).toBe(16)
     expect(wrapper.text()).toContain('(sharing.members.you)')
     expect(editable.text()).not.toContain('sharing.members.you')
 
     editable.vm.$emit('update:modelValue', '  green owl  ')
     expect(wrapper.emitted('update-alias')).toEqual([['m-1', 'green owl']])
 
+    editable.vm.$emit('update:modelValue', 'a very long alias over 16')
+    expect(wrapper.emitted('update-alias')?.at(-1)).toEqual([
+      'm-1',
+      'a very long alia'
+    ])
+
     editable.vm.$emit('update:modelValue', '   ')
-    expect(wrapper.emitted('update-alias')).toHaveLength(1)
+    expect(wrapper.emitted('update-alias')).toHaveLength(2)
     wrapper.unmount()
   })
 

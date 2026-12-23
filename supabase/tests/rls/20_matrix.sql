@@ -488,6 +488,16 @@ begin
 
   perform public.update_alias('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0002', 'member uno');
   raise notice 'PASS member renames its own alias';
+
+  begin
+    perform public.update_alias('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0002', 'member alias too long');
+    raise exception 'FAIL member set an alias over 16 characters';
+  exception when others then
+    if sqlerrm <> 'invalid_alias' then
+      raise exception 'FAIL long alias: %', sqlerrm;
+    end if;
+    raise notice 'PASS alias length is capped at 16 characters';
+  end;
 end;
 $$;
 

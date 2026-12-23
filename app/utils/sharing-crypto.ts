@@ -1,4 +1,5 @@
 import { WORDLIST } from '../constants/bip39-wordlist'
+import { MAX_SPACE_ALIAS_LENGTH } from '../constants/spaces'
 import {
   arrayBufferToBase64,
   arrayBufferToHex,
@@ -443,8 +444,16 @@ export async function openSpaceLabel<T>(
 
 /** Generates a two-word member alias (e.g. "blue owl"). */
 export function generateSpaceAlias(): string {
-  const picks = crypto.getRandomValues(new Uint32Array(2))
-  return [...picks]
-    .map((value) => WORDLIST[value % WORDLIST.length])
-    .join(' ')
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const picks = crypto.getRandomValues(new Uint32Array(2))
+    const alias = [...picks]
+      .map((value) => WORDLIST[value % WORDLIST.length])
+      .join(' ')
+    if (alias.length <= MAX_SPACE_ALIAS_LENGTH) return alias
+  }
+  const [pick] = crypto.getRandomValues(new Uint32Array(1))
+  return (WORDLIST[pick! % WORDLIST.length] ?? 'member').slice(
+    0,
+    MAX_SPACE_ALIAS_LENGTH
+  )
 }

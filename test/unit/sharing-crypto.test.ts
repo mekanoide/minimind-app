@@ -5,6 +5,7 @@ import {
   fingerprintHash,
   fingerprintWords,
   generateInvitationToken,
+  generateSpaceAlias,
   generateSpaceDek,
   generateX25519Keypair,
   importPublicKey,
@@ -116,6 +117,14 @@ describe('envelope', () => {
 
   it('generates URL-safe tokens', () => {
     expect(generateInvitationToken()).toMatch(/^[A-Za-z0-9_-]+$/)
+  })
+
+  it('keeps generated aliases within the 16-character limit', () => {
+    for (let index = 0; index < 100; index += 1) {
+      const alias = generateSpaceAlias()
+      expect(alias.length).toBeGreaterThan(0)
+      expect(alias.length).toBeLessThanOrEqual(16)
+    }
   })
 })
 

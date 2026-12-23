@@ -23,7 +23,7 @@ describe('sharing RLS matrix', () => {
   it(
     'applies the migrations and passes every access scenario',
     async () => {
-      expect(migrations).toHaveLength(12)
+      expect(migrations).toHaveLength(13)
       const db = new PGlite()
 
       try {
@@ -66,7 +66,7 @@ describe('sharing RLS matrix', () => {
   it(
     'applies over the v5 per-account labels table without touching it',
     async () => {
-      expect(migrations).toHaveLength(12)
+      expect(migrations).toHaveLength(13)
       const db = new PGlite()
 
       try {
