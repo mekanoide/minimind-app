@@ -217,7 +217,12 @@ export default defineNuxtConfig({
       cleanupOutdatedCaches: true,
       clientsClaim: true,
       skipWaiting: true,
-      globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
+      // HTML is deliberately not precached: Workbox's precache route matches
+      // navigation requests by URL and would serve an old app shell cache-first
+      // after a deploy. Navigations go through the NetworkFirst route below so
+      // every online entry shows the current build; the client keeps that cache
+      // warm for offline launches.
+      globPatterns: ['**/*.{js,css,png,svg,ico,woff,woff2}'],
       // These are public email templates, not app routes. The SPA route rename
       // maps all three to the same precache URL (`emails`), and Workbox rejects
       // the duplicate manifest, so the service worker never installs.
@@ -225,29 +230,21 @@ export default defineNuxtConfig({
       // The Mermaid import() chunk is ~3 MB. Without a higher cap Workbox
       // refuses to precache it and diagrams break offline.
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      navigateFallback: '/',
-      navigateFallbackDenylist: [/^\/api/, /^\/auth/],
+      // @vite-pwa/nuxt defaults this to `/` when the key is missing, which
+      // creates a cache-first NavigationRoute for an HTML entry we no longer
+      // precache. `null` opts out; navigations fall through to runtimeCaching.
+      navigateFallback: null,
       runtimeCaching: [
         {
-          // Cachear la página principal y rutas
+          // Páginas y rutas: siempre red primero, caché solo como respaldo offline.
+          // (El precache de assets con hash cubre JS, CSS, imágenes y fuentes.)
           urlPattern: ({ request }) => request.mode === 'navigate',
           handler: 'NetworkFirst',
           options: {
             cacheName: 'pages-cache',
+            networkTimeoutSeconds: 5,
             expiration: {
               maxEntries: 50,
-              maxAgeSeconds: 60 * 60 * 24 * 30 // 30 días
-            }
-          }
-        },
-        {
-          // Assets estáticos (JS, CSS)
-          urlPattern: /^https?.*\.(js|css)$/,
-          handler: 'StaleWhileRevalidate',
-          options: {
-            cacheName: 'static-assets',
-            expiration: {
-              maxEntries: 100,
               maxAgeSeconds: 60 * 60 * 24 * 30 // 30 días
             }
           }
