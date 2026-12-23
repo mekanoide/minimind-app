@@ -451,7 +451,7 @@ sharing:
     requests: Solicitudes
   members:
     only_you: Solo estás tú en este espacio. Comparte un enlace para invitar a alguien.
-    you: '{alias} (tú)'
+    you: 'tú'
     joined: 'Se unió el {date}'
     fingerprint: Huella
     edit_alias: Editar alias

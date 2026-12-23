@@ -451,7 +451,7 @@ sharing:
     requests: Requests
   members:
     only_you: Only you in this Space. Share a link to invite someone.
-    you: '{alias} (you)'
+    you: 'you'
     joined: 'Joined {date}'
     fingerprint: Fingerprint
     edit_alias: Edit alias

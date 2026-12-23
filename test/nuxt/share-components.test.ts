@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import ShareLinkCard from '../../app/components/share/LinkCard.vue'
+import ShareMemberRow from '../../app/components/share/MemberRow.vue'
+import UiEditableText from '../../app/components/ui/EditableText.vue'
 
 mockNuxtImport('useI18n', () => () => ({
   t: (key: string) => key
@@ -42,6 +44,65 @@ describe('ShareLinkCard', () => {
     const create = buttons.find((button) => button.text() === 'sharing.links.create')
     await create?.trigger('click')
     expect(wrapper.emitted('create')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})
+
+const member = {
+  membershipId: 'm-1',
+  alias: 'blue fox',
+  role: 'owner' as const,
+  joinedAt: '2026-12-01T10:00:00.000Z',
+  fingerprint: 'one two three four',
+  isYou: true
+}
+
+describe('ShareMemberRow', () => {
+  it('edits only the alias and keeps the you marker outside the input', async () => {
+    const wrapper = await mountSuspended(ShareMemberRow, {
+      props: {
+        member,
+        canRemove: false,
+        canLeave: false,
+        canEditAlias: true,
+        showFingerprint: true,
+        offline: false
+      },
+      global: { mocks: { $t: (key: string) => key } }
+    })
+    await flushPromises()
+
+    const editable = wrapper.findComponent(UiEditableText)
+    expect(editable.exists()).toBe(true)
+    expect(editable.props('modelValue')).toBe('blue fox')
+    expect(wrapper.text()).toContain('(sharing.members.you)')
+    expect(editable.text()).not.toContain('sharing.members.you')
+
+    editable.vm.$emit('update:modelValue', '  green owl  ')
+    expect(wrapper.emitted('update-alias')).toEqual([['m-1', 'green owl']])
+
+    editable.vm.$emit('update:modelValue', '   ')
+    expect(wrapper.emitted('update-alias')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('renders a plain alias when the member cannot be edited', async () => {
+    const wrapper = await mountSuspended(ShareMemberRow, {
+      props: {
+        member: { ...member, membershipId: 'm-2', alias: 'green owl', isYou: false },
+        canRemove: true,
+        canLeave: false,
+        canEditAlias: false,
+        showFingerprint: true,
+        offline: false
+      },
+      global: { mocks: { $t: (key: string) => key } }
+    })
+    await flushPromises()
+
+    expect(wrapper.findComponent(UiEditableText).exists()).toBe(false)
+    expect(wrapper.text()).toContain('green owl')
+    expect(wrapper.text()).not.toContain('sharing.members.you')
     wrapper.unmount()
   })
 })
