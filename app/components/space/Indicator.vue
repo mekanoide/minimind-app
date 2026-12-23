@@ -30,7 +30,7 @@ function handleSelect() {
           :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
         >
           <LogoIcon width="24" v-if="variant !== 'mobile'" />
-          <span v-if="!isIcon" class="flex-1 text-left truncate font-bold">
+          <span v-if="!isIcon" class="flex-1 text-left truncate">
             {{ currentSpace?.name }}
           </span>
           <span

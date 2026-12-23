@@ -141,7 +141,7 @@ export default defineAppConfig({
     },
     slideover: {
       slots: {
-        overlay: 'bg-default/40',
+        overlay: 'bg-default/40 backdrop-blur-sm',
         content: 'rounded-xl shadow-lg p-4 bg-elevated/80 backdrop-blur-xl'
       },
       variants: {
@@ -259,7 +259,7 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
-        overlay: 'bg-default/40',
+        overlay: 'bg-default/40 backdrop-blur-sm',
         header: 'text-2xl py-6 sm:px-6',
         close: 'absolute top-6 end-4',
         content: 'bg-default/80 backdrop-blur-xl divide-y-0',

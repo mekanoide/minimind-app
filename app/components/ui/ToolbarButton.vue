@@ -13,7 +13,7 @@ const { icon } = defineProps<{
     :active="active"
     variant="ghost"
     size="xl"
-    class="text-default hover:bg-primary-bg/10 hover:text-primary"
-    active-class="bg-primary-bg/10 text-primary!"
+    class="text-default hover:bg-elevated hover:text-primary"
+    active-class="text-primary!"
   />
 </template>

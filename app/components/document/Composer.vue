@@ -61,9 +61,24 @@ const contentEditor = useTemplateRef<{ focusStart: () => void } | null>('content
 const section = useTemplateRef<HTMLElement>('section')
 
 const hasContent = computed(() => content.value.trim().length > 0 || title.value.trim().length > 0)
+const hasDraft = computed(() => hasContent.value || labels.value.length > 0)
 
-/** The panel opens once there is something worth saving. */
-const isExpanded = computed(() => hasContent.value || labels.value.length > 0)
+/** Remembers that the panel opened, so erasing mid-edit does not collapse it. */
+const wasExpanded = ref(false)
+watch(
+  hasDraft,
+  (value) => {
+    if (value) wasExpanded.value = true
+  },
+  { immediate: true }
+)
+
+const isFocused = ref(false)
+
+/** The panel opens once there is something worth saving and stays open while editing. */
+const isExpanded = computed(
+  () => hasDraft.value || (isFocused.value && wasExpanded.value)
+)
 
 const canSubmit = computed(() => !props.disabled && hasContent.value)
 
@@ -137,6 +152,10 @@ function unfocusComposer(): void {
   if (active instanceof HTMLElement) active.blur()
 }
 
+function handleFocusIn(): void {
+  isFocused.value = true
+}
+
 /**
  * Focus leaving the whole composer — not a move between its own fields, which
  * would close the panel every time the user clicks the title.
@@ -146,6 +165,9 @@ function handleFocusOut(event: FocusEvent): void {
 
   const next = event.relatedTarget as Node | null
   if (next && section.value?.contains(next)) return
+
+  isFocused.value = false
+  if (!hasDraft.value) wasExpanded.value = false
 
   /* Nothing worth keeping: the page drops the note the draft had created. */
   if (!canSubmit.value) {
@@ -162,6 +184,8 @@ function handleClose(): void {
   cancelSave()
   emit('close', draft.value)
   draftStore.clear()
+  isFocused.value = false
+  wasExpanded.value = false
   unfocusComposer()
   void nextTick(() => {
     isClosing = false
@@ -183,6 +207,8 @@ function handleExpand(): void {
   cancelSave()
   emit('expand', draft.value)
   draftStore.clear()
+  isFocused.value = false
+  wasExpanded.value = false
 }
 
 /** The global capture shortcut focuses the same field a click would. */
@@ -191,17 +217,18 @@ defineExpose({ focus: focusContent })
 
 <template>
   <Transition name="fade">
-    <div v-if="isExpanded" class="fixed inset-0 z-30 bg-default/40 backdrop-blur-md"></div>
+    <div v-if="isExpanded" class="fixed inset-0 z-20 bg-default/20 backdrop-blur-sm"></div>
   </Transition>
   <div class="w-full mx-auto max-w-4xl relative min-h-16">
     <section
       ref="section"
-      class="absolute left-0 top-0 right-0 rounded-xl ring ring-default transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary z-30 bg-default/80 backdrop-blur-xl"
+      class="absolute left-0 top-0 right-0 rounded-xl ring ring-default transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-primary z-30 bg-default"
       :class="{
         'opacity-60 cursor-not-allowed': disabled,
         'shadow-xl': isExpanded
       }"
       :title="disabled ? $t('spaces.badge.read_only') : undefined"
+      @focusin="handleFocusIn"
       @focusout="handleFocusOut"
       @keydown.escape="handleEscape"
     >

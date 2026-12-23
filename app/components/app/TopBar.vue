@@ -33,9 +33,12 @@ watch(directions, (newValue) => {
     <!-- Sync status -->
     <AppSyncButton />
   </header>
+  <!-- The blur lives on a pseudo-element: `backdrop-filter` on the sticky
+       wrapper itself would make it the containing block for the capture
+       overlay's `fixed inset-0`, clipping the blur to this bar. -->
   <div
     v-if="$slots.subheader"
-    class="sticky px-4 mb-2 z-30 transition-all duration-200 backdrop-blur-xl bg-default/80"
+    class="sticky px-4 mb-2 z-30 transition-all duration-200 before:absolute before:inset-0 before:-z-10 before:bg-default/80 before:backdrop-blur-xl before:content-['']"
     :class="isShowingHeader ? 'top-16' : 'top-0 shadow-lg'"
   >
     <slot name="subheader" />

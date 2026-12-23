@@ -55,7 +55,7 @@ const labelFilter = computed<string[]>({
          stacking under it, so their controls never duplicate the header ones. -->
     <slot name="overlay" />
     <Transition name="slide-up">
-      <AppSearchOverlay v-if="searchStore.isOpen" />
+      <AppSearchOverlay v-if="searchStore.isOpen" class="mx-8" />
     </Transition>
   </header>
   <!-- The per-View capture field sits under the title row, inside the sticky

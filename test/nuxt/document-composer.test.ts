@@ -117,6 +117,30 @@ describe('DocumentComposer', () => {
     wrapper.unmount()
   })
 
+  it('keeps an expanded draft open when it is emptied while focused', async () => {
+    const wrapper = await mountComposer()
+    await nextTick()
+    await wrapper.find('section').trigger('focusin')
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    await typeContent(wrapper, 'Comprar pan')
+    await typeContent(wrapper, '')
+
+    expect(wrapper.find('input').exists()).toBe(true)
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    await wrapper.find('section').trigger('focusout', { relatedTarget: null })
+
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.emitted('close')?.[0]?.[0]).toEqual({
+      title: '',
+      content: '',
+      labels: []
+    })
+
+    wrapper.unmount()
+  })
+
   it('closes an emptied draft when focus leaves the composer', async () => {
     const wrapper = await mountComposer()
     await nextTick()

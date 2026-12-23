@@ -14,7 +14,7 @@ const { t } = useI18n()
 
 <template>
   <section
-    class="w-full py-4 z-50 bg-default/80 backdrop-blur-xl flex items-center justify-between gap-2 absolute inset-0"
+    class="w-full py-4 px-8 z-50 bg-default/80 backdrop-blur-xl flex items-center justify-between gap-2 absolute inset-0"
   >
     <!-- left -->
     <div class="flex flex-1 items-center gap-1">

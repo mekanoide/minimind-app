@@ -2,10 +2,7 @@
 import { onKeyStroke } from '@vueuse/core'
 import type { DocumentSummary } from '../../types/v6'
 import { useUndoableDeleteToast } from '../composables/useUndoableDeleteToast'
-import {
-  filterDocumentsByType,
-  sortDocuments
-} from '../utils/document-views'
+import { filterDocumentsByType, sortDocuments } from '../utils/document-views'
 
 definePageMeta({
   layout: false
@@ -22,9 +19,7 @@ const { layout, sort, load: loadViewPreferences, setSort } = useDocumentViewPref
 onMounted(loadViewPreferences)
 
 /** Documents owns notes only, ordered with the user's persisted preference. */
-const viewDocuments = computed(() =>
-  filterDocumentsByType(documents.value, 'document')
-)
+const viewDocuments = computed(() => filterDocumentsByType(documents.value, 'document'))
 
 const sortedDocuments = computed(() => sortDocuments(viewDocuments.value, sort.value))
 
@@ -120,9 +115,7 @@ async function deleteDocuments(ids: string[]): Promise<void> {
   if (removed.length === 0) return
   clearSelection()
 
-  showUndoableDelete(t('documents_deleted'), () =>
-    documentsStore.restoreDocuments(removed)
-  )
+  showUndoableDelete(t('documents_deleted'), () => documentsStore.restoreDocuments(removed))
 }
 
 /** The card context menu acts on one Document, through the same paths. */
@@ -199,10 +192,7 @@ async function handleCardAction(
         </UiCardGrid>
       </section>
     </div>
-    <UiEmptyState
-      v-else
-      :title="isFiltering ? $t('search_no_results') : $t('documents.empty')"
-    />
+    <UiEmptyState v-else :title="isFiltering ? $t('search_no_results') : $t('documents.empty')" />
 
     <UiDialog v-model="isChoosingLabels">
       <div class="space-y-4">
