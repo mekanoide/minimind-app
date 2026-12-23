@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
+import type { MoveEvent } from 'vue-draggable-plus'
 import type { DocumentSummary } from '../../../types/v6'
 import type { BoardStatus } from '../../../types/board'
 
@@ -10,8 +11,10 @@ const props = withDefaults(
     documents: DocumentSummary[]
     readonly?: boolean
     sortable?: boolean
+    /** True while a card is being dragged over this column. */
+    dragOver?: boolean
   }>(),
-  { readonly: false, sortable: true }
+  { readonly: false, sortable: true, dragOver: false }
 )
 
 const emit = defineEmits<{
@@ -20,6 +23,7 @@ const emit = defineEmits<{
   (event: 'details', document: DocumentSummary): void
   (event: 'status', document: DocumentSummary, status: BoardStatus): void
   (event: 'create', status: BoardStatus, title: string): void
+  (event: 'drag-target', status: BoardStatus | null): void
 }>()
 
 const { t } = useI18n()
@@ -123,10 +127,20 @@ const ordered = computed({
       rows.map((row) => row.id)
     )
 })
+
+/** Sortable calls `move` on the source list with the target list in `to`. */
+function handleDragMove(event: MoveEvent): void {
+  const target = event.to?.dataset.status as BoardStatus | undefined
+  emit('drag-target', target ?? null)
+}
 </script>
 
 <template>
-  <section :aria-label="title">
+  <section
+    :aria-label="title"
+    class="rounded-xl outline-2 outline-offset-[-0.125rem] transition-colors"
+    :class="dragOver ? 'outline-primary' : 'outline-transparent'"
+  >
     <header class="flex shrink-0 items-center gap-2 mb-2">
       <h2 class="font-bold">{{ title }}</h2>
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">
@@ -189,11 +203,14 @@ const ordered = computed({
         tag="ul"
         group="board"
         class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto"
+        :data-status="status"
         :disabled="readonly || !sortable"
         :animation="150"
         :delay="200"
         :delay-on-touch-only="true"
         ghost-class="opacity-40"
+        @move="handleDragMove"
+        @end="emit('drag-target', null)"
       >
         <li v-for="document in ordered" :key="document.id">
           <ViewKanbanCard

@@ -46,11 +46,11 @@ const stubs = {
   LabelChips: true,
   UIcon: { props: ['name'], template: '<i :data-icon="name" />' },
   // The real Sortable needs a browser with layout; the column test drives the
-  // same `update:modelValue` contract the drag emits.
+  // same `update:modelValue`, `move` and `end` contracts the drag emits.
   VueDraggable: {
     name: 'VueDraggable',
     props: ['modelValue'],
-    emits: ['update:modelValue'],
+    emits: ['update:modelValue', 'move', 'end'],
     template: '<ul><slot /></ul>'
   }
 }
@@ -220,7 +220,11 @@ describe('ViewKanbanBoard', () => {
         stubs: {
           ...stubs,
           ViewKanbanColumn: {
-            template: '<section class="column"><article data-card /></section>'
+            name: 'ViewKanbanColumn',
+            props: ['status', 'dragOver'],
+            emits: ['drag-target'],
+            template:
+              '<section class="column" :data-status="status" :class="{ \'outline-primary\': dragOver }"><article data-card /></section>'
           }
         }
       }
@@ -277,6 +281,22 @@ describe('ViewKanbanBoard', () => {
 
     expect(el.scrollLeft).toBe(100)
     expect(el.classList.contains('is-panning')).toBe(false)
+  })
+
+  it('outlines the column a dragged card is over and clears it on drop', async () => {
+    const { wrapper } = await mountBoard()
+    const columns = wrapper.findAllComponents({ name: 'ViewKanbanColumn' })
+
+    columns[1]!.vm.$emit('drag-target', 'todo')
+    await nextTick()
+
+    expect(wrapper.findAll('section.column')[1]!.classes()).toContain('outline-primary')
+    expect(wrapper.findAll('section.column')[0]!.classes()).not.toContain('outline-primary')
+
+    columns[1]!.vm.$emit('drag-target', null)
+    await nextTick()
+
+    expect(wrapper.findAll('section.column')[1]!.classes()).not.toContain('outline-primary')
   })
 })
 
@@ -409,5 +429,42 @@ describe('ViewKanbanColumn', () => {
     )
 
     expect(wrapper.emitted('reorder')).toEqual([[ 'doing', ['doc-2', 'doc-1'] ]])
+  })
+
+  it('reports the column a dragged card is over and clears it when the drag ends', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: []
+      },
+      global: { stubs }
+    })
+    const draggable = wrapper.findComponent({ name: 'VueDraggable' })
+    const target = document.createElement('ul')
+    target.dataset.status = 'todo'
+
+    draggable.vm.$emit('move', { to: target })
+    draggable.vm.$emit('end')
+
+    expect(wrapper.emitted('drag-target')).toEqual([['todo'], [null]])
+  })
+
+  it('outlines the column while a card is dragged over it', async () => {
+    const wrapper = await mountSuspended(KanbanColumn, {
+      props: {
+        status: 'doing',
+        title: 'Doing',
+        documents: [],
+        dragOver: true
+      },
+      global: { stubs }
+    })
+
+    expect(wrapper.find('section').classes()).toContain('outline-primary')
+
+    await wrapper.setProps({ dragOver: false })
+
+    expect(wrapper.find('section').classes()).toContain('outline-transparent')
   })
 })

@@ -27,6 +27,7 @@ const { t } = useI18n()
 const board = useTemplateRef<HTMLElement>('board')
 const canPan = ref(false)
 const isPanning = ref(false)
+const dragTarget = ref<BoardStatus | null>(null)
 
 let panPointerId: number | null = null
 let panStartX = 0
@@ -152,7 +153,9 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
       :documents="documentsFor(column.status)"
       :readonly="readonly"
       :sortable="sortable"
+      :drag-over="dragTarget === column.status"
       @reorder="queueOrder"
+      @drag-target="dragTarget = $event"
       @open="emit('open', $event)"
       @details="emit('details', $event)"
       @status="(document, next) => emit('status', document, next)"
