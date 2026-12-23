@@ -25,7 +25,7 @@ async function handleSignOut() {
 </script>
 
 <template>
-  <UPopover>
+  <UiPopover>
     <UTooltip :text="buttonTooltip">
       <UButton
         variant="ghost"
@@ -71,5 +71,5 @@ async function handleSignOut() {
         />
       </div>
     </template>
-  </UPopover>
+  </UiPopover>
 </template>
