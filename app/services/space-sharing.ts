@@ -64,6 +64,13 @@ export type SpaceShareRecord = {
   wrappedDek: string
   invitationId: string | null
   invitationToken: string | null
+  /**
+   * Every share-link token this device knows, keyed by invitation id. The
+   * server never stores tokens, so dropping one here loses the ability to
+   * copy that link forever. `invitationId`/`invitationToken` are kept as the
+   * first entry for records written before multiple links were supported.
+   */
+  invitationTokens?: Record<string, string>
   createdAt: number
   updatedAt: number
 }
@@ -83,6 +90,7 @@ export type SpaceSharingView = {
   members: SharingMemberView[]
   requests: SharingRequestView[]
   activeLink: SharingLinkView | null
+  activeLinks: SharingLinkView[]
   pastLinks: SharingLinkView[]
 }
 
@@ -306,6 +314,49 @@ export async function saveSpaceShare(
 ): Promise<void> {
   const key = shareKey(share.spaceId)
   await database.preferences.put({ key, value: JSON.stringify(share) }, key)
+}
+
+/** Reads every link token from the record, migrating the legacy single pair. */
+function linkTokens(share: SpaceShareRecord): Map<string, string> {
+  const tokens = new Map<string, string>()
+  if (share.invitationTokens) {
+    for (const [invitationId, token] of Object.entries(
+      share.invitationTokens
+    )) {
+      if (
+        typeof invitationId === 'string' &&
+        invitationId.length > 0 &&
+        typeof token === 'string' &&
+        token.length > 0
+      ) {
+        tokens.set(invitationId, token)
+      }
+    }
+  }
+  if (
+    share.invitationId &&
+    share.invitationToken &&
+    !tokens.has(share.invitationId)
+  ) {
+    tokens.set(share.invitationId, share.invitationToken)
+  }
+  return tokens
+}
+
+/** Writes the token map back, mirroring its first entry in the legacy fields. */
+function recordWithTokens(
+  share: SpaceShareRecord,
+  tokens: Map<string, string>
+): SpaceShareRecord {
+  const entries = [...tokens.entries()]
+  const [invitationId, invitationToken] = entries[0] ?? [null, null]
+  return {
+    ...share,
+    invitationId,
+    invitationToken,
+    invitationTokens: Object.fromEntries(entries),
+    updatedAt: Date.now()
+  }
 }
 
 export async function clearSpaceShare(
@@ -625,41 +676,39 @@ export async function loadSpaceSharing(
     invitations = rows
   }
 
-  const activeRow = share.invitationId
-    ? invitations.find(
-        (row) => row.id === share.invitationId && row.status === 'active'
-      )
-    : undefined
-  const activeLink =
-    activeRow && share.invitationToken && ctx.baseUrl
-      ? linkView(
-          activeRow,
-          buildJoinLink(
-            { invitationId: activeRow.id, token: share.invitationToken },
-            ctx.baseUrl
-          )
-        )
-      : null
+  const tokens = linkTokens(share)
+  const activeLinks = invitations
+    .filter((row) => row.status === 'active')
+    .map((row) => {
+      const token = tokens.get(row.id)
+      const url =
+        token && ctx.baseUrl
+          ? buildJoinLink({ invitationId: row.id, token }, ctx.baseUrl)
+          : ''
+      return linkView(row, url)
+    })
+  const activeLink = activeLinks[0] ?? null
 
   const pastLinks = invitations
-    .filter((row) => row.id !== activeRow?.id)
+    .filter((row) => row.status !== 'active')
     .map((row) => linkView(row, ''))
 
-  return { share, isOwner, members, requests, activeLink, pastLinks }
+  return {
+    share,
+    isOwner,
+    members,
+    requests,
+    activeLink,
+    activeLinks,
+    pastLinks
+  }
 }
 
-/** Revokes the current link, creates a new one and stores its token. */
-export async function rotateShareLink(
+async function createLinkRecord(
   ctx: SpaceSharingContext,
-  share: SpaceShareRecord
+  share: SpaceShareRecord,
+  tokens: Map<string, string>
 ): Promise<SpaceShareRecord> {
-  const invitations = await listInvitations(ctx.client, share.remoteId)
-  for (const invitation of invitations) {
-    if (invitation.status === 'active') {
-      await revokeInvitation(ctx.client, invitation.id)
-    }
-  }
-
   const dek = await unwrapSpaceDek(share.wrappedDek, ctx.wrappingKey)
   const epoch = await getSpaceEpoch(ctx.client, share.remoteId)
   const invitation = await createInvitation(ctx.client, {
@@ -667,31 +716,63 @@ export async function rotateShareLink(
     dek,
     dekEpoch: epoch
   })
+  tokens.set(invitation.invitationId, invitation.token)
 
-  const updated: SpaceShareRecord = {
-    ...share,
-    dekEpoch: epoch,
-    invitationId: invitation.invitationId,
-    invitationToken: invitation.token,
-    updatedAt: Date.now()
-  }
+  const updated = recordWithTokens(
+    { ...share, dekEpoch: epoch },
+    tokens
+  )
   await saveSpaceShare(ctx.database, updated)
   return updated
 }
 
-export async function revokeShareLink(
+/** Creates an additional link without touching the links already active. */
+export async function createShareLink(
   ctx: SpaceSharingContext,
   share: SpaceShareRecord
 ): Promise<SpaceShareRecord> {
-  if (share.invitationId) {
-    await revokeInvitation(ctx.client, share.invitationId)
+  return createLinkRecord(ctx, share, linkTokens(share))
+}
+
+/**
+ * Revokes a link, creates a new one and stores its token. With an invitation
+ * id only that link is replaced; without one every active link is rotated,
+ * which keeps the old single-link behaviour.
+ */
+export async function rotateShareLink(
+  ctx: SpaceSharingContext,
+  share: SpaceShareRecord,
+  invitationId?: string
+): Promise<SpaceShareRecord> {
+  const tokens = linkTokens(share)
+  if (invitationId) {
+    await revokeInvitation(ctx.client, invitationId)
+    tokens.delete(invitationId)
+  } else {
+    const invitations = await listInvitations(ctx.client, share.remoteId)
+    for (const invitation of invitations) {
+      if (invitation.status === 'active') {
+        await revokeInvitation(ctx.client, invitation.id)
+      }
+    }
+    tokens.clear()
   }
-  const updated = {
-    ...share,
-    invitationId: null,
-    invitationToken: null,
-    updatedAt: Date.now()
+  return createLinkRecord(ctx, share, tokens)
+}
+
+export async function revokeShareLink(
+  ctx: SpaceSharingContext,
+  share: SpaceShareRecord,
+  invitationId?: string
+): Promise<SpaceShareRecord> {
+  const tokens = linkTokens(share)
+  const targetId =
+    invitationId ?? share.invitationId ?? tokens.keys().next().value ?? null
+  if (targetId) {
+    await revokeInvitation(ctx.client, targetId)
+    tokens.delete(targetId)
   }
+  const updated = recordWithTokens(share, tokens)
   await saveSpaceShare(ctx.database, updated)
   return updated
 }
@@ -729,12 +810,15 @@ export async function removeShareMember(
     recipients,
     metadata: { name: ctx.space.name, color: ctx.space.color }
   })
-  const updated: SpaceShareRecord = {
-    ...share,
-    dekEpoch: epoch,
-    wrappedDek: await wrapSpaceDek(dek, ctx.wrappingKey),
-    updatedAt: Date.now()
-  }
+  // The server revokes every active invitation when a member is removed.
+  const updated = recordWithTokens(
+    {
+      ...share,
+      dekEpoch: epoch,
+      wrappedDek: await wrapSpaceDek(dek, ctx.wrappingKey)
+    },
+    new Map()
+  )
   await saveSpaceShare(ctx.database, updated)
   return updated
 }
@@ -755,14 +839,15 @@ export async function rotateShareKey(
     recipients,
     metadata: { name: ctx.space.name, color: ctx.space.color }
   })
-  const updated: SpaceShareRecord = {
-    ...share,
-    dekEpoch: epoch,
-    wrappedDek: await wrapSpaceDek(dek, ctx.wrappingKey),
-    invitationId: null,
-    invitationToken: null,
-    updatedAt: Date.now()
-  }
+  // The server revokes every active invitation when the key is rotated.
+  const updated = recordWithTokens(
+    {
+      ...share,
+      dekEpoch: epoch,
+      wrappedDek: await wrapSpaceDek(dek, ctx.wrappingKey)
+    },
+    new Map()
+  )
   await saveSpaceShare(ctx.database, updated)
   return updated
 }

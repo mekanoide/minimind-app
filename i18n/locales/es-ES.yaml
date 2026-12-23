@@ -468,6 +468,7 @@ sharing:
     approved_waiting: Aprobada, esperando a completar la unión
     approve: Aprobar
     reject: Rechazar
+    revoke: Revocar
     fingerprint: 'Huella: {fingerprint}'
   links:
     title: Enlace para compartir
@@ -483,6 +484,8 @@ sharing:
     revoke: Revocar
     revoke_confirm: ¿Revocar este enlace? Las solicitudes pendientes se cancelarán.
     create: Crear enlace
+    create_additional: Crear otro enlace
+    no_token: Este enlace se creó en otro dispositivo. Puedes revocarlo, pero no copiarlo desde aquí.
     defaults: 7 días · 5 miembros aprobados
     past: Enlaces anteriores
     sensitive: Cualquiera con el enlace puede solicitar acceso; tú sigues aprobando a cada persona.

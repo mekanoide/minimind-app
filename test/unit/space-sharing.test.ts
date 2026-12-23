@@ -15,6 +15,8 @@ import {
   saveSpaceShare,
   prepareSpaceShareRewrap,
   applySpaceShareRewrap,
+  createShareLink,
+  revokeShareLink,
   rotateShareLink,
   approveShareRequest,
   rejectShareRequest,
@@ -330,6 +332,83 @@ describe('sharing view', () => {
     expect(rotated.invitationToken).toBeTruthy()
     expect(view.activeLink?.url).toContain('/join#')
     expect(view.activeLink?.uses).toBe(1)
+  })
+
+  it('keeps several active links and revokes only the chosen one', async () => {
+    const fake = new FakeSharingSupabase()
+    const ctx = await context(fake)
+    fake.rpcResults.set('create_space', SPACE.id)
+    await seedMembers(fake)
+    fake.tables.set(
+      'spaces',
+      new Map([['space', { id: SPACE.id, dek_epoch: 1 }]])
+    )
+
+    const { share } = await ensureSpaceShared(ctx)
+    const first = await createShareLink(ctx, share)
+    const second = await createShareLink(ctx, first)
+    const ids = Object.keys(second.invitationTokens ?? {})
+    expect(ids).toHaveLength(2)
+
+    const invitationRows = ids.map((id, index) => [
+      id,
+      {
+        id,
+        space_id: SPACE.id,
+        status: 'active',
+        max_uses: 5,
+        uses: index,
+        expires_at: '2026-11-12T10:00:00.000Z',
+        created_at: '2026-11-05T10:00:00.000Z',
+        revoked_at: null
+      }
+    ])
+    fake.tables.set('invitations', new Map(invitationRows))
+
+    const view = await loadSpaceSharing(ctx)
+    expect(view.activeLinks).toHaveLength(2)
+    expect(view.activeLink?.id).toBe(view.activeLinks[0]?.id)
+    expect(view.activeLinks.every((link) => link.url.includes('/join#'))).toBe(
+      true
+    )
+    expect(view.pastLinks).toHaveLength(0)
+
+    const revokedId = ids[0]!
+    const afterRevoke = await revokeShareLink(ctx, second, revokedId)
+    const revokeCalls = fake.rpcCalls.filter(
+      (entry) => entry.fn === 'revoke_invitation'
+    )
+    expect(revokeCalls).toHaveLength(1)
+    expect(revokeCalls[0]?.args?.p_invitation_id).toBe(revokedId)
+    expect(afterRevoke.invitationTokens).not.toHaveProperty(revokedId)
+    expect(afterRevoke.invitationTokens).toHaveProperty(ids[1]!)
+    expect(afterRevoke.invitationId).toBe(ids[1])
+  })
+
+  it('rotating one link keeps the others active', async () => {
+    const fake = new FakeSharingSupabase()
+    const ctx = await context(fake)
+    fake.rpcResults.set('create_space', SPACE.id)
+    await seedMembers(fake)
+    fake.tables.set(
+      'spaces',
+      new Map([['space', { id: SPACE.id, dek_epoch: 1 }]])
+    )
+
+    const { share } = await ensureSpaceShared(ctx)
+    const first = await createShareLink(ctx, share)
+    const second = await createShareLink(ctx, first)
+    const revokedId = Object.keys(second.invitationTokens ?? {})[0]!
+
+    const rotated = await rotateShareLink(ctx, second, revokedId)
+
+    expect(fake.rpcCalls.some(
+      (entry) =>
+        entry.fn === 'revoke_invitation' &&
+        entry.args?.p_invitation_id === revokedId
+    )).toBe(true)
+    expect(rotated.invitationTokens).not.toHaveProperty(revokedId)
+    expect(Object.keys(rotated.invitationTokens ?? {})).toHaveLength(2)
   })
 
   it('marks its own row when the caller is a member, not the owner', async () => {

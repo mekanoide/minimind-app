@@ -468,6 +468,7 @@ sharing:
     approved_waiting: Approved, waiting to finish joining
     approve: Approve
     reject: Reject
+    revoke: Revoke
     fingerprint: 'Fingerprint: {fingerprint}'
   links:
     title: Share link
@@ -483,6 +484,8 @@ sharing:
     revoke: Revoke
     revoke_confirm: Revoke this link? Pending requests will be cancelled.
     create: Create link
+    create_additional: Create another link
+    no_token: This link was created on another device. You can revoke it, but its URL is not stored here.
     defaults: 7 days · 5 approved members
     past: Past links
     sensitive: Anyone with the link can request access; you still approve each person.

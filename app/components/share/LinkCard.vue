@@ -3,20 +3,28 @@ import type { SharingLinkView } from '../../../types/sharing'
 import { useClipboardCopy } from '../../composables/useClipboardCopy'
 
 const props = defineProps<{
-  activeLink: SharingLinkView | null
+  activeLinks?: SharingLinkView[]
+  /** Legacy single-link prop, still accepted by older callers. */
+  activeLink?: SharingLinkView | null
   pastLinks: SharingLinkView[]
   isOffline: boolean
 }>()
 
 const emit = defineEmits<{
   (event: 'create'): void
-  (event: 'rotate'): void
-  (event: 'revoke'): void
+  (event: 'rotate', invitationId: string): void
+  (event: 'revoke', invitationId: string): void
 }>()
 
 const { t } = useI18n()
 const { openConfirmation } = useConfirmation()
 const { copy } = useClipboardCopy()
+
+const links = computed(
+  () =>
+    props.activeLinks ??
+    (props.activeLink ? [props.activeLink] : [])
+)
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
@@ -26,32 +34,32 @@ function statusLabel(link: SharingLinkView): string {
   return link.status === 'expired' ? t('sharing.links.expired') : t('sharing.links.revoked')
 }
 
-async function copyLink() {
-  if (!props.activeLink) return
-  await copy(props.activeLink.url, {
+async function copyLink(link: SharingLinkView) {
+  if (!link.url) return
+  await copy(link.url, {
     successTitle: t('sharing.links.copied'),
     errorTitle: t('sharing.error')
   })
 }
 
-async function confirmRotate() {
+async function confirmRotate(link: SharingLinkView) {
   if (props.isOffline) return
   const confirmed = await openConfirmation({
     title: t('sharing.links.rotate'),
     description: t('sharing.links.rotate_confirm'),
     confirmMessage: t('sharing.links.rotate')
   })
-  if (confirmed) emit('rotate')
+  if (confirmed) emit('rotate', link.id)
 }
 
-async function confirmRevoke() {
+async function confirmRevoke(link: SharingLinkView) {
   if (props.isOffline) return
   const confirmed = await openConfirmation({
     title: t('sharing.links.revoke'),
     description: t('sharing.links.revoke_confirm'),
     confirmMessage: t('sharing.links.revoke')
   })
-  if (confirmed) emit('revoke')
+  if (confirmed) emit('revoke', link.id)
 }
 </script>
 
@@ -63,41 +71,57 @@ async function confirmRevoke() {
       {{ t('sharing.offline') }}
     </p>
 
-    <div v-if="activeLink" class="space-y-3">
-      <p class="text-sm text-muted">
-        {{ t('sharing.links.expires', { date: formatDate(activeLink.expiresAt) }) }}
-        ·
-        {{ t('sharing.links.uses', { used: activeLink.uses, max: activeLink.maxUses }) }}
-      </p>
-      <code class="block text-sm break-all">{{ activeLink.url }}</code>
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          size="lg"
-          variant="outline"
-          color="neutral"
-          icon="i-iconoven-copy"
-          :label="t('sharing.links.copy')"
-          @click="copyLink"
-        />
-        <UButton
-          size="lg"
-          variant="outline"
-          color="neutral"
-          icon="i-iconoven-refresh"
-          :label="t('sharing.links.rotate')"
-          :disabled="isOffline"
-          @click="confirmRotate"
-        />
-        <UButton
-          size="lg"
-          variant="ghost"
-          color="error"
-          icon="i-iconoven-close"
-          :label="t('sharing.links.revoke')"
-          :disabled="isOffline"
-          @click="confirmRevoke"
-        />
-      </div>
+    <div v-if="links.length > 0" class="space-y-3">
+      <article
+        v-for="link in links"
+        :key="link.id"
+        class="space-y-3 p-3 rounded-xl border border-default/60"
+      >
+        <p class="text-sm text-muted">
+          {{ t('sharing.links.expires', { date: formatDate(link.expiresAt) }) }}
+          ·
+          {{ t('sharing.links.uses', { used: link.uses, max: link.maxUses }) }}
+        </p>
+        <code v-if="link.url" class="block text-sm break-all">{{ link.url }}</code>
+        <p v-else class="text-sm text-muted">{{ t('sharing.links.no_token') }}</p>
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            v-if="link.url"
+            size="lg"
+            variant="outline"
+            color="neutral"
+            icon="i-iconoven-copy"
+            :label="t('sharing.links.copy')"
+            @click="copyLink(link)"
+          />
+          <UButton
+            size="lg"
+            variant="outline"
+            color="neutral"
+            icon="i-iconoven-refresh"
+            :label="t('sharing.links.rotate')"
+            :disabled="isOffline"
+            @click="confirmRotate(link)"
+          />
+          <UButton
+            size="lg"
+            variant="ghost"
+            color="error"
+            icon="i-iconoven-close"
+            :label="t('sharing.links.revoke')"
+            :disabled="isOffline"
+            @click="confirmRevoke(link)"
+          />
+        </div>
+      </article>
+      <UButton
+        block
+        size="xl"
+        icon="i-iconoven-plus"
+        :label="t('sharing.links.create_additional')"
+        :disabled="isOffline"
+        @click="emit('create')"
+      />
       <p class="text-sm text-muted">{{ t('sharing.links.sensitive') }}</p>
     </div>
 

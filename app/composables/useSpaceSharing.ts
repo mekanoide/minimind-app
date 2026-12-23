@@ -7,6 +7,7 @@ import type {
 } from '../../types/sharing'
 import {
   approveShareRequest,
+  createShareLink,
   loadSpaceSharing,
   rejectShareRequest,
   removeShareMember,
@@ -46,7 +47,10 @@ export function useSpaceSharing() {
   const error = ref<string | null>(null)
   const members = ref<SharingMemberView[]>([])
   const requests = ref<SharingRequestView[]>([])
-  const activeLink = ref<SharingLinkView | null>(null)
+  const activeLinks = ref<SharingLinkView[]>([])
+  const activeLink = computed<SharingLinkView | null>(
+    () => activeLinks.value[0] ?? null
+  )
   const pastLinks = ref<SharingLinkView[]>([])
   const isOwner = ref(true)
   const space = ref<Space | null>(null)
@@ -98,7 +102,7 @@ export function useSpaceSharing() {
       share = view.share
       members.value = view.members
       requests.value = view.requests
-      activeLink.value = view.activeLink
+      activeLinks.value = view.activeLinks
       pastLinks.value = view.pastLinks
       isOwner.value = view.isOwner
       ownMembershipId.value =
@@ -115,7 +119,7 @@ export function useSpaceSharing() {
     space.value = target
     members.value = []
     requests.value = []
-    activeLink.value = null
+    activeLinks.value = []
     pastLinks.value = []
     await load()
   }
@@ -128,18 +132,29 @@ export function useSpaceSharing() {
     if (!context || !share) return
     error.value = null
     try {
-      share = await rotateShareLink(context, share)
+      share = await createShareLink(context, share)
       await load()
     } catch (cause) {
       error.value = mapError(cause)
     }
   }
 
-  async function revokeLink(): Promise<void> {
+  async function rotateLink(invitationId: string): Promise<void> {
     if (!context || !share) return
     error.value = null
     try {
-      share = await revokeShareLink(context, share)
+      share = await rotateShareLink(context, share, invitationId)
+      await load()
+    } catch (cause) {
+      error.value = mapError(cause)
+    }
+  }
+
+  async function revokeLink(invitationId?: string): Promise<void> {
+    if (!context || !share) return
+    error.value = null
+    try {
+      share = await revokeShareLink(context, share, invitationId)
       await load()
     } catch (cause) {
       error.value = mapError(cause)
@@ -215,7 +230,7 @@ export function useSpaceSharing() {
       })
       members.value = []
       requests.value = []
-      activeLink.value = null
+      activeLinks.value = []
       pastLinks.value = []
       isOwner.value = false
       share = null
@@ -288,13 +303,15 @@ export function useSpaceSharing() {
     error: readonly(error),
     members: readonly(members),
     requests: readonly(requests),
-    activeLink: readonly(activeLink),
+    activeLink,
+    activeLinks: readonly(activeLinks),
     pastLinks: readonly(pastLinks),
     isOwner: readonly(isOwner),
     isOffline,
     open,
     refresh,
     createLink,
+    rotateLink,
     revokeLink,
     approve,
     reject,

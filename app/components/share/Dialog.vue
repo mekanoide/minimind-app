@@ -22,12 +22,13 @@ const {
   error,
   members,
   requests,
-  activeLink,
+  activeLinks,
   pastLinks,
   isOwner,
   isOffline,
   open: loadSharing,
   createLink,
+  rotateLink,
   revokeLink,
   approve,
   reject,
@@ -94,11 +95,11 @@ async function handleDeleteSpace(): Promise<void> {
     <section v-else class="space-y-6 max-h-[75dvh] overflow-y-auto pr-1">
       <ShareLinkCard
         v-if="isOwner"
-        :active-link="activeLink"
+        :active-links="activeLinks"
         :past-links="pastLinks"
         :is-offline="isOffline"
         @create="createLink"
-        @rotate="createLink"
+        @rotate="rotateLink"
         @revoke="revokeLink"
       />
 

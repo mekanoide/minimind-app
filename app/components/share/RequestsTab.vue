@@ -96,10 +96,20 @@ async function copyFingerprint(fingerprint: string) {
         <li
           v-for="request in approved"
           :key="request.id"
-          class="flex items-center gap-2 p-4 rounded-xl bg-elevated/40"
+          class="flex flex-wrap items-center gap-2 p-4 rounded-xl bg-elevated/40"
         >
           <UIcon name="i-iconoven-clock" class="text-muted shrink-0" aria-hidden="true" />
-          <span class="text-base font-bold truncate">{{ request.alias }}</span>
+          <span class="flex-1 min-w-0 text-base font-bold truncate">{{ request.alias }}</span>
+          <UButton
+            variant="ghost"
+            color="error"
+            size="lg"
+            icon="i-iconoven-close"
+            :label="t('sharing.requests.revoke')"
+            :title="offline ? t('sharing.requires_connection') : undefined"
+            :disabled="offline"
+            @click="emit('reject', request.id)"
+          />
         </li>
       </ul>
     </div>
