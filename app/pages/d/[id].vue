@@ -207,19 +207,6 @@ watchDebounced(
       </div>
       <!-- Task properties live in a horizontal subheader shared by every
            breakpoint. -->
-      <div
-        v-if="doc?.type === 'task'"
-        class="border-y border-default bg-default/80 backdrop-blur-xl w-full mx-auto max-w-4xl py-2"
-      >
-        <DocumentTaskProperties
-          :status="doc.status"
-          :priority="doc.priority"
-          :due="doc.due"
-          @update:status="handleProgress({ status: $event })"
-          @update:priority="handleProgress({ priority: $event })"
-          @update:due="handleProgress({ due: $event })"
-        />
-      </div>
     </div>
     <!-- Content -->
     <div v-if="doc" class="z-10 mx-auto flex w-full items-start justify-center px-4">
@@ -234,6 +221,16 @@ watchDebounced(
           :seed-markdown="crdtSeed"
           :placeholder="$t('content_markdown_placeholder')"
           :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
+        />
+        <DocumentTaskProperties
+          v-if="doc?.type === 'task'"
+          class="mt-8 sticky bottom-0 bg-default/80 backdrop-blur-xl py-2"
+          :status="doc.status"
+          :priority="doc.priority"
+          :due="doc.due"
+          @update:status="handleProgress({ status: $event })"
+          @update:priority="handleProgress({ priority: $event })"
+          @update:due="handleProgress({ due: $event })"
         />
       </div>
     </div>

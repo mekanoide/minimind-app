@@ -15,8 +15,6 @@ const orderedSpaces = computed(() =>
   [...spacesStore.spaces].toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0))
 )
 
-const editingId = ref<string | null>(null)
-const draftName = ref('')
 const openColorId = ref<string | null>(null)
 const isAdding = ref(false)
 const canAddSpace = computed(() => spacesStore.spaces.length < MAX_SPACES)
@@ -72,24 +70,10 @@ function deleteIcon(space: Space): string {
   return spacesStore.spaceKind(space.id) === 'member' ? 'i-iconoven-log-out' : 'i-iconoven-trash'
 }
 
-function startEditTitle(space: Space): void {
-  if (!canEdit(space)) return
-  editingId.value = space.id
-  draftName.value = space.name
-}
-
-function cancelEditTitle(): void {
-  editingId.value = null
-  draftName.value = ''
-}
-
-async function saveTitle(space: Space): Promise<void> {
-  if (editingId.value !== space.id) return
-  const name = draftName.value.trim()
-  const id = space.id
-  cancelEditTitle()
+async function saveTitle(space: Space, value: string): Promise<void> {
+  const name = value.trim()
   if (!name || name === space.name) return
-  await spacesStore.updateSpace({ id, name })
+  await spacesStore.updateSpace({ id: space.id, name })
 }
 
 function startAddSpace(): void {
@@ -197,28 +181,15 @@ async function handleDeleteConfirmed(): Promise<void> {
             class="w-5 h-5 rounded-xl shrink-0"
             :style="{ backgroundColor: `var(--color-context-${space.color}-bg)` }"
           />
-          <UInput
-            v-if="editingId === space.id"
-            v-model="draftName"
-            size="lg"
+          <UiEditableText
+            v-if="canEdit(space)"
+            :model-value="space.name"
             class="min-w-0 flex-1"
-            type="text"
-            autofocus
+            :placeholder="t('contexts.context_name')"
             :maxlength="32"
-            autocomplete="off"
-            :aria-label="t('contexts.context_name')"
-            @keydown.enter.prevent="saveTitle(space)"
-            @keydown.esc.prevent="cancelEditTitle"
-            @blur="saveTitle(space)"
+            tag="span"
+            @update:model-value="saveTitle(space, $event)"
           />
-          <button
-            v-else-if="canEdit(space)"
-            type="button"
-            class="min-w-0 flex-1 truncate text-left cursor-text"
-            @click="startEditTitle(space)"
-          >
-            {{ space.name }}
-          </button>
           <span v-else class="min-w-0 flex-1 truncate">{{ space.name }}</span>
           <span v-if="badgeFor(space)" class="flex items-center gap-1 text-xs shrink-0">
             <UIcon :name="badgeFor(space)!.icon" size="24" />

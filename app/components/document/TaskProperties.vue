@@ -46,7 +46,7 @@ function clearDue(): void {
 </script>
 
 <template>
-  <div class="flex flex-col md:flex-row items-center gap-x-8 gap-y-4 px-4 py-2">
+  <div class="flex flex-col md:flex-row items-center gap-x-8 gap-y-4">
     <h3 class="sr-only">{{ $t('status') }}</h3>
     <UFieldGroup :aria-label="t('views.status')" class="w-full flex">
       <UButton
