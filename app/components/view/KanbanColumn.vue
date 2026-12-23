@@ -136,11 +136,7 @@ function handleDragMove(event: MoveEvent): void {
 </script>
 
 <template>
-  <section
-    :aria-label="title"
-    class="rounded-xl outline-2 outline-offset-[-0.125rem] transition-colors"
-    :class="dragOver ? 'outline-primary' : 'outline-transparent'"
-  >
+  <section :aria-label="title">
     <header class="flex shrink-0 items-center gap-2 mb-2">
       <h2 class="font-bold">{{ title }}</h2>
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">
@@ -202,7 +198,8 @@ function handleDragMove(event: MoveEvent): void {
         v-model="ordered"
         tag="ul"
         group="board"
-        class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto"
+        class="quiet-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto rounded-xl outline-2 outline-offset-[-0.125rem] transition-colors"
+        :class="dragOver ? 'outline-primary' : 'outline-transparent'"
         :data-status="status"
         :disabled="readonly || !sortable"
         :animation="150"

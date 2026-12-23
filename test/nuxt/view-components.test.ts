@@ -461,10 +461,11 @@ describe('ViewKanbanColumn', () => {
       global: { stubs }
     })
 
-    expect(wrapper.find('section').classes()).toContain('outline-primary')
+    expect(wrapper.find('section').classes()).not.toContain('outline-primary')
+    expect(wrapper.find('ul').classes()).toContain('outline-primary')
 
     await wrapper.setProps({ dragOver: false })
 
-    expect(wrapper.find('section').classes()).toContain('outline-transparent')
+    expect(wrapper.find('ul').classes()).toContain('outline-transparent')
   })
 })
