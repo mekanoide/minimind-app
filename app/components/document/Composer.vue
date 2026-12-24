@@ -76,9 +76,7 @@ watch(
 const isFocused = ref(false)
 
 /** The panel opens once there is something worth saving and stays open while editing. */
-const isExpanded = computed(
-  () => hasDraft.value || (isFocused.value && wasExpanded.value)
-)
+const isExpanded = computed(() => hasDraft.value || (isFocused.value && wasExpanded.value))
 
 const canSubmit = computed(() => !props.disabled && hasContent.value)
 

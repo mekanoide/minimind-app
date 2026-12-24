@@ -252,10 +252,10 @@
         @apply flex-1 min-w-0;
       }
       & > li > label > input {
-        @apply relative w-5 h-5 rounded-md appearance-none ring ring-default bg-transparent;
+        @apply relative w-5 h-5 rounded-md appearance-none border border-default bg-transparent;
       }
       & > li > label > input:checked {
-        @apply bg-primary-bg ring-primary-bg text-inverted;
+        @apply bg-primary-bg border-primary-bg text-inverted;
       }
       & > li > label > input:checked::after {
         content: '';
@@ -363,7 +363,7 @@
     }
 
     input[type='checkbox'] {
-      @apply me-1 w-4 h-4 bg-neutral-300 dark:bg-neutral-700 rounded-xl ring-0;
+      @apply me-1 w-4 h-4 bg-default rounded-xl ring-0;
     }
 
     input[type='checkbox']:checked {
@@ -492,11 +492,11 @@
        appearance away is the only way to colour them. */
     input[type='checkbox'] {
       @apply relative my-0 me-1 inline-block w-4 h-4 align-middle
-             appearance-none rounded-md ring ring-default bg-transparent;
+             appearance-none rounded-md border border-default bg-transparent;
       opacity: 1;
     }
     input[type='checkbox']:checked {
-      @apply ring-primary-bg bg-primary-bg text-inverted;
+      @apply border-primary-bg bg-primary-bg text-inverted;
     }
     input[type='checkbox']:checked::after {
       content: '';
