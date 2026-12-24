@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
         @mousedown.prevent
         @click="openMenu"
       />
-      <template v-else>
+      <div v-else class="overflow-x-auto flex">
         <section class="flex gap-1">
           <UiToolbarButton
             icon="i-iconoven-heading-1"
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
             @click="emit('insert-math')"
           />
         </section>
-      </template>
+      </div>
     </div>
   </FloatingMenu>
 </template>
