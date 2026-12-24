@@ -8,7 +8,7 @@ import { Markdown } from '@tiptap/markdown'
 import { CustomCodeBlock } from '../../utils/editor/extensions/CustomCodeBlock'
 import Typography from '@tiptap/extension-typography'
 import Link from '@tiptap/extension-link'
-import { TaskList, TaskItem } from '@tiptap/extension-list'
+import { ListKeymap, TaskList } from '@tiptap/extension-list'
 import { TableKit } from '@tiptap/extension-table'
 import { all, createLowlight } from 'lowlight'
 import css from 'highlight.js/lib/languages/css'
@@ -22,6 +22,7 @@ import { MarkdownClipboard } from '../../utils/editor/extensions/MarkdownClipboa
 import { MarkdownTableInput } from '../../utils/editor/extensions/MarkdownTableInput'
 import { MarkdownLengthLimit } from '../../utils/editor/extensions/MarkdownLengthLimit'
 import { TypographyEmDash } from '../../utils/editor/extensions/TypographyEmDash'
+import { ChecklistItem } from '../../utils/editor/extensions/ChecklistItem'
 import { SafeBlockMath, SafeInlineMath } from '../../utils/editor/extensions/Mathematics'
 import { MermaidBlock } from '../../utils/editor/extensions/MermaidBlock'
 import { KATEX_OPTIONS } from '../../utils/math'
@@ -109,7 +110,14 @@ const editor = useEditor({
       // the name `link` and Tiptap warns about the duplicate.
       link: false,
       // Collaboration brings its own history.
-      undoRedo: isCollaborative.value ? false : { depth: 100 }
+      undoRedo: isCollaborative.value ? false : { depth: 100 },
+      // `ChecklistItem` handles Backspace for task items itself: the default
+      // `ListKeymap` lift turns an empty checklist line into a blank paragraph
+      // and splits the list instead of deleting the line.
+      listKeymap: false
+    }),
+    ListKeymap.configure({
+      listTypes: [{ itemName: 'listItem', wrapperNames: ['bulletList', 'orderedList'] }]
     }),
     Placeholder.configure({ placeholder: props.placeholder }),
     CustomCodeBlock.configure({
@@ -134,7 +142,7 @@ const editor = useEditor({
     Typography.configure({ emDash: false }),
     TypographyEmDash,
     TaskList,
-    TaskItem.configure({ nested: true }),
+    ChecklistItem.configure({ nested: true }),
     TableKit.configure({ table: { View: TableMenuView } }),
     MarkdownTableInput,
     // Each node is configured on its own (not through the container

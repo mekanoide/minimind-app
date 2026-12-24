@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { App } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
+import { ListKeymap, TaskList } from '@tiptap/extension-list'
 import { Markdown } from '@tiptap/markdown'
 import { Slice } from '@tiptap/pm/model'
+import { TextSelection } from '@tiptap/pm/state'
 import EditorMarkdown from '../../app/components/editor/Markdown.vue'
 import { MarkdownClipboard } from '../../app/utils/editor/extensions/MarkdownClipboard'
+import { ChecklistItem } from '../../app/utils/editor/extensions/ChecklistItem'
 
 const tick = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -300,6 +303,164 @@ describe('Markdown tables', () => {
     expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['a', 'b'])
     expect(wrapper.findAll('tbody td').map((td) => td.text())).toEqual(['1', '2'])
 
+    wrapper.unmount()
+  })
+})
+
+describe('Checklist items', () => {
+  function mountChecklistEditor(content: string): Editor {
+    return new Editor({
+      extensions: [
+        StarterKit.configure({ listKeymap: false }),
+        ListKeymap.configure({
+          listTypes: [{ itemName: 'listItem', wrapperNames: ['bulletList', 'orderedList'] }]
+        }),
+        Markdown,
+        TaskList,
+        ChecklistItem.configure({ nested: true })
+      ],
+      content,
+      contentType: 'markdown'
+    })
+  }
+
+  function taskItemPositions(editor: Editor): number[] {
+    const positions: number[] = []
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'taskItem') positions.push(pos)
+    })
+    return positions
+  }
+
+  function placeCaretInItem(editor: Editor, index: number): void {
+    const pos = taskItemPositions(editor)[index]
+    if (pos === undefined) throw new Error(`Missing task item ${index}`)
+    editor.commands.setTextSelection(TextSelection.create(editor.state.doc, pos + 2))
+  }
+
+  function pressBackspace(editor: Editor): void {
+    editor.view.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })
+    )
+  }
+
+  it('toggles a checkbox without focusing the editor or moving the selection', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n- [ ] dos')
+    placeCaretInItem(editor, 1)
+    const selectionBefore = editor.state.selection.from
+    const focusSpy = vi.spyOn(editor.view, 'focus')
+
+    const checkbox = editor.view.dom.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    expect(checkbox).toBeTruthy()
+    const pointerDown = new Event('pointerdown', { bubbles: true, cancelable: true })
+    checkbox!.dispatchEvent(pointerDown)
+    checkbox!.checked = true
+    checkbox!.dispatchEvent(new Event('change', { bubbles: true }))
+
+    expect(pointerDown.defaultPrevented).toBe(true)
+    expect(focusSpy).not.toHaveBeenCalled()
+    expect(editor.state.selection.from).toBe(selectionBefore)
+    expect(checkbox!.checked).toBe(true)
+    expect(editor.getMarkdown().trimEnd()).toBe('- [x] uno\n- [ ] dos')
+
+    focusSpy.mockRestore()
+    editor.destroy()
+  })
+
+  it('removes an empty item in the middle without splitting the list', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n- [ ] \n- [ ] tres')
+    placeCaretInItem(editor, 1)
+
+    pressBackspace(editor)
+
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] tres')
+    const blocks = editor.getJSON().content ?? []
+    expect(blocks.filter((node) => node.type === 'taskList')).toHaveLength(1)
+    expect(blocks[0]?.content?.map((item) => item.content?.[0]?.content?.[0]?.text)).toEqual([
+      'uno',
+      'tres'
+    ])
+    expect(editor.state.selection.$from.parent.textContent).toBe('uno')
+    expect(editor.state.selection.$from.parentOffset).toBe('uno'.length)
+
+    editor.destroy()
+  })
+
+  it('removes an empty last item instead of adding a blank line', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n- [ ] tres\n- [ ] ')
+    placeCaretInItem(editor, 2)
+
+    pressBackspace(editor)
+
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] tres')
+    const blocks = editor.getJSON().content ?? []
+    expect(blocks.filter((node) => node.type === 'taskList')).toHaveLength(1)
+    expect(blocks[0]?.content?.map((item) => item.content?.[0]?.content?.[0]?.text)).toEqual([
+      'uno',
+      'tres'
+    ])
+    expect(editor.state.selection.$from.parent.textContent).toBe('tres')
+    expect(editor.state.selection.$from.parentOffset).toBe('tres'.length)
+
+    editor.destroy()
+  })
+
+  it('removes an empty first item and puts the caret at the start of the next', () => {
+    const editor = mountChecklistEditor('- [ ] \n- [ ] tres')
+    placeCaretInItem(editor, 0)
+
+    pressBackspace(editor)
+
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] tres')
+    expect(editor.state.selection.$from.parent.textContent).toBe('tres')
+    expect(editor.state.selection.$from.parentOffset).toBe(0)
+
+    editor.destroy()
+  })
+
+  it('turns a lone empty checklist item into a paragraph', () => {
+    const editor = mountChecklistEditor('- [ ] ')
+    placeCaretInItem(editor, 0)
+
+    pressBackspace(editor)
+
+    const blocks = editor.getJSON().content ?? []
+    expect(blocks.some((node) => node.type === 'taskList')).toBe(false)
+    expect(blocks[0]?.type).toBe('paragraph')
+    expect(editor.state.selection.$from.parent.type.name).toBe('paragraph')
+
+    editor.destroy()
+  })
+
+  it('outdents an empty nested item on the first Backspace and removes it on the next', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n  - [ ] \n- [ ] dos')
+    placeCaretInItem(editor, 1)
+
+    pressBackspace(editor)
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] \n- [ ] dos')
+
+    pressBackspace(editor)
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] dos')
+    expect(editor.state.selection.$from.parent.textContent).toBe('uno')
+
+    editor.destroy()
+  })
+
+  it('mounts the custom checklist in the editor component', async () => {
+    const wrapper = await mountEditor('- [ ] uno\n- [ ] dos')
+    await tick()
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+
+    const checkbox = wrapper.find('input[type="checkbox"]')
+    ;(checkbox.element as HTMLInputElement).checked = true
+    await checkbox.trigger('change')
+    await tick()
+
+    expect(focusSpy).not.toHaveBeenCalled()
+    expect(checkbox.element).toHaveProperty('checked', true)
+    expect(lastEmitted(wrapper).trimEnd()).toBe('- [x] uno\n- [ ] dos')
+
+    focusSpy.mockRestore()
     wrapper.unmount()
   })
 })
