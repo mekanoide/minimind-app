@@ -283,6 +283,8 @@ document_search:
 
 sync:
   sync: Sync
+  synced: Synced
+  not_connected: Not connected
   syncing: Syncing
   syncing_data: Syncing data...
   offline: Offline
@@ -425,11 +427,16 @@ spaces:
   move_shared_blocked: 'Content in a shared Space cannot move to another Space yet.'
   sync:
     syncing: Syncing…
-    offline: 'Offline — changes are saved on this device'
-    error: "Couldn't sync this Space. It will retry automatically."
-    unreadable: '{count} document(s) are sealed with a key this device does not have'
-    key_missing: "This device doesn't have the current key for this Space. Reopen it to refresh."
-    locked: 'Sync is locked. Unlock your account to enable it.'
+    offline: Offline
+    offline_detail: 'Offline — changes are saved on this device'
+    error: Not synced
+    error_detail: "Couldn't sync this Space. It will retry automatically."
+    unreadable: '{count} locked document(s)'
+    unreadable_detail: '{count} document(s) are sealed with a key this device does not have'
+    key_missing: Reopen this Space
+    key_missing_detail: "This device doesn't have the current key for this Space. Reopen it to refresh."
+    locked: Sync locked
+    locked_detail: 'Sync is locked. Unlock your account to enable it.'
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy

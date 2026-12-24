@@ -6,6 +6,8 @@ export type SpaceSyncView = {
   icon: string
   class?: string
   label: string
+  /** Longer explanation for tooltips and the popover when the label needs context. */
+  detail?: string
 }
 
 /**
@@ -33,20 +35,23 @@ export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undef
         return {
           icon: 'i-iconoven-desktop-and-laptop',
           class: 'opacity-70',
-          label: t('spaces.sync.offline')
+          label: t('spaces.sync.offline'),
+          detail: t('spaces.sync.offline_detail')
         }
       case 'error':
         if (current.errorKey === 'sharing.errors.locked') {
           return {
             icon: 'i-iconoven-lock',
             class: 'text-warning',
-            label: t('spaces.sync.locked')
+            label: t('spaces.sync.locked'),
+            detail: t('spaces.sync.locked_detail')
           }
         }
         return {
           icon: 'i-iconoven-alert-triangle',
           class: 'text-error',
-          label: t('spaces.sync.error')
+          label: t('spaces.sync.error'),
+          detail: t('spaces.sync.error_detail')
         }
       case 'unreadable':
         return {
@@ -55,7 +60,11 @@ export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undef
           label:
             current.unreadable > 0
               ? t('spaces.sync.unreadable', { count: current.unreadable })
-              : t('spaces.sync.key_missing')
+              : t('spaces.sync.key_missing'),
+          detail:
+            current.unreadable > 0
+              ? t('spaces.sync.unreadable_detail', { count: current.unreadable })
+              : t('spaces.sync.key_missing_detail')
         }
       default:
         return null

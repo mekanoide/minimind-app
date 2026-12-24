@@ -20,10 +20,15 @@ const email = computed(() => user.value?.email ?? '')
 
 const baseIcon = computed(() => (online.value ? 'i-iconoven-cloud-check' : 'i-iconoven-cloud-off'))
 const icon = computed(() => syncView.value?.icon ?? baseIcon.value)
-const label = computed(() => syncView.value?.label ?? t('sync.sync'))
+const label = computed(() => {
+  if (!online.value) return t('sync.not_connected')
+  return syncView.value?.label ?? t('sync.synced')
+})
 const iconClass = computed(() => syncView.value?.class)
-/** Signed out, the action label is "Sync"; the tooltip says "Offline" instead. */
-const buttonTooltip = computed(() => (online.value ? label.value : t('sync.offline')))
+const buttonTooltip = computed(() => {
+  if (!online.value) return t('sync.not_connected')
+  return syncView.value?.detail ?? label.value
+})
 
 async function handleSignOut() {
   await requestSignOut()
@@ -47,14 +52,14 @@ async function handleSignOut() {
       </UButton>
     </UTooltip>
     <template #content>
-      <div v-if="online" class="space-y-4 max-w-sm">
+      <div v-if="online" class="space-y-4 w-fit">
         <!-- The account this device is syncing with: the state line above only
              says local or synced. -->
         <p v-if="email" class="font-bold truncate" :title="email">
           {{ email }}
         </p>
         <p class="text-toned">
-          {{ $t('sync.online_description') }}
+          {{ syncView?.detail ?? (syncView ? label : $t('sync.online_description')) }}
         </p>
         <UButton
           :label="$t('auth.logout')"
@@ -66,7 +71,7 @@ async function handleSignOut() {
           @click="handleSignOut"
         />
       </div>
-      <div v-else class="space-y-4">
+      <div v-else class="space-y-4 w-min">
         <p class="text-toned">
           {{ $t('sync.offline_description') }}
         </p>

@@ -283,11 +283,13 @@ document_search:
 
 sync:
   sync: Sincronizar
+  synced: Sincronizado
+  not_connected: Sin conectar
   syncing: Sincronizando
   syncing_data: Sincronizando datos...
-  offline: Desconectado
+  offline: Sin conexión
   sync_data: Sincronizar datos
-  online_description: Estás conectado a la nube. Tus datos estan sincronizados.
+  online_description: Estás conectado a la nube. Tus datos están sincronizados.
   offline_description: No tienes conexión a la nube. Tus datos se almacenan en tu dispositivo. Puedes sincronizarlos cuando quieras.
 
 editor:
@@ -425,11 +427,16 @@ spaces:
   move_shared_blocked: 'El contenido de un espacio compartido todavía no puede moverse a otro espacio.'
   sync:
     syncing: Sincronizando…
-    offline: 'Sin conexión: los cambios se guardan en este dispositivo'
-    error: 'No se pudo sincronizar este espacio. Se reintentará automáticamente.'
-    unreadable: '{count} documento(s) están sellados con una clave que este dispositivo no tiene'
-    key_missing: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
-    locked: 'La sincronización está bloqueada. Desbloquea tu cuenta para activarla.'
+    offline: Sin conexión
+    offline_detail: 'Sin conexión: los cambios se guardan en este dispositivo'
+    error: Sin sincronizar
+    error_detail: 'No se pudo sincronizar este espacio. Se reintentará automáticamente.'
+    unreadable: '{count} documento(s) bloqueado(s)'
+    unreadable_detail: '{count} documento(s) están sellados con una clave que este dispositivo no tiene'
+    key_missing: Vuelve a abrir este espacio
+    key_missing_detail: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
+    locked: Sincronización bloqueada
+    locked_detail: 'La sincronización está bloqueada. Desbloquea tu cuenta para activarla.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
