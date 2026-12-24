@@ -115,6 +115,7 @@ onBeforeUnmount(() => {
         aria-haspopup="true"
         variant="outline"
         color="neutral"
+        size="lg"
         @mousedown.prevent
         @click="openMenu"
       />

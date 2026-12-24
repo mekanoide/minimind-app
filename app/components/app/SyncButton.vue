@@ -30,11 +30,11 @@ async function handleSignOut() {
       <UButton
         variant="ghost"
         color="neutral"
-        class="text-inverted"
+        class="relative w-full text-inverted font-normal justify-start border border-current!"
         size="xl"
         :icon="icon"
         :ui="{ leadingIcon: iconClass }"
-        :aria-label="label"
+        :label="label"
       />
     </UTooltip>
     <template #content>

@@ -1,10 +1,4 @@
 <script lang="ts" setup>
-const { variant } = defineProps<{
-  /** `mobile` inverts the colours for the primary top bar; `icon` hides the
-      Space name for the shell rail. */
-  variant?: 'mobile' | 'icon' | null
-}>()
-const isIcon = computed(() => variant === 'icon')
 const spacesStore = useSpacesStore()
 const { isDesktop } = useDeviceType()
 
@@ -22,25 +16,16 @@ function handleSelect() {
 
 <template>
   <div class="flex min-w-0 items-center gap-1">
-    <UiPopover v-model="isSelectorOpen" :class="isIcon ? 'w-full' : 'min-w-0 flex-1'">
+    <UiPopover v-model="isSelectorOpen" class="min-w-0 flex-1">
       <UTooltip :text="currentSpace?.name" :content="{ side: 'right' }">
-        <button
+        <UButton
           type="button"
-          class="flex justify-center gap-2 p-2 hover:bg-inverted/10 transition-color duration-200 rounded-xl text-inverted"
-          :aria-label="isIcon && currentSpace ? currentSpace.name : $t('contexts.selector_title')"
+          size="xl"
+          class="relative w-full text-inverted font-normal justify-between font-bold border border-current!"
+          :label="currentSpace?.name"
+          trailing-icon="i-iconoven-chevron-down"
         >
-          <LogoIcon width="24" v-if="variant !== 'mobile'" />
-          <span v-if="!isIcon" class="flex-1 text-left truncate">
-            {{ currentSpace?.name }}
-          </span>
-          <span
-            v-if="pendingRequests > 0"
-            class="rounded-full text-sm px-2 py-0.5 shrink-0"
-            :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
-          >
-            {{ pendingRequests }}
-          </span>
-        </button>
+        </UButton>
       </UTooltip>
       <template #content>
         <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />

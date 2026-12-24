@@ -64,10 +64,9 @@ async function handleCreateLabel() {
       v-model="searchQuery"
       :placeholder="t('labels_placeholder')"
       icon="i-iconoven-search"
-      size="lg"
+      size="xl"
       class="w-full"
       autofocus
-      variant="subtle"
       :maxlength="128"
     />
     <UButton

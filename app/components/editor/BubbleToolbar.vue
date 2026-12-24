@@ -79,7 +79,7 @@ function handleRemoveLink(): void {
     <BubbleMenu
       v-show="isDesktop"
       :editor="editor"
-      class="flex gap-1 items-stretch bg-elevated/80 backdrop-blur-xl rounded-xl p-2 shadow-lg z-10 ring ring-default"
+      class="flex gap-1 items-stretch bg-default/80 backdrop-blur-xl rounded-xl p-2 shadow-lg z-10 ring ring-default"
       :options="{ placement: 'bottom' }"
     >
       <EditorToolbar

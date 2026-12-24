@@ -12,8 +12,8 @@ const { icon } = defineProps<{
     :aria-label="label"
     :active="active"
     variant="ghost"
+    color="neutral"
     size="xl"
-    class="text-default hover:bg-elevated hover:text-primary"
     active-class="text-primary!"
   />
 </template>

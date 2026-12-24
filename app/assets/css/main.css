@@ -101,6 +101,8 @@
   );
   --color-outline: var(--ui-border);
 
+  --sidebar-width: 16rem;
+
   /* Scrollbar thumb on a transparent track: the thumb still clears 3:1 against
      the page background in both modes (WCAG 1.4.11 Non-text Contrast). */
   --ui-scrollbar-thumb: var(--ui-text-dimmed);
