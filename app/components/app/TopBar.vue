@@ -20,18 +20,30 @@ watch(directions, (newValue) => {
     class="fixed left-0 right-0 top-0 z-30 duration-100 transition-all text-inverted px-4 flex justify-between items-center gap-2 h-16 bg-primary"
     :class="isShowingHeader ? 'translate-y-0' : 'fixed -translate-y-20'"
   >
-    <UButton
-      :title="$t('open_menu')"
-      variant="ghost"
-      class="text-current"
-      size="xl"
-      to="/settings"
-      icon="i-iconoven-settings"
-    />
     <!-- Space selector and actions -->
-    <SpaceIndicator variant="mobile" />
+    <div class="flex-1">
+      <SpaceIndicator variant="mobile" />
+    </div>
     <!-- Sync status -->
-    <AppSyncButton />
+    <div class="flex shrink-0">
+      <AppSyncButton variant="icon" />
+      <UButton
+        variant="ghost"
+        class="text-current"
+        size="xl"
+        to="/notifications"
+        :aria-label="$t('notifications.title')"
+        icon="i-iconoven-bell"
+      />
+      <UButton
+        variant="ghost"
+        class="text-current"
+        size="xl"
+        to="/settings"
+        :aria-label="$t('settings.title')"
+        icon="i-iconoven-settings"
+      />
+    </div>
   </header>
   <!-- The blur lives on a pseudo-element: `backdrop-filter` on the sticky
        wrapper itself would make it the containing block for the capture

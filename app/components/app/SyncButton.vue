@@ -4,6 +4,12 @@ const { t } = useI18n()
 const user = useSupabaseUser()
 const spacesStore = useSpacesStore()
 
+const props = defineProps<{
+  variant: 'icon' | null
+}>()
+
+const isIcon = computed(() => props.variant === 'icon')
+
 const online = computed(() => user.value !== null)
 const currentSpaceId = computed(() => spacesStore.currentSpace?.id)
 const spaceSyncView = useSpaceSyncView(currentSpaceId)
@@ -30,12 +36,15 @@ async function handleSignOut() {
       <UButton
         variant="ghost"
         color="neutral"
-        class="relative w-full text-inverted font-normal justify-start border border-current!"
+        class="relative w-full text-inverted font-normal justify-start"
+        :class="{ ' border border-current!': !isIcon }"
         size="xl"
         :icon="icon"
         :ui="{ leadingIcon: iconClass }"
-        :label="label"
-      />
+        :aria-label="label"
+      >
+        <span v-if="!isIcon">{{ label }}</span>
+      </UButton>
     </UTooltip>
     <template #content>
       <div v-if="online" class="space-y-4 max-w-sm">
