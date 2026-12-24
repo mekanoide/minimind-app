@@ -101,7 +101,7 @@ async function handleDeleteAccount() {
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.privacy') }}</h2>
       <div class="flex gap-4 items-center">
-        <h3 class="font-bold">{{ $t('settings.shared_device') }}</h3>
+        <h3 class="font-bold mt-4">{{ $t('settings.shared_device') }}</h3>
         <USwitch
           :model-value="isShared"
           :aria-label="$t('settings.shared_device')"
@@ -117,37 +117,57 @@ async function handleDeleteAccount() {
       <h2 class="text-xl font-bold">
         {{ $t('settings.your_data') }}
       </h2>
-      <h3 class="font-bold">{{ $t('settings.clear_local_data') }}</h3>
+      <h3 class="font-bold mt-4">{{ $t('settings.clear_local_data') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.clear_data_description') }}
       </p>
-      <UButton size="xl" :label="$t('settings.clear_local_data')" @click="handleDeleteData" />
-      <h3 class="font-bold">{{ $t('settings.export_data') }}</h3>
+      <UButton
+        size="lg"
+        variant="outline"
+        color="neutral"
+        :label="$t('settings.clear_local_data')"
+        @click="handleDeleteData"
+      />
+      <h3 class="font-bold mt-4">{{ $t('settings.export_data') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.export_data_description') }}
       </p>
-      <UButton size="xl" :label="$t('settings.export_data')" @click="handleExportData" />
+      <UButton
+        size="lg"
+        variant="outline"
+        color="neutral"
+        :label="$t('settings.export_data')"
+        @click="handleExportData"
+      />
     </section>
     <USeparator />
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
-      <h3 class="font-bold">{{ $t('settings.rotate_passphrase') }}</h3>
+      <h3 class="font-bold mt-4">{{ $t('settings.rotate_passphrase') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.rotate_passphrase_description') }}
       </p>
       <UButton
-        size="xl"
+        size="lg"
+        variant="outline"
+        color="neutral"
         :label="$t('settings.rotate_passphrase')"
         @click="showPassphraseRotation = true"
       />
 
       <!-- Delete account -->
-      <h3 class="font-bold">{{ $t('settings.delete_account') }}</h3>
+      <h3 class="font-bold mt-4">{{ $t('settings.delete_account') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.delete_account_description') }}
       </p>
-      <UButton size="xl" :label="$t('settings.delete_account')" @click="handleDeleteAccount" />
+      <UButton
+        size="lg"
+        variant="outline"
+        color="primary"
+        :label="$t('settings.delete_account')"
+        @click="handleDeleteAccount"
+      />
     </section>
     <USeparator />
     <footer class="space-y-4 text-xs text-neutral-700 dark:text-neutral-400">
