@@ -38,37 +38,40 @@ function handleSelectSpace() {
 </script>
 
 <template>
-  <button
-    type="button"
-    class="w-full flex items-center justify-between gap-2 p-2 hover:bg-accented/50 transition-colors duration-200 rounded-xl"
-    :class="{ 'text-primary': space.id === spacesStore.currentSpace?.id }"
-    @click="handleSelectSpace"
-  >
-    <div
-      class="w-5 h-5 rounded-xl"
-      :style="{
-        backgroundColor: `var(--color-context-${space.color}-bg)`
-      }"
-    ></div>
-    <span class="flex-1 truncate text-left">
-      {{ space.name }}
-    </span>
-    <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0">
-      <UIcon :name="badge.icon" size="24" />
-      {{ badge.label }}
-    </span>
-    <span
-      v-if="pendingRequests > 0"
-      class="rounded-full px-2 py-0.5 text-xs shrink-0 bg-inverted/20"
-      :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+  <li>
+    <UButton
+      variant="ghost"
+      color="neutral"
+      size="xl"
+      class="w-full flex items-center justify-between gap-2 p-2 hover:bg-accented/50 transition-colors duration-200 rounded-xl font-normal"
+      :class="{ 'text-primary font-bold': space.id === spacesStore.currentSpace?.id }"
+      @click="handleSelectSpace"
     >
-      {{ pendingRequests }}
-    </span>
-    <UIcon
-      v-if="space.id === spacesStore.currentSpace?.id"
-      name="i-iconoven-check-circle"
-      class="ml-auto text-current"
-      size="24"
-    />
-  </button>
+      <div
+        class="w-5 h-5 rounded-xl"
+        :style="{
+          backgroundColor: `var(--color-context-${space.color}-bg)`
+        }"
+      ></div>
+      <span class="flex-1 truncate text-left">
+        {{ space.name }}
+      </span>
+      <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0" :aria-label="badge.label">
+        <UIcon :name="badge.icon" size="24" />
+      </span>
+      <span
+        v-if="pendingRequests > 0"
+        class="rounded-full px-2 py-0.5 text-xs shrink-0 bg-inverted/20"
+        :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
+      >
+        {{ pendingRequests }}
+      </span>
+      <UIcon
+        v-if="space.id === spacesStore.currentSpace?.id"
+        name="i-iconoven-check-circle"
+        class="ml-auto text-current"
+        size="24"
+      />
+    </UButton>
+  </li>
 </template>

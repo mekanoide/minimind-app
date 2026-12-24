@@ -50,21 +50,14 @@ async function handleSpaceCreated(space: Space) {
         @click="emit('select')"
       />
     </div>
-    <VueDraggable
-      v-model="orderedSpaces"
-      :animation="200"
-      :delay="200"
-      ghost-class="ghost"
-      chosen-class="chosen"
-      class="space-y-2"
-    >
+    <ul class="space-y-2">
       <SpaceItem
         v-for="space in orderedSpaces"
         :key="space.id"
         :space="space"
         @select="emit('select')"
       />
-    </VueDraggable>
+    </ul>
     <footer class="flex flex-col items-center gap-2">
       <SpaceAddInput
         v-if="isAdding"

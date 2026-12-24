@@ -103,7 +103,7 @@ export default defineAppConfig({
           color: 'primary',
           variant: 'solid',
           class:
-            'bg-primary-bg text-inverted hover:bg-primary-bg/90 active:bg-primary-bg/85 disabled:bg-primary-bg aria-disabled:bg-primary-bg'
+            'bg-primary-bg text-inverted hover:bg-primary-bg/90 active:bg-primary-bg/80 disabled:bg-primary-bg aria-disabled:bg-primary-bg'
         },
         {
           color: 'neutral',

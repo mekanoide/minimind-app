@@ -421,7 +421,7 @@ function setMockState(value: JoinState) {
         :label="$t('back_home')"
       />
     </section>
-
+    
     <section v-else class="space-y-4">
       <p v-if="state === 'rejected'">{{ $t('join.rejected') }}</p>
       <p v-else-if="state === 'expired'">{{ $t('join.expired') }}</p>

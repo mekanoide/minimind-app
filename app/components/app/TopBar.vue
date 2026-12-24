@@ -17,7 +17,7 @@ watch(directions, (newValue) => {
 
 <template>
   <header
-    class="fixed left-0 right-0 top-0 z-30 duration-100 transition-all text-inverted px-4 flex justify-between items-center gap-2 h-16 bg-primary"
+    class="fixed left-0 right-0 top-0 z-30 duration-100 transition-all text-inverted px-4 flex justify-between items-center gap-2 h-16 bg-primary-bg"
     :class="isShowingHeader ? 'translate-y-0' : 'fixed -translate-y-20'"
   >
     <!-- Space selector and actions -->
