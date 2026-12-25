@@ -69,6 +69,7 @@ async function submit(): Promise<void> {
     size="xl"
     class="w-full"
     :ui="{ base: 'pe-18', trailing: 'gap-1' }"
+    :aria-label="t('label_name')"
     :placeholder="t('new_label_placeholder')"
     :maxlength="128"
     :disabled="disabled"

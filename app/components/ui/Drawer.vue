@@ -7,6 +7,7 @@ const emit = defineEmits<{
 const props = withDefaults(
   defineProps<{
     title?: string
+    ariaLabel?: string
     dismissible?: boolean
   }>(),
   { dismissible: true }
@@ -59,6 +60,7 @@ function handleBackdropClick(event: MouseEvent) {
     class="drawer shadow-lg rounded-t-3xl fixed! inset-x-0 bg-elevated/80 backdrop-blur-xl p-4"
     :style="{ '--drawer-bottom': `${keyboardBottom}px` }"
     :aria-labelledby="props.title ? titleId : undefined"
+    :aria-label="!props.title ? props.ariaLabel : undefined"
     @cancel.prevent="requestClose"
     @click="handleBackdropClick"
   >

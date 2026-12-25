@@ -217,10 +217,11 @@ watchDebounced(
         </p>
         <EditorMarkdown
           v-model="doc.body"
+          :label="$t('editor.content')"
+          :placeholder="$t('content_markdown_placeholder')"
           autofocus
           :collab="collab"
           :seed-markdown="crdtSeed"
-          :placeholder="$t('content_markdown_placeholder')"
           :max-length="doc.type === 'journal' ? JOURNAL_ENTRY_MAX_LENGTH : null"
         />
         <DocumentTaskProperties

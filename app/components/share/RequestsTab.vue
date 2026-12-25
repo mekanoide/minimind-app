@@ -62,7 +62,7 @@ async function copyFingerprint(fingerprint: string) {
               color="neutral"
               size="lg"
               icon="i-iconoven-copy"
-              :aria-label="t('sharing.copied')"
+              :aria-label="t('join.copy_fingerprint')"
               @click="copyFingerprint(request.fingerprint)"
             />
           </div>

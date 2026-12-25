@@ -11,7 +11,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UiPopover>
+  <UiPopover :label="t('manage_labels')">
     <UButton
       :aria-label="t('manage_labels')"
       icon="i-iconoven-tag"

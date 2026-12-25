@@ -10,7 +10,7 @@ const isOpen = computed({
 </script>
 
 <template>
-  <UiDialog v-model="isOpen" :title="confirmation?.title">
+  <UiDialog v-model="isOpen" :title="confirmation?.title || t('confirm')">
     <p>{{ confirmation?.description }}</p>
     <footer class="flex gap-2 mt-6">
       <UButton

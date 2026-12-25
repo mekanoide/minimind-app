@@ -4,6 +4,11 @@ import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
 
+const props = defineProps<{
+  /** Accessible name for the mobile drawer that hosts the popover content. */
+  label?: string
+}>()
+
 const open = defineModel<boolean>()
 
 function handleClose() {
@@ -32,7 +37,7 @@ function handleToggle() {
     <span @click="handleToggle">
       <slot />
     </span>
-    <UiDrawer v-if="open" @close="handleClose">
+    <UiDrawer v-if="open" :aria-label="props.label" @close="handleClose">
       <slot name="content" />
     </UiDrawer>
   </div>

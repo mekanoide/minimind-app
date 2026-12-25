@@ -72,7 +72,7 @@ async function handleSelectSpace(space: Space) {
 </script>
 
 <template>
-  <UiDialog v-model="isOpen">
+  <UiDialog v-model="isOpen" :title="$t('move_to_another_context')">
     <ul class="space-y-2">
       <li v-for="space in spacesStore.spaces" :key="space.id">
         <UButton

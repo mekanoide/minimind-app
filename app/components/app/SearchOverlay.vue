@@ -20,13 +20,16 @@ const placeholder = computed(() =>
   props.showNavigation ? t('document_search.placeholder') : t('search_placeholder')
 )
 
+/** Restore focus to the control that opened the overlay when it closes. */
+const previousFocus =
+  typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
+
+onBeforeUnmount(() => {
+  if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+})
+
 /** Enter jumps to the next match, Shift+Enter to the previous one. */
 function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    searchStore.close()
-    return
-  }
   if (!props.showNavigation || e.key !== 'Enter') return
   e.preventDefault()
   if (e.shiftKey) {
@@ -39,7 +42,10 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <section
+    role="search"
+    :aria-label="t('search')"
     class="py-4 z-50 bg-default/80 backdrop-blur-xl flex items-center gap-2 absolute inset-0"
+    @keydown.esc.stop.prevent="searchStore.close()"
   >
     <UInput
       v-model="searchStore.searchTerm"
@@ -48,11 +54,18 @@ function handleKeydown(e: KeyboardEvent) {
       icon="i-iconoven-search"
       autofocus
       class="flex-1"
+      :aria-label="placeholder"
       :placeholder="placeholder"
       @keydown="handleKeydown"
     />
     <div v-if="showNavigation" class="flex items-center">
-      <span v-if="searchStore.searchTerm.length > 0" class="text-sm whitespace-nowrap mr-4">
+      <span
+        v-if="searchStore.searchTerm.length > 0"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-sm whitespace-nowrap mr-4"
+      >
         {{
           searchStore.totalMatches > 0
             ? `${searchStore.currentMatchIndex + 1} / ${searchStore.totalMatches}`

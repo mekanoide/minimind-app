@@ -260,9 +260,10 @@ defineExpose({ focus: focusContent })
         <EditorMarkdown
           ref="contentEditor"
           v-model="content"
+          :label="$t('editor.content')"
+          :placeholder="$t('add_placeholder')"
           :autofocus="false"
           :editable="!disabled"
-          :placeholder="$t('add_placeholder')"
           :max-length="contentMaxLength"
         />
       </div>

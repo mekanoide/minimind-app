@@ -16,7 +16,11 @@ function handleSelect() {
 
 <template>
   <div class="flex min-w-0 items-center gap-1">
-    <UiPopover v-model="isSelectorOpen" class="min-w-0 flex-1">
+    <UiPopover
+      v-model="isSelectorOpen"
+      :label="$t('spaces.selector_title')"
+      class="min-w-0 flex-1"
+    >
       <UButton
         type="button"
         size="xl"

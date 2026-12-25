@@ -194,7 +194,7 @@ async function handleCardAction(
     </div>
     <UiEmptyState v-else :title="isFiltering ? $t('search_no_results') : $t('documents.empty')" />
 
-    <UiDialog v-model="isChoosingLabels">
+    <UiDialog v-model="isChoosingLabels" :title="$t('manage_labels')">
       <div class="space-y-4">
         <LabelSelector v-model="labelsForSelection" />
         <footer class="flex justify-end gap-2">

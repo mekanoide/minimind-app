@@ -154,6 +154,7 @@ function handleDragMove(event: MoveEvent): void {
         class="shrink-0 min-h-12 justify-start"
         :label="t('views.add_task')"
         :title="t('views.add_task')"
+        :aria-label="t('views.add_task')"
         @click="openCapture"
       />
       <div

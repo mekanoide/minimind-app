@@ -88,6 +88,7 @@ contexts:
   new_context_placeholder: Nuevo espacio...
   context_name: Nombre del espacio
   pick_color: Seleccionar color
+  color_name: 'Color {number}'
   defaults:
     life: Vida
 
@@ -293,6 +294,7 @@ sync:
   offline_description: No tienes conexión a la nube. Tus datos se almacenan en tu dispositivo. Puedes sincronizarlos cuando quieras.
 
 editor:
+  content: Contenido
   headings:
     h1: Encabezado 1
     h2: Encabezado 2

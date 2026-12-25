@@ -40,6 +40,8 @@ import { DOCUMENT_BODY_FIELD, hasBodyContent } from '../../services/document-crd
 const props = withDefaults(
   defineProps<{
     placeholder?: string
+    /** Accessible name for the editable body. */
+    label?: string
     /**
      * Yjs document backing this editor (ADR-0005). When present the body is
      * bound to a `Y.XmlFragment`, so concurrent edits merge instead of
@@ -60,6 +62,7 @@ const props = withDefaults(
   }>(),
   {
     placeholder: '',
+    label: '',
     collab: null,
     seedMarkdown: '',
     autofocus: true,
@@ -197,7 +200,8 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       spellcheck: 'false',
-      class: 'prose h-full focus:outline-none'
+      class: 'prose h-full focus:outline-none',
+      ...(props.label ? { 'aria-label': props.label } : {})
     },
     handlePaste: (view, event) => {
       const clipboard = event.clipboardData
@@ -559,9 +563,11 @@ onBeforeUnmount(() => {
       v-if="showCounter"
       :id="counterId"
       class="mt-8 text-xs text-muted tabular-nums"
-      :aria-label="$t('editor.character_count', { count: currentLength, max: maxLength })"
     >
-      {{ currentLength }}/{{ maxLength }}
+      <span class="sr-only">
+        {{ $t('editor.character_count', { count: currentLength, max: maxLength }) }}
+      </span>
+      <span aria-hidden="true">{{ currentLength }}/{{ maxLength }}</span>
     </p>
     <EditorBubbleToolbar v-if="editor" :editor="editor" :teleport-target="editorContainer" />
     <EditorInsertMenu

@@ -21,8 +21,10 @@ const orderOptions: { label: string; value: SortOrder }[] = [
 const items = computed<DropdownMenuItem[]>(() => [
   { label: t('sorting.sorted_by'), type: 'label' },
   ...sortOptions.map((option) => ({
+    type: 'checkbox' as const,
     label: option.label,
     checked: model.value.by === option.value,
+    class: model.value.by === option.value ? 'text-primary' : undefined,
     onSelect: () => {
       model.value = { ...model.value, by: option.value }
     }
@@ -30,8 +32,10 @@ const items = computed<DropdownMenuItem[]>(() => [
   { type: 'separator' },
   { label: t('sorting.order'), type: 'label' },
   ...orderOptions.map((option) => ({
+    type: 'checkbox' as const,
     label: option.label,
     checked: model.value.order === option.value,
+    class: model.value.order === option.value ? 'text-primary' : undefined,
     onSelect: () => {
       model.value = { ...model.value, order: option.value }
     }
@@ -48,19 +52,5 @@ const items = computed<DropdownMenuItem[]>(() => [
       size="lg"
       :aria-label="t('sort_order')"
     />
-    <template #item="{ item }">
-      <h3 v-if="item.type === 'label'" class="font-bold text-muted">
-        {{ item.label }}
-      </h3>
-      <button
-        v-else-if="item.type !== 'separator'"
-        class="w-full flex gap-2 items-center justify-between"
-        :class="item.checked ? 'text-primary' : 'text-neutral'"
-        size="lg"
-      >
-        {{ item.label }}
-        <UIcon v-show="item.checked" name="i-iconoven-check-circle" size="24" />
-      </button>
-    </template>
   </UDropdownMenu>
 </template>

@@ -24,7 +24,7 @@ function clear(): void {
 </script>
 
 <template>
-  <UiPopover>
+  <UiPopover :label="t('views.filter_by_date')">
     <UButton
       :color="isFiltering ? 'primary' : 'neutral'"
       variant="ghost"

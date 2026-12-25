@@ -8,6 +8,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'select', color: string): void
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -16,6 +18,7 @@ const emit = defineEmits<{
       <button
         type="button"
         class="rounded-lg w-full h-full min-h-12"
+        :aria-label="t('contexts.color_name', { number: colorName })"
         :aria-pressed="props.selected === colorName"
         :style="{ backgroundColor: `var(--color-context-${colorName}-bg)` }"
         @click="emit('select', colorName)"
@@ -26,6 +29,7 @@ const emit = defineEmits<{
         name="i-iconoven-check"
         size="24"
         class="pointer-events-none absolute inset-0 m-auto text-inverted"
+        aria-hidden="true"
       />
     </li>
   </ul>

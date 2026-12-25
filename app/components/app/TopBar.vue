@@ -32,7 +32,7 @@ watch(directions, (newValue) => {
         class="text-current"
         size="xl"
         to="/notifications"
-        :aria-label="$t('notifications.title')"
+        :aria-label="$t('notifications')"
         icon="i-iconoven-bell"
       />
       <UButton

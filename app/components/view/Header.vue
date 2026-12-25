@@ -28,7 +28,7 @@ const labelFilter = computed<string[]>({
       <slot name="toolbar" />
     </div>
     <div class="flex py-4">
-      <UiPopover>
+      <UiPopover :label="$t('filter_by_labels')">
         <UButton
           variant="ghost"
           icon="i-iconoven-tag"

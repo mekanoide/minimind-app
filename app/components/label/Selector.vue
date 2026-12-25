@@ -62,6 +62,7 @@ async function handleCreateLabel() {
   <div class="min-w-16 max-w-xs grid space-y-2">
     <UInput
       v-model="searchQuery"
+      :aria-label="t('labels_placeholder')"
       :placeholder="t('labels_placeholder')"
       icon="i-iconoven-search"
       size="xl"
@@ -82,8 +83,10 @@ async function handleCreateLabel() {
       <button
         v-for="label in filteredLabels"
         :key="label.id"
+        type="button"
         class="flex w-full justify-between items-center px-4 py-2 hover:bg-accented/50 rounded-xl"
         :class="{ 'text-primary': model.includes(label.id) }"
+        :aria-pressed="model.includes(label.id)"
         :title="label.name"
         @click="toggleLabel(label.id)"
       >
@@ -98,6 +101,7 @@ async function handleCreateLabel() {
           name="i-iconoven-check-circle"
           color="primary"
           size="24"
+          aria-hidden="true"
         />
       </button>
       <p

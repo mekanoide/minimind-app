@@ -157,6 +157,7 @@ async function handleDeleteConfirmed(): Promise<void> {
         <div class="flex items-center gap-2">
           <UiPopover
             v-if="canEdit(space)"
+            :label="t('contexts.pick_color')"
             :open="openColorId === space.id"
             @update:open="setColorPickerOpen(space, $event)"
           >
@@ -164,7 +165,7 @@ async function handleDeleteConfirmed(): Promise<void> {
               type="button"
               class="w-5 h-5 rounded-xl shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               :style="{ backgroundColor: `var(--color-context-${space.color}-bg)` }"
-              :aria-label="t('contexts.pick_color')"
+              :aria-label="`${t('contexts.pick_color')}: ${t('contexts.color_name', { number: space.color })}`"
               :title="t('contexts.pick_color')"
             />
             <template #content>

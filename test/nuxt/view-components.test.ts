@@ -316,10 +316,8 @@ describe('ViewKanbanColumn', () => {
 
     expect(wrapper.find('h2').text()).toBe('Doing')
 
-    const addButton = wrapper.find('button[aria-label="views.add_document"]')
-    expect(wrapper.find('header').find('button').attributes('aria-label')).toBe(
-      'views.add_document'
-    )
+    const addButton = wrapper.find('button[aria-label="views.add_task"]')
+    expect(addButton.exists()).toBe(true)
     await addButton.trigger('click')
 
     const input = wrapper.find('input')
@@ -341,10 +339,11 @@ describe('ViewKanbanColumn', () => {
       global: { stubs }
     })
 
-    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    const addButton = wrapper.find('button[aria-label="views.add_task"]')
+    await addButton.trigger('click')
     const input = wrapper.find('input')
     await input.setValue('Half-written task')
-    await input.trigger('focusout', { relatedTarget: wrapper.find('header button').element })
+    await input.trigger('focusout', { relatedTarget: addButton.element })
 
     expect(wrapper.find('input').exists()).toBe(false)
   })
@@ -359,7 +358,7 @@ describe('ViewKanbanColumn', () => {
       global: { stubs }
     })
 
-    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    await wrapper.find('button[aria-label="views.add_task"]').trigger('click')
     expect(wrapper.find('button[aria-label="cancel"]').exists()).toBe(false)
     const input = wrapper.find('input')
     await input.setValue('Half-written task')
@@ -372,7 +371,7 @@ describe('ViewKanbanColumn', () => {
     await nextTick()
     expect(wrapper.find('input').exists()).toBe(false)
 
-    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    await wrapper.find('button[aria-label="views.add_task"]').trigger('click')
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
   })
 
@@ -386,7 +385,7 @@ describe('ViewKanbanColumn', () => {
       global: { stubs }
     })
 
-    await wrapper.find('button[aria-label="views.add_document"]').trigger('click')
+    await wrapper.find('button[aria-label="views.add_task"]').trigger('click')
     await wrapper.find('input').trigger('focusout', { relatedTarget: null })
     document.dispatchEvent(new Event('dragend'))
     await nextTick()
@@ -406,7 +405,7 @@ describe('ViewKanbanColumn', () => {
     })
 
     expect(
-      wrapper.find('button[aria-label="views.add_document"]').exists()
+      wrapper.find('button[aria-label="views.add_task"]').exists()
     ).toBe(false)
   })
 

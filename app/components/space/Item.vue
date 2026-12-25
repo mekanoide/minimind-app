@@ -45,10 +45,12 @@ function handleSelectSpace() {
       size="xl"
       class="w-full flex items-center justify-between gap-2 p-2 hover:bg-accented/50 transition-colors duration-200 rounded-xl font-normal"
       :class="{ 'text-primary font-bold': space.id === spacesStore.currentSpace?.id }"
+      :aria-current="space.id === spacesStore.currentSpace?.id ? 'true' : undefined"
       @click="handleSelectSpace"
     >
       <div
         class="w-5 h-5 rounded-xl"
+        aria-hidden="true"
         :style="{
           backgroundColor: `var(--color-context-${space.color}-bg)`
         }"
@@ -56,21 +58,25 @@ function handleSelectSpace() {
       <span class="flex-1 truncate text-left">
         {{ space.name }}
       </span>
-      <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0" :aria-label="badge.label">
-        <UIcon :name="badge.icon" size="24" />
+      <span v-if="badge" class="flex items-center gap-1 text-xs shrink-0">
+        <UIcon :name="badge.icon" size="24" aria-hidden="true" />
+        <span class="sr-only">{{ badge.label }}</span>
       </span>
       <span
         v-if="pendingRequests > 0"
         class="rounded-full px-2 py-0.5 text-xs shrink-0 bg-inverted/20"
-        :aria-label="$t('spaces.pending_requests', { count: pendingRequests })"
       >
-        {{ pendingRequests }}
+        <span aria-hidden="true">{{ pendingRequests }}</span>
+        <span class="sr-only">
+          {{ $t('spaces.pending_requests', { count: pendingRequests }) }}
+        </span>
       </span>
       <UIcon
         v-if="space.id === spacesStore.currentSpace?.id"
         name="i-iconoven-check-circle"
         class="ml-auto text-current"
         size="24"
+        aria-hidden="true"
       />
     </UButton>
   </li>
