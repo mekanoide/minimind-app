@@ -235,7 +235,7 @@ defineExpose({ focus: focusContent })
           v-model="title"
           variant="none"
           size="xl"
-          class="min-w-0 flex-1 font-bold"
+          class="composer-title min-w-0 flex-1 font-bold"
           :placeholder="$t('title_placeholder')"
           :disabled="disabled"
           :aria-label="$t('title')"
@@ -284,6 +284,14 @@ defineExpose({ focus: focusContent })
 </template>
 
 <style scoped>
+/*
+ * The section draws a single focus ring for the whole composer, so the title
+ * field must not draw a second border of its own when focused.
+ */
+.composer-title :deep(input:focus-visible) {
+  outline: none;
+}
+
 .composer-editor :deep(.tiptap) {
   min-block-size: 1.5rem;
   max-block-size: 50dvh;
