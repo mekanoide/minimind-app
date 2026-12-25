@@ -21,6 +21,33 @@ const due = defineModel<number | null>('due', { default: null })
 const { t, locale } = useI18n()
 
 const isPickingDue = ref(false)
+const dueWrapper = useTemplateRef<HTMLElement>('dueWrapper')
+
+function closeDuePicker(restoreFocus = false): void {
+  if (!isPickingDue.value) return
+  isPickingDue.value = false
+  if (restoreFocus) {
+    void nextTick(() => {
+      dueWrapper.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    })
+  }
+}
+
+function handleDocumentPointerDown(event: PointerEvent): void {
+  if (!isPickingDue.value) return
+  const target = event.target
+  if (target instanceof Node && dueWrapper.value?.contains(target)) return
+  closeDuePicker()
+}
+
+watch(isPickingDue, (open) => {
+  if (open) document.addEventListener('pointerdown', handleDocumentPointerDown, true)
+  else document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+})
 
 const calendarValue = computed({
   get: () => {
@@ -76,7 +103,11 @@ function clearDue(): void {
         @click="priority = !priority"
       />
 
-      <div class="relative">
+      <div
+        ref="dueWrapper"
+        class="relative"
+        @keydown.esc.stop.prevent="closeDuePicker(true)"
+      >
         <UButton
           icon="i-iconoven-calendar"
           :label="dueLabel"
@@ -90,6 +121,8 @@ function clearDue(): void {
         />
         <div
           v-if="isPickingDue"
+          role="dialog"
+          :aria-label="$t('views.due_date')"
           class="absolute end-0 top-full z-40 mt-2 rounded-xl bg-default p-2 ring ring-default"
         >
           <UCalendar v-model="calendarValue" :locale="locale" size="md" class="self-center" />

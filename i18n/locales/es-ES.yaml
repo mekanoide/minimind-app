@@ -295,6 +295,7 @@ sync:
 
 editor:
   content: Contenido
+  formatting: Formato
   headings:
     h1: Encabezado 1
     h2: Encabezado 2

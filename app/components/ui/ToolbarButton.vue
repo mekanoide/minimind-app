@@ -10,6 +10,7 @@ const { icon } = defineProps<{
   <UButton
     :icon="icon"
     :aria-label="label"
+    :aria-pressed="active"
     :active="active"
     variant="ghost"
     color="neutral"

@@ -14,8 +14,10 @@ const container = useTemplateRef<HTMLElement>('container')
       ref="container"
       role="dialog"
       aria-modal="true"
+      :aria-label="$t('editor.formatting')"
       class="shadow-lg rounded-t-3xl fixed left-0 right-0 z-30 p-2 bg-default/80 backdrop-blur-xl overflow-x-auto flex gap-1 items-center"
       :style="{ bottom: `calc(${toolbarBottom}px)` }"
+      @keydown.esc.stop.prevent="emit('close')"
     >
       <slot @click.stop />
     </section>

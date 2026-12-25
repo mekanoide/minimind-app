@@ -13,8 +13,37 @@ const { t } = useI18n()
 const retryingSync = ref(false)
 const hasActiveSession = ref(false)
 const signedIn = computed(() => user.value !== null || hasActiveSession.value)
+const panel = useTemplateRef<HTMLElement>('panel')
+const titleId = useId()
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function trapFocus(event: KeyboardEvent): void {
+  const root = panel.value
+  if (!root) return
+  const focusable = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) => element.offsetParent !== null || element === document.activeElement
+  )
+  if (focusable.length === 0) return
+  const first = focusable[0]!
+  const last = focusable[focusable.length - 1]!
+  if (!root.contains(document.activeElement)) {
+    event.preventDefault()
+    first.focus()
+    return
+  }
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 onMounted(async () => {
+  panel.value?.focus({ preventScroll: true })
   if (user.value) {
     hasActiveSession.value = true
     return
@@ -91,19 +120,27 @@ async function handleSignOut() {
 </script>
 
 <template>
-  <section class="fixed z-50 inset-0 bg-default/80 p-4 backdrop-blur-xl overflow-y-auto">
+  <section
+    ref="panel"
+    role="dialog"
+    aria-modal="true"
+    :aria-labelledby="titleId"
+    tabindex="-1"
+    class="fixed z-50 inset-0 bg-default/80 p-4 backdrop-blur-xl overflow-y-auto"
+    @keydown.tab="trapFocus"
+  >
     <div class="mx-auto max-w-2xl">
-      <LogoIcon class="h-12 my-8 text-primary dark:text-primary mx-auto" />
+      <LogoIcon class="h-12 my-8 text-primary dark:text-primary mx-auto" aria-hidden="true" />
 
       <template v-if="!signedIn">
-        <h1 class="text-4xl font-bold mb-2">
+        <h1 :id="titleId" class="text-4xl font-bold mb-2">
           {{ $t('onboarding.title') }}
         </h1>
         <h2 class="font-bold text-2xl">{{ $t('onboarding.subtitle') }}</h2>
         <p v-for="(p, index) in $tm('onboarding.description')" :key="index" class="my-4">
           {{ $rt(p) }}
         </p>
-        <div role="menu" class="flex gap-4 mt-12 flex-col md:flex-row">
+        <div class="flex gap-4 mt-12 flex-col md:flex-row">
           <div class="flex-1 space-y-4">
             <UButton
               color="primary"
@@ -128,7 +165,7 @@ async function handleSignOut() {
       </template>
 
       <template v-else>
-        <h1 class="text-2xl font-bold mb-4">
+        <h1 :id="titleId" class="text-2xl font-bold mb-4">
           {{ $t('onboarding.sync_pending_title') }}
         </h1>
         <p class="my-4">{{ $t('onboarding.sync_pending_description') }}</p>

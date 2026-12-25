@@ -295,6 +295,7 @@ sync:
 
 editor:
   content: Content
+  formatting: Formatting
   headings:
     h1: Heading 1
     h2: Heading 2

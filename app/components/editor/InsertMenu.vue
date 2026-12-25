@@ -30,8 +30,14 @@ function setPlaceholderHidden(hidden: boolean): void {
   props.editor.view.dom.classList.toggle(PLACEHOLDER_HIDDEN_CLASS, hidden)
 }
 
-function closeMenu(): void {
+function closeMenu(restoreFocus = false): void {
+  if (!isMenuOpen.value) return
   isMenuOpen.value = false
+  if (restoreFocus) {
+    void nextTick(() => {
+      menuWrapper.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    })
+  }
 }
 
 const menuWrapper = useTemplateRef<HTMLElement>('menuWrapper')
@@ -65,8 +71,11 @@ function reposition(): void {
 function openMenu(): void {
   isMenuOpen.value = true
   // The wrapper only changes size after the next frame: reposition once the new
-  // toolbar has been laid out, and again when its width settles.
-  nextTick(reposition)
+  // toolbar has been laid out, move focus into it, and settle its width.
+  void nextTick(() => {
+    reposition()
+    menuWrapper.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+  })
 }
 
 onMounted(() => {
@@ -112,6 +121,7 @@ onBeforeUnmount(() => {
         v-if="!isMenuOpen"
         icon="i-iconoven-plus"
         :aria-label="$t('editor.insert_block')"
+        :aria-expanded="isMenuOpen"
         aria-haspopup="true"
         variant="outline"
         color="neutral"
@@ -119,7 +129,13 @@ onBeforeUnmount(() => {
         @mousedown.prevent
         @click="openMenu"
       />
-      <div v-else class="overflow-x-auto flex">
+      <div
+        v-else
+        role="toolbar"
+        :aria-label="$t('editor.insert_block')"
+        class="overflow-x-auto flex"
+        @keydown.esc.stop.prevent="closeMenu(true)"
+      >
         <section class="flex gap-1">
           <UiToolbarButton
             icon="i-iconoven-heading-1"
