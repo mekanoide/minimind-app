@@ -51,6 +51,7 @@ function saveAlias(value: string) {
             class="min-w-0 w-fit"
             :model-value="member.alias"
             :placeholder="$t('join.alias')"
+            :edit-label="$t('sharing.members.edit_alias')"
             :maxlength="MAX_SPACE_ALIAS_LENGTH"
             @update:model-value="saveAlias"
           />

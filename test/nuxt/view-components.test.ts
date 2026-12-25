@@ -174,17 +174,20 @@ describe('ViewKanbanCard', () => {
     expect(wrapper.text()).toContain('A short excerpt')
   })
 
-  it('opens the Document when the whole card is clicked', async () => {
+  it('opens the Document from the card and its title button', async () => {
     const wrapper = await mountSuspended(KanbanCard, {
       props: { document: makeDocument() },
       global: { stubs }
     })
 
-    expect(wrapper.find('h3 button').exists()).toBe(false)
+    expect(wrapper.find('h3 button').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="open_menu"]').exists()).toBe(true)
 
     await wrapper.find('article').trigger('click')
-
     expect(wrapper.emitted('open')).toHaveLength(1)
+
+    await wrapper.find('h3 button').trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(2)
   })
 
   it('spends its three lines on the title and the excerpt', async () => {

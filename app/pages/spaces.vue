@@ -184,6 +184,7 @@ async function handleDeleteConfirmed(): Promise<void> {
             :model-value="space.name"
             class="min-w-0 flex-1"
             :placeholder="t('contexts.context_name')"
+            :edit-label="t('contexts.context_name')"
             :maxlength="32"
             tag="span"
             @update:model-value="saveTitle(space, $event)"

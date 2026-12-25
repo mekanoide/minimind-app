@@ -133,7 +133,9 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
        collections stay inside their status. -->
   <section
     ref="board"
-    class="kanban-board quiet-scrollbar grid h-full min-h-0 overflow-x-auto gap-4"
+    tabindex="0"
+    :aria-label="t('views.tasks')"
+    class="kanban-board quiet-scrollbar grid h-full min-h-0 overflow-x-auto gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[-0.125rem] focus-visible:outline-primary"
     :class="{
       'cursor-grab': canPan && !isPanning,
       'cursor-grabbing select-none': isPanning,

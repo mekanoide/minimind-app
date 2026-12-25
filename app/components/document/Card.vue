@@ -85,6 +85,13 @@ function open(): void {
   }
   emit('open', props.document)
 }
+
+function handleCardClick(event: MouseEvent): void {
+  // Links inside the preview keep working: the card must not swallow their
+  // navigation.
+  if ((event.target as HTMLElement).closest('a')) return
+  open()
+}
 </script>
 
 <template>
@@ -95,13 +102,17 @@ function open(): void {
       @pointerup="clearPress"
       @pointerleave="clearPress"
       @pointercancel="clearPress"
-      @click="open"
+      @click="handleCardClick"
     >
       <h3 v-if="title" class="font-bold text-xl">
-        {{ title }}
+        <button type="button" class="text-start" @click.stop="open">
+          {{ title }}
+        </button>
       </h3>
-      <!-- Links inside the preview keep working: the card must not swallow
-           their navigation. -->
+      <!-- An entry without a title still needs a focusable way in. -->
+      <button v-else type="button" class="sr-only" @click.stop="open">
+        {{ label }}
+      </button>
       <div v-if="preview" class="text-toned markdown-preview line-clamp-4" v-html="preview" />
       <LabelChips v-if="document.labels.length > 0" :labels="document.labels" />
       <footer class="flex items-center justify-between gap-2 text-sm text-dimmed">
@@ -111,7 +122,19 @@ function open(): void {
           date-style="short"
           time-style="short"
         />
-        <!-- <UIcon v-if="document.favourite" name="i-iconoven-star" size="20" class="text-primary" /> -->
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }" size="xl">
+          <UButton
+            icon="i-iconoven-more-vertical"
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            square
+            :aria-label="t('open_menu')"
+            @pointerdown.stop
+            @pointerup.stop
+            @click.stop
+          />
+        </UDropdownMenu>
       </footer>
     </UiMasonryItem>
   </UContextMenu>

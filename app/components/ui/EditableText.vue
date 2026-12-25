@@ -18,6 +18,8 @@ const fontSizeClasses = {
 
 const props = defineProps<{
   placeholder: string
+  /** Accessible name for the edit field; defaults to the placeholder. */
+  editLabel?: string
   multiline?: boolean
   tag?: string
   size?: keyof typeof fontSizeClasses
@@ -82,6 +84,7 @@ const inputUi = computed(() => ({
       ref="textarea"
       v-model="draft"
       :ui="textareaUi"
+      :aria-label="editLabel || placeholder"
       :placeholder="placeholder"
       :maxlength="maxlength"
       fixed
@@ -95,6 +98,7 @@ const inputUi = computed(() => ({
       ref="input"
       v-model="draft"
       :ui="inputUi"
+      :aria-label="editLabel || placeholder"
       :placeholder="placeholder"
       :maxlength="maxlength"
       fixed
@@ -106,12 +110,17 @@ const inputUi = computed(() => ({
     <component
       :is="tag || 'p'"
       v-else
-      class="w-full h-full cursor-pointer text-ellipsis overflow-hidden m-0 py-2 break-all"
+      class="w-full h-full text-ellipsis overflow-hidden m-0 break-all"
       :class="[fontSizeClass, linesCountClass, { 'min-h-[2lh]': multiline }]"
-      @click="handleClick"
     >
-      <span v-if="model">{{ model }}</span>
-      <span v-else class="opacity-50">{{ placeholder }}</span>
+      <button
+        type="button"
+        class="w-full h-full cursor-pointer text-start py-2 break-all rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        @click="handleClick"
+      >
+        <span v-if="model">{{ model }}</span>
+        <span v-else class="text-muted">{{ placeholder }}</span>
+      </button>
     </component>
   </div>
 </template>

@@ -14,12 +14,14 @@ describe('UiEditableText', () => {
     })
 
     expect(wrapper.find('p').classes()).toContain('text-xl')
+    expect(wrapper.find('p button').exists()).toBe(true)
 
-    await wrapper.find('p').trigger('click')
+    await wrapper.find('p button').trigger('click')
     await flushPromises()
 
     const input = wrapper.find('input')
     expect(input.exists()).toBe(true)
+    expect(input.attributes('aria-label')).toBe('Placeholder')
     expect(input.classes()).toContain('text-xl')
     expect(input.classes()).toContain('p-2')
     expect(input.classes()).not.toContain('text-base/5')
@@ -41,7 +43,7 @@ describe('UiEditableText', () => {
       }
     })
 
-    await wrapper.find('p').trigger('click')
+    await wrapper.find('p button').trigger('click')
     await flushPromises()
 
     const input = wrapper.find('input')
@@ -53,7 +55,7 @@ describe('UiEditableText', () => {
     expect(updates).toEqual([['Changed']])
 
     await wrapper.setProps({ modelValue: 'Changed' })
-    await wrapper.find('p').trigger('click')
+    await wrapper.find('p button').trigger('click')
     await flushPromises()
 
     const cancelInput = wrapper.find('input')
@@ -63,5 +65,23 @@ describe('UiEditableText', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['Changed']])
     expect(wrapper.emitted('cancel')).toHaveLength(1)
     expect(wrapper.find('p').text()).toBe('Changed')
+  })
+
+  it('uses the edit label for the field and keeps the heading wrapper', async () => {
+    const wrapper = await mountSuspended(UiEditableText, {
+      props: {
+        modelValue: 'Title',
+        placeholder: 'Title...',
+        editLabel: 'Title',
+        tag: 'h1'
+      }
+    })
+
+    expect(wrapper.find('h1 button').text()).toBe('Title')
+
+    await wrapper.find('h1 button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('input').attributes('aria-label')).toBe('Title')
   })
 })

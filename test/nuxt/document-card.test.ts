@@ -82,17 +82,16 @@ describe('DocumentCard', () => {
     wrapper.unmount()
   })
 
-  it('marks a favourite Document as pressed', async () => {
-    const favourite = await mountCard(makeDocument({ favourite: true }))
-    expect(
-      favourite.find('button[aria-pressed="true"]').exists()
-    ).toBe(true)
-    favourite.unmount()
+  it('offers keyboard controls to open the Document and its menu', async () => {
+    const wrapper = await mountCard(
+      makeDocument({ title: 'Lista de la compra', favourite: true })
+    )
 
-    const regular = await mountCard(makeDocument({ favourite: false }))
-    expect(
-      regular.find('button[aria-pressed="true"]').exists()
-    ).toBe(false)
-    regular.unmount()
+    expect(wrapper.find('button[aria-label="open_menu"]').exists()).toBe(true)
+
+    await wrapper.find('h3 button').trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(1)
+
+    wrapper.unmount()
   })
 })

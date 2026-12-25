@@ -74,9 +74,30 @@ function handlePreviewClick(event: MouseEvent): void {
       class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default p-4 transition-colors hover:bg-elevated/60 active:cursor-grabbing active:bg-elevated active:border-primary"
       @click="open"
     >
-      <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
-        {{ title }}
-      </h3>
+      <div class="flex items-start justify-between gap-2">
+        <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
+          <button type="button" class="text-start" @click.stop="open">
+            {{ title }}
+          </button>
+        </h3>
+        <!-- An entry without a title still needs a focusable way in. -->
+        <button v-else type="button" class="sr-only" @click.stop="open">
+          {{ t('views.open_document') }}
+        </button>
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }" size="xl">
+          <UButton
+            icon="i-iconoven-more-vertical"
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            square
+            :aria-label="t('open_menu')"
+            @pointerdown.stop
+            @pointerup.stop
+            @click.stop
+          />
+        </UDropdownMenu>
+      </div>
       <div
         v-if="preview"
         class="markdown-preview text-toned text-sm leading-5 [&_*]:my-0 [&_*]:leading-5"
@@ -93,13 +114,10 @@ function handlePreviewClick(event: MouseEvent): void {
           <UIcon name="i-iconoven-calendar" aria-hidden="true" />
           <NuxtTime :datetime="document.due" :locale="locale" date-style="medium" />
         </span>
-        <UIcon
-          v-if="document.priority"
-          name="i-iconoven-fire"
-          size="16"
-          class="text-primary"
-          :aria-label="priorityLabel"
-        />
+        <span v-if="document.priority" class="flex items-center gap-1 text-primary">
+          <UIcon :name="priorityIcon ?? HIGH_PRIORITY_ICON" size="16" aria-hidden="true" />
+          <span class="sr-only">{{ priorityLabel }}</span>
+        </span>
       </footer>
     </article>
   </UContextMenu>

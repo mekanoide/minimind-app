@@ -93,6 +93,24 @@ function handlePreviewClick(event: MouseEvent): void {
             aria-hidden="true"
           />
           <LabelChips v-if="document.labels.length > 0" :labels="document.labels" />
+          <UDropdownMenu
+            :items="menuItems"
+            :content="{ align: 'end' }"
+            size="xl"
+            class="ms-auto"
+          >
+            <UButton
+              icon="i-iconoven-more-vertical"
+              variant="ghost"
+              color="neutral"
+              size="sm"
+              square
+              :aria-label="t('open_menu')"
+              @pointerdown.stop
+              @pointerup.stop
+              @click.stop
+            />
+          </UDropdownMenu>
         </footer>
       </div>
     </article>
