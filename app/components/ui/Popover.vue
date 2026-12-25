@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
+import { cloneVNode, useSlots } from 'vue'
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isDesktop = breakpoints.greaterOrEqual('lg')
@@ -10,6 +11,7 @@ const props = defineProps<{
 }>()
 
 const open = defineModel<boolean>()
+const slots = useSlots()
 
 function handleClose() {
   open.value = false
@@ -17,6 +19,20 @@ function handleClose() {
 
 function handleToggle() {
   open.value = !open.value
+}
+
+/**
+ * On mobile the trigger is a plain button slot without Reka's trigger wiring,
+ * so clone it with the expanded state. Desktop UPopover supplies these itself.
+ */
+const MobileTrigger = () => {
+  const children = slots.default?.() ?? []
+  const trigger = children.length === 1 ? children[0] : null
+  if (!trigger) return null
+  return cloneVNode(trigger, {
+    'aria-expanded': open.value,
+    'aria-haspopup': 'dialog'
+  })
 }
 </script>
 
@@ -35,7 +51,7 @@ function handleToggle() {
          Space on its own and bubbles the click here; wrapping it in another
          button would nest two interactive elements. -->
     <span @click="handleToggle">
-      <slot />
+      <MobileTrigger />
     </span>
     <UiDrawer v-if="open" :aria-label="props.label" @close="handleClose">
       <slot name="content" />

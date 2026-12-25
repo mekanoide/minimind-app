@@ -66,6 +66,7 @@ describe('DocumentComposer', () => {
     await nextTick()
 
     expect(wrapper.find('.tiptap').exists()).toBe(true)
+    expect(wrapper.find('.tiptap').attributes('aria-label')).toBe('editor.content')
     // A quick capture asks for content, not for a title.
     expect(wrapper.find('input').exists()).toBe(false)
 
