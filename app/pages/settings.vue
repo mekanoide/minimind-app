@@ -155,7 +155,6 @@ async function handleDeleteAccount() {
         :label="$t('settings.rotate_passphrase')"
         @click="showPassphraseRotation = true"
       />
-
       <!-- Delete account -->
       <h3 class="font-bold mt-4">{{ $t('settings.delete_account') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
