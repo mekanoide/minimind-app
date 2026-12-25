@@ -227,10 +227,11 @@ function handleClose() {
         <p class="text-neutral-700 dark:text-neutral-400">
           {{ $t('settings.rotate_passphrase_other_devices') }}
         </p>
-        <label class="flex gap-2 items-center">
-          <UCheckbox v-model="hasSavedPassphrase" size="xl" />
-          {{ $t('auth.saved_passphrase_checkbox') }}
-        </label>
+        <UCheckbox
+          v-model="hasSavedPassphrase"
+          size="xl"
+          :label="$t('auth.saved_passphrase_checkbox')"
+        />
         <UButton
           block
           size="xl"
@@ -242,8 +243,12 @@ function handleClose() {
       </template>
 
       <template v-else-if="step === 'progress'">
-        <div class="flex items-center justify-center gap-3 py-8">
-          <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
+        <div
+          class="flex items-center justify-center gap-3 py-8"
+          role="status"
+          aria-live="polite"
+        >
+          <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" aria-hidden="true" />
           <span>{{ $t('settings.rotate_passphrase_progress') }}</span>
         </div>
       </template>

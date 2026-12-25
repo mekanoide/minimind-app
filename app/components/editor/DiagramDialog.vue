@@ -108,7 +108,9 @@ async function renderPreview(): Promise<void> {
       <section class="rounded-xl border border-default p-4 overflow-x-auto">
         <h3 class="text-sm text-muted mb-2">{{ $t('editor.diagram_dialog.preview') }}</h3>
         <div ref="previewEl" class="mermaid-block" />
-        <p v-if="error" class="text-sm text-error">{{ $t('editor.diagram_dialog.invalid') }}</p>
+        <p v-if="error" class="text-sm text-error" role="alert">
+          {{ $t('editor.diagram_dialog.invalid') }}
+        </p>
       </section>
     </div>
   </UiDialog>

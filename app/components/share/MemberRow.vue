@@ -71,8 +71,8 @@ function saveAlias(value: string) {
         color="error"
         size="lg"
         icon="i-iconoven-trash"
-        :aria-label="$t('sharing.members.remove')"
-        :title="disabledReason"
+        :aria-label="$t('sharing.members.remove_named', { alias: member.alias })"
+        :title="disabledReason ?? $t('sharing.members.remove_named', { alias: member.alias })"
         :disabled="offline"
         @click="emit('remove', member.membershipId)"
       />

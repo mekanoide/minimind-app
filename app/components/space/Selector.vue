@@ -22,6 +22,7 @@ const orderedSpaces = computed({
 })
 
 const isAdding = ref(false)
+const titleId = useId()
 
 function startAddSpace() {
   if (!canAddNewSpace.value) return
@@ -37,9 +38,9 @@ async function handleSpaceCreated(space: Space) {
 </script>
 
 <template>
-  <section class="space-y-4">
+  <section class="space-y-4" :aria-labelledby="titleId">
     <div class="flex items-center justify-between gap-2">
-      <h3 class="flex-1 font-bold text-lg ml-2">{{ t('contexts.title') }}</h3>
+      <h3 :id="titleId" class="flex-1 font-bold text-lg ml-2">{{ t('contexts.title') }}</h3>
       <UButton
         variant="ghost"
         color="neutral"

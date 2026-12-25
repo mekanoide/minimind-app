@@ -118,6 +118,8 @@ settings:
   current_session: Current
   last_active: Last active
   revoke_session: Revoke
+  revoke_session_device: 'Revoke session on {device}'
+  loading_sessions: Loading sessions…
   revoke_session_confirmation: Revoke this session?
   revoke_session_description: This device will be signed out and will need to re-authenticate.
   revoke_session_success: Session revoked
@@ -238,6 +240,7 @@ open_full_screen: Open full screen
 title_placeholder: Title...
 new_label_placeholder: New label...
 delete_label: Delete label
+delete_label_named: 'Delete label "{name}"'
 label_name: Label name
 label_name_duplicate: A label with that name already exists
 label_delete_title: 'Delete "{name}"?'
@@ -473,6 +476,7 @@ sharing:
     save_alias: Save alias
     cancel_alias: Cancel
     remove: Remove
+    remove_named: 'Remove {alias}'
     leave: Leave Space
     leave_confirm: 'Leave “{space}”?'
     leave_body: Your local copy becomes read-only. You can delete it or convert it into a personal Space.
@@ -482,8 +486,12 @@ sharing:
     requested: 'Requested {date}'
     approved_waiting: Approved, waiting to finish joining
     approve: Approve
+    approve_named: 'Approve {alias}'
     reject: Reject
+    reject_named: 'Reject {alias}'
     revoke: Revoke
+    revoke_named: 'Revoke {alias}'
+    copy_fingerprint_named: 'Copy fingerprint for {alias}'
     fingerprint: 'Fingerprint: {fingerprint}'
   links:
     title: Share link
@@ -493,10 +501,12 @@ sharing:
     revoked: Revoked
     uses: '{used} of {max} used'
     copy: Copy link
+    copy_index: 'Copy link {index}'
     copied: Link copied
     rotate: Rotate link
     rotate_confirm: Create a new link and revoke the current one?
     revoke: Revoke
+    revoke_index: 'Revoke link {index}'
     revoke_confirm: Revoke this link? Pending requests will be cancelled.
     create: Create link
     create_additional: Create another link
@@ -514,6 +524,7 @@ sharing:
 
 join:
   title: Join a Space
+  loading: Loading invitation…
   invited: You've been invited to a shared Space on Minimind
   invited_body: To get in, press Join and wait for the person who invited you to approve your request.
   expect_title: What happens next

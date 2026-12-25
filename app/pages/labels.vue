@@ -142,8 +142,8 @@ async function requestDelete(label: Label): Promise<void> {
               variant="ghost"
               color="neutral"
               icon="i-iconoven-trash"
-              :aria-label="t('delete_label')"
-              :title="t('delete_label')"
+              :aria-label="t('delete_label_named', { name: label.name })"
+              :title="t('delete_label_named', { name: label.name })"
               @mousedown.prevent
               @click="requestDelete(label)"
             />

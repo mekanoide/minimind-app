@@ -5,8 +5,12 @@ import ShareLinkCard from '../../app/components/share/LinkCard.vue'
 import ShareMemberRow from '../../app/components/share/MemberRow.vue'
 import UiEditableText from '../../app/components/ui/EditableText.vue'
 
+function translate(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}(${Object.values(params).join(',')})` : key
+}
+
 mockNuxtImport('useI18n', () => () => ({
-  t: (key: string) => key
+  t: translate
 }))
 mockNuxtImport('useToast', () => () => ({ add: () => {} }))
 
@@ -32,11 +36,13 @@ describe('ShareLinkCard', () => {
     const buttons = wrapper.findAll('button')
     expect(wrapper.text()).toContain(link.url)
     expect(wrapper.text()).not.toContain('sharing.links.expires')
-    expect(buttons.some((button) => button.attributes('aria-label') === 'sharing.links.copy')).toBe(
-      true
-    )
+    expect(
+      buttons.some(
+        (button) => button.attributes('aria-label') === 'sharing.links.copy_index(1)'
+      )
+    ).toBe(true)
     const remove = buttons.find(
-      (button) => button.attributes('aria-label') === 'delete'
+      (button) => button.attributes('aria-label') === 'sharing.links.revoke_index(1)'
     )
     await remove?.trigger('click')
     expect(wrapper.emitted('revoke')).toEqual([['inv-1']])
@@ -44,6 +50,23 @@ describe('ShareLinkCard', () => {
     const create = buttons.find((button) => button.text() === 'sharing.links.create')
     await create?.trigger('click')
     expect(wrapper.emitted('create')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('distinguishes the actions of each link', async () => {
+    const wrapper = await mountSuspended(ShareLinkCard, {
+      props: {
+        activeLinks: [link, { ...link, id: 'inv-2', url: 'https://minimind.test/join#inv-2:token' }],
+        isOffline: false
+      }
+    })
+    await flushPromises()
+
+    const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label'))
+    expect(labels).toContain('sharing.links.copy_index(1)')
+    expect(labels).toContain('sharing.links.copy_index(2)')
+    expect(labels).toContain('sharing.links.revoke_index(1)')
+    expect(labels).toContain('sharing.links.revoke_index(2)')
     wrapper.unmount()
   })
 })
@@ -103,13 +126,16 @@ describe('ShareMemberRow', () => {
         showFingerprint: true,
         offline: false
       },
-      global: { mocks: { $t: (key: string) => key } }
+      global: { mocks: { $t: translate } }
     })
     await flushPromises()
 
     expect(wrapper.findComponent(UiEditableText).exists()).toBe(false)
     expect(wrapper.text()).toContain('green owl')
     expect(wrapper.text()).not.toContain('sharing.members.you')
+    expect(
+      wrapper.find('button[aria-label="sharing.members.remove_named(green owl)"]').exists()
+    ).toBe(true)
     wrapper.unmount()
   })
 })

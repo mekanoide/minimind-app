@@ -75,7 +75,7 @@ function clearDue(): void {
 <template>
   <div class="flex flex-col md:flex-row items-center gap-x-8 gap-y-4">
     <h3 class="sr-only">{{ $t('status') }}</h3>
-    <UFieldGroup :aria-label="t('views.status')" class="w-full flex">
+    <UFieldGroup role="group" :aria-label="t('views.status')" class="w-full flex">
       <UButton
         v-for="column in BOARD_COLUMNS"
         :key="String(column.status)"
@@ -117,6 +117,7 @@ function clearDue(): void {
           :disabled="props.disabled"
           :aria-label="`${t('views.due_date')}: ${dueLabel}`"
           :aria-expanded="isPickingDue"
+          aria-haspopup="dialog"
           @click="isPickingDue = !isPickingDue"
         />
         <div

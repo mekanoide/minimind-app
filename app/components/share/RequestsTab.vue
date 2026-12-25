@@ -35,7 +35,7 @@ async function copyFingerprint(fingerprint: string) {
     </p>
 
     <div v-if="pending.length > 0" class="space-y-2">
-      <h3 class="text-base font-bold">{{ t('sharing.requests.pending') }}</h3>
+      <h4 class="text-base font-bold">{{ t('sharing.requests.pending') }}</h4>
       <ul class="space-y-2">
         <li
           v-for="request in pending"
@@ -62,7 +62,9 @@ async function copyFingerprint(fingerprint: string) {
               color="neutral"
               size="lg"
               icon="i-iconoven-copy"
-              :aria-label="t('join.copy_fingerprint')"
+              :aria-label="
+                t('sharing.requests.copy_fingerprint_named', { alias: request.alias })
+              "
               @click="copyFingerprint(request.fingerprint)"
             />
           </div>
@@ -71,6 +73,7 @@ async function copyFingerprint(fingerprint: string) {
               size="lg"
               icon="i-iconoven-check"
               :label="t('sharing.requests.approve')"
+              :aria-label="t('sharing.requests.approve_named', { alias: request.alias })"
               :title="offline ? t('sharing.requires_connection') : undefined"
               :disabled="offline"
               @click="emit('approve', request.id)"
@@ -81,6 +84,7 @@ async function copyFingerprint(fingerprint: string) {
               color="neutral"
               icon="i-iconoven-close"
               :label="t('sharing.requests.reject')"
+              :aria-label="t('sharing.requests.reject_named', { alias: request.alias })"
               :title="offline ? t('sharing.requires_connection') : undefined"
               :disabled="offline"
               @click="emit('reject', request.id)"
@@ -91,7 +95,7 @@ async function copyFingerprint(fingerprint: string) {
     </div>
 
     <div v-if="approved.length > 0" class="space-y-2">
-      <h3 class="text-base font-bold">{{ t('sharing.requests.approved_waiting') }}</h3>
+      <h4 class="text-base font-bold">{{ t('sharing.requests.approved_waiting') }}</h4>
       <ul class="space-y-2">
         <li
           v-for="request in approved"
@@ -106,6 +110,7 @@ async function copyFingerprint(fingerprint: string) {
             size="lg"
             icon="i-iconoven-close"
             :label="t('sharing.requests.revoke')"
+            :aria-label="t('sharing.requests.revoke_named', { alias: request.alias })"
             :title="offline ? t('sharing.requires_connection') : undefined"
             :disabled="offline"
             @click="emit('reject', request.id)"

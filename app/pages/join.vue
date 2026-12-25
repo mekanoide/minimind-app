@@ -382,8 +382,9 @@ function setMockState(value: JoinState) {
       {{ errorMessage }}
     </p>
 
-    <section v-if="state === 'loading'" class="flex justify-center py-12">
-      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
+    <section v-if="state === 'loading'" class="flex justify-center py-12" role="status">
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" aria-hidden="true" />
+      <span class="sr-only">{{ $t('join.loading') }}</span>
     </section>
 
     <section v-else-if="state === 'invalid_link'" class="space-y-4">
@@ -421,7 +422,7 @@ function setMockState(value: JoinState) {
         :label="$t('back_home')"
       />
     </section>
-    
+
     <section v-else class="space-y-4">
       <p v-if="state === 'rejected'">{{ $t('join.rejected') }}</p>
       <p v-else-if="state === 'expired'">{{ $t('join.expired') }}</p>

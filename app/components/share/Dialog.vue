@@ -60,8 +60,13 @@ async function confirmLeave(): Promise<void> {
 
 <template>
   <UiDialog v-model="open" :title="t('sharing.title', { space: spaceName })">
-    <div v-if="isLoading" class="flex items-center justify-center gap-3 py-10 text-muted">
-      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" />
+    <div
+      v-if="isLoading"
+      class="flex items-center justify-center gap-3 py-10 text-muted"
+      role="status"
+      aria-live="polite"
+    >
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" aria-hidden="true" />
       <span>{{ t('sharing.loading') }}</span>
     </div>
     <p v-else-if="error" class="text-sm text-error">

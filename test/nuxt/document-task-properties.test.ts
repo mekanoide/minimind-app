@@ -99,5 +99,7 @@ describe('DocumentTaskProperties', () => {
       'false'
     )
     expect(buttonByText(wrapper, 'views.no_due_date')).toBeDefined()
+    expect(wrapper.find('[role="group"][aria-label="views.status"]').exists()).toBe(true)
+    expect(buttonByText(wrapper, 'views.no_due_date')?.attributes('aria-haspopup')).toBe('dialog')
   })
 })

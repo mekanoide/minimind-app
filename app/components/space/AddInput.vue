@@ -96,9 +96,9 @@ async function submit(): Promise<void> {
         />
       </template>
     </UInput>
-    <div class="space-y-2">
-      <h4 class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</h4>
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</legend>
       <SpaceColorPicker :selected="color" @select="color = $event" />
-    </div>
+    </fieldset>
   </div>
 </template>

@@ -71,11 +71,11 @@ function handlePreviewClick(event: MouseEvent): void {
 <template>
   <UContextMenu :items="menuItems" size="xl">
     <article
-      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default p-4 transition-colors hover:bg-elevated/60 active:cursor-grabbing active:bg-elevated active:border-primary"
+      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default py-2 px-4 transition-colors hover:bg-elevated/60 active:cursor-grabbing active:bg-elevated active:border-primary"
       @click="open"
     >
       <div class="flex items-start justify-between gap-2">
-        <h3 v-if="title" class="min-w-0 flex-1 font-bold" :class="titleClamp">
+        <h3 v-if="title" class="py-1 min-w-0 flex-1 font-bold" :class="titleClamp">
           <button type="button" class="text-start" @click.stop="open">
             {{ title }}
           </button>

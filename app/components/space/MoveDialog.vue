@@ -80,6 +80,7 @@ async function handleSelectSpace(space: Space) {
           size="xl"
           class="w-full flex text-inverted items-center justify-between gap-2"
           :disabled="isCurrentSpace(space)"
+          :aria-current="isCurrentSpace(space) ? 'true' : undefined"
           :style="{
             backgroundColor: `var(--color-context-${space.color}-bg)`
           }"
@@ -88,7 +89,13 @@ async function handleSelectSpace(space: Space) {
           <span class="flex-1 truncate text-left">
             {{ space.name }}
           </span>
-          <UIcon v-if="isCurrentSpace(space)" name="i-iconoven-check" class="ml-auto" size="24" />
+          <UIcon
+            v-if="isCurrentSpace(space)"
+            name="i-iconoven-check"
+            class="ml-auto"
+            size="24"
+            aria-hidden="true"
+          />
         </UButton>
       </li>
     </ul>

@@ -118,6 +118,8 @@ settings:
   current_session: Actual
   last_active: Última actividad
   revoke_session: Revocar
+  revoke_session_device: 'Revocar sesión en {device}'
+  loading_sessions: Cargando sesiones…
   revoke_session_confirmation: ¿Revocar esta sesión?
   revoke_session_description: Este dispositivo cerrará sesión y necesitará volver a autenticarse.
   revoke_session_success: Sesión revocada
@@ -238,6 +240,7 @@ open_full_screen: Abrir a pantalla completa
 title_placeholder: Título...
 new_label_placeholder: Nueva etiqueta...
 delete_label: Eliminar etiqueta
+delete_label_named: 'Eliminar etiqueta "{name}"'
 label_name: Nombre de la etiqueta
 label_name_duplicate: Ya existe una etiqueta con ese nombre
 label_delete_title: '¿Eliminar "{name}"?'
@@ -473,6 +476,7 @@ sharing:
     save_alias: Guardar alias
     cancel_alias: Cancelar
     remove: Eliminar
+    remove_named: 'Eliminar a {alias}'
     leave: Salir del espacio
     leave_confirm: '¿Salir de “{space}”?'
     leave_body: Tu copia local pasa a solo lectura. Puedes eliminarla o convertirla en un espacio personal.
@@ -482,8 +486,12 @@ sharing:
     requested: 'Solicitado el {date}'
     approved_waiting: Aprobada, esperando a completar la unión
     approve: Aprobar
+    approve_named: 'Aprobar a {alias}'
     reject: Rechazar
+    reject_named: 'Rechazar a {alias}'
     revoke: Revocar
+    revoke_named: 'Revocar a {alias}'
+    copy_fingerprint_named: 'Copiar huella de {alias}'
     fingerprint: 'Huella: {fingerprint}'
   links:
     title: Enlace para compartir
@@ -493,10 +501,12 @@ sharing:
     revoked: Revocado
     uses: '{used} de {max} usados'
     copy: Copiar enlace
+    copy_index: 'Copiar enlace {index}'
     copied: Enlace copiado
     rotate: Rotar enlace
     rotate_confirm: ¿Crear un enlace nuevo y revocar el actual?
     revoke: Revocar
+    revoke_index: 'Revocar enlace {index}'
     revoke_confirm: ¿Revocar este enlace? Las solicitudes pendientes se cancelarán.
     create: Crear enlace
     create_additional: Crear otro enlace
@@ -514,6 +524,7 @@ sharing:
 
 join:
   title: Unirse a un espacio
+  loading: Cargando invitación…
   invited: Te han invitado a un espacio compartido en Minimind
   invited_body: Para entrar, únete y espera a que la persona que te invitó apruebe tu solicitud.
   expect_title: Qué pasará

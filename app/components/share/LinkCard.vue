@@ -45,7 +45,7 @@ async function copyLink(link: SharingLinkView) {
 
     <ul v-if="links.length > 0" class="space-y-2" :aria-label="t('sharing.links.title')">
       <li
-        v-for="link in links"
+        v-for="(link, index) in links"
         :key="link.id"
         class="flex items-center gap-2 p-3 rounded-xl bg-elevated/80"
       >
@@ -63,8 +63,8 @@ async function copyLink(link: SharingLinkView) {
           variant="ghost"
           color="neutral"
           icon="i-iconoven-copy"
-          :aria-label="t('sharing.links.copy')"
-          :title="t('sharing.links.copy')"
+          :aria-label="t('sharing.links.copy_index', { index: index + 1 })"
+          :title="t('sharing.links.copy_index', { index: index + 1 })"
           @click="copyLink(link)"
         />
         <UButton
@@ -72,8 +72,8 @@ async function copyLink(link: SharingLinkView) {
           variant="ghost"
           color="error"
           icon="i-iconoven-trash"
-          :aria-label="t('delete')"
-          :title="t('delete')"
+          :aria-label="t('sharing.links.revoke_index', { index: index + 1 })"
+          :title="t('sharing.links.revoke_index', { index: index + 1 })"
           :disabled="isOffline"
           @click="emit('revoke', link.id)"
         />

@@ -74,8 +74,9 @@ async function handleRevoke(sessionId: string) {
 
 <template>
   <div class="space-y-3">
-    <div v-if="isLoading" class="flex justify-center py-4">
-      <UIcon name="i-iconoven-spinner" class="animate-spin text-xl" />
+    <div v-if="isLoading" class="flex justify-center py-4" role="status">
+      <UIcon name="i-iconoven-spinner" class="animate-spin text-xl" aria-hidden="true" />
+      <span class="sr-only">{{ $t('settings.loading_sessions') }}</span>
     </div>
     <template v-else>
       <div
@@ -100,6 +101,9 @@ async function handleRevoke(sessionId: string) {
           color="error"
           variant="ghost"
           :label="$t('settings.revoke_session')"
+          :aria-label="
+            $t('settings.revoke_session_device', { device: session.device_name })
+          "
           @click="handleRevoke(session.id)"
         />
       </div>

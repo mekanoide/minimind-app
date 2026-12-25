@@ -165,7 +165,7 @@ async function handleDeleteConfirmed(): Promise<void> {
               type="button"
               class="w-5 h-5 rounded-xl shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               :style="{ backgroundColor: `var(--color-context-${space.color}-bg)` }"
-              :aria-label="`${t('contexts.pick_color')}: ${t('contexts.color_name', { number: space.color })}`"
+              :aria-label="`${t('contexts.pick_color')}: ${space.name}, ${t('contexts.color_name', { number: space.color })}`"
               :title="t('contexts.pick_color')"
             />
             <template #content>
@@ -200,16 +200,16 @@ async function handleDeleteConfirmed(): Promise<void> {
             variant="ghost"
             color="neutral"
             icon="i-iconoven-users"
-            :aria-label="t('share')"
-            :title="t('share')"
+            :aria-label="`${t('share')}: ${space.name}`"
+            :title="`${t('share')}: ${space.name}`"
             @click="openShare(space)"
           />
           <UButton
             variant="ghost"
             color="neutral"
             :icon="deleteIcon(space)"
-            :aria-label="deleteLabel(space)"
-            :title="deleteLabel(space)"
+            :aria-label="`${deleteLabel(space)}: ${space.name}`"
+            :title="`${deleteLabel(space)}: ${space.name}`"
             :disabled="!deleteAllowed(space)"
             @click="handleDelete(space)"
           />

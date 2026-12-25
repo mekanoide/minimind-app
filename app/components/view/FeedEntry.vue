@@ -18,16 +18,12 @@ const { t, locale } = useI18n()
 /** The title is optional: without one the entry is just its content. */
 const title = computed(() => props.document.title)
 const preview = computed(() =>
-  renderMarkdownPreview(
-    limitDocumentContent(props.document.type, props.document.excerpt)
-  )
+  renderMarkdownPreview(limitDocumentContent(props.document.type, props.document.excerpt))
 )
 
 const menuItems = computed<DropdownMenuItem[]>(() => [
   {
-    label: props.document.favourite
-      ? t('remove_from_favourites')
-      : t('add_to_favourites'),
+    label: props.document.favourite ? t('remove_from_favourites') : t('add_to_favourites'),
     icon: 'i-iconoven-star',
     onSelect: () => emit('action', props.document, 'favourite')
   },
@@ -62,13 +58,14 @@ function handlePreviewClick(event: MouseEvent): void {
 <template>
   <UContextMenu :items="menuItems" size="xl">
     <article class="group flex items-baseline gap-4 py-2 md:gap-8" @click="open">
+      <!-- Date time -->
       <NuxtTime
         class="w-12 shrink-0 pt-1 text-base text-muted tabular-nums"
         :datetime="document.createdAt"
         :locale="locale"
         time-style="short"
       />
-
+      <!-- Content -->
       <div class="min-w-0 flex-1 space-y-1">
         <h3 v-if="title" class="font-bold text-xl">
           <button type="button" class="text-start" @click.stop="open">
@@ -85,7 +82,7 @@ function handlePreviewClick(event: MouseEvent): void {
           @click.stop="handlePreviewClick"
           v-html="preview"
         />
-        <footer class="flex items-center gap-2">
+        <div class="flex items-center gap-2">
           <UIcon
             v-if="document.favourite"
             name="i-iconoven-star"
@@ -93,26 +90,22 @@ function handlePreviewClick(event: MouseEvent): void {
             aria-hidden="true"
           />
           <LabelChips v-if="document.labels.length > 0" :labels="document.labels" />
-          <UDropdownMenu
-            :items="menuItems"
-            :content="{ align: 'end' }"
-            size="xl"
-            class="ms-auto"
-          >
-            <UButton
-              icon="i-iconoven-more-vertical"
-              variant="ghost"
-              color="neutral"
-              size="sm"
-              square
-              :aria-label="t('open_menu')"
-              @pointerdown.stop
-              @pointerup.stop
-              @click.stop
-            />
-          </UDropdownMenu>
-        </footer>
+        </div>
       </div>
+      <!-- Menu -->
+      <UDropdownMenu :items="menuItems" :content="{ align: 'end' }" size="xl" class="ms-auto">
+        <UButton
+          icon="i-iconoven-more-vertical"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          square
+          :aria-label="t('open_menu')"
+          @pointerdown.stop
+          @pointerup.stop
+          @click.stop
+        />
+      </UDropdownMenu>
     </article>
   </UContextMenu>
 </template>

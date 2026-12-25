@@ -197,6 +197,5 @@ async function handleSignOut() {
         />
       </template>
     </div>
-    <footer><AppInstallPwaButton size="xl" /></footer>
   </section>
 </template>

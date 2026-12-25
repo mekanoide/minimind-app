@@ -27,7 +27,9 @@ const { t } = useI18n()
         :title="t('exit_select_mode')"
         @click="emit('close')"
       />
-      <span class="text-sm">{{ count }} {{ t('selected') }}</span>
+      <span class="text-sm" role="status" aria-live="polite">
+        {{ count }} {{ t('selected') }}
+      </span>
     </div>
     <div class="flex items-center gap-1">
       <UButton

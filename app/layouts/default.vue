@@ -78,10 +78,16 @@ const isTasksView = computed(() => route.path === '/tasks')
               active-class="active font-bold!"
               size="xl"
               :label="$t('notifications')"
+              :aria-label="
+                notificationCount > 0
+                  ? `${$t('notifications')} (${$t('notifications_count', { count: notificationCount })})`
+                  : $t('notifications')
+              "
             />
             <div
               class="absolute -top-1 bg-inverted dark:bg-default min-w-5 h-5 rounded-full text-center text-sm text-primary-bg"
               v-if="notificationCount > 0"
+              aria-hidden="true"
             >
               {{ notificationCount }}
             </div>

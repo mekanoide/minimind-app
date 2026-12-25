@@ -32,9 +32,17 @@ const redirectTarget = computed(() => {
   return value
 })
 
+const root = useTemplateRef<HTMLElement>('root')
+
 type Step = 'email' | 'code' | 'noAccount' | 'unlock' | 'noKey' | 'passphrase'
 
 const step = ref<Step>('email')
+
+watch(step, async () => {
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-step-title]')?.focus({ preventScroll: true })
+})
+
 const isLoading = ref(false)
 const storageBlocked = ref(false)
 
@@ -300,7 +308,7 @@ function showError(error: unknown) {
 </script>
 
 <template>
-  <div class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
+  <div ref="root" class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
     <header>
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
       <h1 class="text-3xl font-bold" tabindex="-1" data-page-title>{{ $t('auth.login') }}</h1>
@@ -334,6 +342,7 @@ function showError(error: unknown) {
       </form>
 
       <form v-else-if="step === 'code'" class="space-y-6" @submit.prevent="handleVerifyCode">
+        <h2 class="text-lg font-bold" tabindex="-1" data-step-title>{{ $t('auth.code') }}</h2>
         <p>{{ $t('auth.code_sent', { email }) }}</p>
         <UFormField name="code" :label="$t('auth.code')">
           <UInput
@@ -360,7 +369,7 @@ function showError(error: unknown) {
         class="space-y-6"
         aria-labelledby="no-account-title"
       >
-        <h2 id="no-account-title" class="text-lg font-bold">
+        <h2 id="no-account-title" class="text-lg font-bold" tabindex="-1" data-step-title>
           {{ $t('auth.no_account_title') }}
         </h2>
         <p>{{ $t('auth.no_account_description', { email }) }}</p>
@@ -383,7 +392,9 @@ function showError(error: unknown) {
       </section>
 
       <form v-else-if="step === 'unlock'" class="space-y-6" @submit.prevent="handleUnlock">
-        <h2 class="text-lg font-bold">{{ $t('auth.unlock_title') }}</h2>
+        <h2 class="text-lg font-bold" tabindex="-1" data-step-title>
+          {{ $t('auth.unlock_title') }}
+        </h2>
         <p>{{ $t('auth.unlock_description') }}</p>
         <UFormField name="passphrase" :label="$t('auth.passphrase_label')">
           <UInput
@@ -405,7 +416,7 @@ function showError(error: unknown) {
       </form>
 
       <section v-else-if="step === 'noKey'" class="space-y-6" aria-labelledby="no-key-title">
-        <h2 id="no-key-title" class="text-lg font-bold">
+        <h2 id="no-key-title" class="text-lg font-bold" tabindex="-1" data-step-title>
           {{ $t('auth.no_key_title') }}
         </h2>
         <p>{{ $t('auth.no_key_description', { email }) }}</p>
@@ -433,7 +444,9 @@ function showError(error: unknown) {
         class="space-y-6"
         @submit.prevent="handleSetupPassphrase"
       >
-        <h2 class="text-lg font-bold">{{ $t('auth.passphrase_title') }}</h2>
+        <h2 class="text-lg font-bold" tabindex="-1" data-step-title>
+          {{ $t('auth.passphrase_title') }}
+        </h2>
         <p>{{ $t('auth.passphrase_description') }}</p>
         <div class="flex gap-2 justify-center items-center p-4 ring ring-primary rounded-xl">
           <p class="text-xl font-bold text-primary">
@@ -448,10 +461,11 @@ function showError(error: unknown) {
             @click="handleCopyPassphrase"
           />
         </div>
-        <label class="flex gap-2 items-center">
-          <UCheckbox v-model="hasSavedPassphrase" size="xl" />
-          {{ $t('auth.saved_passphrase_checkbox') }}
-        </label>
+        <UCheckbox
+          v-model="hasSavedPassphrase"
+          size="xl"
+          :label="$t('auth.saved_passphrase_checkbox')"
+        />
         <UButton
           block
           size="xl"

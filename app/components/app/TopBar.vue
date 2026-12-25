@@ -2,6 +2,7 @@
 import { useScroll } from '@vueuse/core'
 
 const { directions } = useScroll(window, { behavior: 'smooth' })
+const { count: notificationCount } = useNotificationFeed()
 
 const isShowingHeader = ref<boolean>(true)
 
@@ -32,7 +33,11 @@ watch(directions, (newValue) => {
         class="text-current"
         size="xl"
         to="/notifications"
-        :aria-label="$t('notifications')"
+        :aria-label="
+          notificationCount > 0
+            ? `${$t('notifications')} (${$t('notifications_count', { count: notificationCount })})`
+            : $t('notifications')
+        "
         icon="i-iconoven-bell"
       />
       <UButton

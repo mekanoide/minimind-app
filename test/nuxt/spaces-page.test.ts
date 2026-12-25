@@ -98,7 +98,10 @@ describe('SpacesPage delete', () => {
     })
     await flushPromises()
 
-    const deleteButton = wrapper.find('button[aria-label="contexts.delete"]')
+    expect(wrapper.find('button[aria-label="share: Projects"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="share: Inbox"]').exists()).toBe(true)
+    const deleteButton = wrapper.find('button[aria-label="contexts.delete: Projects"]')
+    expect(wrapper.find('button[aria-label="contexts.delete: Inbox"]').exists()).toBe(true)
     await deleteButton.trigger('click')
     await flushPromises()
 
