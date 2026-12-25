@@ -8,6 +8,7 @@ import {
   fromDateInputValue,
   groupDocumentsByDay,
   sortBoardColumn,
+  nextBoardTopPosition,
   sortDocuments,
   startOfLocalDay,
   toDateInputValue
@@ -151,6 +152,14 @@ describe('board columns', () => {
     expect(
       sortBoardColumn([older, newer, positioned]).map((document) => document.id)
     ).toEqual(['positioned', 'newer', 'older'])
+  })
+
+  it('places a new card above the positioned column, and empty columns at 0', () => {
+    expect(nextBoardTopPosition([2, 0, 1])).toBe(-1)
+    expect(nextBoardTopPosition([null, 3])).toBe(2)
+    expect(nextBoardTopPosition([null, null])).toBe(0)
+    expect(nextBoardTopPosition([])).toBe(0)
+    expect(nextBoardTopPosition([-1, 0])).toBe(-2)
   })
 })
 

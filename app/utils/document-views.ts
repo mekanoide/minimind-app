@@ -110,6 +110,21 @@ export function sortBoardColumn(
   })
 }
 
+/**
+ * Position that lands a new Task above every positioned sibling in its column.
+ * Only the new row is written: the rest of the column keeps its positions and
+ * is never stamped as updated just to make room at the top.
+ */
+export function nextBoardTopPosition(
+  positions: readonly (number | null)[]
+): number {
+  let min = Number.POSITIVE_INFINITY
+  for (const position of positions) {
+    if (position !== null && position < min) min = position
+  }
+  return Number.isFinite(min) ? min - 1 : 0
+}
+
 /** `YYYY-MM-DD` for a native date input, in the user's local day. */
 export function toDateInputValue(timestamp: number | null): string {
   if (timestamp === null) return ''

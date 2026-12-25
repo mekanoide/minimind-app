@@ -2,7 +2,10 @@
 import type { DocumentSummary } from '../../types/v6'
 import { boardStatusLabelKey } from '../utils/board'
 import type { BoardOrder, BoardStatus } from '../../types/board'
-import { filterDocumentsByType } from '../utils/document-views'
+import {
+  filterDocumentsByType,
+  nextBoardTopPosition
+} from '../utils/document-views'
 
 definePageMeta({
   layout: false
@@ -39,10 +42,28 @@ function openDetails(document: DocumentSummary): void {
   isDetailsOpen.value = true
 }
 
-/** The column owns the status; the title is the only thing the user types. */
+/**
+ * Last top position handed out per column. A burst of captures can outrun the
+ * live list, so a later create must still stack above the one before it.
+ */
+const pendingTopPosition = new Map<BoardStatus, number>()
+
+/**
+ * The column owns the status; the title is the only thing the user types.
+ * The new Task takes the first position, above the rest of the column.
+ */
 async function createDocument(status: BoardStatus, title: string): Promise<void> {
   if (isReadOnly.value) return
-  await documentsStore.createDocument({ type: 'task', title, status })
+
+  const positions = documents.value
+    .filter((document) => document.type === 'task' && document.status === status)
+    .map((document) => document.position)
+  const pending = pendingTopPosition.get(status)
+  if (pending !== undefined) positions.push(pending)
+
+  const position = nextBoardTopPosition(positions)
+  pendingTopPosition.set(status, position)
+  await documentsStore.createDocument({ type: 'task', title, status, position })
 }
 
 async function setStatus(document: DocumentSummary, status: BoardStatus): Promise<void> {
