@@ -146,7 +146,7 @@ async function handleDeleteConfirmed(): Promise<void> {
 <template>
   <div class="space-y-8 max-w-4xl mx-auto py-8">
     <header class="space-y-2">
-      <h1 class="text-2xl font-bold">{{ t('manage_spaces') }}</h1>
+      <h1 class="text-2xl font-bold" tabindex="-1" data-page-title>{{ t('manage_spaces') }}</h1>
     </header>
     <ul class="space-y-2">
       <li

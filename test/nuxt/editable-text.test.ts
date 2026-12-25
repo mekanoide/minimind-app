@@ -84,4 +84,19 @@ describe('UiEditableText', () => {
 
     expect(wrapper.find('input').attributes('aria-label')).toBe('Title')
   })
+
+  it('places the route focus target on the heading element', async () => {
+    const wrapper = await mountSuspended(UiEditableText, {
+      props: {
+        modelValue: '',
+        placeholder: 'Title...',
+        tag: 'h1',
+        pageTitle: true
+      }
+    })
+
+    const heading = wrapper.find('h1')
+    expect(heading.attributes('tabindex')).toBe('-1')
+    expect(heading.attributes('data-page-title')).toBeDefined()
+  })
 })

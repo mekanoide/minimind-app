@@ -303,7 +303,7 @@ function showError(error: unknown) {
   <div class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
     <header>
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
-      <h1 class="text-3xl font-bold">{{ $t('auth.login') }}</h1>
+      <h1 class="text-3xl font-bold" tabindex="-1" data-page-title>{{ $t('auth.login') }}</h1>
     </header>
     <section class="space-y-4">
       <p v-if="storageBlocked" role="alert" class="rounded-xl bg-error/10 p-4 text-error">

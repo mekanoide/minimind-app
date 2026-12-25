@@ -175,6 +175,12 @@ useDynamicThemeColor()
 
 <template>
   <UApp :locale="locales[locale as keyof typeof locales] as Locale<unknown>">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[60] focus:rounded-xl focus:bg-default focus:px-3 focus:py-2 focus:ring focus:ring-primary"
+    >
+      {{ $t('skip_to_content') }}
+    </a>
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

@@ -110,7 +110,7 @@ async function requestDelete(label: Label): Promise<void> {
         class="-ml-2"
         @click="goBack"
       />
-      <h1 class="text-2xl font-bold">{{ t('manage_labels') }}</h1>
+      <h1 class="text-2xl font-bold" tabindex="-1" data-page-title>{{ t('manage_labels') }}</h1>
       <p v-if="spaceName" class="text-muted">
         {{ t('labels_for_space', { space: spaceName }) }}
       </p>

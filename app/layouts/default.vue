@@ -16,7 +16,7 @@ const isTasksView = computed(() => route.path === '/tasks')
         <slot name="subheader" />
       </template>
     </AppTopBar>
-    <main class="flex-1 px-4 mt-24 bg-default" :class="isTasksView ? '' : 'mb-40'">
+    <main id="main-content" class="flex-1 px-4 mt-24 bg-default" :class="isTasksView ? '' : 'mb-40'">
       <AppMigrationNotice class="mb-4" />
       <slot />
     </main>
@@ -106,10 +106,15 @@ const isTasksView = computed(() => route.path === '/tasks')
     </nav>
 
     <div class="flex-1 min-w-0 min-h-dvh">
-      <div v-if="$slots.subheader" class="sticky top-0 z-30">
+      <div
+        v-if="$slots.subheader"
+        role="region"
+        :aria-label="$t('views.toolbar')"
+        class="sticky top-0 z-30"
+      >
         <slot name="subheader" />
       </div>
-      <main class="p-4 md:px-8 md:py-4 bg-default">
+      <main id="main-content" class="p-4 md:px-8 md:py-4 bg-default">
         <AppMigrationNotice class="mb-4" />
         <slot />
       </main>

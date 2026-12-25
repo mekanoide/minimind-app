@@ -20,6 +20,8 @@ const props = defineProps<{
   placeholder: string
   /** Accessible name for the edit field; defaults to the placeholder. */
   editLabel?: string
+  /** Marks the displayed heading as the route's focus target. */
+  pageTitle?: boolean
   multiline?: boolean
   tag?: string
   size?: keyof typeof fontSizeClasses
@@ -110,6 +112,8 @@ const inputUi = computed(() => ({
     <component
       :is="tag || 'p'"
       v-else
+      :tabindex="pageTitle ? -1 : undefined"
+      :data-page-title="pageTitle ? '' : undefined"
       class="w-full h-full text-ellipsis overflow-hidden m-0 break-all"
       :class="[fontSizeClass, linesCountClass, { 'min-h-[2lh]': multiline }]"
     >

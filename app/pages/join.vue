@@ -375,7 +375,7 @@ function setMockState(value: JoinState) {
   <div class="px-4 py-8 w-full max-w-lg mx-auto space-y-4">
     <header>
       <LogoIcon class="h-12 text-primary mx-auto mb-8" />
-      <h1 class="text-3xl font-bold">{{ $t('join.invited') }}</h1>
+      <h1 class="text-3xl font-bold" tabindex="-1" data-page-title>{{ $t('join.invited') }}</h1>
     </header>
 
     <p v-if="errorMessage" role="alert" class="text-sm text-error">

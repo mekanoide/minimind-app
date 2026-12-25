@@ -28,6 +28,7 @@ documents:
 
 views:
   navigation: Vistas
+  toolbar: Barra de herramientas
   documents: Documentos
   journal: Diario
   tasks: Tareas
@@ -214,6 +215,7 @@ support:
   reminder: Si te gusta Minimind, quizá puedas hacer una donación para mantener el proyecto a flote.
   support_on_kofi: Apóyame en Ko-fi
 
+skip_to_content: Saltar al contenido principal
 main_navigation: Navegación principal
 back_home: Volver a inicio
 add_placeholder: Añade algo

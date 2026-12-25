@@ -50,6 +50,8 @@ watch(directions, (newValue) => {
        overlay's `fixed inset-0`, clipping the blur to this bar. -->
   <div
     v-if="$slots.subheader"
+    role="region"
+    :aria-label="$t('views.toolbar')"
     class="sticky px-4 mb-2 z-30 transition-all duration-200 before:absolute before:inset-0 before:-z-10 before:bg-default/80 before:backdrop-blur-xl before:content-['']"
     :class="isShowingHeader ? 'top-16' : 'top-0 shadow-lg'"
   >

@@ -53,7 +53,7 @@ async function handleDeleteAccount() {
 
 <template>
   <div class="space-y-12 max-w-4xl mx-auto md:py-8">
-    <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
+    <h1 class="text-2xl font-bold" tabindex="-1" data-page-title>{{ $t('settings.title') }}</h1>
     <section class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
       <ULocaleSelect

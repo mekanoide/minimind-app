@@ -170,8 +170,7 @@ watchDebounced(
               :placeholder="$t('title_placeholder')"
               :edit-label="$t('title')"
               tag="h1"
-              tabindex="-1"
-              data-page-title
+              page-title
             />
           </template>
           <template #right>

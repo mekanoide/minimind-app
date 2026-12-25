@@ -94,6 +94,7 @@ async function handleEntryAction(
 
     <div v-if="groups.length > 0" class="mx-auto w-full max-w-4xl">
       <section v-for="group in groups" :key="group.day" class="space-y-2">
+        <h2 class="sr-only">{{ groupLabel(group.day) }}</h2>
         <USeparator :label="groupLabel(group.day)" class="w-full my-4" />
         <ViewFeedEntry
           v-for="document in group.documents"

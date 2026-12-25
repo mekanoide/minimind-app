@@ -20,11 +20,11 @@ const labelFilter = computed<string[]>({
 </script>
 
 <template>
-  <header
+  <div
     class="relative flex items-center justify-between gap-4 md:px-8 bg-default/80 backdrop-blur-xl"
   >
     <div class="flex gap-2 items-center">
-      <h1 class="font-bold text-xl">{{ title }}</h1>
+      <h1 class="font-bold text-xl" tabindex="-1" data-page-title>{{ title }}</h1>
       <slot name="toolbar" />
     </div>
     <div class="flex py-4">
@@ -57,7 +57,7 @@ const labelFilter = computed<string[]>({
     <Transition name="slide-up">
       <AppSearchOverlay v-if="searchStore.isOpen" class="mx-8" />
     </Transition>
-  </header>
+  </div>
   <!-- The per-View capture field sits under the title row, inside the sticky
        subheader, so it stays reachable while the list scrolls. -->
   <div v-if="$slots.default" class="mb-4 md:px-8">

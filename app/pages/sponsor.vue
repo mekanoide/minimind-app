@@ -6,7 +6,7 @@ definePageMeta({
 
 <template>
   <div class="py-8 px-4 space-y-4 mx-auto" style="width: min(100%, 80ch)">
-    <h1 class="font-bold text-3xl">{{ $t('support.title') }}</h1>
+    <h1 class="font-bold text-3xl" tabindex="-1" data-page-title>{{ $t('support.title') }}</h1>
     <p v-for="(p, index) in $tm('support.description')" :key="index">
       {{ $rt(p) }}
     </p>

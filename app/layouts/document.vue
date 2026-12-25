@@ -1,5 +1,5 @@
 <template>
-  <main class="min-h-dvh">
+  <main id="main-content" class="min-h-dvh">
     <slot />
   </main>
 </template>

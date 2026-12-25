@@ -16,7 +16,7 @@ function openShare(space: Space): void {
 <template>
   <article class="space-y-12 w-full max-w-4xl mx-auto md:py-8">
     <header>
-      <h1 class="text-2xl font-bold">{{ t('notifications') }}</h1>
+      <h1 class="text-2xl font-bold" tabindex="-1" data-page-title>{{ t('notifications') }}</h1>
     </header>
 
     <UiEmptyState
