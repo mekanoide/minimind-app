@@ -59,9 +59,7 @@ async function deleteEntry(document: DocumentSummary): Promise<void> {
   const removed = await documentsStore.removeDocuments([document.id])
   if (removed.length === 0) return
 
-  showUndoableDelete(t('journal.deleted'), () =>
-    documentsStore.restoreDocuments(removed)
-  )
+  showUndoableDelete(t('journal.deleted'), () => documentsStore.restoreDocuments(removed))
 }
 
 async function handleEntryAction(
@@ -93,9 +91,9 @@ async function handleEntryAction(
     </template>
 
     <div v-if="groups.length > 0" class="mx-auto w-full max-w-4xl">
-      <section v-for="group in groups" :key="group.day" class="space-y-2">
+      <section v-for="group in groups" :key="group.day">
         <h2 class="sr-only">{{ groupLabel(group.day) }}</h2>
-        <USeparator :label="groupLabel(group.day)" class="w-full my-4" />
+        <USeparator :label="groupLabel(group.day)" class="w-full my-2" />
         <ViewFeedEntry
           v-for="document in group.documents"
           :key="document.id"
