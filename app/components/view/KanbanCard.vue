@@ -71,7 +71,7 @@ function handlePreviewClick(event: MouseEvent): void {
 <template>
   <UContextMenu :items="menuItems" size="xl">
     <article
-      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default py-3 px-4 transition-colors hover:bg-elevated/60 active:cursor-grabbing active:bg-elevated active:border-primary"
+      class="kanban-card cursor-pointer space-y-2 rounded-xl border border-default py-3 px-4 hover:bg-elevated/60 hover:border-highlighted active:cursor-grabbing active:bg-elevated active:border-primary transition-all duration-200"
       @click="open"
     >
       <div class="flex items-start justify-between gap-2">
@@ -122,12 +122,3 @@ function handlePreviewClick(event: MouseEvent): void {
     </article>
   </UContextMenu>
 </template>
-
-<style scoped>
-.kanban-card {
-  &:active {
-    transition: all 300ms ease;
-    /*     transform: rotate(-2deg); */
-  }
-}
-</style>
