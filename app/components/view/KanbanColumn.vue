@@ -142,23 +142,23 @@ function handleDragMove(event: MoveEvent): void {
       <span class="rounded-full bg-elevated px-2 text-sm text-muted">
         {{ documents.length }}
       </span>
+      <UButton
+        v-if="!readonly"
+        variant="ghost"
+        color="neutral"
+        square
+        icon="i-iconoven-plus"
+        class="ms-auto shrink-0"
+        :aria-label="t('views.add_task')"
+        :title="t('views.add_task')"
+        @click="openCapture"
+      />
     </header>
     <div
       class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2"
     >
-      <UButton
-        v-if="!readonly && !isAdding"
-        variant="outline"
-        color="neutral"
-        icon="i-iconoven-plus"
-        class="shrink-0 min-h-12 justify-start"
-        :label="t('views.add_task')"
-        :title="t('views.add_task')"
-        :aria-label="t('views.add_task')"
-        @click="openCapture"
-      />
       <div
-        v-else-if="!readonly && isAdding"
+        v-if="!readonly && isAdding"
         ref="capture"
         class="shrink-0"
         @focusout="handleCaptureFocusOut"
