@@ -13,6 +13,21 @@ insert into auth.users (id, email) values
   ('44444444-4444-4444-4444-444444444444', 'outsider@example.test'),
   ('55555555-5555-5555-5555-555555555555', 'requester@example.test');
 
+-- Entitlement fixtures (payments ticket 01): O is a Grandfathered Account,
+-- M2 owns S2 through an active Subscription, and M1 / outsider / requester
+-- are Free Accounts. M1 still reads and writes S because its owner has access.
+insert into public.grandfathered_accounts (user_id) values
+  ('11111111-1111-1111-1111-111111111111');
+
+insert into public.subscriptions (
+  user_id, paddle_customer_id, paddle_subscription_id, paddle_price_id,
+  status, current_period_end
+) values (
+  '33333333-3333-3333-3333-333333333333',
+  'ctm_seed_m2', 'sub_seed_m2', 'pri_seed_annual', 'active',
+  now() + interval '1 year'
+);
+
 insert into public.spaces (id, owner_id, encrypted_metadata, dek_epoch) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001',
    '11111111-1111-1111-1111-111111111111', 'encrypted-meta-s', 1),
