@@ -188,7 +188,6 @@ export function useDocumentCollaboration(
   }
 
   async function setup(loaded: ProjectedDocument): Promise<void> {
-    if (!loaded.sourceTable) return
     if (!spacesStore.isSpaceShared(loaded.spaceId)) return
 
     const context = await contextFor(loaded.spaceId)
