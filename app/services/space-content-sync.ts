@@ -912,6 +912,21 @@ export async function pullSpaceContent(
   })
 
   const plans: PullPlan[] = []
+  /**
+   * Open editors whose local row wins the LWW rule but whose Y.Doc still needs
+   * the remote CRDT updates: a local edit is newer than the row, not a reason
+   * to stop merging concurrent changes into the body.
+   */
+  const openDocCatchUps: Array<{
+    header: RemoteDocumentHeader
+    marker: SyncMarker | null
+    snapshot: RemoteSnapshotHeader | undefined
+    needsSnapshot: boolean
+    updates: RemoteUpdateHeader[]
+    threshold: number
+    nextAppliedSeq: number
+    nextSnapshotSeq: number
+  }> = []
   let applied = 0
 
   for (const header of documentHeaders) {
@@ -936,6 +951,32 @@ export async function pullSpaceContent(
     )
 
     if (local && effective <= local.updatedAt) {
+      const openDoc = getOpenDocument(header.id)
+      if (openDoc) {
+        const threshold = Math.max(
+          marker?.appliedSeq ?? 0,
+          snapshot?.sequence ?? 0
+        )
+        const needsSnapshot =
+          snapshot !== undefined &&
+          snapshot.sequence > (marker?.snapshotSeq ?? 0)
+        const pending = (updatesByDocument.get(header.id) ?? []).filter(
+          (candidate) => candidate.server_seq > threshold
+        )
+        if (needsSnapshot || pending.length > 0) {
+          openDocCatchUps.push({
+            header,
+            marker,
+            snapshot,
+            needsSnapshot,
+            updates: pending,
+            threshold,
+            nextAppliedSeq,
+            nextSnapshotSeq
+          })
+          continue
+        }
+      }
       // Local wins the LWW rule: no ciphertext needed, but remember how far
       // the remote log was resolved so the next pass can skip it too. Keep
       // `pushedAt` untouched so the local edit still looks pending to push.
@@ -988,28 +1029,42 @@ export async function pullSpaceContent(
     })
   }
 
-  if (plans.length === 0) return applied
+  if (plans.length === 0 && openDocCatchUps.length === 0) return applied
 
   const metadataIds = plans.map((plan) => plan.header.id)
-  const snapshotIds = plans
-    .filter((plan) => plan.needSnapshot)
-    .map((plan) => plan.header.id)
+  const snapshotIds = [
+    ...plans
+      .filter((plan) => plan.needSnapshot)
+      .map((plan) => plan.header.id),
+    ...openDocCatchUps
+      .filter((catchUp) => catchUp.needsSnapshot)
+      .map((catchUp) => catchUp.header.id)
+  ]
   const bodyPlans = plans.filter((plan) => plan.needBody)
-  const bodyIds = bodyPlans.map((plan) => plan.header.id)
-  const minUpdateThreshold = bodyPlans.reduce(
-    (min, plan) => Math.min(min, plan.updateThreshold),
-    Number.POSITIVE_INFINITY
-  )
+  const backfillIds = [
+    ...bodyPlans.map((plan) => plan.header.id),
+    ...openDocCatchUps
+      .filter((catchUp) => catchUp.updates.length > 0)
+      .map((catchUp) => catchUp.header.id)
+  ]
+  const minUpdateThreshold = [
+    ...bodyPlans.map((plan) => plan.updateThreshold),
+    ...openDocCatchUps
+      .filter((catchUp) => catchUp.updates.length > 0)
+      .map((catchUp) => catchUp.threshold)
+  ].reduce((min, threshold) => Math.min(min, threshold), Number.POSITIVE_INFINITY)
 
   const [metadataRows, snapshotRows, updateRows] = await Promise.all([
-    fetchAllRows<RemoteDocumentRow>(
-      documentHeaderQuery(
-        ctx,
-        'id, space_id, encrypted_metadata, dek_epoch, created_at, updated_at, deleted_at',
-        metadataIds
-      ),
-      'document_pull_failed'
-    ),
+    metadataIds.length > 0
+      ? fetchAllRows<RemoteDocumentRow>(
+          documentHeaderQuery(
+            ctx,
+            'id, space_id, encrypted_metadata, dek_epoch, created_at, updated_at, deleted_at',
+            metadataIds
+          ),
+          'document_pull_failed'
+        )
+      : Promise.resolve([]),
     snapshotIds.length > 0
       ? fetchAllRows<RemoteSnapshot>(
           () =>
@@ -1024,7 +1079,7 @@ export async function pullSpaceContent(
           'document_pull_failed'
         )
       : Promise.resolve([]),
-    bodyIds.length > 0
+    backfillIds.length > 0
       ? fetchAllRows<RemoteUpdate>(
           () => {
             let query = ctx.client
@@ -1033,7 +1088,7 @@ export async function pullSpaceContent(
                 'document_id, server_seq, encrypted_update, dek_epoch, created_at'
               )
               .eq('space_id', ctx.spaceId)
-              .in('document_id', bodyIds)
+              .in('document_id', backfillIds)
             if (minUpdateThreshold > 0) {
               query = query.gt('server_seq', minUpdateThreshold)
             }
@@ -1169,6 +1224,59 @@ export async function pullSpaceContent(
         : plan.nextSnapshotSeq
     })
     applied++
+  }
+
+  // The local row wins LWW, but an open editor still merges the remote CRDT
+  // state into its Y.Doc: otherwise a concurrent edit made here would starve
+  // the live document of every newer remote change in the log.
+  for (const catchUp of openDocCatchUps) {
+    const documentId = catchUp.header.id
+    const openDoc = getOpenDocument(documentId)
+    if (!openDoc) continue
+    const snapshot = catchUp.needsSnapshot
+      ? snapshotById.get(documentId)
+      : undefined
+    if (catchUp.needsSnapshot && !snapshot) continue
+    const newUpdates = (updatesById.get(documentId) ?? []).filter(
+      (candidate) => candidate.server_seq > catchUp.threshold
+    )
+
+    let bodyUnreadable = false
+    if (snapshot && !ctx.keyring.has(snapshot.dek_epoch)) {
+      bodyUnreadable = true
+      report?.unreadable.add(documentId)
+    }
+    for (const update of newUpdates) {
+      if (!ctx.keyring.has(update.dek_epoch)) {
+        bodyUnreadable = true
+        report?.unreadable.add(documentId)
+      }
+    }
+    const blobs = await applyBlobsToDoc(
+      ctx.keyring,
+      documentId,
+      openDoc,
+      snapshot,
+      newUpdates
+    )
+    if (blobs.skipped > 0) {
+      bodyUnreadable = true
+      report?.unreadable.add(documentId)
+    }
+
+    await saveMarker(ctx.database, documentId, {
+      pushedAt: catchUp.marker?.pushedAt ?? 0,
+      epoch: catchUp.marker?.epoch ?? catchUp.header.dek_epoch,
+      appliedSeq: bodyUnreadable
+        ? (catchUp.marker?.appliedSeq ?? 0)
+        : catchUp.nextAppliedSeq,
+      snapshotSeq: bodyUnreadable
+        ? (catchUp.marker?.snapshotSeq ?? 0)
+        : catchUp.nextSnapshotSeq,
+      ...(catchUp.marker?.bodyDigest === undefined
+        ? {}
+        : { bodyDigest: catchUp.marker.bodyDigest })
+    })
   }
 
   return applied

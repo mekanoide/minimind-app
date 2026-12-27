@@ -42,7 +42,6 @@ import { loadSpaceShare } from '../services/space-sharing'
 import { presenceColor } from '../utils/presence'
 import { useSpaceContentSync } from './useSpaceContentSync'
 import { useSpaceSyncStatusStore } from '../stores/spaceSyncStatus'
-import { useSpacesStore } from '../stores/spaces'
 
 /**
  * Collaborative editing for one open Document.
@@ -62,7 +61,6 @@ export function useDocumentCollaboration(
 ) {
   const { contextFor } = useSpaceContentSync()
   const supabase = useSupabaseClient()
-  const spacesStore = useSpacesStore()
   const spaceSync = useSpaceSyncStatusStore()
 
   const crdtDoc = shallowRef<Y.Doc | null>(null)
@@ -188,8 +186,9 @@ export function useDocumentCollaboration(
   }
 
   async function setup(loaded: ProjectedDocument): Promise<void> {
-    if (!spacesStore.isSpaceShared(loaded.spaceId)) return
-
+    // Any published Space edits through the Yjs log, including personal Spaces
+    // synced across devices. `contextFor` returns null when the Space has no
+    // share record yet (not published / locked), leaving the plain editor.
     const context = await contextFor(loaded.spaceId)
     if (!context) return
 

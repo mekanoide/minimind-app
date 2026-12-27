@@ -78,6 +78,7 @@ export type SpaceBroadcast = {
 
 const UPDATE_EVENT = 'doc-update'
 const PRESENCE_EVENT = 'presence'
+const PRESENCE_SYNC_EVENT = 'presence-sync'
 
 export function spaceTopic(spaceId: string, documentId: string): string {
   return `space:${spaceId}:doc:${documentId}`
@@ -91,6 +92,8 @@ export function openSpaceBroadcast(
 
   let queuedUpdates: Uint8Array[] = []
   let queuedPresence: PresencePeer | null = null
+  /** Last presence this client announced, re-sent to peers that join later. */
+  let latestPresence: PresencePeer | null = null
   let updateTimer: ReturnType<typeof setTimeout> | null = null
   let presenceTimer: ReturnType<typeof setTimeout> | null = null
   let sealed = false
@@ -127,9 +130,44 @@ export function openSpaceBroadcast(
           : {})
       })
     })
+    .on('broadcast', { event: PRESENCE_SYNC_EVENT }, () => {
+      // A peer just joined the document: answer with our current presence so
+      // it does not have to wait for our next cursor move to see us.
+      if (!latestPresence) return
+      try {
+        channel.send({
+          type: 'broadcast',
+          event: PRESENCE_EVENT,
+          payload: latestPresence
+        })
+      } catch (cause) {
+        console.warn('[sharing] Could not answer the presence sync:', cause)
+      }
+    })
     .subscribe((status) => {
-      if (status === 'SUBSCRIBED') ctx.onStatus?.('subscribed')
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      if (status === 'SUBSCRIBED') {
+        try {
+          channel.send({
+            type: 'broadcast',
+            event: PRESENCE_SYNC_EVENT,
+            payload: {}
+          })
+        } catch (cause) {
+          console.warn('[sharing] Could not ask for presence:', cause)
+        }
+        if (latestPresence) {
+          try {
+            channel.send({
+              type: 'broadcast',
+              event: PRESENCE_EVENT,
+              payload: latestPresence
+            })
+          } catch (cause) {
+            console.warn('[sharing] Could not announce presence:', cause)
+          }
+        }
+        ctx.onStatus?.('subscribed')
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         // The log path keeps the document correct; just say so.
         console.warn(`[sharing] Broadcast ${status}; live updates are off`)
         ctx.onStatus?.('error')
@@ -138,7 +176,13 @@ export function openSpaceBroadcast(
 
   async function flushUpdates(): Promise<void> {
     updateTimer = null
-    if (sealed || queuedUpdates.length === 0) return
+    if (queuedUpdates.length === 0) return
+    if (sealed) {
+      // A seal is still in flight: keep the queued batch instead of dropping
+      // it silently when the throttle window fires again.
+      updateTimer = setTimeout(() => void flushUpdates(), throttleMs)
+      return
+    }
     const batch = queuedUpdates
     queuedUpdates = []
     sealed = true
@@ -157,16 +201,20 @@ export function openSpaceBroadcast(
     }
   }
 
-  function flushPresence(): void {
-    presenceTimer = null
-    const peer = queuedPresence
-    queuedPresence = null
-    if (!peer) return
+  function sendPresence(peer: PresencePeer): void {
     try {
       channel.send({ type: 'broadcast', event: PRESENCE_EVENT, payload: peer })
     } catch (cause) {
       console.warn('[sharing] Could not broadcast presence:', cause)
     }
+  }
+
+  function flushPresence(): void {
+    presenceTimer = null
+    const peer = queuedPresence
+    queuedPresence = null
+    if (!peer) return
+    sendPresence(peer)
   }
 
   return {
@@ -177,6 +225,7 @@ export function openSpaceBroadcast(
     },
     sendPresence(peer: PresencePeer) {
       // Only the latest state matters; presence is not a log.
+      latestPresence = peer
       queuedPresence = peer
       if (presenceTimer) return
       presenceTimer = setTimeout(flushPresence, presenceThrottleMs)

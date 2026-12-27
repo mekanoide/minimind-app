@@ -11,7 +11,15 @@ import type {
   DocumentBodyPayload,
   DocumentMetadataPayload
 } from '../../app/services/space-content-sync'
-import { createDocumentDoc, encodeState, sealCrdtPayload } from '../../app/services/document-crdt'
+import * as Y from 'yjs'
+import {
+  createDocumentDoc,
+  encodeState,
+  encodeUpdate,
+  registerOpenDocument,
+  sealCrdtPayload,
+  unregisterOpenDocument
+} from '../../app/services/document-crdt'
 import { getLocalDatabase } from '../../app/services/db'
 import { getDocument, putDocument } from '../../app/services/document-records'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
@@ -382,6 +390,63 @@ describe('pullSpaceContent', () => {
       pushedAt: 0,
       appliedSeq: 1
     })
+  })
+
+  it('feeds remote CRDT updates into an open editor even when the local row wins LWW', async () => {
+    const { ctx, fake, dek } = await context()
+    await putDocument(db, 
+      makeDocument({ body: 'Local newer', updatedAt: START + 30_000 })
+    )
+    await fake.from('documents').upsert(
+      {
+        id: DOC_ID,
+        space_id: SPACE_ID,
+        encrypted_metadata: await sealDocumentContent(
+          dek,
+          { title: 'Remote older', createdAt: START, updatedAt: START },
+          DOC_ID,
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START).toISOString(),
+        updated_at: new Date(START).toISOString(),
+        deleted_at: null
+      },
+      { onConflict: 'id' }
+    )
+    const remoteDoc = createDocumentDoc()
+    remoteDoc.getText('body').insert(0, 'from elsewhere')
+    const update = Y.encodeStateAsUpdate(remoteDoc)
+    remoteDoc.destroy()
+    await fake.from('document_updates').upsert(
+      {
+        document_id: DOC_ID,
+        server_seq: 1,
+        space_id: SPACE_ID,
+        encrypted_update: await sealCrdtPayload(
+          dek,
+          encodeUpdate(update),
+          DOC_ID,
+          1
+        ),
+        dek_epoch: 1,
+        created_at: new Date(START).toISOString()
+      },
+      { onConflict: 'document_id' }
+    )
+    const openDoc = createDocumentDoc()
+    registerOpenDocument(DOC_ID, openDoc)
+    try {
+      expect(await pullSpaceContent(ctx)).toBe(0)
+      expect(openDoc.getText('body').toString()).toBe('from elsewhere')
+      // The row still wins LWW: its local copy is not replaced.
+      expect((await getDocument(db, DOC_ID))?.body).toBe('Local newer')
+      const marker = await db.preferences.get(`doc_sync:${DOC_ID}`)
+      expect(JSON.parse(marker!.value)).toMatchObject({ appliedSeq: 1 })
+    } finally {
+      unregisterOpenDocument(DOC_ID, openDoc)
+      openDoc.destroy()
+    }
   })
 
   it('uses the document cursor to fetch only newer updates', async () => {
