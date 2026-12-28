@@ -36,6 +36,8 @@ export type SpacePublicationContext = {
   database: MinimindDB
   userId: string
   wrappingKey: CryptoKey
+  /** False for a Free Account: personal Spaces stay local and unpublished. */
+  hasSyncAccess: boolean
 }
 
 export type SpacePublicationResult = {
@@ -73,6 +75,8 @@ export async function publishLocalSpaces(
     updated: 0,
     failed: []
   }
+
+  if (!ctx.hasSyncAccess) return result
 
   // Deleted Spaces travel too: they are the tombstones the other devices need.
   const spaces = (await ctx.database.spaces.toArray()).sort(
@@ -147,10 +151,12 @@ export async function publishLocalSpaces(
 export async function pullSpaceTombstones(ctx: {
   client: SharingSupabaseClient
   database: MinimindDB
+  includeSpace?: (spaceId: string) => boolean
 }): Promise<number> {
   let changed = 0
 
   for (const space of await ctx.database.spaces.toArray()) {
+    if (ctx.includeSpace && !ctx.includeSpace(space.id)) continue
     if (!(await loadSpaceShare(ctx.database, space.id))) continue
     try {
       const record = await getSpaceMetadataRecord(ctx.client, space.id)

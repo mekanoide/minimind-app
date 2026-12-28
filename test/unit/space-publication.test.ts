@@ -51,6 +51,29 @@ beforeEach(async () => {
 })
 
 describe('publishLocalSpaces', () => {
+  it('skips publication entirely for a Free Account', async () => {
+    const { fake, wrappingKey } = await context()
+    await db.spaces.put(makeSpace())
+
+    const result = await publishLocalSpaces({
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      wrappingKey,
+      hasSyncAccess: false
+    })
+
+    expect(result).toEqual({
+      published: 0,
+      existing: 0,
+      updated: 0,
+      failed: []
+    })
+    expect(fake.rpcCalls.some((call) => call.fn === 'create_space')).toBe(false)
+    expect(fake.rpcCalls.some((call) => call.fn === 'set_space_deleted')).toBe(false)
+    expect(await loadSpaceShare(db, SPACE_ID)).toBeNull()
+  })
+
   it('publishes every active Space without marking it shared', async () => {
     const { fake, wrappingKey } = await context()
     await db.spaces.bulkPut([
@@ -63,7 +86,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     expect(result).toEqual({
@@ -96,13 +120,15 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     const second = await publishLocalSpaces({
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     expect(second).toEqual({
@@ -123,7 +149,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     const deletedAt = Date.now()
@@ -133,7 +160,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(deleted.updated).toBe(1)
     expect(fake.rpcCalls.at(-1)).toEqual({
@@ -152,7 +180,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(again.updated).toBe(0)
     expect(
@@ -164,7 +193,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(restored.updated).toBe(1)
     expect(fake.rpcCalls.at(-1)).toEqual({
@@ -185,7 +215,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(failed).toEqual({
       published: 0,
@@ -200,7 +231,8 @@ describe('publishLocalSpaces', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(retry).toEqual({
       published: 1,
@@ -228,7 +260,8 @@ describe('pullSpaceTombstones', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     const deletedAt = Date.parse('2026-11-27T10:00:00.000Z')
@@ -252,7 +285,8 @@ describe('pullSpaceTombstones', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     const deletedAt = Date.now()
@@ -261,7 +295,8 @@ describe('pullSpaceTombstones', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     fake.tables.set('spaces', new Map([[SPACE_ID, remoteSpace(deletedAt)]]))
 
@@ -275,7 +310,8 @@ describe('pullSpaceTombstones', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
     expect(restored.updated).toBe(1)
     expect(fake.rpcCalls.at(-1)).toEqual({
@@ -291,7 +327,8 @@ describe('pullSpaceTombstones', () => {
       client: fake,
       database: db,
       userId: 'user-1',
-      wrappingKey
+      wrappingKey,
+      hasSyncAccess: true
     })
 
     const deletedAt = Date.now()

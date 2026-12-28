@@ -428,6 +428,26 @@ export async function purgeDeletedSpaces(
   return typeof data === 'number' ? data : 0
 }
 
+/**
+ * Member-visible check: is the caller still a member and does the Space owner
+ * still have sync access? Used to turn a lapsed owner's shared Space into a
+ * deterministic read-only copy. A backend without the migration returns null;
+ * treat that as no signal yet (the RLS policies still enforce access).
+ */
+export async function getSpaceSyncAccess(
+  client: SharingSupabaseClient,
+  spaceId: string
+): Promise<boolean> {
+  const result = await client.rpc('space_sync_access', {
+    p_space_id: spaceId
+  })
+  if (result.error) {
+    if (isMissingRpcError(new Error(result.error.message ?? ''))) return true
+    throw new SharingError(result.error.message ?? 'sync_access_failed')
+  }
+  return result.data !== false
+}
+
 export async function updateAlias(
   client: SharingSupabaseClient,
   input: { membershipId: string; alias: string }

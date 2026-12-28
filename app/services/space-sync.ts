@@ -16,6 +16,7 @@ import type {
 import { countPendingLabels, syncSpaceLabels } from './space-label-sync'
 import {
   getSpaceEpoch,
+  getSpaceSyncAccess,
   isMissingRpcError,
   listOwnMemberships,
   purgeDeletedSpaces
@@ -23,7 +24,11 @@ import {
 import type { SharingSupabaseClient } from './sharing'
 import { createSpaceKeyCache } from './space-key-cache'
 import { bootstrapSharedSpaces } from './shared-spaces'
-import { loadSpaceShare } from './space-sharing'
+import {
+  loadSharingPreferences,
+  loadSpaceShare,
+  markSpaceAccessLost
+} from './space-sharing'
 import {
   publishedSpaceIds,
   publishLocalSpaces,
@@ -49,6 +54,7 @@ export type SpaceSyncStatusSink = {
   markUnreadable(spaceId: string, count?: number): void
   setError(spaceId: string, errorKey: string): void
   setOffline(spaceIds: string[]): void
+  setNeedsSubscription(spaceIds: string[]): void
   clear(spaceId?: string): void
 }
 
@@ -58,6 +64,8 @@ export type SpaceSyncDeps = {
   database: MinimindDB
   status: SpaceSyncStatusSink
   getUserId: () => string | null
+  /** False for a Free/lapsed Account: owned Spaces stay local-only. */
+  getHasSyncAccess: () => boolean
   isAuthFlowActive: () => boolean
   getCurrentSpaceId: () => string | undefined
   refreshSpaces: () => Promise<void>
@@ -107,6 +115,7 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     database,
     status,
     getUserId,
+    getHasSyncAccess,
     isAuthFlowActive,
     getCurrentSpaceId,
     refreshSpaces,
@@ -219,6 +228,10 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       return null
     }
     if (!(await loadSpaceShare(database, spaceId))) return null
+    if (!getHasSyncAccess()) {
+      const roles = (await loadSharingPreferences(database)).roles
+      if (roles[spaceId] !== 'member') return null
+    }
 
     try {
       const identity = await keyCache.getIdentity(userId, wrappingKey)
@@ -301,6 +314,16 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       }
     }
 
+    const hasSyncAccess = getHasSyncAccess()
+    const roles = (await loadSharingPreferences(database)).roles
+    const isMemberSpace = (spaceId: string): boolean => roles[spaceId] === 'member'
+    const ownedSpaceIds = active.filter((spaceId) => !isMemberSpace(spaceId))
+    if (!hasSyncAccess) {
+      // Free/lapsed Accounts keep owned Spaces local; show the Sync state
+      // instead of failing requests against the server paywall.
+      status.setNeedsSubscription(ownedSpaceIds)
+    }
+
     if (!navigator.onLine) {
       status.setOffline(active)
       return failure('offline')
@@ -317,34 +340,43 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
     let pushed = 0
     let applied = 0
     let hadError = false
-    let trackedSpaceIds = active
+    let trackedSpaceIds = hasSyncAccess
+      ? active
+      : active.filter((spaceId) => isMemberSpace(spaceId))
     try {
       // Tombstones first: a delete made on another device hides the Space here
       // before this pass touches its content, and an undo revives it.
-      const tombstoned = await pullSpaceTombstones({ client, database })
+      const tombstoned = await pullSpaceTombstones({
+        client,
+        database,
+        ...(hasSyncAccess ? {} : { includeSpace: isMemberSpace })
+      })
       if (tombstoned > 0) {
         console.info('[sharing] Applied', tombstoned, 'Space tombstone(s)')
         await refreshSpaces()
       }
 
-      // Phase 1: every personal Space gets a server row before its content is
-      // pushed. A failure is reported and retried on the next pass; it never
-      // blocks the Spaces that are already published.
-      const publication = await publishLocalSpaces({
-        client,
-        database,
-        userId,
-        wrappingKey
-      })
-      if (publication.published > 0) {
-        console.info('[migration] Published', publication.published, 'Space(s)')
-      }
-      if (publication.failed.length > 0) {
-        hadError = true
-        console.warn(
-          '[migration] Spaces pending publication:',
-          publication.failed
-        )
+      if (hasSyncAccess) {
+        // Phase 1: every personal Space gets a server row before its content is
+        // pushed. A failure is reported and retried on the next pass; it never
+        // blocks the Spaces that are already published.
+        const publication = await publishLocalSpaces({
+          client,
+          database,
+          userId,
+          wrappingKey,
+          hasSyncAccess: true
+        })
+        if (publication.published > 0) {
+          console.info('[migration] Published', publication.published, 'Space(s)')
+        }
+        if (publication.failed.length > 0) {
+          hadError = true
+          console.warn(
+            '[migration] Spaces pending publication:',
+            publication.failed
+          )
+        }
       }
 
       // Names and colours travel in the sealed Space metadata: push local
@@ -352,7 +384,8 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       const metadata = await syncSpaceMetadata({
         client,
         database,
-        wrappingKey
+        wrappingKey,
+        ...(hasSyncAccess ? {} : { includeSpace: isMemberSpace })
       })
       pushed += metadata.pushed
       applied += metadata.applied
@@ -362,21 +395,26 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       }
       if (metadata.applied > 0) await refreshSpaces()
 
-      // Same retention as the local purge: the server drops the Spaces whose
-      // tombstone is old enough, cascading their content and memberships.
-      try {
-        const purged = await purgeDeletedSpaces(client)
-        if (purged > 0) console.info('[sharing] Purged', purged, 'deleted Space(s)')
-      } catch (cause) {
-        if (!isMissingRpcError(cause)) {
-          hadError = true
-          console.warn('[sharing] Could not purge deleted Spaces:', cause)
+      if (hasSyncAccess) {
+        // Same retention as the local purge: the server drops the Spaces whose
+        // tombstone is old enough, cascading their content and memberships.
+        try {
+          const purged = await purgeDeletedSpaces(client)
+          if (purged > 0) console.info('[sharing] Purged', purged, 'deleted Space(s)')
+        } catch (cause) {
+          if (!isMissingRpcError(cause)) {
+            hadError = true
+            console.warn('[sharing] Could not purge deleted Spaces:', cause)
+          }
         }
       }
 
-      const spaceIds = await publishedSpaceIds(database)
+      const published = await publishedSpaceIds(database)
+      const spaceIds = hasSyncAccess
+        ? published
+        : published.filter((spaceId) => isMemberSpace(spaceId))
       if (spaceIds.length === 0) {
-        status.clear()
+        if (hasSyncAccess) status.clear()
         return { success: !hadError, pushed, applied }
       }
       trackedSpaceIds = spaceIds
@@ -387,11 +425,31 @@ export function createSpaceSync(deps: SpaceSyncDeps): SpaceSync {
       )
 
       for (const spaceId of spaceIds) {
-        // Access lost: the copy is read-only, there is nothing to sync.
-        if (!memberships.has(spaceId)) {
+        if (isMemberSpace(spaceId)) {
+          let ownerHasAccess = memberships.has(spaceId)
+          if (ownerHasAccess) {
+            try {
+              ownerHasAccess = await getSpaceSyncAccess(client, spaceId)
+            } catch (cause) {
+              hadError = true
+              status.setError(spaceId, 'sharing.errors.failed')
+              console.warn('[sharing] Could not check Space access:', spaceId, cause)
+              continue
+            }
+          }
+          if (!ownerHasAccess) {
+            // The owner lapsed or removed this member: freeze the local copy
+            // instead of retrying a sync the server will refuse.
+            await markSpaceAccessLost(database, spaceId)
+            status.clear(spaceId)
+            continue
+          }
+        } else if (!memberships.has(spaceId)) {
+          // Owned Space no longer returned by the server: nothing to sync.
           status.clear(spaceId)
           continue
         }
+
         status.setSyncing(spaceId)
         try {
           const outcome = await syncSpace(spaceId, {

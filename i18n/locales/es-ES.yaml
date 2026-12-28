@@ -445,6 +445,8 @@ spaces:
     key_missing_detail: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
     locked: Sincronización bloqueada
     locked_detail: 'La sincronización está bloqueada. Desbloquea tu cuenta para activarla.'
+    subscription: La sincronización necesita una suscripción
+    subscription_detail: 'Minimind Sync mantiene este espacio cifrado en todos tus dispositivos. Mejora tu plan para sincronizarlo.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
@@ -457,6 +459,7 @@ sharing:
     auth_required: Inicia sesión para compartir este espacio.
     schema_outdated: 'Esta versión es más reciente que el servidor. Aplica las migraciones de base de datos pendientes.'
     locked: Desbloquea tu cuenta para compartir este espacio.
+    subscription_required: Necesitas Minimind Sync para compartir este espacio. Mejora tu plan en Ajustes para compartirlo.
     failed: No se pudo cargar el uso compartido. Inténtalo de nuevo.
   copied: Copiado
   editing_now: 'También editando: {names}'

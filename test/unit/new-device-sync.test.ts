@@ -4,6 +4,7 @@ import { getLocalDatabase } from '../../app/services/db'
 import { getDocument } from '../../app/services/document-records'
 import { createSharingIdentity } from '../../app/services/sharing'
 import { bootstrapSharedSpaces } from '../../app/services/shared-spaces'
+import { loadSpaceShare } from '../../app/services/space-sharing'
 import { createSpaceSync } from '../../app/services/space-sync'
 import type { SpaceSyncDeps } from '../../app/services/space-sync'
 import type { SharingRealtimeClient } from '../../app/services/sharing-realtime'
@@ -32,7 +33,11 @@ function fakeRealtime(): SharingRealtimeClient {
   } as unknown as SharingRealtimeClient
 }
 
-async function seedCloudAccount() {
+async function seedCloudAccount(
+  options: { role?: 'owner' | 'member'; sharingEnabled?: boolean } = {}
+) {
+  const role = options.role ?? 'owner'
+  const sharingEnabled = options.sharingEnabled ?? false
   const fake = new FakeSharingSupabase()
   const wrappingKey = await makeWrappingKey()
   const identity = await createSharingIdentity(fake, wrappingKey)
@@ -52,7 +57,7 @@ async function seedCloudAccount() {
           id: 'membership-1',
           space_id: SPACE_ID,
           user_id: 'user-1',
-          role: 'owner',
+          role,
           alias: 'green owl'
         }
       ]
@@ -82,7 +87,7 @@ async function seedCloudAccount() {
           id: SPACE_ID,
           dek_epoch: 1,
           encrypted_metadata: sealedSpace,
-          sharing_enabled: false,
+          sharing_enabled: sharingEnabled,
           updated_at: new Date(START).toISOString()
         }
       ]
@@ -168,7 +173,8 @@ describe('first sync on a new device', () => {
       setSynced: vi.fn(),
       markUnreadable: vi.fn(),
       setError: vi.fn(),
-      setOffline: vi.fn()
+      setOffline: vi.fn(),
+      setNeedsSubscription: vi.fn()
     }
     let refreshed = 0
 
@@ -188,6 +194,7 @@ describe('first sync on a new device', () => {
       database: db,
       status,
       getUserId: () => 'user-1',
+      getHasSyncAccess: () => true,
       isAuthFlowActive: () => false,
       getCurrentSpaceId: () => SPACE_ID,
       refreshSpaces: async () => {
@@ -208,5 +215,94 @@ describe('first sync on a new device', () => {
       title: 'From the cloud',
       body: 'Synced without using offline'
     })
+  })
+
+  it('lets a Free Account sync a shared Space owned by an active owner', async () => {
+    const { fake, wrappingKey } = await seedCloudAccount({
+      role: 'member',
+      sharingEnabled: true
+    })
+    const status = {
+      clear: vi.fn(),
+      setSyncing: vi.fn(),
+      setSynced: vi.fn(),
+      markUnreadable: vi.fn(),
+      setError: vi.fn(),
+      setOffline: vi.fn(),
+      setNeedsSubscription: vi.fn()
+    }
+    await bootstrapSharedSpaces({
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      wrappingKey
+    })
+
+    const sync = createSpaceSync({
+      client: fake,
+      realtime: fakeRealtime(),
+      database: db,
+      status,
+      getUserId: () => 'user-1',
+      getHasSyncAccess: () => false,
+      isAuthFlowActive: () => false,
+      getCurrentSpaceId: () => SPACE_ID,
+      refreshSpaces: async () => {},
+      loadWrappingKey: async () => wrappingKey
+    })
+
+    const result = await sync.syncAll({ announce: false })
+
+    expect(result.success).toBe(true)
+    expect(status.setError).not.toHaveBeenCalled()
+    expect(fake.rpcCalls.some((call) => call.fn === 'create_space')).toBe(false)
+    expect((await db.spaces.get(SPACE_ID))?.name).toBe('Life')
+  })
+
+  it('turns a shared Space read-only when the owner loses access during sync', async () => {
+    const { fake, wrappingKey } = await seedCloudAccount({
+      role: 'member',
+      sharingEnabled: true
+    })
+    const status = {
+      clear: vi.fn(),
+      setSyncing: vi.fn(),
+      setSynced: vi.fn(),
+      markUnreadable: vi.fn(),
+      setError: vi.fn(),
+      setOffline: vi.fn(),
+      setNeedsSubscription: vi.fn()
+    }
+    await bootstrapSharedSpaces({
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      wrappingKey
+    })
+    fake.tables.set('memberships', new Map())
+
+    const sync = createSpaceSync({
+      client: fake,
+      realtime: fakeRealtime(),
+      database: db,
+      status,
+      getUserId: () => 'user-1',
+      getHasSyncAccess: () => true,
+      isAuthFlowActive: () => false,
+      getCurrentSpaceId: () => SPACE_ID,
+      refreshSpaces: async () => {},
+      loadWrappingKey: async () => wrappingKey
+    })
+
+    const result = await sync.syncAll({ announce: false })
+
+    expect(result.success).toBe(true)
+    expect(status.setError).not.toHaveBeenCalled()
+    expect(await db.preferences.get(`space_read_only:${SPACE_ID}`)).toEqual({
+      key: `space_read_only:${SPACE_ID}`,
+      value: '1'
+    })
+    expect(await loadSpaceShare(db, SPACE_ID)).toBeNull()
+    expect(await db.spaces.get(SPACE_ID)).toBeTruthy()
   })
 })

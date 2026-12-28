@@ -86,6 +86,66 @@ beforeEach(async () => {
 })
 
 describe('publish and local record', () => {
+  it('blocks a Free-owned Space before publishing or enabling sharing', async () => {
+    const fake = new FakeSharingSupabase()
+    const ctx = { ...(await context(fake)), hasSyncAccess: false }
+
+    await expect(ensureSpaceShared(ctx)).rejects.toThrow('subscription_required')
+    expect(fake.rpcCalls).toEqual([])
+    expect(fake.upsertCalls).toEqual([])
+  })
+
+  it('still lets a member use sharing for a Space they joined', async () => {
+    const fake = new FakeSharingSupabase()
+    const wrappingKey = await makeWrappingKey()
+    const identity = await createSharingIdentity(fake, wrappingKey)
+    const dek = await generateSpaceDek()
+    await saveSpaceRole(db, SPACE.id, 'member')
+    await saveSpaceShare(db, {
+      spaceId: SPACE.id,
+      remoteId: SPACE.id,
+      alias: 'green owl',
+      dekEpoch: 1,
+      wrappedDek: await wrapSpaceDek(dek, wrappingKey),
+      invitationId: null,
+      invitationToken: null,
+      createdAt: 1,
+      updatedAt: 1
+    })
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          'm-member',
+          {
+            id: 'm-member',
+            space_id: SPACE.id,
+            user_id: 'user-1',
+            role: 'member',
+            alias: 'green owl'
+          }
+        ]
+      ])
+    )
+    const ctx = {
+      client: fake,
+      database: db,
+      userId: 'user-1',
+      space: SPACE,
+      wrappingKey,
+      hasSyncAccess: false
+    }
+
+    const { share, identity: current } = await ensureSpaceShared(ctx)
+
+    expect(share.spaceId).toBe(SPACE.id)
+    expect(current.publicKey).toBe(identity.publicKey)
+    expect(fake.rpcCalls.some((call) => call.fn === 'create_space')).toBe(false)
+    expect(
+      fake.rpcCalls.some((call) => call.fn === 'enable_space_sharing')
+    ).toBe(false)
+  })
+
   it('publishes with the client-generated identity and stores the DEK locally', async () => {
     const fake = new FakeSharingSupabase()
     const ctx = await context(fake)

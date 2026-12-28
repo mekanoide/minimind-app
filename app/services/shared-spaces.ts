@@ -18,11 +18,11 @@ import {
 import {
   clearSpaceReadOnly,
   clearSpaceRole,
-  clearSpaceShare,
   loadLocalSharedSpaceIds,
+  loadSpaceRole,
   loadSpaceShare,
   loadSpaceSyncMarker,
-  markSpaceReadOnly,
+  markSpaceAccessLost,
   saveSpaceRole,
   saveSpaceShare,
   saveSpaceSyncMarker
@@ -302,11 +302,13 @@ export async function bootstrapSharedSpaces(
   }
 
   // Access lost while the app was closed: keep the content, stop writing.
+  // Only member copies become read-only; an owner's own Spaces stay editable
+  // locally when their Subscription lapses (and sync resumes on resubscribe).
   const memberSpaceIds = new Set(memberships.map((row) => row.spaceId))
   for (const spaceId of await loadLocalSharedSpaceIds(ctx.database)) {
     if (memberSpaceIds.has(spaceId)) continue
-    await markSpaceReadOnly(ctx.database, spaceId)
-    await clearSpaceShare(ctx.database, spaceId)
+    if ((await loadSpaceRole(ctx.database, spaceId)) !== 'member') continue
+    await markSpaceAccessLost(ctx.database, spaceId)
   }
 
   return { materialized, updated, skipped: false }
@@ -367,6 +369,5 @@ export async function leaveSharedSpace(
   input: { spaceId: string; membershipId: string }
 ): Promise<void> {
   await leaveSpace(ctx.client, input.membershipId)
-  await markSpaceReadOnly(ctx.database, input.spaceId)
-  await clearSpaceShare(ctx.database, input.spaceId)
+  await markSpaceAccessLost(ctx.database, input.spaceId)
 }

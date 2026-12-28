@@ -88,6 +88,15 @@ describe('useSpaceSyncStatusStore', () => {
     expect(store.statusFor('space-2').phase).toBe('offline')
   })
 
+  it('exposes a needs-Subscription state for owned Spaces', () => {
+    const store = useSpaceSyncStatusStore()
+
+    store.setNeedsSubscription(['space-1', 'space-2'])
+
+    expect(store.statusFor('space-1').phase).toBe('subscription')
+    expect(store.statusFor('space-2').phase).toBe('subscription')
+  })
+
   it('clears one Space or all of them', () => {
     const store = useSpaceSyncStatusStore()
     store.setSynced('space-1', 0)

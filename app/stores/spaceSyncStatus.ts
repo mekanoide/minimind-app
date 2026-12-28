@@ -8,6 +8,7 @@ export type SpaceSyncPhase =
   | 'offline'
   | 'error'
   | 'unreadable'
+  | 'subscription'
 
 export type SpaceSyncStatus = {
   phase: SpaceSyncPhase
@@ -85,6 +86,17 @@ export const useSpaceSyncStatusStore = defineStore('spaceSyncStatus', () => {
     }
   }
 
+  /** Owned Spaces are local-only until the Account has Sync access. */
+  function setNeedsSubscription(spaceIds: string[]): void {
+    for (const spaceId of spaceIds) {
+      write(spaceId, {
+        ...current(spaceId),
+        phase: 'subscription',
+        errorKey: null
+      })
+    }
+  }
+
   function clear(spaceId?: string): void {
     if (spaceId === undefined) {
       statuses.value = {}
@@ -103,6 +115,7 @@ export const useSpaceSyncStatusStore = defineStore('spaceSyncStatus', () => {
     markUnreadable,
     setError,
     setOffline,
+    setNeedsSubscription,
     clear
   }
 })

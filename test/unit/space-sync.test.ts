@@ -5,6 +5,8 @@ import { putDocument } from '../../app/services/document-records'
 import { createSpaceSync } from '../../app/services/space-sync'
 import type { SpaceSyncDeps } from '../../app/services/space-sync'
 import type { SharingRealtimeClient } from '../../app/services/sharing-realtime'
+import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
+import { makeWrappingKey } from '../helpers/sharingTestCrypto'
 import type { Document, Label } from '../../types/v6'
 
 const db = getLocalDatabase()
@@ -68,7 +70,8 @@ function service(
     setSynced: vi.fn(),
     markUnreadable: vi.fn(),
     setError: vi.fn(),
-    setOffline: vi.fn()
+    setOffline: vi.fn(),
+    setNeedsSubscription: vi.fn()
   }
   const deps: SpaceSyncDeps = {
     client: {} as SpaceSyncDeps['client'],
@@ -76,6 +79,7 @@ function service(
     database: db,
     status: statusSink,
     getUserId: () => null,
+    getHasSyncAccess: () => true,
     isAuthFlowActive: () => false,
     getCurrentSpaceId: () => undefined,
     refreshSpaces: async () => {},
@@ -155,6 +159,64 @@ describe('Space sync lifecycle', () => {
       success: false,
       error: 'no_session'
     })
+  })
+
+  it('keeps a Free Account owned Space local and marks it as needing Sync', async () => {
+    vi.stubGlobal('navigator', { onLine: true })
+    const fake = new FakeSharingSupabase()
+    const { sync, status } = service(
+      { clear: vi.fn() },
+      {
+        client: fake as unknown as SpaceSyncDeps['client'],
+        getUserId: () => 'user-1',
+        getHasSyncAccess: () => false,
+        loadWrappingKey: async () => ({}) as CryptoKey
+      }
+    )
+
+    try {
+      const result = await sync.syncAll({ announce: false })
+
+      expect(result.success).toBe(true)
+      expect(status.setNeedsSubscription).toHaveBeenCalledWith([SPACE_ID])
+      expect(fake.rpcCalls).toEqual([])
+      expect(fake.queryLog).toEqual([])
+      expect(fake.selectCalls).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('publishes owned Spaces once access is available after checkout', async () => {
+    vi.stubGlobal('navigator', { onLine: true })
+    const fake = new FakeSharingSupabase()
+    const wrappingKey = await makeWrappingKey()
+    fake.rpcResults.set('create_space', SPACE_ID)
+    let hasAccess = false
+    const { sync } = service(
+      { clear: vi.fn() },
+      {
+        client: fake as unknown as SpaceSyncDeps['client'],
+        getUserId: () => 'user-1',
+        getHasSyncAccess: () => hasAccess,
+        loadWrappingKey: async () => wrappingKey
+      }
+    )
+
+    try {
+      const before = await sync.syncAll({ announce: false })
+      expect(before.success).toBe(true)
+      expect(fake.rpcCalls).toEqual([])
+
+      hasAccess = true
+      const after = await sync.syncAll({ announce: false })
+
+      expect(after.success).toBe(true)
+      expect(fake.rpcCalls.some((call) => call.fn === 'create_space')).toBe(true)
+      expect(await db.preferences.get(`space_share:${SPACE_ID}`)).toBeDefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('reports bootstrap_failed when an empty account cannot be recovered', async () => {

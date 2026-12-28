@@ -356,6 +356,50 @@ describe('bootstrapSharedSpaces', () => {
     expect(await db.spaces.get(SPACE_ID)).toBeTruthy()
   })
 
+  it('keeps an owner Space editable locally when its Subscription lapses', async () => {
+    const { ctx, fake, sealed } = await seedMemberSpace()
+    fake.tables.set(
+      'memberships',
+      new Map([
+        [
+          MEMBERSHIP_ID,
+          {
+            id: MEMBERSHIP_ID,
+            space_id: SPACE_ID,
+            user_id: 'user-1',
+            role: 'owner',
+            alias: 'blue fox'
+          }
+        ]
+      ])
+    )
+    fake.tables.set(
+      'spaces',
+      new Map([
+        [
+          SPACE_ID,
+          {
+            id: SPACE_ID,
+            dek_epoch: 1,
+            encrypted_metadata: sealed,
+            sharing_enabled: true
+          }
+        ]
+      ])
+    )
+    await bootstrapSharedSpaces(ctx)
+
+    // The owner's Subscription lapses: RLS hides their memberships, but the
+    // local copy must stay editable and keep its share record for resubscribe.
+    fake.tables.set('memberships', new Map())
+    await bootstrapSharedSpaces(ctx)
+
+    expect(
+      await db.preferences.get(`space_read_only:${SPACE_ID}`)
+    ).toBeUndefined()
+    expect(await loadSpaceShare(db, SPACE_ID)).not.toBeNull()
+  })
+
   it('skips without an identity instead of creating a new keypair', async () => {
     const fake = new FakeSharingSupabase()
     const ctx: SharedSpacesContext = {

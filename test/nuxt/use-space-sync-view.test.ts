@@ -64,6 +64,17 @@ describe('useSpaceSyncView', () => {
     })
   })
 
+  it('shows the Subscription requirement instead of a sync failure', () => {
+    const { store, view } = render()
+    store.setNeedsSubscription(['space-1'])
+
+    expect(view.value).toMatchObject({
+      icon: 'i-iconoven-cloud-off',
+      label: 'spaces.sync.subscription',
+      detail: 'spaces.sync.subscription_detail'
+    })
+  })
+
   it('counts the documents this device cannot read', () => {
     const { store, view } = render()
     store.setSynced('space-1', 2)

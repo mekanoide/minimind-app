@@ -26,6 +26,7 @@ import { supabaseUserId } from '../utils/auth'
 import { isMissingRpcError } from '../services/sharing'
 import { loadPassphraseKey } from '../utils/passphrase-cache'
 import { useSpacesStore } from '../stores/spaces'
+import { useSubscriptionStore } from '../stores/subscription'
 
 /**
  * State for the real ShareDialog: publishes the Space on first open, then
@@ -39,6 +40,7 @@ export function useSpaceSharing() {
   const baseUrl = useAppBaseUrl()
   const online = useOnline()
   const spacesStore = useSpacesStore()
+  const subscription = useSubscriptionStore()
   const { t } = useI18n()
   const toast = useToast()
   const { openConfirmation } = useConfirmation()
@@ -60,11 +62,16 @@ export function useSpaceSharing() {
   let share: SpaceShareRecord | null = null
 
   const isOffline = computed(() => !online.value)
+  /** Ticket 04 renders the upgrade CTA for this state. */
+  const requiresSubscription = computed(
+    () => error.value === 'subscription_required'
+  )
 
   function mapError(cause: unknown): string {
     if (isMissingRpcError(cause)) return 'schema_outdated'
     const code =
       cause instanceof Error ? cause.message.toLowerCase() : 'failed'
+    if (code.includes('subscription_required')) return 'subscription_required'
     if (code.includes('not_authenticated')) return 'auth_required'
     if (code.includes('space_not_found')) return 'failed'
     return 'failed'
@@ -95,7 +102,10 @@ export function useSpaceSharing() {
         userId,
         space: { id: target.id, name: target.name, color: target.color },
         wrappingKey,
-        baseUrl
+        baseUrl,
+        ...(subscription.loaded
+          ? { hasSyncAccess: subscription.hasSyncAccess }
+          : {})
       }
 
       const view = await loadSpaceSharing(context)
@@ -313,6 +323,7 @@ export function useSpaceSharing() {
     pastLinks: readonly(pastLinks),
     isOwner: readonly(isOwner),
     isOffline,
+    requiresSubscription,
     open,
     refresh,
     createLink,

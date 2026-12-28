@@ -445,6 +445,8 @@ spaces:
     key_missing_detail: "This device doesn't have the current key for this Space. Reopen it to refresh."
     locked: Sync locked
     locked_detail: 'Sync is locked. Unlock your account to enable it.'
+    subscription: Sync requires a Subscription
+    subscription_detail: 'Minimind Sync keeps this Space encrypted across devices. Upgrade to sync it.'
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy
@@ -457,6 +459,7 @@ sharing:
     auth_required: Sign in to share this Space.
     schema_outdated: 'This build is newer than the server. Apply the pending database migrations.'
     locked: Unlock your account to share this Space.
+    subscription_required: Minimind Sync is required to share this Space. Upgrade in Settings to share it.
     failed: Couldn't load sharing. Try again.
   copied: Copied
   editing_now: 'Also editing: {names}'

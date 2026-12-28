@@ -22,6 +22,7 @@ export type SpaceMetadataSyncContext = {
   client: SharingSupabaseClient
   database: MinimindDB
   wrappingKey: CryptoKey
+  includeSpace?: (spaceId: string) => boolean
 }
 
 export type SpaceMetadataSyncResult = {
@@ -54,6 +55,7 @@ export async function syncSpaceMetadata(
 
   for (const space of spaces) {
     if (space.deletedAt !== null) continue
+    if (ctx.includeSpace && !ctx.includeSpace(space.id)) continue
     const share = await loadSpaceShare(ctx.database, space.id)
     if (!share) continue
 

@@ -34,6 +34,11 @@ const {
   syncAll: syncSpaceContent,
   isBootstrapping
 } = useSpaceContentSync()
+const {
+  start: startSubscription,
+  stop: stopSubscription,
+  refresh: refreshSubscription
+} = useSubscription()
 const { active: authFlowActive } = useAuthFlow()
 
 // The shell owns the runtime lifecycle: the init plugin has already prepared
@@ -42,6 +47,9 @@ const { active: authFlowActive } = useAuthFlow()
 async function startSession(): Promise<void> {
   if (!user.value || authFlowActive.value) return
   if (!(await ensureAccountDatabase())) return
+  // Load the entitlement before the first pass so a Free Account never tries
+  // to publish personal Spaces against the server paywall.
+  await startSubscription()
   startSharingRealtime()
   startContentSync()
 }
@@ -54,10 +62,22 @@ watch(user, (value) => {
   if (!value) {
     stopSharingRealtime()
     stopContentSync()
+    stopSubscription()
   } else if (!authFlowActive.value) {
     void startSession()
   }
 })
+
+// Returning from Paddle hosted checkout: re-read the Subscription row and run
+// a pass so newly entitled personal Spaces publish immediately.
+watch(
+  () => route.query.billing,
+  async (value) => {
+    if (value !== 'success' || !user.value || authFlowActive.value) return
+    await refreshSubscription()
+    void syncSpaceContent({ announce: false })
+  }
+)
 
 // Reconnect after an offline edit: the pending markers are still behind.
 function handleOnline(): void {
@@ -75,6 +95,7 @@ onBeforeUnmount(() => {
   }
   stopSharingRealtime()
   stopContentSync()
+  stopSubscription()
 })
 
 const { hasAccepted, consentStatus } = useCookieConsent()

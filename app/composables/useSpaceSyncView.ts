@@ -53,6 +53,13 @@ export function useSpaceSyncView(spaceId: MaybeRefOrGetter<string | null | undef
           label: t('spaces.sync.error'),
           detail: t('spaces.sync.error_detail')
         }
+      case 'subscription':
+        return {
+          icon: 'i-iconoven-cloud-off',
+          class: 'opacity-70',
+          label: t('spaces.sync.subscription'),
+          detail: t('spaces.sync.subscription_detail')
+        }
       case 'unreadable':
         return {
           icon: 'i-iconoven-lock',

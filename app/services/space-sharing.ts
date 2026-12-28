@@ -82,6 +82,12 @@ export type SpaceSharingContext = {
   space: Pick<Space, 'id' | 'name' | 'color'>
   wrappingKey: CryptoKey
   baseUrl?: string
+  /**
+   * The caller's own Sync entitlement, when known. `false` gates owner-side
+   * sharing/publishing client-side; `undefined` leaves enforcement to the
+   * server (for example before the entitlement has loaded).
+   */
+  hasSyncAccess?: boolean
 }
 
 export type SpaceSharingView = {
@@ -130,6 +136,24 @@ export async function clearSpaceRole(
   spaceId: string
 ): Promise<void> {
   await database.preferences.delete(`${SPACE_ROLE_PREFIX}${spaceId}`)
+}
+
+/** The local role marker for a Space, if this device holds one. */
+export async function loadSpaceRole(
+  database: MinimindDB,
+  spaceId: string
+): Promise<SharingRole | null> {
+  const row = await database.preferences.get(`${SPACE_ROLE_PREFIX}${spaceId}`)
+  return row?.value === 'owner' || row?.value === 'member' ? row.value : null
+}
+
+/** Marks a lost-access member copy readable and drops its ability to sync. */
+export async function markSpaceAccessLost(
+  database: MinimindDB,
+  spaceId: string
+): Promise<void> {
+  await markSpaceReadOnly(database, spaceId)
+  await clearSpaceShare(database, spaceId)
 }
 
 /** Marks a Space whose access is gone: readable, never written again. */
@@ -479,6 +503,14 @@ async function recoverSpaceShare(
   }
 }
 
+/** A Free-owned Space cannot publish/enable sharing client-side. */
+async function assertOwnerCanShare(ctx: SpaceSharingContext): Promise<void> {
+  if (ctx.hasSyncAccess !== false) return
+  const role = await loadSpaceRole(ctx.database, ctx.space.id)
+  // A member's own entitlement never gates the shared Space they joined.
+  if (role !== 'member') throw new SharingError('subscription_required')
+}
+
 /**
  * Publishes the Space on first use; later calls reuse the local record.
  *
@@ -499,6 +531,7 @@ export async function ensureSpacePublished(
   identity: SharingIdentity
   ownMembership: OwnMembership | null
 }> {
+  if (options.markShared) await assertOwnerCanShare(ctx)
   const identity = await ensureSharingIdentity(
     ctx.client,
     ctx.userId,
@@ -709,6 +742,7 @@ async function createLinkRecord(
   share: SpaceShareRecord,
   tokens: Map<string, string>
 ): Promise<SpaceShareRecord> {
+  await assertOwnerCanShare(ctx)
   const dek = await unwrapSpaceDek(share.wrappedDek, ctx.wrappingKey)
   const epoch = await getSpaceEpoch(ctx.client, share.remoteId)
   const invitation = await createInvitation(ctx.client, {
@@ -796,6 +830,7 @@ export async function removeShareMember(
   share: SpaceShareRecord,
   membershipId: string
 ): Promise<SpaceShareRecord> {
+  await assertOwnerCanShare(ctx)
   const members = await listSpaceMembersWithKeys(ctx.client, share.remoteId)
   const recipients = members
     .filter((member) => member.membership_id !== membershipId)
@@ -827,6 +862,7 @@ export async function rotateShareKey(
   ctx: SpaceSharingContext,
   share: SpaceShareRecord
 ): Promise<SpaceShareRecord> {
+  await assertOwnerCanShare(ctx)
   const members = await listSpaceMembersWithKeys(ctx.client, share.remoteId)
   const recipients = members.map((member) => ({
     membershipId: member.membership_id,
