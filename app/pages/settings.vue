@@ -144,6 +144,8 @@ async function handleDeleteAccount() {
     <section v-if="user" class="space-y-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
+      <h3 class="font-bold mt-4">{{ $t('billing.title') }}</h3>
+      <AccountSyncSection />
       <h3 class="font-bold mt-4">{{ $t('settings.rotate_passphrase') }}</h3>
       <p class="text-neutral-700 dark:text-neutral-400">
         {{ $t('settings.rotate_passphrase_description') }}

@@ -90,6 +90,18 @@ export function mapEntitlement(input: {
   }
 }
 
+/**
+ * A Free Account whose Subscription ended (rather than one that never had
+ * one): the UI says "resubscribe" instead of "upgrade".
+ */
+export function isLapsedEntitlement(entitlement: Entitlement): boolean {
+  return (
+    entitlement.status === 'free' &&
+    !entitlement.hasSyncAccess &&
+    (entitlement.currentPeriodEnd !== null || entitlement.canceledAt !== null)
+  )
+}
+
 export async function fetchEntitlement(
   client: SharingSupabaseClient,
   userId: string

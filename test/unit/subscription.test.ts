@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
-import { fetchEntitlement, mapEntitlement } from '../../app/services/subscription'
+import {
+  fetchEntitlement,
+  isLapsedEntitlement,
+  mapEntitlement
+} from '../../app/services/subscription'
 import { useSubscriptionStore } from '../../app/stores/subscription'
 import { FakeSharingSupabase } from '../helpers/fakeSharingSupabase'
 
@@ -94,6 +98,40 @@ describe('mapEntitlement', () => {
       status: 'free',
       hasSyncAccess: false
     })
+  })
+})
+
+describe('isLapsedEntitlement', () => {
+  it('distinguishes a lapsed Subscription from an Account that never subscribed', () => {
+    expect(
+      isLapsedEntitlement(
+        mapEntitlement({
+          grandfathered: false,
+          subscription: {
+            status: 'canceled',
+            current_period_end: '2026-12-01T00:00:00.000Z',
+            cancel_at_period_end: false,
+            canceled_at: '2026-11-01T00:00:00.000Z'
+          }
+        })
+      )
+    ).toBe(true)
+    expect(isLapsedEntitlement(mapEntitlement({ grandfathered: false, subscription: null }))).toBe(
+      false
+    )
+    expect(
+      isLapsedEntitlement(
+        mapEntitlement({
+          grandfathered: false,
+          subscription: {
+            status: 'active',
+            current_period_end: '2027-12-28T00:00:00.000Z',
+            cancel_at_period_end: true,
+            canceled_at: null
+          }
+        })
+      )
+    ).toBe(false)
   })
 })
 

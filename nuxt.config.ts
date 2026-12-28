@@ -30,7 +30,12 @@ export default defineNuxtConfig({
        * Public origin used to build share links, e.g. https://staging.minimind.es.
        * Set it per environment with NUXT_PUBLIC_APP_URL.
        */
-      appUrl: ''
+      appUrl: '',
+      /**
+       * Base URL of the standalone billing service, e.g. https://api.minimind.es.
+       * Set it per environment with NUXT_PUBLIC_BILLING_API_URL.
+       */
+      billingApiUrl: ''
     }
   },
   modules: [

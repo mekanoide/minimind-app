@@ -217,6 +217,55 @@ support:
   reminder: If you like Minimind, consider making a donation to support the project.
   support_on_kofi: Support me on Ko-fi
 
+billing:
+  title: Minimind Sync
+  price: €20/year
+  price_note: Annual billing, tax included.
+  upgrade: Upgrade
+  resubscribe: Resubscribe
+  refresh: Refresh status
+  loading: Loading Subscription…
+  states:
+    free_title: Sync your Spaces across devices
+    free_description: Minimind Sync keeps your personal Spaces encrypted and available on every device, and lets you share them.
+    lapsed_title: Your Subscription has ended
+    lapsed_description: Your personal Spaces stay on this device. Resubscribe to sync them again across devices and keep sharing.
+    active_title: Active
+    active_renews: 'Renews on {date}'
+    active_renews_unknown: Renews automatically each year.
+    cancel_title: Cancellation scheduled
+    cancel_description: 'Your Subscription will end on {date}. You keep Sync access until then.'
+    cancel_description_unknown: Your Subscription will end at the end of the current billing period. You keep Sync access until then.
+    past_due_title: Payment failed
+    past_due_description: The last payment failed. Paddle will retry it automatically and has emailed you a link to update your payment method. Your Sync access stays available while Paddle retries.
+    past_due_support: Contact support
+    grandfathered_title: 'Active — kept for your account'
+    grandfathered_description: Your Account existed before Minimind Sync launched, so you keep encrypted sync and sharing at no cost.
+  pending_title: Confirming your payment…
+  pending_description: We received your checkout. This can take a moment while Paddle confirms the Subscription with us.
+  actions:
+    cancel: Cancel Subscription
+    cancel_confirm_title: Cancel Minimind Sync?
+    cancel_confirm_description: 'Your Subscription will end on {date}, and you will keep Sync access until then. You can reactivate before that date.'
+    cancel_confirm_description_unknown: Your Subscription will end at the close of the current billing period, and you will keep Sync access until then. You can reactivate before that date.
+    cancel_confirm: Cancel Subscription
+    cancel_success: Cancellation scheduled
+    reactivate: Reactivate
+    reactivate_success: Subscription reactivated
+  errors:
+    not_configured: Billing is not available in this build. Contact support if this keeps happening.
+    unauthorized: Your session expired. Sign in again and try once more.
+    already_subscribed: Your Account already has Minimind Sync access.
+    paddle_error: The payment provider could not complete the request. Try again in a moment.
+    no_subscription: No Subscription was found for this Account.
+    network_error: Connection error. Check your internet and try again.
+    invalid_response: Unexpected response from the billing service.
+    unknown: Something went wrong. Try again.
+    load_failed: We could not load your Subscription. Try again.
+  toasts:
+    cancel_failed: Could not cancel the Subscription
+    reactivate_failed: Could not reactivate the Subscription
+
 skip_to_content: Skip to main content
 main_navigation: Main navigation
 back_home: Back to home
@@ -297,6 +346,8 @@ sync:
   sync_data: Synchronise data
   online_description: You are connected to the cloud. Your data is synchronised.
   offline_description: You are not connected to the cloud. Your data is stored on your device. You can sync it when you want.
+  upgrade_description: Minimind Sync keeps your personal Spaces encrypted across devices and lets you share them.
+  upgrade_lapsed: Your Sync Subscription has ended. Resubscribe to sync your Spaces again.
 
 editor:
   content: Content
@@ -445,8 +496,8 @@ spaces:
     key_missing_detail: "This device doesn't have the current key for this Space. Reopen it to refresh."
     locked: Sync locked
     locked_detail: 'Sync is locked. Unlock your account to enable it.'
-    subscription: Sync requires a Subscription
-    subscription_detail: 'Minimind Sync keeps this Space encrypted across devices. Upgrade to sync it.'
+    subscription: Sync paused
+    subscription_detail: 'Minimind Sync keeps this Space encrypted across devices. Subscribe or resubscribe in Settings to sync it.'
   read_only:
     banner: You no longer have access — read-only.
     delete_local: Delete local copy
@@ -455,6 +506,9 @@ spaces:
 sharing:
   title: 'Share “{space}”'
   loading: Loading sharing…
+  upgrade:
+    title: Minimind Sync required
+    description: Sharing an owned Space needs Minimind Sync. It keeps shared Spaces encrypted and covers everyone you invite.
   errors:
     auth_required: Sign in to share this Space.
     schema_outdated: 'This build is newer than the server. Apply the pending database migrations.'

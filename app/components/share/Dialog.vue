@@ -23,6 +23,7 @@ const {
   activeLinks,
   isOwner,
   isOffline,
+  requiresSubscription,
   open: loadSharing,
   createLink,
   revokeLink,
@@ -52,6 +53,10 @@ function handleLeave(): void {
   isLeaveConfirmOpen.value = true
 }
 
+function goToUpgrade(): void {
+  open.value = false
+}
+
 async function confirmLeave(): Promise<void> {
   isLeaveConfirmOpen.value = false
   if (await leaveSpace(props.space, { confirm: false })) open.value = false
@@ -69,6 +74,22 @@ async function confirmLeave(): Promise<void> {
       <UIcon name="i-iconoven-spinner" class="animate-spin text-2xl" aria-hidden="true" />
       <span>{{ t('sharing.loading') }}</span>
     </div>
+    <section v-else-if="requiresSubscription" class="space-y-4">
+      <h3 class="text-base font-bold">{{ t('sharing.upgrade.title') }}</h3>
+      <p class="text-toned">{{ t('sharing.upgrade.description') }}</p>
+      <p class="font-bold">
+        {{ t('billing.price') }}
+        <span class="font-normal text-muted">{{ t('billing.price_note') }}</span>
+      </p>
+      <UButton
+        block
+        size="xl"
+        color="primary"
+        :label="t('billing.upgrade')"
+        to="/settings#minimind-sync"
+        @click="goToUpgrade"
+      />
+    </section>
     <p v-else-if="error" class="text-sm text-error">
       {{ t(`sharing.errors.${error}`) }}
     </p>

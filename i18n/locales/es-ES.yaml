@@ -217,6 +217,55 @@ support:
   reminder: Si te gusta Minimind, quizá puedas hacer una donación para mantener el proyecto a flote.
   support_on_kofi: Apóyame en Ko-fi
 
+billing:
+  title: Minimind Sync
+  price: 20 €/año
+  price_note: Facturación anual, impuestos incluidos.
+  upgrade: Suscribirme
+  resubscribe: Volver a suscribirme
+  refresh: Actualizar estado
+  loading: Cargando suscripción…
+  states:
+    free_title: Sincroniza tus espacios en todos tus dispositivos
+    free_description: Minimind Sync mantiene tus espacios personales cifrados y disponibles en todos tus dispositivos, y te permite compartirlos.
+    lapsed_title: Tu suscripción ha terminado
+    lapsed_description: Tus espacios personales siguen en este dispositivo. Vuelve a suscribirte para sincronizarlos de nuevo entre dispositivos y seguir compartiéndolos.
+    active_title: Activa
+    active_renews: 'Se renueva el {date}'
+    active_renews_unknown: Se renueva automáticamente cada año.
+    cancel_title: Cancelación programada
+    cancel_description: 'Tu suscripción terminará el {date}. Mantienes el acceso a Sync hasta entonces.'
+    cancel_description_unknown: Tu suscripción terminará al final del periodo de facturación actual. Mantienes el acceso a Sync hasta entonces.
+    past_due_title: Fallo en el pago
+    past_due_description: El último pago no se pudo completar. Paddle lo reintentará automáticamente y te ha enviado un correo con un enlace para actualizar tu método de pago. Mantienes el acceso a Sync mientras Paddle lo reintenta.
+    past_due_support: Contactar con soporte
+    grandfathered_title: 'Activa — conservada para tu cuenta'
+    grandfathered_description: Tu cuenta existía antes del lanzamiento de Minimind Sync, así que conservas la sincronización cifrada y la opción de compartir sin coste.
+  pending_title: Confirmando tu pago…
+  pending_description: Hemos recibido tu compra. Puede tardar un momento mientras Paddle nos confirma la suscripción.
+  actions:
+    cancel: Cancelar suscripción
+    cancel_confirm_title: ¿Cancelar Minimind Sync?
+    cancel_confirm_description: 'Tu suscripción terminará el {date} y mantendrás el acceso a Sync hasta entonces. Puedes reactivarla antes de esa fecha.'
+    cancel_confirm_description_unknown: Tu suscripción terminará al final del periodo de facturación actual y mantendrás el acceso a Sync hasta entonces. Puedes reactivarla antes de esa fecha.
+    cancel_confirm: Cancelar suscripción
+    cancel_success: Cancelación programada
+    reactivate: Reactivar
+    reactivate_success: Suscripción reactivada
+  errors:
+    not_configured: La facturación no está disponible en esta versión. Contacta con soporte si sigue ocurriendo.
+    unauthorized: Tu sesión ha caducado. Vuelve a iniciar sesión e inténtalo de nuevo.
+    already_subscribed: Tu cuenta ya tiene acceso a Minimind Sync.
+    paddle_error: La pasarela de pago no ha podido completar la solicitud. Inténtalo de nuevo en un momento.
+    no_subscription: No encontramos ninguna suscripción para esta cuenta.
+    network_error: Error de conexión. Comprueba tu conexión a internet e inténtalo de nuevo.
+    invalid_response: Respuesta inesperada del servicio de facturación.
+    unknown: Algo ha salido mal. Inténtalo de nuevo.
+    load_failed: No hemos podido cargar tu suscripción. Inténtalo de nuevo.
+  toasts:
+    cancel_failed: No se pudo cancelar la suscripción
+    reactivate_failed: No se pudo reactivar la suscripción
+
 skip_to_content: Saltar al contenido principal
 main_navigation: Navegación principal
 back_home: Volver a inicio
@@ -297,6 +346,8 @@ sync:
   sync_data: Sincronizar datos
   online_description: Estás conectado a la nube. Tus datos están sincronizados.
   offline_description: No tienes conexión a la nube. Tus datos se almacenan en tu dispositivo. Puedes sincronizarlos cuando quieras.
+  upgrade_description: Minimind Sync mantiene tus espacios personales cifrados en todos tus dispositivos y te permite compartirlos.
+  upgrade_lapsed: Tu suscripción a Sync ha terminado. Vuelve a suscribirte para sincronizar tus espacios de nuevo.
 
 editor:
   content: Contenido
@@ -445,8 +496,8 @@ spaces:
     key_missing_detail: 'Este dispositivo no tiene la clave actual de este espacio. Vuelve a abrirlo para refrescarla.'
     locked: Sincronización bloqueada
     locked_detail: 'La sincronización está bloqueada. Desbloquea tu cuenta para activarla.'
-    subscription: La sincronización necesita una suscripción
-    subscription_detail: 'Minimind Sync mantiene este espacio cifrado en todos tus dispositivos. Mejora tu plan para sincronizarlo.'
+    subscription: Sincronización en pausa
+    subscription_detail: 'Minimind Sync mantiene este espacio cifrado en todos tus dispositivos. Suscríbete o vuelve a suscribirte en Ajustes para sincronizarlo.'
   read_only:
     banner: 'Ya no tienes acceso: solo lectura.'
     delete_local: Eliminar copia local
@@ -455,6 +506,9 @@ spaces:
 sharing:
   title: 'Compartir “{space}”'
   loading: Cargando uso compartido…
+  upgrade:
+    title: Minimind Sync requerido
+    description: Para compartir un espacio propio necesitas Minimind Sync. Mantiene los espacios compartidos cifrados y cubre a todas las personas que invites.
   errors:
     auth_required: Inicia sesión para compartir este espacio.
     schema_outdated: 'Esta versión es más reciente que el servidor. Aplica las migraciones de base de datos pendientes.'
