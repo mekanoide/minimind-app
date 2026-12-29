@@ -8,7 +8,7 @@ A small, ethical, European alternative for note-taking, task management and list
 
 Minimind does not require an account: the app works fully offline and keeps content on the device. Local use is free and unlimited.
 
-Cloud sync is optional and uses email sign-in. There is no password: Minimind sends a one-time code (OTP) to the email address, and the session starts when the code is verified.
+Cloud sync is optional and uses email sign-in. An account only requires an email address, which is used only to identify the user on Minimind and send one-time sign-in codes (OTP); there is no password, and we do not send newsletters, share the email with third parties or use it for tracking. The session starts when the code is verified.
 
 Minimind Sync is a paid annual subscription (€20/year, tax included, annual billing only, no free trial). It unlocks encrypted sync for the owner's personal Spaces and shared Spaces; invited members join for free. Payments are processed by Paddle, which acts as Merchant of Record. We do not store card details; the server stores the Paddle customer and subscription identifiers, subscription status, plan and current period end. Cancellation takes effect at the end of the paid annual period and can be reactivated until then; when the Subscription ends, sync stops and the server copy is retained while the account exists so resubscribing restores it. Deleting an account with an active Subscription cancels it with Paddle first so no future renewal is charged.
 

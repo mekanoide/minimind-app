@@ -143,7 +143,7 @@ settings:
 
 auth:
   login: Entrar
-  login_description: Introduce tu correo y te enviaremos un código para acceder. Si no tienes cuenta, crearemos una. Solo usamos tu correo para autenticarte y, si te suscribes, para la facturación; nunca lo usamos para publicidad.
+  login_description: Introduce tu correo y te enviaremos un código para acceder. Si no tienes cuenta, crearemos una. Solo usamos tu correo para identificarte y darte acceso, nunca para newsletters ni tracking.
   new_account: Crear cuenta
   no_account_title: No encontramos una cuenta con ese correo
   no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva.
@@ -199,7 +199,7 @@ onboarding:
   subtitle: Esto es Minimind
   description:
     - Con Minimind toma notas, gestiona tareas y haz listas de manera sencilla. 100% offline.
-    - Si quieres, puedes sincronizar tus datos entre dispositivos con Minimind Sync (20 €/año). Todo se cifra y Sync requiere una cuenta con un correo electrónico.
+    - Si quieres, puedes sincronizar tus datos entre dispositivos con Minimind Sync por solo 20 € al año. Todo se cifra.
     - Tus datos son solo tuyos.
   start_offline: Usar offline
   start_cloud: Sincronizar datos
@@ -383,7 +383,7 @@ privacy:
   data_collected_title: Datos que recopilamos
   data_collected:
     - 'Minimind funciona 100% offline por defecto. Sin cuenta, todo tu contenido y tus preferencias se quedan en tu dispositivo y ningún dato sale de él.'
-    - 'Para usar la sincronización en la nube creas una cuenta con un correo electrónico. El correo se usa solo para enviarte códigos de acceso de un solo uso, identificar tu cuenta y, si te suscribes a Minimind Sync, recibir los mensajes de facturación a través de Paddle; no pedimos tu nombre ni lo usamos para publicidad.'
+    - 'Para usar la sincronización en la nube creas una cuenta con un correo electrónico. La cuenta solo requiere un correo electrónico: lo usamos únicamente para identificarte en Minimind y enviarte códigos de acceso de un solo uso. No enviamos newsletters, no lo compartimos con terceros ni lo usamos para tracking, y no pedimos tu nombre.'
     - 'Si te suscribes a Minimind Sync (20 €/año, impuestos incluidos), Paddle actúa como comerciante responsable y procesa el pago. No recibimos ni guardamos los datos de tu tarjeta; nuestros servidores guardan los identificadores de cliente y suscripción de Paddle, el estado de la suscripción, el plan y la fecha de fin del periodo actual.'
     - 'También guardamos el identificador de la cuenta, tu clave pública de cifrado y una copia cifrada de tu material de claves protegida con tu frase de recuperación. La frase nunca sale de tu dispositivo en una forma que podamos leer.'
     - 'Tu contenido (documentos, espacios y etiquetas) se cifra en tu dispositivo antes de subirse. No podemos leerlo, procesarlo ni recuperarlo. El servidor guarda el contenido cifrado, las marcas de tiempo y los metadatos estructurales necesarios para sincronizar (por ejemplo, a qué espacio pertenece un documento).'
