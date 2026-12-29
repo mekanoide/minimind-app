@@ -9,8 +9,7 @@ import { isoToMs, msToIso } from './space-content-sync'
  * Labels are graph metadata, not content (ADR-0003), so they travel on their
  * own sealed channel instead of as Documents. A Document's metadata carries
  * label ids; those ids are uuids generated on the author's device, so without
- * this pass every shared row renders as an empty chip on the other account
- * (risk 4 in `mgmt/minimind/scratch/sharing-collaboration/map.md`).
+ * this pass every shared row renders as an empty chip on the other account.
  *
  * Labels live in `space_labels`, the Space-scoped table the UI reads. The
  * frozen v5 `labels` table is the rollback copy and is no longer written.

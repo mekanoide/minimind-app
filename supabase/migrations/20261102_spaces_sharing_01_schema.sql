@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — schema
 -- Date: 2026-11-02
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/07-schema-and-rls.md
 --
 -- Adds the v6 Spaces/Documents tables used by shared Spaces. The v5 contexts
 -- and content tables are untouched; ticket 08 decides how existing data moves

@@ -2,6 +2,11 @@
 
 A small, ethical, European alternative for note-taking, task management and lists. Works fully offline on your device. Optional paid encrypted cloud sync (Minimind Sync).
 
+Minimind is open-source software licensed under **AGPL-3.0-only**. This
+repository contains the client app, database migrations and tests. The hosted
+Minimind Sync service (payment processing, infrastructure and operations) is
+run separately and is not part of this repository.
+
 ## Privacy and Security
 
 ### Accounts and Authentication
@@ -33,27 +38,45 @@ The encryption key is persisted in localStorage wrapped with a non-extractable d
 - Users can delete their account and all associated cloud data at any time from the application settings. Deleting an account with an active Subscription cancels it with Paddle first; Paddle retains its own invoices and billing records under its terms.
 - We do not track, analyse, sell, or use any user data.
 
+See [docs/SECURITY.md](docs/SECURITY.md) for the full security model and known
+limitations.
+
 ## Setup
 
-Install dependencies:
+Requirements: Node.js `^24.11.0` or `>=26.0.0` and pnpm `>=12.18.0`.
+
+Install dependencies and create your local environment file:
 
 ```bash
 pnpm install
+cp .env.example .env
+# Fill SUPABASE_URL and SUPABASE_ANON_KEY for accounts, sync and sharing.
 ```
 
 ## Development
 
-Start the development server on `http://localhost:3000`:
+Start the development server on `https://localhost:3003` (HTTPS with a
+self-signed certificate):
 
 ```bash
 pnpm dev
 ```
+
+The app works offline without an account; Supabase is optional for the core
+local experience.
 
 Lint with Vite+ (Oxlint):
 
 ```bash
 pnpm lint
 pnpm lint:fix
+```
+
+Run tests:
+
+```bash
+pnpm test:run    # unit and Nuxt tests
+pnpm test:e2e    # Playwright end-to-end tests
 ```
 
 ## Production
@@ -69,3 +92,27 @@ Preview the production build locally:
 ```bash
 pnpm preview
 ```
+
+For self-hosting instructions see [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md);
+for the codebase map see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request.
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Copyright (C) 2026 mekanoide.
+
+Minimind is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 only (`AGPL-3.0-only`). It is distributed in the
+hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+[LICENSE](LICENSE) file for the full text.
+
+Third-party assets and dependencies are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Minimind name, logo and
+visual identity are not covered by the code licence.

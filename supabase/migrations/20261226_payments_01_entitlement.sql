@@ -1,6 +1,5 @@
 -- Migration: Payments — subscription entitlement, grandfathering and RLS gate
 -- Date: 2026-12-26
--- Spec: mgmt/minimind/scratch/payments/issues/01-entitlement-schema-and-rls-gate.md
 --
 -- Billing facts are written only by the billing service (service role). Clients
 -- may read their own rows for UX, but the Space owner's entitlement is enforced

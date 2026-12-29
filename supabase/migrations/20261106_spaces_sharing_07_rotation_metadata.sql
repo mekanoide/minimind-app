@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — reseal Space metadata on key rotation
 -- Date: 2026-11-06
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/10-spaces-sharing-ui.md
 --
 -- remove_member and rotate_space_key bump spaces.dek_epoch. The Space metadata
 -- is sealed with the DEK and the epoch as associated data, so bumping the epoch

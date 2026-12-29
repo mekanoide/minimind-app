@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — private Broadcast for shared documents
 -- Date: 2026-11-09
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/02-research-supabase-realtime-crdt.md
 --
 -- Live Yjs updates and presence travel over private Broadcast channels:
 -- `space:<spaceId>` and `space:<spaceId>:doc:<documentId>`. Realtime authorizes

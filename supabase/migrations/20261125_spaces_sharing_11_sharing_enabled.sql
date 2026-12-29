@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — the sharing_enabled boundary
 -- Date: 2026-11-25
--- Spec: mgmt/minimind/scratch/v6-implementation/synced-migration-plan.md
 --
 -- Ticket 08 publishes every Space of an account as a v6 Space so a second
 -- device can materialise it. Publishing is not sharing: a personal Space has

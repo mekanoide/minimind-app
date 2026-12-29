@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — RPCs
 -- Date: 2026-11-02
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/07-schema-and-rls.md
 --
 -- All multi-row flows are SECURITY DEFINER functions. Reads and the frequent
 -- document/label writes use RLS; the CRDT log writes go through

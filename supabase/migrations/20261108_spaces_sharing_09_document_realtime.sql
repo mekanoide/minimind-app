@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — publish document content for Realtime
 -- Date: 2026-11-08
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/10-spaces-sharing-ui.md
 --
 -- Shared content syncs by pulling: the ciphertext arrives over Realtime, but the
 -- client re-reads the Space's `documents`, `document_updates` and

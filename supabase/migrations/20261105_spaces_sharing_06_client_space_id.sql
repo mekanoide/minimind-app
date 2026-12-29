@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — client-generated Space ids
 -- Date: 2026-11-05
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/14-spaces-management-sync-duplication.md
 --
 -- The local Space id is the identity shared across devices (ticket 14): the
 -- client generates it and the server must persist that same id. Publishing is

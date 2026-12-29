@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — publish join requests for Realtime
 -- Date: 2026-11-07
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/10-spaces-sharing-ui.md
 --
 -- The invitee learns about approval and the owner's selector shows the pending
 -- count: both read `join_requests` over Realtime instead of polling. RLS still

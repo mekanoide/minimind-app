@@ -1,6 +1,5 @@
 -- Migration: Spaces and sharing — helpers, RLS, triggers and the safe member view
 -- Date: 2026-11-02
--- Spec: mgmt/minimind/scratch/sharing-collaboration/issues/07-schema-and-rls.md
 
 -- ---------------------------------------------------------------------------
 -- Helpers
