@@ -143,7 +143,7 @@ settings:
 
 auth:
   login: Entrar
-  login_description: Introduce tu correo y te enviaremos un código para acceder. Si no tienes cuenta, crearemos una. Solo usamos tu correo para autenticarte, prometido.
+  login_description: Introduce tu correo y te enviaremos un código para acceder. Si no tienes cuenta, crearemos una. Solo usamos tu correo para autenticarte y, si te suscribes, para la facturación; nunca lo usamos para publicidad.
   new_account: Crear cuenta
   no_account_title: No encontramos una cuenta con ese correo
   no_account_description: No existe ninguna cuenta con {email}. Puedes crear una cuenta nueva.
@@ -199,7 +199,7 @@ onboarding:
   subtitle: Esto es Minimind
   description:
     - Con Minimind toma notas, gestiona tareas y haz listas de manera sencilla. 100% offline.
-    - Si quieres, puedes sincronizar tus datos para tenerlos siempre a mano donde estés. Todo se cifra y solo te pedimos un correo electrónico.
+    - Si quieres, puedes sincronizar tus datos entre dispositivos con Minimind Sync (20 €/año). Todo se cifra y Sync requiere una cuenta con un correo electrónico.
     - Tus datos son solo tuyos.
   start_offline: Usar offline
   start_cloud: Sincronizar datos
@@ -383,7 +383,8 @@ privacy:
   data_collected_title: Datos que recopilamos
   data_collected:
     - 'Minimind funciona 100% offline por defecto. Sin cuenta, todo tu contenido y tus preferencias se quedan en tu dispositivo y ningún dato sale de él.'
-    - 'Para usar la sincronización en la nube creas una cuenta con un correo electrónico. El correo se usa solo para enviarte códigos de acceso de un solo uso e identificar tu cuenta; no pedimos tu nombre ni lo usamos para publicidad. Es el único dato personal que identifica directamente a una persona y se guarda en nuestros servidores.'
+    - 'Para usar la sincronización en la nube creas una cuenta con un correo electrónico. El correo se usa solo para enviarte códigos de acceso de un solo uso, identificar tu cuenta y, si te suscribes a Minimind Sync, recibir los mensajes de facturación a través de Paddle; no pedimos tu nombre ni lo usamos para publicidad.'
+    - 'Si te suscribes a Minimind Sync (20 €/año, impuestos incluidos), Paddle actúa como comerciante responsable y procesa el pago. No recibimos ni guardamos los datos de tu tarjeta; nuestros servidores guardan los identificadores de cliente y suscripción de Paddle, el estado de la suscripción, el plan y la fecha de fin del periodo actual.'
     - 'También guardamos el identificador de la cuenta, tu clave pública de cifrado y una copia cifrada de tu material de claves protegida con tu frase de recuperación. La frase nunca sale de tu dispositivo en una forma que podamos leer.'
     - 'Tu contenido (documentos, espacios y etiquetas) se cifra en tu dispositivo antes de subirse. No podemos leerlo, procesarlo ni recuperarlo. El servidor guarda el contenido cifrado, las marcas de tiempo y los metadatos estructurales necesarios para sincronizar (por ejemplo, a qué espacio pertenece un documento).'
     - 'Si compartes un espacio, las personas que invitas pueden leer y editar su contenido. Para gestionarlo, el servidor guarda las membresías, las claves de cifrado del espacio envueltas para cada miembro, las claves públicas y huellas usadas para verificar a los miembros, y las invitaciones o solicitudes de acceso que apruebas. Los miembros ven el alias elegido para el espacio, no tu correo.'
@@ -392,17 +393,18 @@ privacy:
   third_parties_title: Terceros
   third_parties:
     - 'Minimind utiliza Supabase (supabase.com) como proveedor de infraestructura en la nube para la autenticación, el envío de correos y el almacenamiento de datos. Supabase procesa datos en nuestro nombre dentro de la Unión Europea.'
+    - 'Paddle (paddle.com) es el comerciante responsable de Minimind Sync y procesa los pagos y los datos de facturación en nuestro nombre según su propia política de privacidad y sus términos de compra.'
     - 'Ningún otro tercero recibe, procesa ni tiene acceso a tus datos. No utilizamos servicios de analítica, publicidad ni seguimiento de ningún tipo.'
     - 'El contenido que compartes con otras personas es visible para ellas, y pueden exportarlo o copiarlo. Comparte solo con personas de confianza.'
   your_rights_title: Tus derechos
   your_rights:
     - 'Según el RGPD, tienes derecho a acceder, rectificar, suprimir y limitar el tratamiento de tus datos, a oponerte a él y a la portabilidad de los datos.'
     - 'Puedes exportar todos tus datos en cualquier momento desde Ajustes como un archivo ZIP.'
-    - 'Puedes eliminar tu cuenta y todos sus datos en la nube en cualquier momento desde Ajustes. La eliminación no se puede deshacer.'
+    - 'Puedes eliminar tu cuenta y todos sus datos en la nube en cualquier momento desde Ajustes. Al eliminar una cuenta con una suscripción activa, primero se cancela con Paddle para que no se cobre ninguna renovación futura; Paddle conserva sus propias facturas y registros de facturación según sus términos. La eliminación no se puede deshacer.'
     - 'Eliminar tu cuenta no borra los espacios solo locales de tus dispositivos; para eliminarlos, borra los datos locales desde Ajustes.'
     - "Para ejercer estos derechos o hacer una consulta sobre privacidad, escribe a hello{'@'}minimind.es."
   retention_title: Retención de datos
-  retention: Los datos en la nube se conservan mientras exista tu cuenta. Cuando eliminas tu cuenta, borramos la cuenta y sus datos en la nube de nuestros servidores. Los datos locales permanecen en tu dispositivo hasta que los borres.
+  retention: Los datos en la nube se conservan mientras exista tu cuenta. Cuando eliminas tu cuenta, borramos la cuenta y sus datos en la nube de nuestros servidores; Paddle conserva sus propias facturas y registros de facturación según sus términos. Los datos locales permanecen en tu dispositivo hasta que los borres.
 
 terms:
   link: Términos y condiciones
@@ -411,11 +413,13 @@ terms:
   description:
     - Minimind se ofrece tal cual es. Hacemos todo lo posible para que funcione bien y sea útil, pero no podemos garantizar que esté libre de errores o interrupciones.
     - Minimind funciona sin cuenta y sin conexión a internet. Si creas una cuenta, tus datos se almacenan en servidores de la Unión Europea y están sujetos a la legislación europea de protección de datos.
+    - 'El uso local es gratuito e ilimitado. Minimind Sync es una suscripción anual de pago que cuesta 20 €/año, impuestos incluidos, con facturación solo anual y sin prueba gratuita. Desbloquea la sincronización cifrada de tus espacios personales y de los espacios que compartes como propietario; las personas invitadas se unen gratis.'
+    - 'Puedes cancelar Minimind Sync en cualquier momento desde Ajustes. La cancelación surte efecto al final del periodo anual pagado y puedes reactivarla hasta entonces. Cuando termina la suscripción, la sincronización se detiene y tus datos locales permanecen en tus dispositivos; la copia del servidor se conserva mientras exista tu cuenta para que puedas recuperar la sincronización si vuelves a suscribirte. No ofrecemos reembolsos parciales automáticos; siguen aplicándose tus derechos legales y los términos de compra de Paddle.'
     - 'Tu contenido se cifra de extremo a extremo en tu dispositivo. No podemos leerlo, procesarlo ni recuperarlo. Guarda tu frase de recuperación en un lugar seguro: sin ella, ni tú ni nosotros podemos descifrar los datos sincronizados.'
     - El contenido que creas sigue siendo tuyo. Solo nos concedes el permiso técnico necesario para guardar y sincronizar la copia cifrada por ti.
     - Si compartes un espacio, eliges quién puede unirse y a qué puede acceder. Los miembros pueden leer, editar y exportar el contenido compartido. Comparte solo con personas de confianza y revisa las membresías cuando alguien deje de participar.
     - Eres responsable del contenido que guardas y compartes, y de mantener seguros tu dispositivo y tu frase de recuperación. No uses Minimind para guardar o compartir material sobre el que no tengas derechos ni para interrumpir el servicio o perjudicar a otras personas.
-    - Puedes exportar tus datos y eliminar tu cuenta en cualquier momento desde Ajustes. Podemos suspender o retirar el servicio; si lo hacemos, te daremos un plazo razonable para exportar tus datos.
+    - 'Puedes exportar tus datos y eliminar tu cuenta en cualquier momento desde Ajustes. Al eliminar una cuenta con una suscripción activa, primero se cancela con Paddle para que no se cobre ninguna renovación futura; Paddle conserva sus propias facturas y registros de facturación según sus términos. Podemos suspender o retirar el servicio; si lo hacemos, te daremos un plazo razonable para exportar tus datos.'
     - En la medida en que la ley lo permita, Minimind no se responsabiliza de la pérdida de datos derivada de una frase de recuperación perdida u olvidada, de la pérdida de un dispositivo o de una interrupción del servicio. Nada en estos términos excluye responsabilidades que la ley no permita excluir.
     - Estos términos pueden cambiar a medida que evoluciona el servicio. La versión vigente está siempre en esta página.
 

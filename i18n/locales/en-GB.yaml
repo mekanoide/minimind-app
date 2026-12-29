@@ -143,7 +143,7 @@ settings:
 
 auth:
   login: Sign in
-  login_description: Enter your email and we'll send you a code to sign in. If you don't have an account, we'll create one. We only use your email to authenticate you, promise.
+  login_description: Enter your email and we'll send you a code to sign in. If you don't have an account, we'll create one. We only use your email to authenticate you and, if you subscribe, for billing; we never use it for marketing.
   new_account: Create account
   no_account_title: No account found for that email
   no_account_description: There is no account for {email}. You can create a new account.
@@ -199,7 +199,7 @@ onboarding:
   subtitle: Welcome to Minimind
   description:
     - With Minimind, take notes, manage tasks and build lists the easy way. 100% offline.
-    - If you want, you can synchronise your data so it's always to hand wherever you are. Everything is encrypted and we only ask for an email address.
+    - If you want, you can synchronise your data across devices with Minimind Sync (€20/year). Everything is encrypted, and Sync requires an account with an email address.
     - Your data is only yours.
   start_offline: Use offline
   start_cloud: Sync data
@@ -383,7 +383,8 @@ privacy:
   data_collected_title: Data we collect
   data_collected:
     - 'Minimind works 100% offline by default. Without an account, all your content and preferences stay on your device and no data leaves it.'
-    - 'To use cloud sync you create an account with an email address. The email is used only to send one-time sign-in codes and to identify your account; we do not ask for your name and we do not use it for marketing. It is the only directly identifying personal data stored on our servers.'
+    - 'To use cloud sync you create an account with an email address. The email is used only to send one-time sign-in codes, identify your account and, when you subscribe to Minimind Sync, receive billing messages through Paddle; we do not ask for your name and we do not use it for marketing.'
+    - 'If you subscribe to Minimind Sync (€20/year, tax included), Paddle acts as Merchant of Record and processes the payment. We do not receive or store your card details; our servers store the Paddle customer and subscription identifiers, subscription status, plan and current period end.'
     - 'We also store the account identifier, your public encryption key, and an encrypted copy of your key material protected by your recovery passphrase. The passphrase never leaves your device in a form we can read.'
     - 'Your content (documents, spaces and labels) is encrypted on your device before it is uploaded. We cannot read, process or recover it. The server stores ciphertext, timestamps and the structural metadata needed to sync (for example, which Space a document belongs to).'
     - 'If you share a Space, the people you invite can read and edit its content. To manage that, the server stores memberships, the Space encryption keys wrapped for each member, the public keys and fingerprints used to verify members, and the invitations or join requests you approve. Members see the alias chosen for the Space, not your email address.'
@@ -392,17 +393,18 @@ privacy:
   third_parties_title: Third parties
   third_parties:
     - 'Minimind uses Supabase (supabase.com) as its cloud infrastructure provider for authentication, email delivery and data storage. Supabase processes data on our behalf within the European Union.'
+    - 'Paddle (paddle.com) is the Merchant of Record for Minimind Sync and processes payments and billing data on our behalf under its own privacy policy and buyer terms.'
     - 'No other third party receives, processes, or has access to your data. We do not use analytics, advertising, or tracking services of any kind.'
     - 'Content you share with other members is visible to them, and they can export or copy it. Share only with people you trust.'
   your_rights_title: Your rights
   your_rights:
     - 'Under the GDPR, you have the right to access, rectify, erase or restrict the processing of your data, to object to it, and to data portability.'
     - 'You can export all your data at any time from Settings as a ZIP file.'
-    - 'You can delete your account and all its cloud data at any time from Settings. Deletion cannot be undone.'
+    - 'You can delete your account and all its cloud data at any time from Settings. Deleting an account with an active Subscription first cancels it with Paddle so no future renewal is charged; Paddle keeps its own invoices and billing records under its terms. Deletion cannot be undone.'
     - 'Deleting your account does not delete the local-only Spaces on your devices; clear local data from Settings to remove them.'
     - "To exercise these rights or ask a privacy question, email hello{'@'}minimind.es."
   retention_title: Data retention
-  retention: Your cloud data is kept while your account exists. When you delete your account, we delete the account and its cloud data from our servers. Local data stays on your device until you clear it.
+  retention: Your cloud data is kept while your account exists. When you delete your account, we delete the account and its cloud data from our servers; Paddle retains its own invoices and billing records under its terms. Local data stays on your device until you clear it.
 
 terms:
   link: Terms and conditions
@@ -411,11 +413,13 @@ terms:
   description:
     - Minimind is provided as-is. We do our best to keep it working well and useful, but we cannot guarantee that it will be free from errors or interruptions.
     - Minimind works without an account and without an internet connection. If you create an account, your data is stored on servers in the European Union and is subject to European data protection law.
+    - 'Local use is free and unlimited. Minimind Sync is a paid annual subscription costing €20/year, tax included, billed annually only, with no free trial. It unlocks encrypted sync for your personal Spaces and sharing Spaces you own; invited members join for free.'
+    - 'You can cancel Minimind Sync at any time from Settings. Cancellation takes effect at the end of the paid annual period, and you can reactivate it until then. When the Subscription ends, sync stops and your local data stays on your devices; the server copy is kept while your account exists so you can restore sync by subscribing again. We do not offer automatic partial refunds; statutory rights and Paddle buyer terms still apply.'
     - 'Your content is encrypted end to end on your device. We cannot read it, process it or recover it. Keep your recovery passphrase safe: without it, neither you nor we can decrypt your synced data.'
     - The content you create remains yours. You only grant us the technical permission needed to store and sync the encrypted copy for you.
     - If you share a Space, you choose who can join and what they can access. Members can read, edit and export shared content. Share only with people you trust, and review membership when someone leaves.
     - You are responsible for the content you store and share, and for keeping your device and passphrase secure. Do not use Minimind to store or share material you have no right to, or to disrupt the service or other users.
-    - You can export your data and delete your account at any time from Settings. We may suspend or discontinue the service; if we do, we will give you a reasonable opportunity to export your data.
+    - 'You can export your data and delete your account at any time from Settings. Deleting an account with an active Subscription first cancels it with Paddle so no future renewal is charged; Paddle keeps its own invoices and billing records under its terms. We may suspend or discontinue the service; if we do, we will give you a reasonable opportunity to export your data.'
     - To the extent permitted by law, Minimind is not liable for loss of data resulting from a lost or forgotten passphrase, a lost device, or an interruption of the service. Nothing in these terms excludes liability that cannot be excluded by law.
     - These terms may change as the service evolves. The current version is always available on this page.
 

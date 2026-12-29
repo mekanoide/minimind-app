@@ -1,6 +1,6 @@
 {
   "name": "minimind-app",
-  "version": "7.5.2",
+  "version": "7.5.3",
   "private": true,
   "type": "module",
   "scripts": {
