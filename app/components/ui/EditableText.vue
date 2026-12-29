@@ -114,12 +114,12 @@ const inputUi = computed(() => ({
       v-else
       :tabindex="pageTitle ? -1 : undefined"
       :data-page-title="pageTitle ? '' : undefined"
-      class="w-full h-full text-ellipsis overflow-hidden m-0 break-all"
+      class="w-full h-full m-0 break-all"
       :class="[fontSizeClass, linesCountClass, { 'min-h-[2lh]': multiline }]"
     >
       <button
         type="button"
-        class="w-full h-full cursor-pointer text-start py-2 break-all rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="w-full h-full truncate cursor-pointer text-start py-2 break-all rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         @click="handleClick"
       >
         <span v-if="model">{{ model }}</span>

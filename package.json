@@ -1,6 +1,6 @@
 {
   "name": "minimind-app",
-  "version": "7.5.5",
+  "version": "7.5.6",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",

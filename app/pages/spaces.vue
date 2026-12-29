@@ -169,7 +169,7 @@ async function handleDeleteConfirmed(): Promise<void> {
               :title="t('contexts.pick_color')"
             />
             <template #content>
-              <div class="w-56 space-y-2 p-2">
+              <div class="min-w-56 space-y-2 p-2">
                 <h2 class="text-sm font-bold text-muted">{{ t('contexts.pick_color') }}</h2>
                 <SpaceColorPicker :selected="space.color" @select="changeColor(space, $event)" />
               </div>

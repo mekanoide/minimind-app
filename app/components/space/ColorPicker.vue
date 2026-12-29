@@ -13,7 +13,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <ul class="grid grid-cols-3 gap-2">
+  <ul class="w-full grid grid-cols-3 gap-2">
     <li v-for="colorName in SPACE_COLOR_NAMES" :key="colorName" class="relative">
       <button
         type="button"
@@ -26,7 +26,7 @@ const { t } = useI18n()
       <!-- A ring would vanish when the colour is also the primary one. -->
       <UIcon
         v-if="props.selected === colorName"
-        name="i-iconoven-check"
+        name="i-iconoven-check-circle"
         size="24"
         class="pointer-events-none absolute inset-0 m-auto text-inverted"
         aria-hidden="true"

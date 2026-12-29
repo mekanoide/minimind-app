@@ -166,7 +166,7 @@ watchDebounced(
             <UiEditableText
               v-if="doc"
               v-model="doc.title"
-              class="flex-1 font-bold"
+              class="flex-1 font-bold truncate"
               :placeholder="$t('title_placeholder')"
               :edit-label="$t('title')"
               tag="h1"
