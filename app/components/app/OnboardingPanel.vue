@@ -4,6 +4,7 @@ import { useSpacesStore } from '../../stores/spaces'
 
 const appStore = useAppStore()
 const spacesStore = useSpacesStore()
+const supabaseConfigured = useRuntimeConfig().public.supabaseConfigured
 const user = useSupabaseUser()
 const supabase = useSupabaseClient()
 const { syncAll } = useSpaceContentSync()
@@ -80,6 +81,16 @@ async function handleFinishOnboarding() {
  */
 async function handleCloudAction() {
   if (retryingSync.value) return
+
+  if (!supabaseConfigured) {
+    toast.add({
+      title: t('auth.error'),
+      description: t('onboarding.sync_error'),
+      color: 'error',
+      icon: 'i-iconoven-alert-circle'
+    })
+    return
+  }
 
   if (!(await hasSession())) {
     handleLogin()

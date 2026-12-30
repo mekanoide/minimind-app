@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 const { requestSignOut } = useLogout()
 const { t } = useI18n()
+const toast = useToast()
+const supabaseConfigured = useRuntimeConfig().public.supabaseConfigured
 const user = useSupabaseUser()
 const spacesStore = useSpacesStore()
 
@@ -32,6 +34,19 @@ const buttonTooltip = computed(() => {
 
 async function handleSignOut() {
   await requestSignOut()
+}
+
+function handleSync() {
+  if (supabaseConfigured) {
+    navigateTo('/auth')
+    return
+  }
+  toast.add({
+    title: t('auth.error'),
+    description: t('onboarding.sync_error'),
+    color: 'error',
+    icon: 'i-iconoven-alert-circle'
+  })
 }
 </script>
 
@@ -81,7 +96,7 @@ async function handleSignOut() {
           icon="i-iconoven-refresh"
           class="w-full"
           size="xl"
-          to="/auth"
+          @click="handleSync"
         />
       </div>
     </template>

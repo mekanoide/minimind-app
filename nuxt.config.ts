@@ -10,6 +10,17 @@ import pkg from './package.json' with { type: 'json' }
  */
 const pwaPagesCacheName = `pages-${randomUUID().slice(0, 8)}`
 
+/*
+ * The app is local-first: cloud sync, sharing and accounts are optional. When
+ * the Supabase credentials are absent the module still creates a client at
+ * startup, so give it an unreachable placeholder instead of an empty URL/key
+ * (which throws and prevents the app from mounting). The `.invalid` TLD never
+ * resolves, so any attempted cloud request fails cleanly.
+ */
+const supabaseUrl = process.env.SUPABASE_URL?.trim()
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY?.trim()
+const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-06',
@@ -26,6 +37,7 @@ export default defineNuxtConfig({
     public: {
       appVersion: pkg.version,
       pwaPagesCacheName,
+      supabaseConfigured,
       /**
        * Public origin used to build share links, e.g. https://staging.minimind.es.
        * Set it per environment with NUXT_PUBLIC_APP_URL.
@@ -307,8 +319,8 @@ export default defineNuxtConfig({
     storageKey: 'nuxt-color-mode'
   },
   supabase: {
-    url: process.env.SUPABASE_URL,
-    key: process.env.SUPABASE_ANON_KEY,
+    url: supabaseConfigured ? supabaseUrl : 'https://supabase.invalid',
+    key: supabaseConfigured ? supabaseAnonKey : 'offline',
     useSsrCookies: false,
     redirect: false
   },
