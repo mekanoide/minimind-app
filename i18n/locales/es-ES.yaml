@@ -95,6 +95,7 @@ contexts:
 
 settings:
   title: Ajustes
+  preferences: Preferencias
   language: Idioma
   your_data: Tus datos
   clear_local_data: Borrar datos locales

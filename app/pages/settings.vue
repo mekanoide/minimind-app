@@ -52,23 +52,21 @@ async function handleDeleteAccount() {
 </script>
 
 <template>
-  <div class="space-y-12 max-w-4xl mx-auto md:py-8">
+  <div class="space-y-4 max-w-4xl mx-auto md:py-8">
     <h1 class="text-2xl font-bold" tabindex="-1" data-page-title>{{ $t('settings.title') }}</h1>
-    <section class="space-y-4">
-      <h2 class="text-xl font-bold">{{ $t('settings.language') }}</h2>
+    <section class="space-y-4 rounded-xl border border-default p-4">
+      <h2 class="text-xl font-bold">{{ $t('settings.preferences') }}</h2>
+      <h3 class="text-lg font-bold">{{ $t('settings.language') }}</h3>
       <ULocaleSelect
         :model-value="locale"
         :locales="Object.values(locales)"
         size="xl"
         @update:model-value="setLocale($event)"
       />
+      <h3 class="text-lg font-bold mt-4">{{ $t('settings.color_mode') }}</h3>
+      <UColorModeSelect size="xl" color="primary" />
     </section>
-    <section>
-      <h2 class="text-xl font-bold">{{ $t('settings.color_mode') }}</h2>
-      <UColorModeSelect class="mt-4" size="xl" color="primary" />
-    </section>
-    <USeparator />
-    <section class="space-y-4">
+    <section class="space-y-4 rounded-xl border border-default p-4">
       <h2 class="text-xl font-bold">{{ $t('settings.legal') }}</h2>
       <div class="flex flex-wrap gap-2">
         <UButton
@@ -97,8 +95,7 @@ async function handleDeleteAccount() {
         />
       </div>
     </section>
-    <USeparator />
-    <section class="space-y-4">
+    <section class="space-y-4 rounded-xl border border-default p-4">
       <h2 class="text-xl font-bold">{{ $t('settings.privacy') }}</h2>
       <div class="flex gap-4 items-center">
         <h3 class="font-bold mt-4">{{ $t('settings.shared_device') }}</h3>
@@ -112,8 +109,7 @@ async function handleDeleteAccount() {
         {{ $t('settings.shared_device_description') }}
       </p>
     </section>
-    <USeparator />
-    <section class="space-y-4">
+    <section class="space-y-4 rounded-xl border border-default p-4">
       <h2 class="text-xl font-bold">
         {{ $t('settings.your_data') }}
       </h2>
@@ -140,8 +136,7 @@ async function handleDeleteAccount() {
         @click="handleExportData"
       />
     </section>
-    <USeparator />
-    <section v-if="user" class="space-y-4">
+    <section v-if="user" class="space-y-4 rounded-xl border border-default p-4">
       <h2 class="text-xl font-bold">{{ $t('settings.account') }}</h2>
 
       <h3 class="font-bold mt-4">{{ $t('settings.rotate_passphrase') }}</h3>
@@ -168,7 +163,6 @@ async function handleDeleteAccount() {
         @click="handleDeleteAccount"
       />
     </section>
-    <USeparator />
     <footer class="space-y-4 text-xs text-neutral-700 dark:text-neutral-400">
       <div>{{ $t('version') }} {{ version }}</div>
       <p>
