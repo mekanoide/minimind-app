@@ -248,7 +248,7 @@ label_delete_title: 'Delete "{name}"?'
 label_delete_used: 'It will be removed from {count} document(s).'
 label_delete_unused: It is not used by any document.
 label_deleted: Label deleted
-labels_placeholder: Search labels...
+labels_placeholder: Search or create a label...
 labels_create: 'Create "{name}"'
 no_labels: No labels
 manage_labels: Manage labels

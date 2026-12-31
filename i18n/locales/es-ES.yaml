@@ -248,7 +248,7 @@ label_delete_title: '¿Eliminar "{name}"?'
 label_delete_used: 'Se quitará de {count} documento(s).'
 label_delete_unused: No la usa ningún documento.
 label_deleted: Etiqueta eliminada
-labels_placeholder: Buscar etiquetas...
+labels_placeholder: Buscar o crear una etiqueta...
 labels_create: 'Crear "{name}"'
 no_labels: No hay etiquetas
 manage_labels: Gestionar etiquetas
