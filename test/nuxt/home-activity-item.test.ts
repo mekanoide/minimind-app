@@ -7,7 +7,14 @@ import type { Space } from '../../types/v6'
 import type { SharedSpaceNotification } from '../../app/utils/dashboard'
 
 mockNuxtImport('useI18n', () => () => ({
-  t: (key: string) => key,
+  t: (key: string, params?: Record<string, unknown>) => {
+    if (typeof key !== 'string') throw new SyntaxError('Invalid arguments')
+    for (const value of Object.values(params ?? {})) {
+      if (typeof value !== 'string' && typeof value !== 'number')
+        throw new SyntaxError('Invalid arguments')
+    }
+    return key
+  },
   locale: ref('en-GB')
 }))
 

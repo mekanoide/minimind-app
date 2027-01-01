@@ -12,8 +12,11 @@ export type HomeItem =
 
 export type HomeTextKey = {
   key: string
-  params?: Record<string, HomeText>
+  params?: Record<string, HomeTextParam>
 }
+
+/** Params may be literals (including numbers) or nested translation keys. */
+export type HomeTextParam = string | number | HomeTextKey
 
 /** A literal string is already text; an object is a translation key + params. */
 export type HomeText = string | HomeTextKey

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { Space } from '../../../types/v6'
-import type { HomeRow, HomeText } from '../../utils/home-item'
+import type {
+  HomeRow,
+  HomeText,
+  HomeTextParam
+} from '../../utils/home-item'
 
 const { row } = defineProps<{
   row: HomeRow
@@ -14,12 +18,19 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const NuxtLink = resolveComponent('NuxtLink')
 
+function param(value: HomeTextParam): string | number {
+  if (typeof value === 'object') return text(value)
+  return value
+}
+
 function text(value: HomeText): string {
   if (typeof value === 'string') return value
   const params = value.params
-    ? Object.fromEntries(Object.entries(value.params).map(([name, param]) => [name, text(param)]))
-    : undefined
-  return t(value.key, params ?? {})
+    ? Object.fromEntries(
+        Object.entries(value.params).map(([name, item]) => [name, param(item)])
+      )
+    : {}
+  return t(value.key, params)
 }
 
 function review(space: Space): void {
