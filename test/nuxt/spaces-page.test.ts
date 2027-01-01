@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 
@@ -30,7 +30,9 @@ const { state } = vi.hoisted(() => ({
     restoreSpace: vi.fn(),
     leaveSpace: vi.fn(),
     showUndoableDelete: vi.fn(),
-    isSpaceShared: vi.fn(() => true)
+    isSpaceShared: vi.fn(() => true),
+    memberCounts: {} as Record<string, number>,
+    memberCountFor: vi.fn((id: string) => state.memberCounts[id] ?? null)
   }
 }))
 
@@ -39,6 +41,7 @@ vi.mock('../../app/stores/spaces', () => ({
     spaces: [state.space, state.otherSpace],
     spaceKind: () => 'owner',
     isSpaceShared: state.isSpaceShared,
+    memberCountFor: state.memberCountFor,
     updateSpace: vi.fn(),
     deleteLocalCopy: vi.fn(),
     removeSpace: state.removeSpace,
@@ -75,6 +78,13 @@ const ShareDialogStub = {
   props: ['space', 'modelValue'],
   template: '<div data-share-dialog />'
 }
+
+beforeEach(() => {
+  state.memberCounts = {}
+  state.removeSpace.mockClear()
+  state.showUndoableDelete.mockClear()
+  state.isSpaceShared.mockClear()
+})
 
 describe('SpacesPage delete', () => {
   it('deletes an owner Space locally without opening the sharing dialog', async () => {
@@ -114,6 +124,36 @@ describe('SpacesPage delete', () => {
     expect(state.removeSpace).toHaveBeenCalledWith(state.space.id)
     expect(state.showUndoableDelete).toHaveBeenCalled()
     expect(state.isSpaceShared).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('shows the member count for shared Spaces', async () => {
+    state.memberCounts = { 'space-projects': 2 }
+
+    const wrapper = await mountSuspended(SpacesPage, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: {
+          SpaceDeleteDialog: SpaceDeleteDialogStub,
+          ShareDialog: ShareDialogStub,
+          UButton: {
+            props: ['ariaLabel'],
+            emits: ['click'],
+            template:
+              '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>'
+          },
+          UIcon: true,
+          UInput: true,
+          UiPopover: { template: '<div><slot /><slot name="content" /></div>' }
+        }
+      }
+    })
+    await flushPromises()
+
+    expect(
+      wrapper.findAll('span').some((span) => span.text() === '2')
+    ).toBe(true)
+    expect(wrapper.find('.sr-only').text()).toBe('spaces.badge.members')
     wrapper.unmount()
   })
 })

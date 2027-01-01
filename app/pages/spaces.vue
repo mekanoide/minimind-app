@@ -33,13 +33,23 @@ function goBack(): void {
   void navigateTo('/documents')
 }
 
-function badgeFor(space: Space): { icon: string; label: string } | null {
+function badgeFor(space: Space): { icon: string; text: string; label: string } | null {
   const kind = spacesStore.spaceKind(space.id)
   if (kind === 'read_only') {
-    return { icon: 'i-iconoven-lock', label: t('spaces.badge.read_only') }
+    const label = t('spaces.badge.read_only')
+    return { icon: 'i-iconoven-lock', text: label, label }
+  }
+  const memberCount = spacesStore.memberCountFor(space.id)
+  if (memberCount !== null) {
+    return {
+      icon: 'i-iconoven-users',
+      text: String(memberCount),
+      label: t('spaces.badge.members', { count: memberCount })
+    }
   }
   if (kind === 'member') {
-    return { icon: 'i-iconoven-users', label: t('spaces.badge.member') }
+    const label = t('spaces.badge.member')
+    return { icon: 'i-iconoven-users', text: label, label }
   }
   return null
 }
@@ -192,8 +202,9 @@ async function handleDeleteConfirmed(): Promise<void> {
           />
           <span v-else class="min-w-0 flex-1 truncate">{{ space.name }}</span>
           <span v-if="badgeFor(space)" class="flex items-center gap-1 text-xs shrink-0">
-            <UIcon :name="badgeFor(space)!.icon" size="24" />
-            {{ badgeFor(space)!.label }}
+            <UIcon :name="badgeFor(space)!.icon" size="24" aria-hidden="true" />
+            <span aria-hidden="true">{{ badgeFor(space)!.text }}</span>
+            <span class="sr-only">{{ badgeFor(space)!.label }}</span>
           </span>
           <UButton
             v-if="canShare(space)"

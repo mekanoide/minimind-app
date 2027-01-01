@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vite-plus/test'
 import {
   listPendingJoinRequestCounts,
+  listSpaceMemberCounts,
   watchJoinRequests,
   watchSpaceDocuments
 } from '../../app/services/sharing-realtime'
@@ -129,6 +130,34 @@ describe('watchSpaceDocuments', () => {
 
     stop()
     expect(client.channels[0]?.removed).toBe(true)
+  })
+})
+
+describe('listSpaceMemberCounts', () => {
+  it('counts members per Space', async () => {
+    const fake = new FakeSharingSupabase()
+    const rows = [
+      { membership_id: 'm-1', space_id: 'space-1' },
+      { membership_id: 'm-2', space_id: 'space-1' },
+      { membership_id: 'm-3', space_id: 'space-2' }
+    ]
+    for (const row of rows) {
+      await fake.from('space_members').upsert(row, { onConflict: 'membership_id' })
+    }
+
+    expect(await listSpaceMemberCounts(fake)).toEqual({
+      'space-1': 2,
+      'space-2': 1
+    })
+  })
+
+  it('returns no counts when the read fails', async () => {
+    const client = new FakeSharingSupabase()
+    client.from = () => {
+      throw new Error('offline')
+    }
+
+    expect(await listSpaceMemberCounts(client)).toEqual({})
   })
 })
 

@@ -95,6 +95,27 @@ export const useSpacesStore = defineStore('spaces', () => {
     return pendingRequestCounts.value[spaceId] ?? 0
   }
 
+  // Member counts per shared Space, filled by the sharing sync pass.
+  const memberCounts = ref<Record<string, number>>({})
+
+  function setMemberCounts(counts: Record<string, number>) {
+    memberCounts.value = { ...counts }
+  }
+
+  function setMemberCount(spaceId: string, count: number) {
+    if (count < 1) {
+      const { [spaceId]: _removed, ...rest } = memberCounts.value
+      memberCounts.value = rest
+      return
+    }
+    memberCounts.value = { ...memberCounts.value, [spaceId]: count }
+  }
+
+  function memberCountFor(spaceId: string): number | null {
+    if (!isSpaceShared(spaceId)) return null
+    return memberCounts.value[spaceId] ?? null
+  }
+
   const availableColors = computed(() => {
     const usedColors = new Set(spaces.value.map((space) => space.color))
     return SPACE_COLOR_NAMES.filter((colorName) => !usedColors.has(colorName))
@@ -335,6 +356,10 @@ export const useSpacesStore = defineStore('spaces', () => {
     pendingRequestCounts,
     setPendingRequestCounts,
     pendingRequestsFor,
+    memberCounts,
+    setMemberCounts,
+    setMemberCount,
+    memberCountFor,
     initializeSpaces,
     openSpaceSwitcher,
     openSpaceSwitcherForMove,

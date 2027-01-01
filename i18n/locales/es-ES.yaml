@@ -433,6 +433,7 @@ cookies:
 spaces:
   badge:
     owner: Propietario
+    members: '{count} miembro(s)'
     member: Miembro
     read_only: Solo lectura
   delete_confirm: '¿Eliminar “{space}”? No se puede deshacer.'

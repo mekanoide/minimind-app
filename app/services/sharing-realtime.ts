@@ -107,6 +107,27 @@ export function watchSpaceDocuments(
  * request and the rows of the Spaces it owns, so the caller must ignore Spaces
  * it does not own when rendering a badge.
  */
+/** Member counts per Space for the caller. */
+export async function listSpaceMemberCounts(
+  client: SharingSupabaseClient
+): Promise<Record<string, number>> {
+  let rows: Array<{ space_id?: string }>
+  try {
+    const result = await client.from('space_members').select('space_id')
+    if (result.error) return {}
+    rows = (result.data ?? []) as Array<{ space_id?: string }>
+  } catch {
+    return {}
+  }
+
+  const counts: Record<string, number> = {}
+  for (const row of rows) {
+    if (!row.space_id) continue
+    counts[row.space_id] = (counts[row.space_id] ?? 0) + 1
+  }
+  return counts
+}
+
 export async function listPendingJoinRequestCounts(
   client: SharingSupabaseClient
 ): Promise<Record<string, number>> {

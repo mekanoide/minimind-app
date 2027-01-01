@@ -280,6 +280,27 @@ describe('useSpacesStore', () => {
       expect(store.pendingRequestsFor('space-a')).toBe(2)
       expect(store.pendingRequestsFor('space-c')).toBe(0)
     })
+
+    it('reports member counts only for shared Spaces', () => {
+      const store = useSpacesStore()
+      store.spaceRoles = { 'space-owner': 'owner', 'space-member': 'member' }
+
+      store.setMemberCounts({
+        'space-owner': 2,
+        'space-member': 3,
+        'space-personal': 1
+      })
+
+      expect(store.memberCountFor('space-owner')).toBe(2)
+      expect(store.memberCountFor('space-member')).toBe(3)
+      expect(store.memberCountFor('space-personal')).toBeNull()
+
+      store.setMemberCount('space-owner', 4)
+      expect(store.memberCountFor('space-owner')).toBe(4)
+
+      store.setMemberCount('space-owner', 0)
+      expect(store.memberCountFor('space-owner')).toBeNull()
+    })
   })
 
   describe('cross-Space move guard', () => {

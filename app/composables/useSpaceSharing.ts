@@ -101,6 +101,7 @@ export function useSpaceSharing() {
       const view = await loadSpaceSharing(context)
       share = view.share
       members.value = view.members
+      spacesStore.setMemberCount(space.value.id, view.members.length)
       requests.value = view.requests
       activeLinks.value = view.activeLinks
       pastLinks.value = view.pastLinks
@@ -229,6 +230,7 @@ export function useSpaceSharing() {
         membershipId: ownMembershipId.value
       })
       members.value = []
+      spacesStore.setMemberCount(space.value.id, 0)
       requests.value = []
       activeLinks.value = []
       pastLinks.value = []

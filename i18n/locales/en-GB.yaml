@@ -433,6 +433,7 @@ cookies:
 spaces:
   badge:
     owner: Owner
+    members: '{count} member(s)'
     member: Member
     read_only: Read-only
   delete_confirm: 'Delete “{space}”? This cannot be undone.'
