@@ -16,7 +16,7 @@ const isTasksView = computed(() => route.path === '/tasks')
         <slot name="subheader" />
       </template>
     </AppTopBar>
-    <main id="main-content" class="flex-1 px-4 mt-16 bg-default">
+    <main id="main-content" class="flex-1 px-4 pt-20 pb-24 bg-default">
       <AppMigrationNotice class="mb-4" />
       <slot />
     </main>

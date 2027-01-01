@@ -135,7 +135,7 @@ function queueOrder(status: BoardStatus, ids: string[]): void {
     ref="board"
     tabindex="0"
     :aria-label="t('views.tasks')"
-    class="kanban-board quiet-scrollbar grid h-full min-h-0 overflow-x-auto gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[-0.125rem] focus-visible:outline-primary"
+    class="kanban-board quiet-scrollbar grid h-full min-h-0 overflow-x-auto overflow-y-hidden gap-4 rounded-xl"
     :class="{
       'cursor-grab': canPan && !isPanning,
       'cursor-grabbing select-none': isPanning,

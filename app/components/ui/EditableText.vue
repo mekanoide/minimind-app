@@ -114,7 +114,7 @@ const inputUi = computed(() => ({
       v-else
       :tabindex="pageTitle ? -1 : undefined"
       :data-page-title="pageTitle ? '' : undefined"
-      class="w-full h-full m-0 break-all"
+      class="w-full h-full m-0 break-all py-0.5"
       :class="[fontSizeClass, linesCountClass, { 'min-h-[2lh]': multiline }]"
     >
       <button

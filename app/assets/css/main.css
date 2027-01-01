@@ -165,7 +165,7 @@
   :where(*),
   :where(*)::before,
   :where(*)::after {
-    corner-shape: rounded;
+    text-box: trim-end text;
   }
 
   html {
@@ -176,7 +176,6 @@
   body {
     font-size: var(--text-base);
     line-height: var(--leading-normal);
-    text-align: start;
     font-size-adjust: from-font;
   }
 
@@ -190,10 +189,6 @@
    */
   :is(h1, h2, h3, h4) {
     text-wrap: balance;
-  }
-
-  :is(p, li, blockquote) {
-    text-wrap: pretty;
   }
 }
 

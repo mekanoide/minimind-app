@@ -155,7 +155,7 @@ function handleDragMove(event: MoveEvent): void {
       />
     </header>
     <div
-      class="max-h-[calc(100dvh-22rem)] md:max-h-[calc(100dvh-12rem)] relative flex h-full flex-col justify-start gap-2"
+      class="max-h-[calc(100dvh-18rem)] md:max-h-[calc(100dvh-10rem)] relative flex h-full flex-col justify-start gap-2 pb-2"
     >
       <div
         v-if="!readonly && isAdding"

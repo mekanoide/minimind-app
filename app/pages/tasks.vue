@@ -127,18 +127,16 @@ async function saveDetails(payload: { due: number | null; priority: boolean }): 
          to clear; the cards keep their stored positions meanwhile. The height
          stops at the viewport so every column scrolls independently and the
          page itself does not start scrolling first. -->
-      <div class="h-[calc(100dvh-8rem)] w-full min-w-0 lg:h-[calc(100dvh-6.5rem)]">
-        <ViewKanbanBoard
-          :documents="filteredDocuments"
-          :readonly="isReadOnly"
-          :sortable="!isFiltering"
-          @open="openDocument"
-          @details="openDetails"
-          @status="setStatus"
-          @reorder="applyReorder"
-          @create="createDocument"
-        />
-      </div>
+      <ViewKanbanBoard
+        :documents="filteredDocuments"
+        :readonly="isReadOnly"
+        :sortable="!isFiltering"
+        @open="openDocument"
+        @details="openDetails"
+        @status="setStatus"
+        @reorder="applyReorder"
+        @create="createDocument"
+      />
 
     <p class="sr-only" role="status">{{ statusMessage }}</p>
 
