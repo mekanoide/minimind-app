@@ -100,7 +100,10 @@ describe('SpacesPage delete', () => {
             template:
               '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>'
           },
-          UIcon: true,
+          UIcon: {
+            props: ['name'],
+            template: '<i :data-icon="name" />'
+          },
           UInput: true,
           UiPopover: { template: '<div><slot /><slot name="content" /></div>' }
         }
@@ -127,7 +130,7 @@ describe('SpacesPage delete', () => {
     wrapper.unmount()
   })
 
-  it('shows the member count for shared Spaces', async () => {
+  it('shows the member count with a single-user icon for shared Spaces', async () => {
     state.memberCounts = { 'space-projects': 2 }
 
     const wrapper = await mountSuspended(SpacesPage, {
@@ -142,7 +145,10 @@ describe('SpacesPage delete', () => {
             template:
               '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>'
           },
-          UIcon: true,
+          UIcon: {
+            props: ['name'],
+            template: '<i :data-icon="name" />'
+          },
           UInput: true,
           UiPopover: { template: '<div><slot /><slot name="content" /></div>' }
         }
@@ -154,6 +160,41 @@ describe('SpacesPage delete', () => {
       wrapper.findAll('span').some((span) => span.text() === '2')
     ).toBe(true)
     expect(wrapper.find('.sr-only').text()).toBe('spaces.badge.members')
+    expect(wrapper.find('[data-icon="i-iconoven-user"]').exists()).toBe(true)
+    expect(wrapper.find('[data-icon="i-iconoven-users"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('hides the member count for private Spaces', async () => {
+    state.memberCounts = { 'space-projects': 1 }
+
+    const wrapper = await mountSuspended(SpacesPage, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: {
+          SpaceDeleteDialog: SpaceDeleteDialogStub,
+          ShareDialog: ShareDialogStub,
+          UButton: {
+            props: ['ariaLabel'],
+            emits: ['click'],
+            template:
+              '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>'
+          },
+          UIcon: {
+            props: ['name'],
+            template: '<i :data-icon="name" />'
+          },
+          UInput: true,
+          UiPopover: { template: '<div><slot /><slot name="content" /></div>' }
+        }
+      }
+    })
+    await flushPromises()
+
+    expect(
+      wrapper.findAll('span').some((span) => span.text() === '1')
+    ).toBe(false)
+    expect(wrapper.find('.sr-only').exists()).toBe(false)
     wrapper.unmount()
   })
 })

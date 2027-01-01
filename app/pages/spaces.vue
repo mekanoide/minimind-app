@@ -39,10 +39,12 @@ function badgeFor(space: Space): { icon: string; text: string; label: string } |
     const label = t('spaces.badge.read_only')
     return { icon: 'i-iconoven-lock', text: label, label }
   }
+  // Every published Space has its owner's membership row, so a count of one
+  // is still a private Space; only another member makes it shared.
   const memberCount = spacesStore.memberCountFor(space.id)
-  if (memberCount !== null) {
+  if (memberCount !== null && memberCount > 1) {
     return {
-      icon: 'i-iconoven-users',
+      icon: 'i-iconoven-user',
       text: String(memberCount),
       label: t('spaces.badge.members', { count: memberCount })
     }
