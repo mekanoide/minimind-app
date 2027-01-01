@@ -122,10 +122,7 @@ export default defineAppConfig({
       compoundVariants: [
         {
           color: 'primary',
-          variant: 'solid',
-          class: {
-            cellTrigger: 'data-selected:bg-primary-bg data-selected:text-inverted'
-          }
+          variant: 'solid'
         }
       ]
     },
@@ -170,16 +167,6 @@ export default defineAppConfig({
           primary: {
             indicator: 'bg-primary-bg'
           }
-        }
-      }
-    },
-    chip: {
-      variants: {
-        color: {
-          primary: 'bg-default text-primary'
-        },
-        size: {
-          '3xl': 'h-4 min-w-4 text-xs'
         }
       }
     },

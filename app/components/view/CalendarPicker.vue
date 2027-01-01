@@ -43,7 +43,7 @@ function clear(): void {
           size="lg"
         >
           <template #day="{ day }">
-            <UChip :show="hasEntries(day)" size="xs">
+            <UChip :show="hasEntries(day)" size="sm" color="primary">
               {{ day.day }}
             </UChip>
           </template>
