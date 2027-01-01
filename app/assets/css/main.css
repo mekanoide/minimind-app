@@ -675,22 +675,13 @@
 }
 
 /*
- * One opaque focus indicator for every interactive element. Nuxt UI's defaults
- * use translucent 3px outlines (25% of the theme colour), which are hard to see
- * and fall below the 3:1 non-text contrast requirement. Left unlayered with
- * element-specific selectors so it wins over utility classes such as
- * `focus:outline-none` or `outline-primary/25`; text fields keep their inset
- * ring from `fieldFocus`.
+ * Route titles and dialog bodies take programmatic focus through
+ * `tabindex="-1"` so assistive tech can announce them. They are not controls,
+ * so they should not draw a focus ring. Interactive elements keep their own
+ * focus styles; text fields keep the inset ring from `fieldFocus`.
  */
-a[href]:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-summary:focus-visible,
-[role='button']:focus-visible,
-[role='checkbox']:focus-visible,
-[role='switch']:focus-visible {
-  outline: 2px solid var(--ui-primary);
-  outline-offset: 2px;
+:where(
+  [tabindex='-1']:not(a, button, input, select, textarea, summary):focus-visible
+) {
+  outline: none;
 }
