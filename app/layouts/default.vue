@@ -10,7 +10,7 @@ const isTasksView = computed(() => route.path === '/tasks')
 
 <template>
   <!-- Mobile Layout  -->
-  <template v-if="!isDesktop">
+  <div v-if="!isDesktop">
     <AppTopBar>
       <template v-if="$slots.subheader" #subheader>
         <slot name="subheader" />
@@ -21,10 +21,10 @@ const isTasksView = computed(() => route.path === '/tasks')
       <slot />
     </main>
     <AppTabBar />
-  </template>
+  </div>
 
   <!-- Desktop Layout  -->
-  <template v-else class="flex min-h-dvh">
+  <div v-else class="flex min-h-dvh">
     <nav
       :aria-label="$t('main_navigation')"
       class="max-h-dvh sticky top-0 px-2 py-4 flex flex-col justify-between bg-primary-bg w-(--sidebar-width)"
@@ -125,7 +125,7 @@ const isTasksView = computed(() => route.path === '/tasks')
         <slot />
       </main>
     </div>
-  </template>
+  </div>
 </template>
 
 <style scoped>
