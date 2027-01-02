@@ -15,23 +15,21 @@ function handleSelect() {
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-1">
-    <UiPopover
-      v-model="isSelectorOpen"
-      :label="$t('spaces.selector_title')"
-      class="min-w-0 flex-1"
+  <UiPopover
+    v-model="isSelectorOpen"
+    :label="$t('spaces.selector_title')"
+    class="min-w-0 flex-1"
+  >
+    <UButton
+      type="button"
+      size="xl"
+      class="relative w-full text-inverted justify-between font-bold border border-current!"
+      :label="currentSpace?.name"
+      trailing-icon="i-iconoven-chevron-down"
     >
-      <UButton
-        type="button"
-        size="xl"
-        class="relative w-full text-inverted font-normal justify-between font-bold border border-current!"
-        :label="currentSpace?.name"
-        trailing-icon="i-iconoven-chevron-down"
-      >
-      </UButton>
-      <template #content>
-        <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
-      </template>
-    </UiPopover>
-  </div>
+    </UButton>
+    <template #content>
+      <SpaceSelector :class="isDesktop ? 'w-72' : 'w-full'" @select="handleSelect" />
+    </template>
+  </UiPopover>
 </template>
