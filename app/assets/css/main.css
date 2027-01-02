@@ -525,6 +525,18 @@
     scrollbar-color: var(--ui-scrollbar-thumb) var(--ui-scrollbar-track);
   }
 
+  /*
+   * SortableJS marks its fallback drag clone with `pointer-events: none` on the
+   * root, but descendants that set inline `pointer-events` (Reka UI's context
+   * menu trigger on a Board card) keep hit testing. On touch, the clone follows
+   * the finger and then becomes the element under `elementFromPoint`, so the
+   * drag resolves to the source column and never reaches another one.
+   */
+  .sortable-fallback,
+  .sortable-fallback * {
+    pointer-events: none !important;
+  }
+
   @supports not (scrollbar-color: auto) {
     .quiet-scrollbar::-webkit-scrollbar {
       width: 0.75rem;
