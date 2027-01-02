@@ -22,7 +22,7 @@ watch(directions, (newValue) => {
     :class="isShowingHeader ? 'translate-y-0' : 'fixed -translate-y-20'"
   >
     <!-- Space selector and actions -->
-    <div class="flex-1 grid mb-3">
+    <div class="flex-1 grid">
       <SpaceIndicator variant="mobile" />
     </div>
     <!-- Sync status -->

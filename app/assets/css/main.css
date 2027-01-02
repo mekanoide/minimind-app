@@ -165,7 +165,7 @@
   :where(*),
   :where(*)::before,
   :where(*)::after {
-    text-box: trim-end text;
+    box-sizing: border-box;
   }
 
   html {
