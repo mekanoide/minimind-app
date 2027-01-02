@@ -2,7 +2,7 @@ import { getRenderedAttributes } from '@tiptap/core'
 import type { Editor, NodeViewRendererProps } from '@tiptap/core'
 import { TaskItem } from '@tiptap/extension-list'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Plugin, TextSelection } from '@tiptap/pm/state'
 
 /**
  * Hides the checkbox label visually while keeping it in the accessibility tree.
@@ -92,6 +92,28 @@ export const ChecklistItem = TaskItem.extend({
       Backspace: () => deleteEmptyTaskItem(this.editor),
       'Mod-Backspace': () => deleteEmptyTaskItem(this.editor)
     }
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handleDOMEvents: {
+            // Android soft keyboards report Backspace as keyCode 229 and only
+            // announce the deletion through `beforeinput`, so the Backspace
+            // shortcut never runs. Handle the intent here before the browser
+            // lifts the empty item into a paragraph and adds a blank line.
+            beforeinput: (_view, event) => {
+              const inputEvent = event as InputEvent
+              if (inputEvent.inputType !== 'deleteContentBackward') return false
+              if (!deleteEmptyTaskItem(this.editor)) return false
+              inputEvent.preventDefault()
+              return true
+            }
+          }
+        }
+      })
+    ]
   },
 
   addNodeView() {

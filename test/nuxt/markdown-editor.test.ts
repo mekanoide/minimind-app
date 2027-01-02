@@ -344,6 +344,24 @@ describe('Checklist items', () => {
     )
   }
 
+  function pressAndroidBackspace(editor: Editor): InputEvent {
+    const keydown = new KeyboardEvent('keydown', {
+      key: 'Unidentified',
+      bubbles: true,
+      cancelable: true
+    })
+    Object.defineProperty(keydown, 'keyCode', { value: 229 })
+    editor.view.dom.dispatchEvent(keydown)
+
+    const beforeinput = new InputEvent('beforeinput', {
+      inputType: 'deleteContentBackward',
+      bubbles: true,
+      cancelable: true
+    })
+    editor.view.dom.dispatchEvent(beforeinput)
+    return beforeinput
+  }
+
   it('toggles a checkbox without focusing the editor or moving the selection', () => {
     const editor = mountChecklistEditor('- [ ] uno\n- [ ] dos')
     placeCaretInItem(editor, 1)
@@ -414,6 +432,35 @@ describe('Checklist items', () => {
     expect(editor.getMarkdown().trimEnd()).toBe('- [ ] tres')
     expect(editor.state.selection.$from.parent.textContent).toBe('tres')
     expect(editor.state.selection.$from.parentOffset).toBe(0)
+
+    editor.destroy()
+  })
+
+  it('removes an empty last item on Android soft-keyboard Backspace', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n- [ ] tres\n- [ ] ')
+    placeCaretInItem(editor, 2)
+
+    const beforeinput = pressAndroidBackspace(editor)
+
+    expect(beforeinput.defaultPrevented).toBe(true)
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] tres')
+    const blocks = editor.getJSON().content ?? []
+    expect(blocks.filter((node) => node.type === 'taskList')).toHaveLength(1)
+    expect(editor.state.selection.$from.parent.textContent).toBe('tres')
+    expect(editor.state.selection.$from.parentOffset).toBe('tres'.length)
+
+    editor.destroy()
+  })
+
+  it('leaves Android Backspace untouched when the checklist item has text', () => {
+    const editor = mountChecklistEditor('- [ ] uno\n- [ ] dos')
+    placeCaretInItem(editor, 1)
+    editor.commands.setTextSelection(editor.state.selection.from + 'dos'.length)
+
+    const beforeinput = pressAndroidBackspace(editor)
+
+    expect(beforeinput.defaultPrevented).toBe(false)
+    expect(editor.getMarkdown().trimEnd()).toBe('- [ ] uno\n- [ ] dos')
 
     editor.destroy()
   })
